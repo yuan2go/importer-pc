@@ -92,6 +92,7 @@ public sealed partial class ParcelRuntime
             {
                 ConfigurationActivationBlock = definition.SupportsLiveConfiguration && configuration.Current.Pending is not null ? SmConfigurationBlock() : null,
                 Rounds = definition.UsesArrivalRounds ? smCurrentRounds.Values.Select(id => smRounds[id] with { SafeContinuation = SmSafeContinuation(smRounds[id]) }).ToArray() : [],
+                CurrentShiftAssignments = definition.UsesIndependentPositionControl ? repository.ReadCurrentShiftAssignments() : null,
                 AutomaticCleanup = definition.SupportsAutomaticHistoryCleanup ? CleanupStatusSnapshot() : null
             };
             token.ThrowIfCancellationRequested();

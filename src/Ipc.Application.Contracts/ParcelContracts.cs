@@ -135,6 +135,8 @@ public sealed record ParcelSnapshot(Guid RuntimeId, string ApplicationId, long R
     public ParcelReadFeedback[] ReadFeedbacks { get; init; } = [];
     public SmParcelRound[] Rounds { get; init; } = [];
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Dictionary<string, long>? CurrentShiftAssignments { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public StationCleanupStatus? AutomaticCleanup { get; init; }
 }
 public sealed record ParcelAvailability(bool Admit, bool Resume, bool Configure, string[] ContinuePrepared, string[] ContinueUpload, string[] AbandonUnsubmitted);

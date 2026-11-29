@@ -65,7 +65,7 @@ static partial class Program
         var left = await fixture.App.SubmitParcelBarcodeAsync(await fixture.Command("left", "6950123456833"), default);
         if (left.OperationId is null) throw new InvalidOperationException(left.Detail);
         await AwaitUi(() => model.Left.ShowConfirmedTask &&
-            ((TextBlock)page.FindName("CountText")).Text == "1");
+            ((TextBlock)page.FindName("CountText")).Text == UiText.Format("Tote.Progress", 1, 3));
         var before = await fixture.App.SnapshotAsync();
 
         void Apply(string code, UiThemeDescriptor theme)

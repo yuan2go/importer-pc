@@ -22,6 +22,33 @@ public partial class ParcelViewModel
     public string ConfigurationSubmissionOutcome => configurationSubmissionOutcome;
     public string ConfigurationSubmissionDetail => configurationSubmissionDetail;
     public bool ConfigurationReviewIsCurrent => reviewedConfigurationSignature is not null && reviewedConfigurationSignature == CurrentReviewSignature();
+    public bool HasConfigurationEdits => HasUnsavedConfiguration || HasUnsavedDisplayPreferences;
+    public bool CanDiscardConfiguration => !Busy && HasConfigurationEdits && !HasUnconfirmedConfigurationSubmission &&
+        smPreferences?.HasUnconfirmedWrite != true;
+    public string ConfigurationFooterText
+    {
+        get
+        {
+            if (HasUnconfirmedConfigurationSubmission || smPreferences?.HasUnconfirmedWrite == true)
+                return UiText.Get("Settings.SaveUnconfirmed");
+            if (HasConfigurationEdits)
+            {
+                try
+                {
+                    var count = GetConfigurationChangeItems().Length;
+                    if (count > 0) return UiText.Format("Param.DirtyCount", count);
+                }
+                catch (Exception error) when (error is InvalidOperationException or JsonException or System.IO.InvalidDataException or ArgumentException)
+                {
+                    // Invalid raw input is still an edit, even before it can be counted as a change.
+                }
+                return UiText.Get("Param.Dirty");
+            }
+            if (Snapshot?.Configuration.Failure is not null) return ConfigurationActivationOutcome;
+            if (Snapshot?.Configuration.Pending is not null) return UiText.Get("Param.AppliedAfterRestart");
+            return UiText.Get(HasLoadedConfiguration ? "Param.AllApplied" : "Common.Pending");
+        }
+    }
     public bool CanReviewConfiguration => !Busy && (HasUnconfirmedConfigurationSubmission || HasUnsavedConfiguration || HasUnsavedDisplayPreferences);
     public string ConfigurationSaveActionText => UiText.Get(HasUnconfirmedConfigurationSubmission ? "Settings.CheckSave" : "Param.SaveApply");
     public bool CanSubmitReviewedConfiguration => (CanConfigure || IsManagementMode && !HasUnsavedConfiguration && HasUnsavedDisplayPreferences) && ConfigurationReviewIsCurrent && reviewedConfigurationChanges.Length > 0 && !HasUnconfirmedConfigurationSubmission && (HasUnsavedConfiguration || HasUnsavedDisplayPreferences);

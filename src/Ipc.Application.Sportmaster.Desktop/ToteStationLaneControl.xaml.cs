@@ -9,7 +9,6 @@ public partial class ToteStationLaneControl : UserControl
 {
     readonly SupplyStationWindow host;
     readonly SupplyStationPositionViewModel lane;
-    readonly bool left;
     IReadOnlyList<ToteScanRecord>? shownHistory;
     string? shownLanguage;
     WcsUnpackDetails? shownUnpack;
@@ -18,14 +17,8 @@ public partial class ToteStationLaneControl : UserControl
     {
         this.host = host;
         this.lane = lane;
-        left = lane.PositionId == "left";
         InitializeComponent();
         DataContext = lane;
-        if (!left)
-        {
-            LaneBanner.SetResourceReference(Border.BackgroundProperty, "SuccessBackground");
-            LaneName.SetResourceReference(TextBlock.ForegroundProperty, "Success");
-        }
     }
 
     internal void Refresh(IReadOnlyList<ToteScanRecord> history)
@@ -33,10 +26,10 @@ public partial class ToteStationLaneControl : UserControl
         var vm = host.ViewModel;
         var position = vm.Snapshot?.Positions?.SingleOrDefault(item => item.Id == lane.PositionId);
         var code = vm.Snapshot?.Configuration.Effective.Wcs?.Parameters.GetValueOrDefault(lane.PositionId + "-bcr-code");
-        LaneName.Text = string.IsNullOrWhiteSpace(code) ? lane.Heading : lane.Heading + " · " + code;
-        LanePaceText.Text = left ? vm.LeftPaceText : vm.RightPaceText;
+        LaneName.Text = lane.Heading;
+        CameraCode.Text = string.IsNullOrWhiteSpace(code) ? "" : UiText.Format("Tote.CameraCode", code);
+        LanePaceText.Text = lane.ShiftAssignmentsText;
         LastScanText.Text = UiText.Format("Tote.LastScan", lane.Input is null ? "—" : lane.ScanTime);
-        VehicleText.Text = lane.VehicleStatusText;
         var blocked = !vm.Fresh ? UiText.Get("Work.StateExpired")
             : !lane.SupplyEnabled || !lane.SupplyConfigured ? lane.SupplyNotice
             : vm.Snapshot?.Paused == true ? UiText.Get("Work.InductionPaused")
@@ -58,17 +51,15 @@ public partial class ToteStationLaneControl : UserControl
         QuantityText.Text = destination?.Quantity ?? unpack?.ScanQty.ToString() ?? "—";
         UnpackCard.Visibility = unpack is null ? Visibility.Collapsed : Visibility.Visible;
         ParcelRemoval.Visibility = unpack is null ? Visibility.Visible : Visibility.Collapsed;
-        ReadyBanner.Visibility = lane.ShowConfirmedTask ? Visibility.Visible : Visibility.Collapsed;
         var languageChanged = shownLanguage != UiText.Language;
         if (unpack is not null && (unpack != shownUnpack || languageChanged))
         {
             ScanQuantityText.Text = UiText.Format("Tote.ScanQuantity", unpack.ScanQty);
             UnpackLines.ItemsSource = unpack.Chutes.Select(chute => UiText.Format("Tote.UnpackLine", chute.ChuteNo, chute.OrderNo, chute.Remaining)).ToArray();
         }
-        LaneStatus.Text = unpack is not null ? UiText.Get("Tote.Unpack")
-            : destination is { Outcome: WcsDestinationOutcome.Rejected, Message: { Length: > 0 } raw } ? raw
-            : lane.DisplayStatus;
-        if (unpack is not null && shownUnpack is null && IsVisible) UnpackCard.BringIntoView();
+        RejectionMessage.Text = destination is { Outcome: WcsDestinationOutcome.Rejected, Message: { Length: > 0 } raw } ? raw : "";
+        RejectionMessage.Visibility = RejectionMessage.Text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
+        if (unpack is not null && shownUnpack is null) LaneScroll.ScrollToTop();
         shownUnpack = unpack;
         if (!ReferenceEquals(history, shownHistory) || languageChanged)
         {
@@ -97,6 +88,11 @@ public partial class ToteStationLaneControl : UserControl
     async void ConfirmUnpack_Click(object sender, RoutedEventArgs args)
     {
         if (shownUnpack is not null) await lane.ConfirmPlacementRemovalAsync();
+    }
+    void CopyChute_Click(object sender, RoutedEventArgs args)
+    {
+        if (lane.ShowConfirmedTask) host.CopyChute(lane.DisplaySlot);
+        host.FocusToteLane();
     }
     void History_Click(object sender, RoutedEventArgs args) => host.OpenToteHistory();
 }

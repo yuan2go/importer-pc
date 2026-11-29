@@ -504,7 +504,7 @@
   <sys:String x:Key="Work.RcsConfirmDetail" xml:space="preserve">RCS 服务：等待连接确认</sys:String>
   <sys:String x:Key="Work.RcsUnknownDetail" xml:space="preserve">RCS 服务：状态未知</sys:String>
   <sys:String x:Key="Work.RcsOnline" xml:space="preserve">RCS 在线</sys:String>
-  <sys:String x:Key="Work.RcsOffline" xml:space="preserve">RCS：离线</sys:String>
+  <sys:String x:Key="Work.RcsOffline" xml:space="preserve">RCS 离线</sys:String>
   <sys:String x:Key="Work.RcsSimulated" xml:space="preserve">RCS：模拟连接</sys:String>
   <sys:String x:Key="Work.RcsNotConfigured" xml:space="preserve">RCS：待配置</sys:String>
   <sys:String x:Key="Work.RcsPending" xml:space="preserve">RCS：待确认</sys:String>
@@ -1362,7 +1362,7 @@
   <sys:String x:Key="Param.AllApplied" xml:space="preserve">所有设置已生效</sys:String>
   <sys:String x:Key="Param.AppliedAfterRestart" xml:space="preserve">已保存 · 重启后生效</sys:String>
   <sys:String x:Key="Param.Dirty" xml:space="preserve">有未保存更改</sys:String>
-  <sys:String x:Key="Param.DirtyCount" xml:space="preserve">有 {0} 项未保存更改</sys:String>
+  <sys:String x:Key="Param.DirtyCount" xml:space="preserve">● 有 {0} 项未保存更改</sys:String>
   <sys:String x:Key="Param.ViewChanges" xml:space="preserve">查看差异</sys:String>
   <sys:String x:Key="Param.DiscardChanges" xml:space="preserve">放弃更改</sys:String>
   <sys:String x:Key="Param.SaveAndLeave" xml:space="preserve">保存并离开</sys:String>
@@ -1377,7 +1377,7 @@
   <sys:String x:Key="Tote.AssignedCount" xml:space="preserve">已分配 · {0}</sys:String>
   <sys:String x:Key="Tote.Progress" xml:space="preserve">{0} / {1}</sys:String>
   <sys:String x:Key="Tote.CameraCode" xml:space="preserve">相机编码 · {0}</sys:String>
-  <sys:String x:Key="Tote.AgvDetail" xml:space="preserve">小车 {0} · 工位 {1} · {2}</sys:String>
+  <sys:String x:Key="Tote.AgvDetail" xml:space="preserve">小车 {0} · 相机编码 {1} · {2}</sys:String>
   <sys:String x:Key="Work.CopyChute" xml:space="preserve">复制格口号</sys:String>
   <sys:String x:Key="Work.ChuteCopied" xml:space="preserve">已复制 {0}</sys:String>
   <sys:String x:Key="Work.ClipboardUnavailable" xml:space="preserve">剪贴板暂不可用。请稍后重试。</sys:String>

@@ -74,6 +74,7 @@ public sealed partial class SupplyStationViewModel : ParcelViewModel
         RcsConnectionState.Deferred => ParcelPresentation.Unknown(UiText.Get("Work.RcsNotConfigured")),
         _ => ParcelPresentation.Unknown(UiText.Get("Work.RcsPending"))
     };
+    public string RcsStatusLabel => RcsPresentation.Text;
     bool checkingRcs;
     public string RcsButtonText => checkingRcs ? UiText.Get("Work.RcsChecking") : RcsPresentation.Text;
     public bool CanCheckRcs => !checkingRcs && Fresh && Application is IStationRcsHeartbeat &&
@@ -131,6 +132,7 @@ public sealed partial class SupplyStationViewModel : ParcelViewModel
     }
     internal void RefreshLanguage()
     {
+        SnapshotValidityChanged(DateTimeOffset.UtcNow);
         Changed(null);
         Left.RefreshLanguage();
         Right.RefreshLanguage();
@@ -140,7 +142,7 @@ public sealed partial class SupplyStationViewModel : ParcelViewModel
     {
         Left.Update(Snapshot, now, Fresh, ViewportReady); Right.Update(Snapshot, now, Fresh, ViewportReady);
         NotifyOperatorWorkspace();
-        foreach (var name in new[] { nameof(Station), nameof(WorkNotice), nameof(WorkspaceStatusBackground), nameof(SettingsRunMode), nameof(RcsState), nameof(RcsServiceStatus), nameof(RcsPresentation), nameof(RcsButtonText), nameof(CanCheckRcs) }) Changed(name);
+        foreach (var name in new[] { nameof(Station), nameof(WorkNotice), nameof(WorkspaceStatusBackground), nameof(SettingsRunMode), nameof(RcsState), nameof(RcsServiceStatus), nameof(RcsPresentation), nameof(RcsButtonText), nameof(RcsStatusLabel), nameof(CanCheckRcs) }) Changed(name);
     }
     public Task RefreshDisplayAsync() => RefreshAsync();
     public async Task ReconcilePositionAsync(SupplyStationPositionViewModel position)
@@ -215,6 +217,14 @@ public sealed partial class SupplyStationPositionViewModel : INotifyPropertyChan
     StationVehicleState? vehicle;
     public string VehicleNumberText => vehicle?.VehicleNo ?? UiText.Get("Work.Vehicle");
     public string VehicleStatusText => vehicle is null ? UiText.Get("Work.VehiclePending") : UiText.Format("Work.AgvNumbered", CompactVehicleStatusText, VehicleNumberText);
+    public string VehicleStatusDetail => vehicle is null ? VehicleStatusText :
+        UiText.Format("Tote.AgvDetail", vehicle.VehicleNo, vehicle.CameraCode, CompactVehicleStatusText);
+    public string ShiftAssignmentsText => owner.Fresh && owner.Snapshot?.CurrentShiftAssignments is { } counts
+        ? UiText.Format("Work.LanePace", counts.GetValueOrDefault(PositionId))
+        : UiText.Get("Work.LanePaceMissing");
+    public string CameraStatusDetail => CameraFooterHint is { Length: > 0 } hint
+        ? CameraFooterText + " · " + CameraAddress + "\n" + hint
+        : CameraFooterText + " · " + CameraAddress;
     public string CompactVehicleStatusText => vehicle?.Status switch { "IDLE" => UiText.Get("Work.CompactCanLoad"), "TASKING" => UiText.Get("Work.VehicleBusy"), _ => UiText.Get("Work.VehiclePending") };
     public string VehicleStatusForegroundKey => vehicle?.Status switch { "IDLE" => "OperatorSuccess", "TASKING" => "OperatorDanger", _ => "Muted" };
     public bool InputTargetActive => owner.InputTargetPosition == PositionId;
@@ -409,6 +419,7 @@ public sealed partial class SupplyStationPositionViewModel : INotifyPropertyChan
             (nameof(PositionId), PositionId), (nameof(Heading), Heading), (nameof(ReaderId), ReaderId), (nameof(ReaderIdentity), ReaderIdentity), (nameof(CameraAddress), CameraAddress), (nameof(DevicePresentation), DevicePresentation), (nameof(DeviceForegroundKey), DeviceForegroundKey),
             (nameof(TrayPresence), TrayPresence), (nameof(CameraFooterText), CameraFooterText), (nameof(CameraFooterForegroundKey), CameraFooterForegroundKey), (nameof(CameraFooterHint), CameraFooterHint),
             (nameof(VehicleNumberText), VehicleNumberText), (nameof(VehicleStatusText), VehicleStatusText),
+            (nameof(VehicleStatusDetail), VehicleStatusDetail), (nameof(CameraStatusDetail), CameraStatusDetail), (nameof(ShiftAssignmentsText), ShiftAssignmentsText),
             (nameof(CompactVehicleStatusText), CompactVehicleStatusText), (nameof(VehicleStatusForegroundKey), VehicleStatusForegroundKey),
             (nameof(Barcode), Barcode), (nameof(Slot), Slot), (nameof(SlotAvailable), SlotAvailable), (nameof(NeedsAttention), NeedsAttention), (nameof(SlotFontSize), SlotFontSize),
             (nameof(CurrentTaskAvailable), CurrentTaskAvailable), (nameof(HasCurrentInput), HasCurrentInput), (nameof(AttentionReason), AttentionReason), (nameof(WaveNo), WaveNo), (nameof(TaskId), TaskId),

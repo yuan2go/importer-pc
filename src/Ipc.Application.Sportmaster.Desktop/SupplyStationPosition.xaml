@@ -40,55 +40,24 @@
        </Style>
       </Border.Style>
      <Grid>
-      <Grid.Resources>
-       <Style x:Key="SupplySwitch" TargetType="Button" BasedOn="{StaticResource StationButton}">
-        <Setter Property="MinWidth" Value="56"/><Setter Property="BorderThickness" Value="0"/>
-        <Setter Property="Padding" Value="8,4"/>
-        <Style.Triggers><DataTrigger Binding="{Binding IsTight}" Value="True"><Setter Property="MinWidth" Value="52"/></DataTrigger></Style.Triggers>
-       </Style>
-      </Grid.Resources>
       <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
       <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
       <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
        <TextBlock Text="{Binding Heading}" VerticalAlignment="Center" FontSize="{x:Static type:UiTypography.Position}" FontWeight="{x:Static type:UiTypography.Emphasis}" AutomationProperties.AutomationId="Workstation.LaneHeading" AutomationProperties.Name="{DynamicResource Work.Lane}"/>
-       <Border Background="{DynamicResource Soft}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="{DynamicResource RadiusControl}" Margin="10,0,0,0">
-        <Border.Style><Style TargetType="Border"><Style.Triggers>
+       <Border Margin="10,0,0,0">
+        <Border.Style><Style TargetType="Border" BasedOn="{StaticResource SegmentedToggleContainer}"><Style.Triggers>
          <DataTrigger Binding="{Binding SupplyConfigured}" Value="False"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
         </Style.Triggers></Style></Border.Style>
         <StackPanel Orientation="Horizontal">
-         <Button x:Name="EnableSupply" Content="{DynamicResource Work.Enable}" Click="EnableSupply_Click" IsEnabled="{Binding CanChangeSupply}" Style="{StaticResource SupplySwitch}" Margin="0" type:PaletteBrush.BackgroundKey="{Binding EnableBackgroundKey}" type:PaletteBrush.ForegroundKey="{Binding EnableForegroundKey}" AutomationProperties.Name="{DynamicResource Work.EnableLane}" AutomationProperties.HelpText="{Binding SupplyStateText}"/>
-         <Button x:Name="DisableSupply" Content="{Binding DisableLabel}" Click="DisableSupply_Click" IsEnabled="{Binding CanChangeSupply}" Style="{StaticResource SupplySwitch}" Margin="0" type:PaletteBrush.BackgroundKey="{Binding DisableBackgroundKey}" type:PaletteBrush.ForegroundKey="{Binding DisableForegroundKey}" AutomationProperties.Name="{DynamicResource Work.DisableLane}" AutomationProperties.HelpText="{Binding SupplyStateText}"/>
+         <Button x:Name="EnableSupply" Content="{DynamicResource Work.Enable}" Click="EnableSupply_Click" IsEnabled="{Binding CanChangeSupply}" Style="{DynamicResource SegmentedToggleOption}" Selector.IsSelected="{Binding SupplyEnabled, Mode=OneWay}" AutomationProperties.AutomationId="Workstation.EnableStation" AutomationProperties.Name="{DynamicResource Work.EnableLane}" AutomationProperties.HelpText="{Binding SupplyStateText}"/>
+         <Button x:Name="DisableSupply" Content="{Binding DisableLabel}" Click="DisableSupply_Click" IsEnabled="{Binding CanChangeSupply}" Style="{DynamicResource SegmentedToggleOption}" Selector.IsSelected="{Binding SupplyInactive, Mode=OneWay}" AutomationProperties.AutomationId="Workstation.DisableStation" AutomationProperties.Name="{DynamicResource Work.DisableLane}" AutomationProperties.HelpText="{Binding SupplyStateText}"/>
         </StackPanel>
        </Border>
       </StackPanel>
-      <Border Grid.Column="1" Margin="6,0,0,0" Padding="8,4" Background="{DynamicResource Soft}" CornerRadius="{DynamicResource RadiusBadge}"
-              BorderBrush="{DynamicResource Line}" BorderThickness="1" HorizontalAlignment="Right" VerticalAlignment="Center">
-      <Grid x:Name="VehicleState" VerticalAlignment="Center" ToolTip="{Binding VehicleStatusText}">
-       <Grid.Resources>
-        <Style TargetType="TextBlock">
-         <Setter Property="type:PaletteBrush.ForegroundKey" Value="{Binding VehicleStatusForegroundKey}"/>
-         <Setter Property="FontSize" Value="{x:Static type:UiTypography.Label}"/>
-         <Setter Property="FontWeight" Value="{x:Static type:UiTypography.Emphasis}"/>
-         <Setter Property="HorizontalAlignment" Value="Right"/>
-        </Style>
-       </Grid.Resources>
-       <TextBlock Text="{Binding VehicleStatusText}" TextWrapping="Wrap" AutomationProperties.Name="{Binding VehicleStatusText}">
-        <TextBlock.Style><Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}"><Style.Triggers><DataTrigger Binding="{Binding IsTight}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers></Style></TextBlock.Style>
-       </TextBlock>
-       <StackPanel>
-        <StackPanel.Style><Style TargetType="StackPanel"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding IsTight}" Value="True"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></StackPanel.Style>
-        <TextBlock Text="{Binding VehicleNumberText}" AutomationProperties.Name="{Binding VehicleNumberText}">
-         <TextBlock.Style><Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
-          <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
-          <Style.Triggers><DataTrigger Binding="{Binding CompactLocalizedGuidance}" Value="True">
-           <Setter Property="TextTrimming" Value="None"/><Setter Property="TextWrapping" Value="Wrap"/>
-           <Setter Property="FontSize" Value="{x:Static type:UiTypography.Diagnostic}"/>
-          </DataTrigger></Style.Triggers>
-         </Style></TextBlock.Style>
-        </TextBlock>
-        <TextBlock Text="{Binding CompactVehicleStatusText}" AutomationProperties.Name="{Binding VehicleStatusText}"/>
-       </StackPanel>
-      </Grid>
+      <Border Grid.Column="1" Margin="6,0,0,0" Style="{DynamicResource VehicleStatusPill}" HorizontalAlignment="Right"
+              ToolTip="{Binding VehicleStatusDetail}">
+       <TextBlock Text="{Binding VehicleStatusText}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
+                  AutomationProperties.AutomationId="Workstation.VehicleStatus" AutomationProperties.Name="{Binding VehicleStatusDetail}"/>
       </Border>
      </Grid>
      </Border>
@@ -177,7 +146,7 @@
         </Style>
        </Grid.Style>
        <Viewbox Stretch="Uniform" StretchDirection="DownOnly">
-       <TextBox x:Name="CurrentSlot" Text="{Binding DisplaySlot,Mode=OneWay}" FontSize="{Binding DisplaySlotFontSize}" MaxWidth="{Binding ActualWidth,ElementName=SlotViewport}" TextWrapping="Wrap" TextAlignment="Center" Foreground="{DynamicResource Ink}" Background="Transparent" BorderThickness="0" Padding="0" IsReadOnly="True" FontFamily="{x:Static type:UiTypography.Interface}" FontWeight="{x:Static type:UiTypography.Emphasis}" AutomationProperties.Name="{Binding DisplaySlotLabel}">
+       <TextBox x:Name="CurrentSlot" AutomationProperties.AutomationId="Workstation.CurrentSlot" PreviewMouseLeftButtonUp="CurrentSlot_Click" ToolTip="{DynamicResource Work.CopyChute}" Text="{Binding DisplaySlot,Mode=OneWay}" FontSize="{Binding DisplaySlotFontSize}" MaxWidth="{Binding ActualWidth,ElementName=SlotViewport}" TextWrapping="Wrap" TextAlignment="Center" Foreground="{DynamicResource Ink}" Background="Transparent" BorderThickness="0" Padding="0" IsReadOnly="True" FontFamily="{x:Static type:UiTypography.Interface}" FontWeight="{x:Static type:UiTypography.Emphasis}" AutomationProperties.Name="{Binding DisplaySlotLabel}">
         <TextBox.Style>
          <Style TargetType="TextBox" BasedOn="{StaticResource WorkstationTextBox}"><Setter Property="Margin" Value="0"/><Setter Property="MinHeight" Value="0"/>
           <Style.Triggers>
@@ -189,6 +158,18 @@
         </TextBox.Style>
        </TextBox>
       </Viewbox>
+       <Button Click="CopyCurrentSlot_Click" AutomationProperties.AutomationId="Workstation.CopyChute"
+               AutomationProperties.Name="{DynamicResource Work.CopyChute}" ToolTip="{DynamicResource Work.CopyChute}"
+               HorizontalAlignment="Right" VerticalAlignment="Top" MinWidth="44" MinHeight="44" Padding="0">
+        <Button.Style>
+         <Style TargetType="Button" BasedOn="{StaticResource QuietButton}">
+          <Setter Property="Visibility" Value="Collapsed"/>
+          <Style.Triggers><DataTrigger Binding="{Binding ShowConfirmedTask}" Value="True"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
+         </Style>
+        </Button.Style>
+        <Path Data="M 5,5 L 14,5 14,14 5,14 Z M 2,10 L 2,2 10,2" Width="17" Height="17"
+              Stroke="{DynamicResource Accent}" StrokeThickness="1.4" Stretch="Uniform"/>
+       </Button>
       </Grid>
       <ScrollViewer Grid.Row="1" Grid.ColumnSpan="2" x:Name="PositionBody" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
        <ScrollViewer.Style>
@@ -496,8 +477,20 @@
      <Grid Grid.Row="2" x:Name="PositionDeviceFooter">
       <Grid.Style><Style TargetType="Grid"><Setter Property="Margin" Value="0,7,0,0"/><Style.Triggers><DataTrigger Binding="{Binding IsTight}" Value="True"><Setter Property="Margin" Value="0"/></DataTrigger></Style.Triggers></Style></Grid.Style>
       <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-      <TextBlock x:Name="CameraConnection" VerticalAlignment="Center" Text="{Binding CameraFooterText}" ToolTip="{Binding CameraFooterHint}" TextWrapping="Wrap" type:PaletteBrush.ForegroundKey="{Binding CameraFooterForegroundKey}" FontSize="{x:Static type:UiTypography.Label}" AutomationProperties.Name="{DynamicResource Work.CameraState}" AutomationProperties.LiveSetting="Polite"/>
-      <TextBlock Grid.Column="1" FontSize="{x:Static type:UiTypography.Label}" HorizontalAlignment="Right"><TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Visibility" Value="{Binding DataContext.PaceVisibility,RelativeSource={RelativeSource AncestorType=Window}}"/><Setter Property="Text" Value="{Binding DataContext.LeftPaceText,RelativeSource={RelativeSource AncestorType=Window}}"/><Style.Triggers><DataTrigger Binding="{Binding PositionId}" Value="right"><Setter Property="Text" Value="{Binding DataContext.RightPaceText,RelativeSource={RelativeSource AncestorType=Window}}"/></DataTrigger><DataTrigger Binding="{Binding DataContext.IsCompact,RelativeSource={RelativeSource AncestorType=Window}}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers></Style></TextBlock.Style></TextBlock>
+      <Border Style="{DynamicResource CameraStatusPill}" HorizontalAlignment="Left" ToolTip="{Binding CameraStatusDetail}">
+       <TextBlock x:Name="CameraConnection" Text="{Binding CameraFooterText}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
+                  AutomationProperties.AutomationId="Workstation.CameraStatus" AutomationProperties.Name="{Binding CameraStatusDetail}"
+                  AutomationProperties.LiveSetting="Polite"/>
+      </Border>
+      <TextBlock Grid.Column="1" Text="{Binding ShiftAssignmentsText}" FontSize="{x:Static type:UiTypography.Label}" VerticalAlignment="Center"
+                 HorizontalAlignment="Right" Margin="6,0,0,0">
+       <TextBlock.Style><Style TargetType="TextBlock">
+        <Setter Property="Visibility" Value="{Binding DataContext.PaceVisibility,RelativeSource={RelativeSource AncestorType=Window}}"/>
+        <Style.Triggers><DataTrigger Binding="{Binding DataContext.IsCompact,RelativeSource={RelativeSource AncestorType=Window}}" Value="True">
+         <Setter Property="Visibility" Value="Collapsed"/>
+        </DataTrigger></Style.Triggers>
+       </Style></TextBlock.Style>
+      </TextBlock>
      </Grid>
      </Grid>
     </StackPanel>

@@ -29,6 +29,7 @@ public sealed partial class SupplyStationPositionViewModel
     public StationPositionState? SupplyControl => owner.Snapshot?.Positions?.SingleOrDefault(p => p.Id == PositionId)?.SupplyControl;
     public bool SupplyEnabled => SupplyControl?.Mode is null or StationPositionMode.Enabled;
     public bool SupplyDisabling => SupplyControl?.Mode == StationPositionMode.Disabling;
+    public bool SupplyInactive => !SupplyEnabled;
     public bool SupplyDisabled => SupplyControl?.Mode == StationPositionMode.Disabled;
     public bool SupplyConfigured => Arrival?.Configured != false;
     public bool CanChangeSupply => SupplyConfigured && owner.Fresh && owner.CanStartOperation && owner.Application is IStationPositionControl;
@@ -60,10 +61,6 @@ public sealed partial class SupplyStationPositionViewModel
     public string SupplyNotice => SupplyDisabling
         ? UiText.Get("Work.DisablingExplain")
         : SupplyConfigured ? UiText.Get("Work.DisabledExplain") : UiText.Get("Work.NoCameraCode");
-    public string EnableBackgroundKey => SupplyEnabled ? "Accent" : "Surface";
-    public string EnableForegroundKey => SupplyEnabled ? "OnAccent" : "Muted";
-    public string DisableBackgroundKey => SupplyEnabled ? "Surface" : SupplyDisabling ? "OperatorWarning" : "OperatorInactive";
-    public string DisableForegroundKey => SupplyEnabled ? "Muted" : SupplyDisabling ? "OperatorOnWarning" : "InkOnInactive";
     internal Task SetSupplyEnabledAsync(bool enabled) => owner.RunAsync(async () =>
     {
         if (!owner.Fresh || owner.Application is not IStationPositionControl control || owner.Snapshot is not { } snapshot) return;

@@ -59,6 +59,86 @@
   </Style.Triggers>
  </Style>
  <Style TargetType="Button" BasedOn="{StaticResource WorkstationButton}"/>
+ <Style x:Key="StatusPillNeutral" TargetType="Border">
+  <Setter Property="Background" Value="{DynamicResource Soft}"/>
+  <Setter Property="BorderBrush" Value="{DynamicResource Line}"/>
+  <Setter Property="BorderThickness" Value="1"/>
+  <Setter Property="CornerRadius" Value="{DynamicResource RadiusBadge}"/>
+  <Setter Property="Padding" Value="9,4"/>
+  <Setter Property="VerticalAlignment" Value="Center"/>
+  <Setter Property="IsHitTestVisible" Value="True"/>
+  <Setter Property="TextElement.Foreground" Value="{DynamicResource Muted}"/>
+  <Setter Property="TextElement.FontSize" Value="{x:Static type:UiTypography.Label}"/>
+  <Setter Property="TextElement.FontWeight" Value="{x:Static type:UiTypography.Emphasis}"/>
+ </Style>
+ <Style x:Key="StatusPillSuccess" TargetType="Border" BasedOn="{StaticResource StatusPillNeutral}">
+  <Setter Property="Background" Value="{DynamicResource SuccessBackground}"/>
+  <Setter Property="BorderBrush" Value="{DynamicResource SuccessBorder}"/>
+  <Setter Property="TextElement.Foreground" Value="{DynamicResource OperatorSuccess}"/>
+ </Style>
+ <Style x:Key="StatusPillWarning" TargetType="Border" BasedOn="{StaticResource StatusPillNeutral}">
+  <Setter Property="Background" Value="{DynamicResource WarningBackground}"/>
+  <Setter Property="BorderBrush" Value="{DynamicResource WarningBorder}"/>
+  <Setter Property="TextElement.Foreground" Value="{DynamicResource OperatorWarning}"/>
+ </Style>
+ <Style x:Key="StatusPillDanger" TargetType="Border" BasedOn="{StaticResource StatusPillNeutral}">
+  <Setter Property="Background" Value="{DynamicResource DangerBackground}"/>
+  <Setter Property="BorderBrush" Value="{DynamicResource DangerBorder}"/>
+  <Setter Property="TextElement.Foreground" Value="{DynamicResource OperatorDanger}"/>
+ </Style>
+ <Style x:Key="SegmentedToggleContainer" TargetType="Border">
+  <Setter Property="Background" Value="{DynamicResource Soft}"/>
+  <Setter Property="CornerRadius" Value="{DynamicResource RadiusControl}"/>
+  <Setter Property="Padding" Value="2"/>
+  <Setter Property="VerticalAlignment" Value="Center"/>
+ </Style>
+ <Style x:Key="SegmentedToggleOption" TargetType="Button" BasedOn="{StaticResource WorkstationButton}">
+  <Setter Property="MinHeight" Value="44"/>
+  <Setter Property="Padding" Value="9,0"/>
+  <Setter Property="Margin" Value="0"/>
+  <Setter Property="FontSize" Value="{x:Static type:UiTypography.Label}"/>
+  <Setter Property="Template">
+   <Setter.Value>
+    <ControlTemplate TargetType="Button">
+     <Border x:Name="Segment" Background="{DynamicResource Soft}" BorderBrush="{DynamicResource Soft}"
+             BorderThickness="1" CornerRadius="{DynamicResource RadiusControl}" Padding="{TemplateBinding Padding}">
+      <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" RecognizesAccessKey="True"/>
+     </Border>
+     <ControlTemplate.Triggers>
+      <Trigger Property="IsMouseOver" Value="True">
+       <Setter TargetName="Segment" Property="Background" Value="{DynamicResource SurfaceHover}"/>
+      </Trigger>
+      <Trigger Property="Selector.IsSelected" Value="True">
+       <Setter TargetName="Segment" Property="Background" Value="{DynamicResource Surface}"/>
+       <Setter TargetName="Segment" Property="BorderBrush" Value="{DynamicResource Line}"/>
+       <Setter Property="FontWeight" Value="{x:Static type:UiTypography.Emphasis}"/>
+      </Trigger>
+      <Trigger Property="IsEnabled" Value="False">
+       <Setter Property="Foreground" Value="{DynamicResource DisabledText}"/>
+      </Trigger>
+     </ControlTemplate.Triggers>
+    </ControlTemplate>
+   </Setter.Value>
+  </Setter>
+ </Style>
+ <Style x:Key="ChuteCopyAction" TargetType="Button" BasedOn="{StaticResource WorkstationButton}">
+  <Setter Property="Margin" Value="0"/>
+  <Setter Property="Background" Value="{DynamicResource AccentBackground}"/>
+  <Setter Property="BorderBrush" Value="{DynamicResource AccentBackground}"/>
+  <Setter Property="Foreground" Value="{DynamicResource Accent}"/>
+  <Setter Property="FontWeight" Value="{x:Static type:UiTypography.Emphasis}"/>
+  <Setter Property="Cursor" Value="Hand"/>
+ </Style>
+ <Style x:Key="UnpackAction" TargetType="Button" BasedOn="{StaticResource WorkstationButton}">
+  <Setter Property="Background" Value="{DynamicResource OperatorWarning}"/>
+  <Setter Property="BorderBrush" Value="{DynamicResource OperatorWarning}"/>
+  <Setter Property="Foreground" Value="{DynamicResource OperatorOnWarning}"/>
+  <Setter Property="FontWeight" Value="{x:Static type:UiTypography.Emphasis}"/>
+  <Style.Triggers>
+   <Trigger Property="IsMouseOver" Value="True"><Setter Property="Opacity" Value="0.94"/></Trigger>
+   <Trigger Property="IsPressed" Value="True"><Setter Property="Opacity" Value="0.86"/></Trigger>
+  </Style.Triggers>
+ </Style>
  <Style x:Key="QuietButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
   <Setter Property="Background" Value="Transparent"/><Setter Property="BorderBrush" Value="Transparent"/>
  </Style>

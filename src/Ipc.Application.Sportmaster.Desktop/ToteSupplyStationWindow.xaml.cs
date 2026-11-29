@@ -54,7 +54,12 @@ public partial class ToteSupplyStationWindow : UserControl
         ClockText.Text = now.ToString("HH:mm:ss", CultureInfo.InvariantCulture);
         ClockText.ToolTip = now.ToString("yyyy-MM-dd HH:mm:ss zzz", CultureInfo.InvariantCulture);
         MuteButton.Content = UiText.Get(host.ToteMuted ? "Tote.SoundOn" : "Tote.Mute");
-        CountText.Text = tote.DispatchedCount.ToString(CultureInfo.InvariantCulture);
+        var assigned = tote.DispatchedCount;
+        var plan = tote.PlannedCount;
+        CountText.Text = plan is { } target ? UiText.Format("Tote.Progress", assigned, target) : UiText.Format("Tote.AssignedCount", assigned);
+        ToteProgress.Maximum = plan ?? 1;
+        ToteProgress.Value = plan is { } total ? Math.Min(total, assigned) : 0;
+        ToteProgress.Visibility = plan is null ? Visibility.Collapsed : Visibility.Visible;
         SessionFeedback.Text = noticeKey is null ? "" : UiText.Get(noticeKey);
         leftLane.Refresh(tote.LeftHistory);
         rightLane.Refresh(tote.RightHistory);
@@ -77,6 +82,7 @@ public partial class ToteSupplyStationWindow : UserControl
         catch (InvalidOperationException) { ShowNotice("Tote.FinishBeforeChanging"); return false; }
         tote.PlannedCount = count;
         ShowNotice(null);
+        Refresh();
         return true;
     }
 
@@ -97,7 +103,11 @@ public partial class ToteSupplyStationWindow : UserControl
     {
         if (!CommitInputs()) return;
         Refresh();
-        if (tote.HasShortage && new ToteEndSupplyConfirmWindow(tote) { Owner = host }.ShowDialog() != true) return;
+        if (tote.HasShortage && new ToteEndSupplyConfirmWindow(tote) { Owner = host }.ShowDialog() != true)
+        {
+            host.FocusToteLane();
+            return;
+        }
         try { tote.ResetSession(); }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidOperationException)
         {
@@ -111,6 +121,7 @@ public partial class ToteSupplyStationWindow : UserControl
         rightLane.ResetHistory();
         ShowNotice("Tote.Ended");
         Refresh();
+        host.FocusToteLane();
     }
 
     async void CheckRcs_Click(object sender, RoutedEventArgs args) => await host.ViewModel.CheckRcsAsync();

@@ -18,6 +18,7 @@ public partial class ParcelViewModel
             return smPreferences;
         }
     }
+    public event Action<bool, bool>? AppearancePreferencesApplied;
     public string WindowPreferenceStatus { get; private set; } = "";
     public bool HasUnsavedWindowPreference => BusinessDesktopCatalog.For(windowPreferenceApplication).UsesStationDisplayPreferences ? SmPreferences.WindowChanged : windowPreferenceApplication is not null && windowModeDraft != savedWindowMode;
     public PresentationPreferences.WindowOpeningMode WindowModeDraft
@@ -71,7 +72,7 @@ public partial class ParcelViewModel
         }
         if (saveDisplay)
         {
-            SmPreferences.Save();
+            SaveDisplayPreferences();
             WindowPreferenceStatus = (saveWindow ? WindowPreferenceStatus + " " : "") + SmPreferences.SaveSummary;
             Message = WindowPreferenceStatus;
         }
@@ -80,11 +81,19 @@ public partial class ParcelViewModel
     public async Task SaveSmPreferencesAsync()
     {
         await RequireManagementModeAsync();
-        SmPreferences.Save();
+        SaveDisplayPreferences();
         WindowPreferenceStatus = SmPreferences.SaveSummary;
         Message = UiText.Get("Settings.SavedSeparately") + WindowPreferenceStatus;
         WindowPreferenceChanged();
     }
+    void SaveDisplayPreferences()
+    {
+        var saved = SmPreferences.Save();
+        var theme = saved.Any(item => item is { Path: nameof(SmDisplayPreferenceDraft.ThemeId), State: "Saved", Diagnostic: null });
+        var language = saved.Any(item => item is { Path: nameof(SmDisplayPreferenceDraft.Language), State: "Saved", Diagnostic: null });
+        if (theme || language) AppearancePreferencesApplied?.Invoke(theme, language);
+    }
+
     void WindowPreferenceChanged()
     {
         Changed(nameof(WindowModeDraft)); Changed(nameof(WindowPreferenceStatus));

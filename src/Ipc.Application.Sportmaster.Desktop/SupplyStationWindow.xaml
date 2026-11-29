@@ -195,38 +195,17 @@
          <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Text" Value="{Binding PaceText}"/><Style.Triggers><DataTrigger Binding="{Binding IsCompact}" Value="True"><Setter Property="Text" Value="{Binding PaceCompact}"/></DataTrigger></Style.Triggers></Style></TextBlock.Style>
         </TextBlock>
        </Border>
-       <Button AutomationProperties.AutomationId="Workstation.CheckRcs" x:Name="RcsConnection" Grid.Column="3" VerticalAlignment="Center" Margin="8,0,0,0" MinHeight="44"
-               Content="{Binding RcsButtonText}" Click="RcsConnection_Click" IsEnabled="{Binding CanCheckRcs}"
-               FontSize="{x:Static type:UiTypography.Label}" Padding="10,6"
-               AutomationProperties.Name="{DynamicResource Work.CheckRcs}" AutomationProperties.ItemStatus="{Binding RcsButtonText}"
-               ToolTip="{DynamicResource Work.CheckRcsHelp}">
-        <Button.Style>
-         <Style TargetType="Button" BasedOn="{StaticResource StationButton}">
-          <Setter Property="Background" Value="{DynamicResource WarningBackground}"/>
-          <Setter Property="BorderBrush" Value="{DynamicResource WarningBorder}"/>
-          <Setter Property="Foreground" Value="{DynamicResource Warning}"/>
-          <Setter Property="Template">
-           <Setter.Value><ControlTemplate TargetType="Button">
-            <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1"
-                    CornerRadius="{DynamicResource RadiusBadge}" Padding="{TemplateBinding Padding}">
-             <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Center"/>
-            </Border>
-           </ControlTemplate></Setter.Value>
-          </Setter>
-          <Style.Triggers>
-           <DataTrigger Binding="{Binding RcsState}" Value="Online">
-            <Setter Property="Background" Value="{DynamicResource Success}"/><Setter Property="BorderBrush" Value="{DynamicResource Success}"/>
-            <Setter Property="Foreground" Value="{DynamicResource Surface}"/>
-           </DataTrigger>
-           <DataTrigger Binding="{Binding RcsState}" Value="Offline">
-            <Setter Property="Background" Value="{DynamicResource Danger}"/><Setter Property="BorderBrush" Value="{DynamicResource Danger}"/>
-            <Setter Property="Foreground" Value="{DynamicResource Surface}"/>
-           </DataTrigger>
-           <DataTrigger Binding="{Binding IsSettingsWorkspace}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
-          </Style.Triggers>
-         </Style>
-        </Button.Style>
-       </Button>
+       <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center" Margin="8,0,0,0">
+        <Border Style="{DynamicResource RcsStatusPill}" ToolTip="{Binding RcsServiceStatus}"
+                AutomationProperties.AutomationId="Workstation.RcsStatus">
+         <TextBlock Text="{Binding RcsStatusLabel}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
+        </Border>
+        <Button x:Name="RcsConnection" AutomationProperties.AutomationId="Workstation.CheckRcs" Margin="4,0,0,0"
+                Content="{DynamicResource Work.HealthCheck}" Click="RcsConnection_Click" IsEnabled="{Binding CanCheckRcs}"
+                Style="{StaticResource StationButton}" FontSize="{x:Static type:UiTypography.Label}" Padding="8,0"
+                AutomationProperties.Name="{DynamicResource Work.CheckRcs}" AutomationProperties.ItemStatus="{Binding RcsButtonText}"
+                ToolTip="{DynamicResource Work.CheckRcsHelp}"/>
+       </StackPanel>
       </Grid>
      </Grid>
     </Border>
@@ -350,5 +329,7 @@
     </StackPanel>
    </ScrollViewer>
   </Border>
+  <type:WorkstationToastHost x:Name="ToastHost" Grid.RowSpan="4" Grid.ColumnSpan="2" Panel.ZIndex="30"
+                             HorizontalAlignment="Right" VerticalAlignment="Top" Margin="16,54,24,0" MaxWidth="520"/>
  </Grid>
 </Window>

@@ -33,6 +33,8 @@ public sealed partial class ParameterSettingsControl
         var hint = Text("");
         WorkstationLocalizationManager.Bind(hint, TextBlock.TextProperty, "Param.SearchPlaceholder");
         AutomationProperties.SetAutomationId(hint, "ParameterSearch.Placeholder");
+        hint.TextWrapping = TextWrapping.NoWrap;
+        hint.TextTrimming = TextTrimming.CharacterEllipsis;
         hint.IsHitTestVisible = false; hint.FontSize = UiTypography.Label; hint.Margin = new(36, 0, 8, 0); hint.VerticalAlignment = VerticalAlignment.Center; input.Children.Add(hint);
         WorkstationLocalizationManager.Bind(search, AutomationProperties.NameProperty, "Param.SearchName");
         AutomationProperties.SetAutomationId(search, "ParameterSearch");

@@ -19,6 +19,18 @@ public sealed partial class ParcelRepository
     DateTimeOffset stationOpenedAt;
     internal string? CurrentStationShiftId => stationShiftId;
     internal double CurrentStationElapsed => stationShiftId is null ? 0 : Math.Max(0, stationTime.GetElapsedTime(stationOpenedTicks).TotalMilliseconds);
+    internal Dictionary<string, long>? ReadCurrentShiftAssignments()
+    {
+        if (stationShiftId is null) return null;
+        using var command = db.CreateCommand();
+        command.CommandText = "SELECT position,assigned FROM station_shift_totals WHERE shift=$shift";
+        command.Parameters.AddWithValue("$shift", stationShiftId);
+        using var rows = command.ExecuteReader();
+        var assignments = new Dictionary<string, long>(StringComparer.Ordinal);
+        while (rows.Read()) assignments.Add(rows.GetString(0), rows.GetInt64(1));
+        return assignments;
+    }
+
     internal void OpenStationShift(Guid runtime, TimeProvider clock, DateTimeOffset openedAt, long openedTicks)
     {
         if (stationShiftId is not null) throw new InvalidOperationException("同一业务实例不能重复开班");

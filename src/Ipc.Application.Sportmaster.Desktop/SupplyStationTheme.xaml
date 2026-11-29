@@ -151,4 +151,52 @@
   <Setter Property="Margin" Value="0,8,0,0"/>
   <Style.Triggers><DataTrigger Binding="{Binding IsTight}" Value="True"><Setter Property="Margin" Value="0"/></DataTrigger></Style.Triggers>
  </Style>
+
+ <Style x:Key="VehicleStatusPill" TargetType="Border" BasedOn="{StaticResource StatusPillNeutral}">
+  <Style.Triggers>
+   <DataTrigger Binding="{Binding VehicleStatusForegroundKey}" Value="OperatorSuccess">
+    <Setter Property="Background" Value="{DynamicResource SuccessBackground}"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource SuccessBorder}"/>
+    <Setter Property="TextElement.Foreground" Value="{DynamicResource OperatorSuccess}"/>
+   </DataTrigger>
+   <DataTrigger Binding="{Binding VehicleStatusForegroundKey}" Value="OperatorDanger">
+    <Setter Property="Background" Value="{DynamicResource WarningBackground}"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource WarningBorder}"/>
+    <Setter Property="TextElement.Foreground" Value="{DynamicResource OperatorWarning}"/>
+   </DataTrigger>
+  </Style.Triggers>
+ </Style>
+ <Style x:Key="CameraStatusPill" TargetType="Border" BasedOn="{StaticResource StatusPillNeutral}">
+  <Style.Triggers>
+   <DataTrigger Binding="{Binding CameraFooterForegroundKey}" Value="Success">
+    <Setter Property="Background" Value="{DynamicResource SuccessBackground}"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource SuccessBorder}"/>
+    <Setter Property="TextElement.Foreground" Value="{DynamicResource OperatorSuccess}"/>
+   </DataTrigger>
+   <DataTrigger Binding="{Binding CameraFooterForegroundKey}" Value="Danger">
+    <Setter Property="Background" Value="{DynamicResource DangerBackground}"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource DangerBorder}"/>
+    <Setter Property="TextElement.Foreground" Value="{DynamicResource OperatorDanger}"/>
+   </DataTrigger>
+   <DataTrigger Binding="{Binding ShowUncalibratedHint}" Value="True">
+    <Setter Property="Background" Value="{DynamicResource WarningBackground}"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource WarningBorder}"/>
+    <Setter Property="TextElement.Foreground" Value="{DynamicResource OperatorWarning}"/>
+   </DataTrigger>
+  </Style.Triggers>
+ </Style>
+ <Style x:Key="RcsStatusPill" TargetType="Border" BasedOn="{StaticResource StatusPillNeutral}">
+  <Style.Triggers>
+   <DataTrigger Binding="{Binding RcsState}" Value="Online">
+    <Setter Property="Background" Value="{DynamicResource SuccessBackground}"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource SuccessBorder}"/>
+    <Setter Property="TextElement.Foreground" Value="{DynamicResource OperatorSuccess}"/>
+   </DataTrigger>
+   <DataTrigger Binding="{Binding RcsState}" Value="Offline">
+    <Setter Property="Background" Value="{DynamicResource DangerBackground}"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource DangerBorder}"/>
+    <Setter Property="TextElement.Foreground" Value="{DynamicResource OperatorDanger}"/>
+   </DataTrigger>
+  </Style.Triggers>
+ </Style>
 </ResourceDictionary>

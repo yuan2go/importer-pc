@@ -1362,7 +1362,7 @@ It may have been removed during cleanup.</sys:String>
   <sys:String x:Key="Param.AllApplied" xml:space="preserve">All settings applied</sys:String>
   <sys:String x:Key="Param.AppliedAfterRestart" xml:space="preserve">Saved · Applies after restart</sys:String>
   <sys:String x:Key="Param.Dirty" xml:space="preserve">Unsaved changes</sys:String>
-  <sys:String x:Key="Param.DirtyCount" xml:space="preserve">Unsaved changes · {0}</sys:String>
+  <sys:String x:Key="Param.DirtyCount" xml:space="preserve">● Unsaved changes · {0}</sys:String>
   <sys:String x:Key="Param.ViewChanges" xml:space="preserve">Review Changes</sys:String>
   <sys:String x:Key="Param.DiscardChanges" xml:space="preserve">Discard Changes</sys:String>
   <sys:String x:Key="Param.SaveAndLeave" xml:space="preserve">Save and Leave</sys:String>
@@ -1377,7 +1377,7 @@ It may have been removed during cleanup.</sys:String>
   <sys:String x:Key="Tote.AssignedCount" xml:space="preserve">Assigned · {0}</sys:String>
   <sys:String x:Key="Tote.Progress" xml:space="preserve">{0} / {1}</sys:String>
   <sys:String x:Key="Tote.CameraCode" xml:space="preserve">Camera code · {0}</sys:String>
-  <sys:String x:Key="Tote.AgvDetail" xml:space="preserve">AGV {0} · {1} · {2}</sys:String>
+  <sys:String x:Key="Tote.AgvDetail" xml:space="preserve">AGV {0} · Camera code {1} · {2}</sys:String>
   <sys:String x:Key="Work.CopyChute" xml:space="preserve">Copy chute number</sys:String>
   <sys:String x:Key="Work.ChuteCopied" xml:space="preserve">Copied {0}</sys:String>
   <sys:String x:Key="Work.ClipboardUnavailable" xml:space="preserve">Clipboard unavailable. Try again in a moment.</sys:String>

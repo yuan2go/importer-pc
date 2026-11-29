@@ -149,9 +149,8 @@ public sealed partial class SupplyStationPositionViewModel
     void NotifySlotDisplay()
     {
         foreach (var (name, value) in new (string, object?)[] {
-            (nameof(Arrival), Arrival), (nameof(SupplyEnabled), SupplyEnabled), (nameof(SupplyDisabling), SupplyDisabling), (nameof(SupplyDisabled), SupplyDisabled),
+            (nameof(Arrival), Arrival), (nameof(SupplyEnabled), SupplyEnabled), (nameof(SupplyInactive), SupplyInactive), (nameof(SupplyDisabling), SupplyDisabling), (nameof(SupplyDisabled), SupplyDisabled),
             (nameof(SupplyConfigured), SupplyConfigured), (nameof(CanChangeSupply), CanChangeSupply), (nameof(CanConfirmPlacementRemoval), CanConfirmPlacementRemoval), (nameof(ShowConfirmedPlacementRemoval), ShowConfirmedPlacementRemoval), (nameof(DisableLabel), DisableLabel), (nameof(EnableLabel), EnableLabel), (nameof(SupplyNotice), SupplyNotice), (nameof(SupplyStateText), SupplyStateText),
-            (nameof(EnableBackgroundKey), EnableBackgroundKey), (nameof(EnableForegroundKey), EnableForegroundKey), (nameof(DisableBackgroundKey), DisableBackgroundKey), (nameof(DisableForegroundKey), DisableForegroundKey),
             (nameof(Barcode), Barcode), (nameof(HasCurrentInput), HasCurrentInput), (nameof(BarcodePlaceholder), BarcodePlaceholder),
             (nameof(BarcodeObservationKey), BarcodeObservationKey),
             (nameof(CanViewCurrentPicture), CanViewCurrentPicture), (nameof(CanViewWorkDetails), CanViewWorkDetails), (nameof(PictureUnavailableReason), PictureUnavailableReason), (nameof(CurrentTaskAvailable), CurrentTaskAvailable), (nameof(SlotAvailable), SlotAvailable), (nameof(Slot), Slot),

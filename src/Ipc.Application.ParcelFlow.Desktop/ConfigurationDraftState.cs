@@ -1,4 +1,5 @@
 using Ipc.Platform;
+using Ipc.Presentation.Wpf;
 namespace Ipc.Application.ParcelFlow.Desktop;
 
 public partial class ParcelViewModel
@@ -34,5 +35,26 @@ public partial class ParcelViewModel
         "高级JSON" => ConfigurationDraft != savedCandidate,
         _ => ConfigurationEditSignature() != savedEditorSignature
     };
+    internal void DiscardConfigurationEdits()
+    {
+        if (!CanDiscardConfiguration) return;
+        if (HasUnsavedConfiguration)
+        {
+            if (configurationAuthority == "结构化表单" && configurationReviewBaseline is { } baseline)
+            {
+                LoadStructuredConfiguration(baseline, installedCatalog ?? throw new InvalidOperationException(UiText.Get("Settings.LoadFailed")));
+                AcceptEditorBaseline();
+            }
+            ConfigurationDraft = savedCandidate;
+        }
+        if (smPreferences?.HasChanges == true) smPreferences.DiscardEdits();
+        if (HasUnsavedWindowPreference) WindowModeDraft = savedWindowMode;
+        reviewedConfigurationSignature = null;
+        reviewedConfigurationChanges = [];
+        NotifyConfigurationEditorState();
+        NotifyConfigurationReview();
+        Message = "";
+    }
+
     void AcceptEditorBaseline() => savedEditorSignature = ConfigurationEditSignature();
 }

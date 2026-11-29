@@ -82,7 +82,7 @@
    </ScrollViewer>
    <ContentControl x:Name="EditorHost" Visibility="Collapsed"/>
   </Grid>
-  <Border Grid.Row="2" Style="{StaticResource OperatorActionFooter}" Padding="20,0" Height="64">
+  <Border Grid.Row="2" Style="{StaticResource OperatorActionFooter}" Padding="16,4" MinHeight="56">
    <DockPanel>
     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
      <Button AutomationProperties.AutomationId="StationSettings.ReturnToWorkstation" x:Name="ReturnToWorkstation" Content="{DynamicResource Settings.ReturnWork}" Click="Return_Click" Margin="0,0,8,0"
@@ -92,12 +92,26 @@
      <StackPanel x:Name="EditActions" Orientation="Horizontal" Visibility="Collapsed"/>
     </StackPanel>
     <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
-     <TextBlock x:Name="SettingsDraft" Text="{type:LocalizedLabel ConfigurationDraftStatusText}" Visibility="Collapsed" ToolTip="{Binding ConfigurationDraftStatusText}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
+     <TextBlock x:Name="SettingsDraft" Text="{type:LocalizedLabel ConfigurationFooterText}" Visibility="Collapsed"
+                AutomationProperties.AutomationId="Parameters.FooterStatus" ToolTip="{Binding ConfigurationFooterText}"
+                TextWrapping="NoWrap" TextTrimming="CharacterEllipsis">
+      <TextBlock.Style>
+       <Style TargetType="TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource Muted}"/>
+        <Style.Triggers><DataTrigger Binding="{Binding HasConfigurationEdits}" Value="True">
+         <Setter Property="Foreground" Value="{DynamicResource OperatorWarning}"/>
+         <Setter Property="FontWeight" Value="{x:Static type:UiTypography.Emphasis}"/>
+        </DataTrigger></Style.Triggers>
+       </Style>
+      </TextBlock.Style>
+     </TextBlock>
      <TextBlock x:Name="SettingsFeedback" Text="{Binding WorkFeedback}" FontSize="{x:Static type:UiTypography.Label}"
                 Foreground="{DynamicResource Muted}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
                 ToolTip="{Binding WorkFeedback}" AutomationProperties.LiveSetting="Polite"/>
     </StackPanel>
    </DockPanel>
   </Border>
+  <type:WorkstationToastHost x:Name="ToastHost" Grid.RowSpan="3" Panel.ZIndex="5"
+                             HorizontalAlignment="Right" VerticalAlignment="Top" Margin="12,58,18,0" MaxWidth="470"/>
  </Grid>
 </Window>

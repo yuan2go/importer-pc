@@ -69,7 +69,7 @@ public sealed partial class ParameterSettingsControl
         if (settingsRoot is null || directoryRail is null) return;
         var single = FirstConfiguration && currentPage is not null && OrderedPages().Count(p => p.Category == currentPage.Category) == 1;
         directoryRail.Visibility = single ? Visibility.Collapsed : Visibility.Visible;
-        settingsRoot.ColumnDefinitions[0].Width = new(single ? 0 : settingsRoot.ActualWidth < 960 ? 200 : 240);
+        settingsRoot.ColumnDefinitions[0].Width = new(single ? 0 : settingsRoot.ActualWidth < 960 ? 200 : Audience == SmParameterAudience.Technical ? 268 : 240);
     }
     void RefreshAvailablePages()
     {

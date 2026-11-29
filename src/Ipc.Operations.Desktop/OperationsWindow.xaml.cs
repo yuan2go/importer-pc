@@ -347,6 +347,10 @@ public partial class OperationsWindow : Window
             // event before WPF accepts another Close (e.g. before Loaded ran).
             await Dispatcher.InvokeAsync(Close);
         }
+        catch (OperationCanceledException) when (!lifetime.IsCancellationRequested)
+        {
+            closing = false; IsEnabled = true;
+        }
         catch (Exception error)
         {
             canClose = false; closing = false; IsEnabled = true;

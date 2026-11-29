@@ -40,7 +40,7 @@ public partial class MaintenancePage : UserControl
     {
         if (footer is not null) MainParameterEditor.SetStationSettingsLayout(true);
         ConfigurationFooter.Visibility = footer is null ? Visibility.Visible : Visibility.Collapsed;
-        foreach (var action in new[] { ViewChanges, SaveChanges })
+        foreach (var action in new[] { DiscardChanges, ViewChanges, SaveChanges })
         {
             if (action.Parent is Panel current) current.Children.Remove(action);
             (footer ?? ConfigurationActions).Children.Add(action);
@@ -86,20 +86,45 @@ public partial class MaintenancePage : UserControl
         lastCanEditForm = vm.CanEditFormConfiguration;
         if (sourceChanged || MainParameterEditor.Visibility == Visibility.Visible) ShowParameterEditor();
     }
-    async void SaveChanges_Click(object sender, RoutedEventArgs e)
+    async void SaveChanges_Click(object sender, RoutedEventArgs e) => await SaveSettingsAsync(Window.GetWindow(this));
+
+    void DiscardChanges_Click(object sender, RoutedEventArgs e)
     {
-        if (DataContext is not ParcelViewModel vm || vm.Busy || !vm.IsManagementMode) return;
+        if (DataContext is ParcelViewModel vm) vm.DiscardConfigurationEdits();
+    }
+
+    public async Task<bool> ConfirmCloseWithEditsAsync(Window owner)
+    {
+        if (DataContext is not ParcelViewModel vm || !ConfigurationCloseGuard.HasUnsaved(vm, this) && !vm.HasUnconfirmedConfigurationSubmission)
+            return true;
+        return ConfigurationCloseGuard.ChooseUnsavedAction(owner, vm.IsManagementMode && !vm.Busy, vm.CanDiscardConfiguration) switch
+        {
+            ConfigurationCloseGuard.UnsavedAction.Save => await SaveSettingsAsync(owner),
+            ConfigurationCloseGuard.UnsavedAction.Discard => DiscardAndCheck(),
+            _ => false
+        };
+
+        bool DiscardAndCheck()
+        {
+            vm.DiscardConfigurationEdits();
+            return !vm.HasConfigurationEdits && !vm.HasUnconfirmedConfigurationSubmission;
+        }
+    }
+
+    async Task<bool> SaveSettingsAsync(Window? owner)
+    {
+        if (DataContext is not ParcelViewModel vm || vm.Busy || !vm.IsManagementMode) return false;
         if (!vm.HasUnconfirmedConfigurationSubmission && !vm.HasUnsavedConfiguration && vm.HasUnsavedDisplayPreferences)
         {
-            await vm.RunAsync(vm.SaveWindowPreferenceAsync, "保存打开方式");
-            return;
+            await vm.RunAsync(vm.SaveWindowPreferenceAsync, UiText.Get("Param.SaveApply"));
+            return !vm.HasConfigurationEdits;
         }
         if (!vm.HasUnconfirmedConfigurationSubmission)
         {
             if (vm.CanEditFormConfiguration && ConfigurationCloseGuard.CommitAndFindInvalid(this, enabledOnly: true) is { } invalid)
             {
                 vm.Message = UiText.Get("Param.FixHighlighted");
-                FocusInvalidEditor(invalid); return;
+                FocusInvalidEditor(invalid); return false;
             }
             bool ready = false;
             await vm.RunAsync(async () => ready = await vm.PrepareConfigurationReviewAsync(), "检查要保存的设置");
@@ -107,14 +132,15 @@ public partial class MaintenancePage : UserControl
             {
                 if (vm.CanEditFormConfiguration && vm.ParameterEditor?.Issues.Count > 0) { ShowParameterEditor(); MainParameterEditor.FocusFirstIssue(); }
                 else if (!vm.AdvancedConfigurationReadOnly) { ShowTechnicalTool(1); AdvancedJsonEditor.Focus(); AdvancedJsonEditor.BringIntoView(); }
-                return;
+                return false;
             }
         }
         // The dialog owns protected focus, not the VM's async operation lane.
         // Each authorization, pause and submit below retains its original guard.
-        var review = new ConfigurationSaveReviewWindow(Window.GetWindow(this), vm);
+        var review = new ConfigurationSaveReviewWindow(owner, vm);
         review.NavigateRequested += (_, path) => { ShowParameterEditor(); MainParameterEditor.NavigateTo(path); };
         review.ShowDialog();
+        return !vm.HasConfigurationEdits && !vm.HasUnconfirmedConfigurationSubmission;
     }
     void FocusInvalidEditor(FrameworkElement editor)
     {

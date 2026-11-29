@@ -154,12 +154,12 @@
     <Grid>
      <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
      <Grid VerticalAlignment="Center" Margin="0,0,8,0">
-      <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition MaxWidth="160"/></Grid.ColumnDefinitions>
+      <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
       <TextBlock Text="{DynamicResource Ops.Title}" FontSize="{x:Static type:UiTypography.PageTitle}" FontWeight="{x:Static type:UiTypography.Emphasis}"
                  Foreground="{DynamicResource Ink}" VerticalAlignment="Center"/>
-      <Border Grid.Column="1" Background="{DynamicResource Soft}" BorderBrush="{DynamicResource Line}" BorderThickness="1"
-              CornerRadius="{DynamicResource RadiusBadge}" Padding="8,3" Margin="8,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center">
-       <TextBlock AutomationProperties.AutomationId="Operations.StationText" x:Name="StationText" Text="{DynamicResource Ops.VerifyStation}" TextTrimming="CharacterEllipsis"
+      <Border Grid.Column="1" Style="{DynamicResource StatusPillNeutral}" Margin="8,0,0,0"
+              HorizontalAlignment="Left" ToolTip="{Binding Text, ElementName=StationText}">
+       <TextBlock AutomationProperties.AutomationId="Operations.StationText" x:Name="StationText" Text="{DynamicResource Ops.VerifyStation}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
                   Foreground="{DynamicResource Muted}" FontSize="{x:Static type:UiTypography.Label}"/>
       </Border>
      </Grid>

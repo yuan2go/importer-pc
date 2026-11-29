@@ -74,7 +74,9 @@ public partial class SupplyStationPosition : UserControl
         Move(InputFeedback, tote.Feedback);
         Move(RcsGuidancePanel, tote.UnknownGuide);
         SubmitBarcode.SetResourceReference(ContentControl.ContentProperty, "Tote.Dispatch");
-        SubmitBarcode.Margin = new(0, 0, 5, 0);
+        SubmitBarcode.Margin = new(0);
+        SubmitBarcode.MinHeight = 44;
+        SubmitBarcode.SetResourceReference(StyleProperty, "Primary");
         BarcodeEntry.FontSize = UiTypography.Body;
         BarcodeEntry.MinHeight = 44;
         tote.ClearButton.Click += ClearInput_Click;
@@ -90,6 +92,17 @@ public partial class SupplyStationPosition : UserControl
         {
             if (args.Key == Key.Escape && IsBarcodeInputFocused && editing) args.Handled = ClearToteDraft();
         };
+    }
+
+    void CurrentSlot_Click(object sender, MouseButtonEventArgs e)
+    {
+        if (CurrentSlot.SelectionLength == 0) CopyCurrentSlot_Click(sender, e);
+    }
+
+    void CopyCurrentSlot_Click(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is SupplyStationPositionViewModel { ShowConfirmedTask: true } position)
+            Host?.CopyChute(position.DisplaySlot);
     }
 
     internal bool ClearToteDraft()
@@ -400,6 +413,8 @@ public partial class SupplyStationPosition : UserControl
         SubmitBarcode.SetResourceReference(ContentControl.ContentProperty,
             submitted is not null ? "Tote.CheckSubmission" : Content is ToteStationLaneControl ? "Tote.Dispatch" : "Work.Submit");
         RefreshSubmitAvailability(); RebaseInput.IsEnabled = submitted is null; RefreshBarcodeDisplay(); PrepareResultReplacement();
+        if (Content is ToteStationLaneControl && host.IsActive && IsKeyboardFocusWithin)
+            host.FocusToteLane();
         }
     }
     static string SubmissionUnconfirmed => UiText.Get("Tote.UnconfirmedSubmit");

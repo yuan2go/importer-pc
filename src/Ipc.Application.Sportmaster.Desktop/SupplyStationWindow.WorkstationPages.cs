@@ -20,8 +20,33 @@ public partial class SupplyStationWindow
     internal void ToggleToteMute() => ApplyCueVolume(ToteMuted ? resumeCueVolume : 0);
     internal void OpenToteSettings() => StationSettings_Click(this, new RoutedEventArgs());
     internal void OpenToteHistory() => History_Click(this, new RoutedEventArgs());
-    internal void FocusToteLane() => (RecentPosition() ?? ActiveLanes.FirstOrDefault(lane =>
-        lane.DataContext is SupplyStationPositionViewModel { SupplyEnabled: true }))?.FocusBarcodeInput();
+    internal void FocusToteLane()
+    {
+        if (ShowingTote && CanRestoreBarcodeFocus)
+            (RecentPosition() ?? ActiveLanes.FirstOrDefault(lane =>
+                lane.DataContext is SupplyStationPositionViewModel { SupplyEnabled: true }))?.FocusBarcodeInput();
+    }
+
+    internal void CopyChute(string chute)
+    {
+        if (string.IsNullOrWhiteSpace(chute)) return;
+        try
+        {
+            Clipboard.SetText(chute);
+            ToastHost.Show(UiText.Format("Work.ChuteCopied", chute));
+        }
+        catch (System.Runtime.InteropServices.COMException)
+        {
+            ToastHost.Show(UiText.Get("Work.ClipboardUnavailable"), warning: true);
+        }
+    }
+
+    internal void ShowSavedAppearance(bool theme, bool language)
+    {
+        if ((theme || language) && settingsWindow?.IsVisible != true)
+            Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.ContextIdle, new Action(() =>
+                ToastHost.Show(UiText.Get(theme && language ? "Settings.PreferencesApplied" : theme ? "Settings.ThemeApplied" : "Settings.LanguageApplied"))));
+    }
 
     void UpdateWorkstationChrome()
     {

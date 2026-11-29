@@ -81,6 +81,17 @@ public sealed class SmDisplayPreferenceDraft : INotifyPropertyChanged
 
     bool AutoStartChanged => savedAutoStart.HasValue && autoStart != savedAutoStart || uncertain.Contains("AutoStart");
     public bool WindowChanged => savedMode.HasValue && mode != savedMode || uncertain.Contains("WindowOpeningMode");
+    internal bool HasUnconfirmedWrite => uncertain.Count != 0;
+    internal void DiscardEdits()
+    {
+        if (HasUnconfirmedWrite) throw new InvalidOperationException(UiText.Get("Settings.SaveUnconfirmed"));
+        if (savedMode is { } opening) OpeningMode = opening;
+        if (savedPace is { } show) ShowPace = show;
+        if (savedVolume is { } cue) CueVolume = cue;
+        if (savedAutoStart is { } start) AutoStart = start;
+        if (savedThemeId is { } theme) ThemeId = theme;
+        if (savedLanguage is { } locale) Language = locale;
+    }
     public bool HasChanges => WindowChanged || savedPace.HasValue && pace != savedPace || savedVolume.HasValue && volume != savedVolume || AutoStartChanged || ThemeChanged || LanguageChanged || uncertain.Count != 0;
     public string Signature => $"{mode}/{pace}/{volume}/{autoStart}/{themeId}/{language}";
     static string UserIdentity

@@ -170,7 +170,9 @@ public partial class SupplyStationWindow
         Dispatcher.BeginInvoke(DispatcherPriority.Input, new Action(() =>
         {
             focusRestoreQueued = false;
-            if (CanRestoreBarcodeFocus && !barcodeSelectionCancelled) RecentPosition()?.FocusBarcodeInput();
+            if (!CanRestoreBarcodeFocus) return;
+            if (ShowingTote) FocusToteLane();
+            else if (!barcodeSelectionCancelled) RecentPosition()?.FocusBarcodeInput();
         }));
     }
 }

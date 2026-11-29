@@ -26,7 +26,7 @@ public sealed partial class SupplyStationViewModel
     public string SetupInstruction => UiText.Get("Header.ConfigureRcsFirst");
     public enum StationStatusTone { Ready, Warning, Blocked }
     (StationStatusTone Tone, string Title, string Notice) operatorHeader =
-        (StationStatusTone.Blocked, "状态读取中断", OperatorCopy.StaleStep);
+        (StationStatusTone.Blocked, UiText.Get("Header.StatusInterrupted"), OperatorCopy.StaleStep);
     public StationStatusTone OperatorStatusTone => operatorHeader.Tone;
     public string OperatorStatus => UiText.Authored(operatorHeader.Title);
     public string OperatorNotice => UiText.Authored(operatorHeader.Notice);
@@ -34,38 +34,38 @@ public sealed partial class SupplyStationViewModel
     (StationStatusTone, string, string) DescribeOperatorHeader()
     {
         if (!Fresh || Snapshot is not { } snapshot)
-            return (StationStatusTone.Blocked, "状态读取中断", OperatorCopy.StaleStep);
+            return (StationStatusTone.Blocked, UiText.Get("Header.StatusInterrupted"), OperatorCopy.StaleStep);
         if (RcsState == RcsConnectionState.Offline)
-            return (StationStatusTone.Blocked, "暂不能供包", "RCS 离线，连接恢复后自动继续");
+            return (StationStatusTone.Blocked, UiText.Get("Header.Hold"), UiText.Get("Header.RcsOffline"));
         if (snapshot.Paused)
             return (StationStatusTone.Blocked, "供包已暂停", CanResumeInViewport
-                ? "确认现场后点击“恢复供包”"
+                ? UiText.Get("Header.ResumeInstruction")
                 : Left.PauseReason + " · " + Left.PauseInstruction);
         if (snapshot.Positions?.Any(position => position.BlockingReasons.Any(reason =>
             reason.StartsWith("运维设备调试已进入，", StringComparison.Ordinal))) == true)
-            return (StationStatusTone.Blocked, "供包已暂停", "运维调试中，请等待调试结束");
+            return (StationStatusTone.Blocked, "供包已暂停", UiText.Get("Header.DebugActive"));
         if ((!Left.SupplyEnabled || !Left.SupplyConfigured) && (!Right.SupplyEnabled || !Right.SupplyConfigured))
             return (StationStatusTone.Blocked, Left.SupplyDisabling || Right.SupplyDisabling ? "停用中" : "已停用",
                 Left.SupplyDisabling || Right.SupplyDisabling
-                    ? "不再接收新包裹，正在等待本位请求结束"
-                    : "左右投递位均未启用，请先配置或启用工位");
+                    ? UiText.Get("Header.WaitCalls")
+                    : UiText.Get("Header.BothDisabled"));
         if (RcsState == RcsConnectionState.Deferred)
-            return (StationStatusTone.Blocked, "暂不能供包", "请在“设置”填写 RCS 地址");
+            return (StationStatusTone.Blocked, UiText.Get("Header.Hold"), UiText.Get("Header.ConfigureRcs"));
         if (RcsState is RcsConnectionState.Unknown or RcsConnectionState.AwaitingConfirmation)
-            return (StationStatusTone.Blocked, "暂不能供包", "等待 RCS 心跳确认");
+            return (StationStatusTone.Blocked, UiText.Get("Header.Hold"), UiText.Get("Header.AwaitRcs"));
         if (snapshot.State == "Stopped")
-            return (StationStatusTone.Blocked, "暂不能供包", "工作站正在停止");
+            return (StationStatusTone.Blocked, UiText.Get("Header.Hold"), UiText.Get("Header.Stopping"));
 
         var left = PositionWorking(Left, snapshot);
         var right = PositionWorking(Right, snapshot);
         if (left && right)
         {
             var waitingForRemoval = snapshot.Positions?.Any(p => p.Admit || p.BarcodeInput?.Manual == true) != true;
-            return (StationStatusTone.Ready, waitingForRemoval ? "等待取件" : "可以供包", "");
+            return (StationStatusTone.Ready, waitingForRemoval ? "等待取件" : UiText.Get("Header.Ready"), "");
         }
-        if (left) return (StationStatusTone.Warning, "右投递位暂不能供包", "左位照常作业，请按右卡提示处理");
-        if (right) return (StationStatusTone.Warning, "左投递位暂不能供包", "右位照常作业，请按左卡提示处理");
-        return (StationStatusTone.Blocked, "暂不能供包", "请按投递位卡片上的提示处理");
+        if (left) return (StationStatusTone.Warning, UiText.Get("Header.RightUnavailable"), UiText.Get("Header.LeftContinues"));
+        if (right) return (StationStatusTone.Warning, UiText.Get("Header.LeftUnavailable"), UiText.Get("Header.RightContinues"));
+        return (StationStatusTone.Blocked, UiText.Get("Header.Hold"), UiText.Get("Header.CheckLanes"));
     }
 
     static bool PositionWorking(SupplyStationPositionViewModel view, ParcelSnapshot snapshot)

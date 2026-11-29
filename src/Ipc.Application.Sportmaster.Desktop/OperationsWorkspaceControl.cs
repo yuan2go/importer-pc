@@ -7,6 +7,7 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Data;
 using System.Windows.Threading;
+using System.Windows.Media;
 using Ipc.Application.Contracts;
 using Ipc.Application.ParcelFlow.Desktop;
 using Ipc.Platform;
@@ -30,8 +31,10 @@ public sealed partial class OperationsWorkspaceControl : UserControl
         Audience = SmParameterAudience.Technical,
         BuildDefaultWorkstationPage = Presentation.BuildDefaultWorkstationPage
     };
-    readonly TextBlock status = new() { FontSize = UiTypography.Label };
-    readonly Border statusPill = new() { CornerRadius = new(12), Padding = new(9, 4, 9, 4) };
+    readonly TextBlock status = new() { TextTrimming = TextTrimming.CharacterEllipsis };
+    readonly Border statusPill = new();
+    static readonly Geometry LockedIcon = (Geometry)Geometry.Parse("M 3,7 L 13,7 13,14 3,14 Z M 5,7 V 5 A 3,3 0 1 1 11,5 V 7").GetAsFrozen();
+    static readonly Geometry UnlockedIcon = (Geometry)Geometry.Parse("M 3,7 L 13,7 13,14 3,14 Z M 5,7 V 5 A 3,3 0 0 1 11,4").GetAsFrozen();
     readonly TextBlock authorizationNotice = Text("");
     readonly TextBox message = new() { MaxHeight = 72, Margin = new(0, 4, 0, 4) };
     readonly TextBox technicalFailure = new() { IsReadOnly = true, TextWrapping = TextWrapping.Wrap, MaxHeight = 140, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
@@ -54,6 +57,9 @@ public sealed partial class OperationsWorkspaceControl : UserControl
     Button? backupAction;
     readonly TextBox backupOutcome = new() { MaxHeight = 120 };
     CancellationTokenSource? diagnosticExport;
+    string authorizationLabelKey = "Ops.ReadOnly";
+    string authorizationDetailKey = "Ops.VerifyForActions";
+    string? authorizationExpiry;
     string selected = "parameters";
     string? grant;
     bool polling, closing, workspace, acting;
@@ -87,12 +93,13 @@ public sealed partial class OperationsWorkspaceControl : UserControl
         AutomationProperties.SetAutomationId(deviceViewToggle, "Operations.DeviceView");
         AutomationProperties.SetAutomationId(evidenceViewToggle, "Operations.DebugRecords");
         AutomationProperties.SetLiveSetting(status, AutomationLiveSetting.Polite);
-        SetAuthorizationStatus(UiText.Get("Ops.ReadOnly"), UiText.Get("Ops.VerifyForActions"));
+        SetAuthorizationStatus("Ops.ReadOnly", "Ops.VerifyForActions");
         AuthorizationAction = Action("Authorize", UiText.Get("Ops.VerifyPassword"), async () =>
         {
             if (HasConfirmedGrant) AuthorizationOptionsRequested?.Invoke(this, EventArgs.Empty);
             else await Authenticate();
         });
+        AuthorizationAction.SetResourceReference(ContentControl.ContentTemplateProperty, "OperationsAuthorizationLabel");
         AuthorizationAction.Margin = new(0);
         AuthorizationAction.MinWidth = 132;
         AuthorizationAction.Padding = new(16, 0, 16, 0);
@@ -175,6 +182,7 @@ public sealed partial class OperationsWorkspaceControl : UserControl
     void OnLanguageChanged(object? sender, PropertyChangedEventArgs e)
     {
         AuthorizationAction.Content = UiText.Get(HasConfirmedGrant ? "Ops.Permissions" : "Ops.VerifyPassword");
+        RenderAuthorizationText();
         model.RefreshLanguage();
         if (ReferenceEquals(page.Content, authorizationGuide)) ShowAuthorizationGuide();
     }
@@ -182,6 +190,7 @@ public sealed partial class OperationsWorkspaceControl : UserControl
     void UpdateAuthorizationAction(bool authorized)
     {
         AuthorizationAction.Content = UiText.Get(authorized ? "Ops.Permissions" : "Ops.VerifyPassword");
+        AuthorizationAction.Tag = authorized ? UnlockedIcon : LockedIcon;
         if (authorized) AuthorizationAction.ClearValue(StyleProperty);
         else
         {
@@ -190,13 +199,27 @@ public sealed partial class OperationsWorkspaceControl : UserControl
         }
     }
 
-    void SetAuthorizationStatus(string label, string detail, string tone = "Muted")
+    void RenderAuthorizationText()
     {
-        status.Text = label;
-        status.ToolTip = detail;
-        authorizationNotice.Text = detail;
-        status.SetResourceReference(TextBlock.ForegroundProperty, tone);
-        statusPill.SetResourceReference(Border.BackgroundProperty, tone == "Muted" ? "Soft" : tone + "Background");
+        status.Text = authorizationExpiry is { } expiry
+            ? UiText.Format(authorizationLabelKey, expiry)
+            : UiText.Get(authorizationLabelKey);
+        authorizationNotice.Text = UiText.Get(authorizationDetailKey);
+        statusPill.ToolTip = authorizationNotice.Text;
+    }
+
+    void SetAuthorizationStatus(string labelKey, string detailKey, string tone = "Muted", string? expiry = null)
+    {
+        authorizationLabelKey = labelKey;
+        authorizationDetailKey = detailKey;
+        authorizationExpiry = expiry;
+        RenderAuthorizationText();
+        statusPill.SetResourceReference(StyleProperty, tone switch
+        {
+            "Success" => "StatusPillSuccess",
+            "Warning" => "StatusPillWarning",
+            _ => "StatusPillNeutral"
+        });
     }
     void Navigate(string target) { if (NavigationRequested is { } navigate) navigate(this, target); else ShowPage(target); }
     Button Action(string id, string label, Func<Task> action)
@@ -251,15 +274,15 @@ public sealed partial class OperationsWorkspaceControl : UserControl
             if (!connected())
             {
                 if (grant is null)
-                    SetAuthorizationStatus(UiText.Get("Ops.ReadOnly"), UiText.Get("Ops.VerifyForActions"));
+                    SetAuthorizationStatus("Ops.ReadOnly", "Ops.VerifyForActions");
                 else
-                    SetAuthorizationStatus(UiText.Get("Ops.LostControl"), UiText.Get("Ops.CheckControl"), "Warning");
+                    SetAuthorizationStatus("Ops.LostControl", "Ops.CheckControl", "Warning");
                 Lock(); return;
             }
             await model.RefreshManagementModeAsync();
             if (!HasConfirmedGrant)
             {
-                SetAuthorizationStatus(UiText.Get("Ops.AuthorizationPending"), UiText.Get("Ops.EndedAuthorization"), "Warning");
+                SetAuthorizationStatus("Ops.AuthorizationPending", "Ops.EndedAuthorization", "Warning");
                 Lock();
                 return;
             }
@@ -273,11 +296,11 @@ public sealed partial class OperationsWorkspaceControl : UserControl
             else if (!workspace && actualOwner == window) { workspace = true; ShowDebugView(); }
             UpdateAuthorizationAction(HasConfirmedGrant);
             if (workspace)
-                SetAuthorizationStatus(UiText.Get("Ops.DebugPaused"), UiText.Get("Ops.ConfirmDebugEnd"), "Warning");
+                SetAuthorizationStatus("Ops.DebugPaused", "Ops.ConfirmDebugEnd", "Warning");
             else
             {
                 var expiry = model.ManagementStatus.ExpiresAt?.ToLocalTime().ToString("HH:mm");
-                SetAuthorizationStatus(expiry is null ? UiText.Get("Ops.Authorized") : UiText.Format("Ops.GrantExpires", expiry), UiText.Get("Ops.ViewEdit"), "Success");
+                SetAuthorizationStatus(expiry is null ? "Ops.Authorized" : "Ops.GrantExpires", "Ops.ViewEdit", "Success", expiry);
             }
             if (ReferenceEquals(page.Content, authorizationGuide)) ShowPage(selected);
             parameters.IsEnabled = model.Fresh;
@@ -289,7 +312,8 @@ public sealed partial class OperationsWorkspaceControl : UserControl
         }
         catch (Exception error)
         {
-            SetAuthorizationStatus(UiText.Get("Ops.GrantReview"), UiText.Get("Ops.ReadStatusFailure") + " " + DiagnosticText.Protect(error.Message), "Warning");
+            SetAuthorizationStatus("Ops.GrantReview", "Ops.ReadStatusFailure", "Warning");
+            technicalFailure.Text = DiagnosticText.Protect(error.ToString());
             Lock();
         }
         finally { polling = false; }
@@ -622,8 +646,7 @@ public sealed partial class OperationsWorkspaceControl : UserControl
     {
         if (closing) return;
         if (acting && !activeHandoff) throw new InvalidOperationException(UiText.Get("Ops.ActionStillRunning"));
-        ConfigurationCloseGuard.CommitAndFindInvalid(parameters);
-        if (ConfigurationCloseGuard.HasUnsaved(model, parameters) && !ConfigurationCloseGuard.ConfirmExit(Window.GetWindow(this), UiText.Get("Ops.CloseWithEdits")))
+        if (!await parameters.ConfirmCloseWithEditsAsync(Window.GetWindow(this)))
             throw new OperationCanceledException(UiText.Get("Ops.EditsRetained"));
         closing = true; timer.Stop();
         try

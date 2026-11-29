@@ -25,11 +25,26 @@ public partial class StationSettingsWindow : Window
         DataContext = model;
         Width = Math.Min(Width, SystemParameters.WorkArea.Width); Height = Math.Min(Height, SystemParameters.WorkArea.Height);
         model.PropertyChanged += Changed;
+        model.AppearancePreferencesApplied += ShowAppearanceConfirmation;
         Loaded += (_, _) => UpdateState();
         IsVisibleChanged += (_, _) => { if (IsVisible) RefreshSavedPreferences(); };
         Closing += ClosingSettings;
-        Closed += (_, _) => { model.PropertyChanged -= Changed; editor.SetStationSettingsLayout(null); EditorHost.Content = null; if (model.OwnedManagementSession == session) model.OwnedManagementSession = null; };
+        Closed += (_, _) =>
+        {
+            model.PropertyChanged -= Changed;
+            model.AppearancePreferencesApplied -= ShowAppearanceConfirmation;
+            editor.SetStationSettingsLayout(null);
+            EditorHost.Content = null;
+            if (model.OwnedManagementSession == session) model.OwnedManagementSession = null;
+        };
     }
+    void ShowAppearanceConfirmation(bool theme, bool language)
+    {
+        if (IsVisible)
+            Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.ContextIdle, new Action(() =>
+                ToastHost.Show(UiText.Get(theme && language ? "Settings.PreferencesApplied" : theme ? "Settings.ThemeApplied" : "Settings.LanguageApplied"))));
+    }
+
     void Changed(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName is null) RefreshSavedPreferences();
@@ -48,7 +63,7 @@ public partial class StationSettingsWindow : Window
         CloseSettings.Content = granted ? UiText.Get("Settings.CloseEdit") : UiText.Get("Common.Close");
         CloseSettings.ToolTip = granted ? UiText.Get("Settings.CloseEndGrant") : UiText.Get("Settings.CloseWindow");
         AuthorizationText.Text = granted ? UiText.Format("Settings.GrantUntil", model.ManagementStatus.ExpiresAt?.ToLocalTime().ToString("HH:mm")) :
-            session is null ? UiText.Get("Settings.ReadOnly") : "授权待核对 · 草稿保留";
+            session is null ? UiText.Get("Settings.ReadOnly") : UiText.Get("Ops.AuthorizationPending");
         EffectiveSettingsCards.Visibility = model.Fresh && model.Snapshot is not null ? Visibility.Visible : Visibility.Collapsed;
         if (!model.Fresh || model.Snapshot is not { } snapshot)
         {
@@ -156,12 +171,17 @@ public partial class StationSettingsWindow : Window
     {
         if (closing || authenticating) throw new InvalidOperationException(UiText.Get("Settings.CloseWait"));
         closing = true; IsEnabled = false;
-        try { await CloseAfterDrainAsync(); }
+        try
+        {
+            await CloseAfterDrainAsync();
+            if (!closeReady) throw new OperationCanceledException(UiText.Get("Ops.EditsRetained"));
+        }
         finally { closing = false; IsEnabled = true; }
     }
     async Task CloseAfterDrainAsync()
     {
-        ConfigurationCloseGuard.CommitAndFindInvalid(editor);
+        var dialogOwner = IsVisible ? this : Owner ?? this;
+        if (!await editor.ConfirmCloseWithEditsAsync(dialogOwner)) return;
         await model.DrainAsync().WaitAsync(TimeSpan.FromSeconds(5));
         if (session is not null) await model.ServiceAsync(() => authority.ExitManagementModeAsync(session));
         await model.RefreshManagementModeAsync();

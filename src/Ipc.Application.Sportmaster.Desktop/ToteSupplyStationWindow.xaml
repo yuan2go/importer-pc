@@ -23,26 +23,15 @@
      </StackPanel>
     </StackPanel>
     <WrapPanel Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center">
-     <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="4,0">
-      <Ellipse Width="8" Height="8" VerticalAlignment="Center" Margin="0,0,5,0">
-       <Ellipse.Style><Style TargetType="Ellipse">
-        <Setter Property="Fill" Value="{DynamicResource Warning}"/>
-        <Style.Triggers>
-         <DataTrigger Binding="{Binding OperatorStatusTone}" Value="Ready">
-          <Setter Property="Fill" Value="{DynamicResource Success}"/>
-          <DataTrigger.EnterActions><BeginStoryboard Name="StationPulse"><Storyboard>
-           <DoubleAnimation Storyboard.TargetProperty="Opacity" To="0.55" Duration="0:0:0.9" AutoReverse="True" RepeatBehavior="Forever"/>
-          </Storyboard></BeginStoryboard></DataTrigger.EnterActions>
-          <DataTrigger.ExitActions><RemoveStoryboard BeginStoryboardName="StationPulse"/></DataTrigger.ExitActions>
-         </DataTrigger>
-         <DataTrigger Binding="{Binding OperatorStatusTone}" Value="Blocked"><Setter Property="Fill" Value="{DynamicResource Danger}"/></DataTrigger>
-        </Style.Triggers>
-       </Style></Ellipse.Style>
-      </Ellipse>
-      <TextBlock Text="{Binding OperatorStatus}" MaxWidth="136" TextWrapping="Wrap" VerticalAlignment="Center"/>
-     </StackPanel>
-     <Button AutomationProperties.AutomationId="Workstation.CheckRcs" Content="{Binding RcsButtonText}" IsEnabled="{Binding CanCheckRcs}" Click="CheckRcs_Click" MinHeight="44" Margin="3,0"/>
-     <TextBlock Text="{Binding Snapshot.CurrentOperator.DisplayName}" TextWrapping="Wrap" MaxWidth="110" VerticalAlignment="Center" Margin="5,0"/>
+     <TextBlock Text="{Binding OperatorStatus}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" MaxWidth="180"
+                ToolTip="{Binding OperatorStatus}" VerticalAlignment="Center" Margin="4,0,9,0"/>
+     <Border Style="{DynamicResource RcsStatusPill}" Margin="0,0,6,0" ToolTip="{Binding RcsServiceStatus}"
+             AutomationProperties.AutomationId="Workstation.RcsStatus">
+      <TextBlock Text="{Binding RcsStatusLabel}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
+     </Border>
+     <Button AutomationProperties.AutomationId="Workstation.CheckRcs" Click="CheckRcs_Click" IsEnabled="{Binding CanCheckRcs}"
+             Content="{DynamicResource Work.HealthCheck}" ToolTip="{Binding RcsButtonText}" MinHeight="44" Margin="0,0,6,0"/>
+     <TextBlock Text="{Binding Snapshot.CurrentOperator.DisplayName}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" MaxWidth="135" ToolTip="{Binding Snapshot.CurrentOperator.DisplayName}" VerticalAlignment="Center" Margin="5,0"/>
      <Button AutomationProperties.AutomationId="Workstation.Mute" x:Name="MuteButton" MinHeight="44" Click="Mute_Click" Margin="3,0"/>
      <Button AutomationProperties.AutomationId="Workstation.Settings" Content="{DynamicResource Common.Settings}" Click="Settings_Click" MinHeight="44" Margin="3,0"/>
      <Button AutomationProperties.AutomationId="Workstation.Records" Content="{DynamicResource Work.NavRecords}" Click="History_Click" MinHeight="44" Margin="3,0"/>
@@ -51,25 +40,43 @@
     </WrapPanel>
    </Grid>
   </Border>
-  <Border Grid.Row="1" Style="{DynamicResource WorkstationCard}" Padding="10,5" Margin="0,0,0,6">
-   <WrapPanel VerticalAlignment="Center">
-    <StackPanel Margin="0,0,12,0" VerticalAlignment="Center">
-     <TextBlock Text="{DynamicResource Tote.Current}" FontWeight="Medium"/>
-     <TextBlock Text="{DynamicResource Tote.Local}" Foreground="{DynamicResource Muted}" FontSize="{x:Static ui:UiTypography.Label}"/>
-    </StackPanel>
-    <TextBox x:Name="ContainerInput" MinWidth="150" Width="180" MaxLength="128" MinHeight="44" Margin="0,0,10,0"
-     AutomationProperties.AutomationId="Tote.ContainerInput" AutomationProperties.Name="{DynamicResource Tote.ContainerCode}"
-     ToolTip="{DynamicResource Tote.ContainerCode}" KeyDown="ToteInput_KeyDown"/>
-    <TextBlock Text="{DynamicResource Tote.Plan}" TextWrapping="Wrap" MaxWidth="140" Margin="0,0,5,0" VerticalAlignment="Center"/>
-    <TextBox AutomationProperties.AutomationId="Tote.PlanInput" x:Name="PlanInput" MinHeight="44" Width="70" MaxLength="10" Margin="0,0,12,0"
-     AutomationProperties.Name="{DynamicResource Tote.Plan}" KeyDown="ToteInput_KeyDown"/>
-    <StackPanel Margin="0,0,12,0" VerticalAlignment="Center" Orientation="Horizontal">
-     <TextBlock Text="{DynamicResource Tote.Count}" Foreground="{DynamicResource Muted}" Margin="0,0,5,0"/>
-     <TextBlock AutomationProperties.AutomationId="Tote.CountText" x:Name="CountText" Foreground="{DynamicResource Accent}" FontWeight="Medium"/>
-    </StackPanel>
-    <Button Content="{DynamicResource Tote.End}" AutomationProperties.AutomationId="Tote.EndSupply"
-     Click="EndSupply_Click" MinHeight="44"/>
-   </WrapPanel>
+  <Border Grid.Row="1" Style="{DynamicResource WorkstationCard}" Padding="12,6" Margin="0,0,0,8">
+   <DockPanel LastChildFill="True">
+    <Button DockPanel.Dock="Right" Content="{DynamicResource Tote.End}" AutomationProperties.AutomationId="Tote.EndSupply"
+            Click="EndSupply_Click" MinHeight="44" Margin="12,0,0,0"/>
+    <WrapPanel VerticalAlignment="Center">
+     <TextBlock Text="{DynamicResource Tote.Current}" FontWeight="Medium" Margin="0,0,8,0" VerticalAlignment="Center"/>
+     <TextBox x:Name="ContainerInput" Width="180" MaxLength="128" MinHeight="44" Margin="0,0,16,0"
+              AutomationProperties.AutomationId="Tote.ContainerInput" AutomationProperties.Name="{DynamicResource Tote.ContainerCode}"
+              ToolTip="{DynamicResource Tote.ContainerCode}" KeyDown="ToteInput_KeyDown"/>
+     <TextBlock Text="{DynamicResource Tote.Plan}" VerticalAlignment="Center" Margin="0,0,7,0"/>
+     <Grid Width="118" Margin="0,0,16,0">
+      <TextBox x:Name="PlanInput" AutomationProperties.AutomationId="Tote.PlanInput" MinHeight="44" MaxLength="10" Margin="0"
+               AutomationProperties.Name="{DynamicResource Tote.Plan}" KeyDown="ToteInput_KeyDown"/>
+      <TextBlock Text="{DynamicResource Tote.Optional}" IsHitTestVisible="False" Margin="9,0" VerticalAlignment="Center">
+       <TextBlock.Style>
+        <Style TargetType="TextBlock">
+         <Setter Property="Foreground" Value="{DynamicResource Muted}"/>
+         <Setter Property="Visibility" Value="Collapsed"/>
+         <Style.Triggers>
+          <DataTrigger Binding="{Binding Text.Length,ElementName=PlanInput}" Value="0">
+           <Setter Property="Visibility" Value="Visible"/>
+          </DataTrigger>
+         </Style.Triggers>
+        </Style>
+       </TextBlock.Style>
+      </TextBlock>
+     </Grid>
+     <StackPanel VerticalAlignment="Center" MinWidth="110">
+      <TextBlock AutomationProperties.AutomationId="Tote.CountText" x:Name="CountText" Foreground="{DynamicResource Accent}"
+                 FontWeight="Medium" TextWrapping="NoWrap"/>
+      <ProgressBar x:Name="ToteProgress" Height="3" Margin="0,2" Minimum="0" Maximum="1" Visibility="Collapsed"
+                   Foreground="{DynamicResource Accent}" Background="{DynamicResource Soft}" BorderThickness="0"
+                   AutomationProperties.Name="{DynamicResource Tote.Count}" AutomationProperties.AutomationId="Tote.Progress"/>
+      <TextBlock Text="{DynamicResource Tote.Local}" Foreground="{DynamicResource Muted}" FontSize="{x:Static ui:UiTypography.Label}"/>
+     </StackPanel>
+    </WrapPanel>
+   </DockPanel>
   </Border>
   <Grid Grid.Row="2" x:Name="Lanes">
    <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>

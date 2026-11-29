@@ -7,7 +7,12 @@ public partial class SupplyStationWindow
     partial void InitializeLanguage()
     {
         PropertyChangedEventManager.AddHandler(UiText.Current, LanguageChanged, "Item[]");
-        Closed += (_, _) => PropertyChangedEventManager.RemoveHandler(UiText.Current, LanguageChanged, "Item[]");
+        ViewModel.AppearancePreferencesApplied += ShowSavedAppearance;
+        Closed += (_, _) =>
+        {
+            PropertyChangedEventManager.RemoveHandler(UiText.Current, LanguageChanged, "Item[]");
+            ViewModel.AppearancePreferencesApplied -= ShowSavedAppearance;
+        };
     }
 
     void LanguageChanged(object? sender, PropertyChangedEventArgs args)

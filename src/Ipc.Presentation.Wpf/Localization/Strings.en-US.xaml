@@ -1608,4 +1608,9 @@ Startup configuration · {3}</sys:String>
   <sys:String x:Key="Setup.ContinueSettings" xml:space="preserve">Continue Setup</sys:String>
   <sys:String x:Key="Setup.RepairRestore" xml:space="preserve">Repair Restored Entry…</sys:String>
   <sys:String x:Key="Setup.ReviewRestore" xml:space="preserve">Review and Confirm Restore…</sys:String>
+  <sys:String x:Key="Debug.MeasuredFps" xml:space="preserve">Measured {0}</sys:String>
+  <sys:String x:Key="Debug.DeviceFps" xml:space="preserve">Camera rate {0}</sys:String>
+  <sys:String x:Key="Debug.ExposureTime" xml:space="preserve">Exposure {0}</sys:String>
+  <sys:String x:Key="Debug.CameraGain" xml:space="preserve">Gain {0}</sys:String>
+  <sys:String x:Key="Debug.TelemetryHelp" xml:space="preserve">Measured FPS uses recently received frames. A dash means the camera did not report the value.</sys:String>
 </ResourceDictionary>

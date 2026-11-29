@@ -47,11 +47,12 @@ internal sealed class StationCameraPreviewControl : UserControl
         Unloaded += (_, _) => Revoke();
         IsVisibleChanged += async (_, _) => { generation++; Clear("等待当前相机的新画面"); if (IsVisible) await PollAsync(); };
     }
+    internal event Action<ObservationDiagnostics?>? TelemetryChanged;
     internal Expander CreateDiagnostics() => new() { Header = "取帧与解码诊断", Content = counters, Margin = new(0, 4, 0, 0) };
-    public void SelectDevice(string id) { if (device == id) return; device = id; generation++; Clear("等待所选相机的新画面"); counters.Text = ""; }
+    public void SelectDevice(string id) { if (device == id) return; device = id; generation++; Clear("等待所选相机的新画面"); counters.Text = ""; TelemetryChanged?.Invoke(null); }
     public async Task PollAsync()
     {
-        if (!vm.IsManagementMode) { Clear("管理模式已结束"); counters.Text = ""; return; }
+        if (!vm.IsManagementMode) { Clear("管理模式已结束"); counters.Text = ""; TelemetryChanged?.Invoke(null); return; }
         if (capturedAt is { } at && DateTimeOffset.UtcNow - at > TimeSpan.FromSeconds(3)) Clear("画面已过期，等待新帧");
         if (polling || lifetime is null || !IsVisible || string.IsNullOrEmpty(device)) return;
         if (vm.Application is not ICameraDiagnostics api) { Clear("当前来源不提供实时视频"); return; }
@@ -64,6 +65,7 @@ internal sealed class StationCameraPreviewControl : UserControl
                 new CameraPreviewResult(borrowed.Status, borrowed.Frame) { Diagnostics = borrowed.Diagnostics };
             if (token.IsCancellationRequested || version != generation || !IsVisible || !vm.IsManagementMode) return;
             counters.Text = Describe(value.Diagnostics);
+            TelemetryChanged?.Invoke(value.Diagnostics?.DeviceId == selected ? value.Diagnostics : null);
             if (value.Frame is not { } frame)
             {
                 var deferred = vm.Snapshot is { } snapshot && ParcelConnectionSetup.IsDeferred(snapshot.Configuration.Effective, selected);
@@ -85,8 +87,8 @@ internal sealed class StationCameraPreviewControl : UserControl
             status.Visibility = Visibility.Visible;
             status.Text = "实时视频 · 帧 " + frame.FrameNumber + " · " + frame.CapturedAt.ToLocalTime().ToString("HH:mm:ss.fff");
         }
-        catch (OperationCanceledException) { if (version == generation) Clear("预览已停止"); }
-        catch (Exception) { if (version == generation) { Clear("实时预览暂不可用，请检查相机连接；状态会自动更新。"); counters.Text = ""; } }
+        catch (OperationCanceledException) { if (version == generation) { Clear("预览已停止"); TelemetryChanged?.Invoke(null); } }
+        catch (Exception) { if (version == generation) { Clear("实时预览暂不可用，请检查相机连接；状态会自动更新。"); counters.Text = ""; TelemetryChanged?.Invoke(null); } }
         finally { polling = false; }
     }
     static string Describe(ObservationDiagnostics? d)
@@ -117,7 +119,7 @@ internal sealed class StationCameraPreviewControl : UserControl
         hint.Text = message; hint.Visibility = Visibility.Visible;
         status.Visibility = Visibility.Collapsed;
     }
-    public void Revoke() { generation++; timer.Stop(); lifetime?.Cancel(); lifetime?.Dispose(); lifetime = null; Clear("预览已停止"); counters.Text = ""; }
+    public void Revoke() { generation++; timer.Stop(); lifetime?.Cancel(); lifetime?.Dispose(); lifetime = null; Clear("预览已停止"); counters.Text = ""; TelemetryChanged?.Invoke(null); }
     static TextBlock Label() => new TextBlock { TextWrapping = TextWrapping.Wrap, FontSize = UiTypography.Label, Margin = new(0, 5, 0, 0) }
         .Themed(TextBlock.ForegroundProperty, "Muted");
 }

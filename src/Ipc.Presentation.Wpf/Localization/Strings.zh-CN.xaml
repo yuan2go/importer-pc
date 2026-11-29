@@ -1608,4 +1608,9 @@
   <sys:String x:Key="Setup.ContinueSettings" xml:space="preserve">继续填写设置</sys:String>
   <sys:String x:Key="Setup.RepairRestore" xml:space="preserve">修复恢复入口…</sys:String>
   <sys:String x:Key="Setup.ReviewRestore" xml:space="preserve">核对并接管恢复…</sys:String>
+  <sys:String x:Key="Debug.MeasuredFps" xml:space="preserve">实测帧率 {0}</sys:String>
+  <sys:String x:Key="Debug.DeviceFps" xml:space="preserve">设备帧率 {0}</sys:String>
+  <sys:String x:Key="Debug.ExposureTime" xml:space="preserve">曝光 {0}</sys:String>
+  <sys:String x:Key="Debug.CameraGain" xml:space="preserve">增益 {0}</sys:String>
+  <sys:String x:Key="Debug.TelemetryHelp" xml:space="preserve">实测帧率来自最近收到的画面。相机未提供的值显示为 —。</sys:String>
 </ResourceDictionary>

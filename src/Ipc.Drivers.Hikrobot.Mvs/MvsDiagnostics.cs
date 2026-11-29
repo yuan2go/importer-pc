@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using Ipc.Platform;
 namespace Ipc.Drivers.Hikrobot.Mvs;
 
@@ -14,6 +14,38 @@ internal sealed partial class MvsAcquisition : IObservationDiagnosticsSource
     long rejectedFrames, rejectedDecodes, originalFrameCopies;
     bool waitingOriginalCapacity;
     string? lastFrameRejection;
+    readonly Queue<long> recentFrameTicks = new(60);
+    double? exposureTimeUs, gainDb, deviceFrameRateFps, measuredFrameRateFps;
+
+    void ReadCameraTelemetry()
+    {
+        // The capture worker owns the SDK handle. Never hold the diagnostics gate during a native read.
+        var exposure = api.TryFloatValue("ExposureTime");
+        var gain = api.TryFloatValue("Gain");
+        var deviceRate = api.TryFloatValue("ResultingFrameRate");
+        lock (gate)
+        {
+            exposureTimeUs = exposure;
+            gainDb = gain;
+            deviceFrameRateFps = deviceRate;
+        }
+    }
+
+    void RecordFrameRate(long ticks)
+    {
+        while (recentFrameTicks.TryPeek(out var oldest) &&
+               (recentFrameTicks.Count == 60 || Stopwatch.GetElapsedTime(oldest, ticks).TotalSeconds > 2))
+            recentFrameTicks.Dequeue();
+        recentFrameTicks.Enqueue(ticks);
+        var seconds = Stopwatch.GetElapsedTime(recentFrameTicks.Peek(), ticks).TotalSeconds;
+        measuredFrameRateFps = seconds > 0 ? (recentFrameTicks.Count - 1) / seconds : null;
+    }
+
+    void ResetTelemetry()
+    {
+        recentFrameTicks.Clear();
+        exposureTimeUs = gainDb = deviceFrameRateFps = measuredFrameRateFps = null;
+    }
     void RejectFrame(uint frame, MvsFrameRejection error, bool decoding, long? scene = null)
     {
         lock (gate)
@@ -26,6 +58,7 @@ internal sealed partial class MvsAcquisition : IObservationDiagnosticsSource
     void ResetDiagnostics()
     {
         decodeWindow = new();
+        ResetTelemetry();
         // Called with gate held, before starting the acquisition worker for a new epoch.
         acquireCalls = noData = decodeStarted = decodeCompleted = decodedCandidates = rejected = lastFrameTicks = 0;
         lastFrameAt = lastDecodeAt = null; decodePaused = false;
@@ -45,6 +78,12 @@ internal sealed partial class MvsAcquisition : IObservationDiagnosticsSource
                 emptyFrames, decodedCandidates, recognized, rejected, decodePaused, lastFrameAt, age, lastDecodeAt,
                 failure.Length == 0 ? null : failure)
             {
+#if !MVS_ACQUISITION_EXTENSION
+                ExposureTimeUs = exposureTimeUs,
+                GainDb = gainDb,
+                DeviceFrameRateFps = deviceFrameRateFps,
+                MeasuredFrameRateFps = age is <= 3000 ? measuredFrameRateFps : null,
+#endif
                 Window = decodeWindow.Read(),
                 DecodeMedianMs = Timings.Median("decode"),
                 SupersededDecodeFrames = Interlocked.Read(ref supersededDecodeFrames)

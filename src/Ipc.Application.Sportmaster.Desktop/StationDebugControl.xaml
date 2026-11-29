@@ -103,6 +103,15 @@
                   AutomationProperties.AutomationId="CameraPreview.CalibrateEmptyTray" Content="{DynamicResource Debug.ConfirmTray}"/>
          </Grid>
         </Border>
+        <Border Style="{DynamicResource StatusPillNeutral}" Margin="0,0,0,4"
+                AutomationProperties.AutomationId="Debug.CameraTelemetry" ToolTip="{DynamicResource Debug.TelemetryHelp}">
+         <WrapPanel>
+          <TextBlock x:Name="measuredFps" Typography.NumeralAlignment="Tabular" Margin="0,0,12,0"/>
+          <TextBlock x:Name="deviceFps" Typography.NumeralAlignment="Tabular" Margin="0,0,12,0"/>
+          <TextBlock x:Name="exposureTime" Typography.NumeralAlignment="Tabular" Margin="0,0,12,0"/>
+          <TextBlock x:Name="cameraGain" Typography.NumeralAlignment="Tabular"/>
+         </WrapPanel>
+        </Border>
         <ContentControl x:Name="previewDiagnostics" Margin="0,0,0,8"/>
         <TextBox AutomationProperties.AutomationId="Debug.Barcode" x:Name="barcode" Style="{StaticResource DebugJson}" Height="Auto" MinHeight="44" MaxHeight="96"
                  AutomationProperties.Name="{DynamicResource Debug.FullBarcode}"/>

@@ -216,6 +216,7 @@ internal sealed partial class MvsAcquisition : IAutomaticReconnectObservationSou
         var poll = Stopwatch.StartNew(); long healthFrames = 0, previousDelivery = 0, lastRecognition = 0;
         try
         {
+            if (!token.IsCancellationRequested) ReadCameraTelemetry();
             while (!token.IsCancellationRequested)
             {
                 ApplyInspectionCacheCutover();
@@ -275,6 +276,7 @@ internal sealed partial class MvsAcquisition : IAutomaticReconnectObservationSou
                                 }
                                 priorFrame = frame.Number; frames++; decodeWindow.Frame(); bytes += checked((long)frame.Length);
                                 lastFrameAt = observedAt; lastFrameTicks = deliveredTicks;
+                                RecordFrameRate(deliveredTicks);
                             }
                             preview.Offer(frame.Data, checked((int)frame.Width), checked((int)frame.Height), DeviceId, Epoch, frame.Number, observedAt);
                             if (Recognizes)
@@ -387,6 +389,7 @@ internal sealed partial class MvsAcquisition : IAutomaticReconnectObservationSou
                         using (Timings.Measure("health.trigger-readback"))
                             if (!api.ReturnsDecodedFrames && (Recognizes ? api.EnumValue("TriggerMode") != 0 : triggerRequirement == "on" && api.EnumValue("TriggerMode") != 1 || triggerRequirement == "off" && api.EnumValue("TriggerMode") != 0))
                                 throw new IOException("MVS device trigger setting changed");
+                        ReadCameraTelemetry();
                         healthFrames = Frames;
                         PhaseTo(!Recognizes ? "acquiring-decoder-unavailable" : "reading"); Publish(!Recognizes ? DeviceHealth.Unknown : DeviceHealth.Ready); poll.Restart();
                     }
@@ -395,7 +398,7 @@ internal sealed partial class MvsAcquisition : IAutomaticReconnectObservationSou
             }
         }
         catch (Exception error) { CaptureFailed(error); }
-        finally { CompleteDecodePipeline(); }
+        finally { lock (gate) ResetTelemetry(); CompleteDecodePipeline(); }
     }
     bool DeliverObservation(Observation observation)
     {

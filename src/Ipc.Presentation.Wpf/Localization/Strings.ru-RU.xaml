@@ -1608,4 +1608,9 @@
   <sys:String x:Key="Setup.ContinueSettings" xml:space="preserve">Продолжить настройку</sys:String>
   <sys:String x:Key="Setup.RepairRestore" xml:space="preserve">Восстановить точку входа…</sys:String>
   <sys:String x:Key="Setup.ReviewRestore" xml:space="preserve">Проверить и подтвердить восстановление…</sys:String>
+  <sys:String x:Key="Debug.MeasuredFps" xml:space="preserve">Приём {0}</sys:String>
+  <sys:String x:Key="Debug.DeviceFps" xml:space="preserve">Камера {0}</sys:String>
+  <sys:String x:Key="Debug.ExposureTime" xml:space="preserve">Экспозиция {0}</sys:String>
+  <sys:String x:Key="Debug.CameraGain" xml:space="preserve">Усиление {0}</sys:String>
+  <sys:String x:Key="Debug.TelemetryHelp" xml:space="preserve">Частота приёма рассчитана по последним кадрам. Прочерк означает, что камера не передала значение.</sys:String>
 </ResourceDictionary>

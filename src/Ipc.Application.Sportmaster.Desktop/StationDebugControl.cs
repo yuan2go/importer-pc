@@ -1,3 +1,4 @@
+using System.Globalization;
 using Ipc.Presentation.Wpf;
 using System.IO;
 using System.Text;
@@ -66,6 +67,8 @@ internal sealed partial class StationDebugControl : UserControl
         livePreview.SelectDevice(Position.ReaderId);
         previewHost.Content = livePreview;
         previewDiagnostics.Content = livePreview.CreateDiagnostics();
+        livePreview.TelemetryChanged += ShowCameraTelemetry;
+        ShowCameraTelemetry(null);
         evidenceHost.Content = evidence;
         InitializeBatch(batchPanel);
         calibrate.Click += async (_, _) => await Run(_ => livePreview.HasLiveFrame
@@ -316,6 +319,15 @@ internal sealed partial class StationDebugControl : UserControl
     }
     void ClearPhoto() { photo.Source = null; imageHint.Visibility = Visibility.Visible; marks.Children.Clear(); displayedFrame = null; loadedFrame = ""; imageLayer.Width = imageLayer.Height = 0; }
     void ClearRoundDisplay() { ClearPhoto(); barcode.Clear(); updatingRequest = true; try { SetText(requestBarcode, manualDrafts.GetValueOrDefault(position, "")); } finally { updatingRequest = false; } requestDirty = manualDrafts.ContainsKey(position); requestBody.Clear(); responseBody.Clear(); displayedResponse = null; originalResponseText = null; copyResponse.IsEnabled = false; send.ToolTip = state.ToolTip = null; result.Text = UiText.Get("Debug.NotSent"); result.Visibility = Visibility.Visible; photoCaption.Text = UiText.Get("Debug.WaitPhoto"); imageHint.Text = UiText.Get("Debug.WaitPhotoHint"); }
+    void ShowCameraTelemetry(ObservationDiagnostics? telemetry)
+    {
+        string Format(string key, double? value, string format, string unit) =>
+            UiText.Format(key, value is { } number ? number.ToString(format, CultureInfo.CurrentCulture) + " " + unit : "—");
+        measuredFps.Text = Format("Debug.MeasuredFps", telemetry?.MeasuredFrameRateFps, "N1", "FPS");
+        deviceFps.Text = Format("Debug.DeviceFps", telemetry?.DeviceFrameRateFps, "N1", "FPS");
+        exposureTime.Text = Format("Debug.ExposureTime", telemetry?.ExposureTimeUs, "N0", "μs");
+        cameraGain.Text = Format("Debug.CameraGain", telemetry?.GainDb, "N1", "dB");
+    }
     void Buttons()
     {
         UpdateBatchButtons();

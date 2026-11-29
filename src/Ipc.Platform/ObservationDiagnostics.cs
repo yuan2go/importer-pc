@@ -1,4 +1,6 @@
-﻿namespace Ipc.Platform;
+using System.Text.Json.Serialization;
+
+namespace Ipc.Platform;
 
 // Passive, bounded counters from the acquisition owner; never probes a device or grants admission.
 public interface IObservationDiagnosticsSource
@@ -16,6 +18,14 @@ public sealed record ObservationDiagnostics(string DeviceId, string Epoch, strin
     long EmptyFrames, long Candidates, long Delivered, long Rejected, bool DecodePaused,
     DateTimeOffset? LastFrameAt, double? LastFrameAgeMs, DateTimeOffset? LastDecodeAt, string? Failure)
 {
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public double? ExposureTimeUs { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public double? GainDb { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public double? DeviceFrameRateFps { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public double? MeasuredFrameRateFps { get; init; }
     public string? TrayPresenceStatus { get; init; }
     public TrayPresenceModelSnapshot? TrayPresenceModel { get; init; }
     public bool NativeBufferBorrowed { get; init; }

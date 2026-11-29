@@ -31,6 +31,14 @@ internal static class MvsNative
         [FieldOffset(128)] public uint ExtraType;
         [FieldOffset(132)] public uint SubImageCount;
     }
+    // CameraParams.h: fCurValue, fMax, fMin, and four reserved uint32 values.
+    [StructLayout(LayoutKind.Explicit, Size = 28)]
+    internal struct FloatValue
+    {
+        [FieldOffset(0)] public float Current;
+    }
+    [DllImport(Library, ExactSpelling = true, CharSet = CharSet.Ansi)]
+    internal static extern int MV_CC_GetFloatValue(nint handle, string key, ref FloatValue value);
     [DllImport(Library, ExactSpelling = true)] internal static extern uint MV_CC_GetSDKVersion();
     [DllImport(Library, ExactSpelling = true)] internal static extern int MV_CC_Initialize();
     [DllImport(Library, ExactSpelling = true)] internal static extern int MV_CC_Finalize();
@@ -72,6 +80,7 @@ internal interface IMvsApi
     void Create(MvsDevice device);
     void Open();
     uint EnumValue(string key);
+    float? TryFloatValue(string key) => null;
     void SetEnumValue(string key, uint value) => throw new NotSupportedException("This port cannot configure continuous acquisition");
     long PayloadSize();
     void ConfigureBuffers(uint nodes, uint strategy = 0);
@@ -159,6 +168,18 @@ internal sealed class MvsApi : IMvsApi
     }
     public uint EnumValue(string key) => checked((uint)ReadValue(key, 280, false));
     public long PayloadSize() => ReadValue("PayloadSize", 96, true);
+    public float? TryFloatValue(string key)
+    {
+        if (handle == 0) return null;
+        var value = new MvsNative.FloatValue();
+        try
+        {
+            return MvsNative.MV_CC_GetFloatValue(handle, key, ref value) == 0 && float.IsFinite(value.Current)
+                ? value.Current : null;
+        }
+        catch (Exception error) when (error is EntryPointNotFoundException or DllNotFoundException or BadImageFormatException or MarshalDirectiveException)
+        { return null; }
+    }
     public void ConfigureBuffers(uint nodes, uint strategy = 0)
     {
         MvsNative.Check(MvsNative.MV_CC_SetImageNodeNum(handle, nodes), "SetImageNodeNum");

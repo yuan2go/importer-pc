@@ -1647,4 +1647,22 @@
   <sys:String x:Key="Field.Fault.HEALTH.Symptom" xml:space="preserve">所需设备或服务未就绪，或连接状态已过期。</sys:String>
   <sys:String x:Key="Field.Fault.HEALTH.Actions" xml:space="preserve">1 查看故障来源　2 检查电源和线缆　3 核对网卡和实际地址。</sys:String>
   <sys:String x:Key="Field.Fault.HEALTH.Escalate" xml:space="preserve">序列号或 SDK 不符、反复离线、RCS 设置或协议有问题时，交实施人员。</sys:String>
+  <sys:String x:Key="Field.StorageOn" xml:space="preserve">开启</sys:String>
+  <sys:String x:Key="Field.StorageOff" xml:space="preserve">关闭</sys:String>
+  <sys:String x:Key="Field.StoragePriorSchedule" xml:space="preserve">每 {0} 分钟，最多 {1} 份，目录 {2}</sys:String>
+  <sys:String x:Key="Field.StorageProtectionChanges" xml:space="preserve">已结记录 {0} → 14 天 · 诊断日志 {1} → 14 天 · 自动清理 {2} → 开启&#10;备份 {3} → 每日，最多 7 份&#10;新备份目录 {4}</sys:String>
+  <sys:String x:Key="Debug.CalibratingStatus" xml:space="preserve">校准中…</sys:String>
+  <sys:String x:Key="Debug.CaptureDiagnostics" xml:space="preserve">取帧与解码诊断</sys:String>
+  <sys:String x:Key="Debug.LiveFrameAt" xml:space="preserve">实时视频 · 帧 {0} · {1}</sys:String>
+  <sys:String x:Key="Debug.CalibrationFailed" xml:space="preserve">校准失败</sys:String>
+  <sys:String x:Key="Debug.ParcelPresent" xml:space="preserve">包裹在位</sys:String>
+  <sys:String x:Key="Debug.TrayWaiting" xml:space="preserve">已校准，等候确认</sys:String>
+  <sys:String x:Key="Debug.TrayUnlock" xml:space="preserve">请先解锁管理。</sys:String>
+  <sys:String x:Key="Debug.TrayWaitState" xml:space="preserve">请等待工作站状态恢复。</sys:String>
+  <sys:String x:Key="Debug.TrayFinishParcel" xml:space="preserve">请处理当前包裹后再校准。</sys:String>
+  <sys:String x:Key="Debug.TrayDisableStation" xml:space="preserve">请先停用{0}，或进入整站调试。</sys:String>
+  <sys:String x:Key="Debug.TrayUnavailable" xml:space="preserve">相机未连接，或不支持空托盘校准。</sys:String>
+  <sys:String x:Key="Debug.TraySampling" xml:space="preserve">请保持空托盘和画面稳定。已采样 {0} 帧。</sys:String>
+  <sys:String x:Key="Debug.TrayCheckPicture" xml:space="preserve">请确认实时画面中没有包裹，再点击校准。</sys:String>
+  <sys:String x:Key="Debug.ReceivedShort" xml:space="preserve">已收到回包</sys:String>
 </ResourceDictionary>

@@ -48,7 +48,8 @@ internal sealed class StationCameraPreviewControl : UserControl
         IsVisibleChanged += async (_, _) => { generation++; Clear("等待当前相机的新画面"); if (IsVisible) await PollAsync(); };
     }
     internal event Action<ObservationDiagnostics?>? TelemetryChanged;
-    internal Expander CreateDiagnostics() => new() { Header = "取帧与解码诊断", Content = counters, Margin = new(0, 4, 0, 0) };
+    internal Expander CreateDiagnostics() => new Expander { Content = counters, Margin = new(0, 4, 0, 0) }
+        .Themed(HeaderedContentControl.HeaderProperty, "Debug.CaptureDiagnostics");
     public void SelectDevice(string id) { if (device == id) return; device = id; generation++; Clear("等待所选相机的新画面"); counters.Text = ""; TelemetryChanged?.Invoke(null); }
     public async Task PollAsync()
     {
@@ -85,7 +86,7 @@ internal sealed class StationCameraPreviewControl : UserControl
             }
             hint.Visibility = Visibility.Collapsed;
             status.Visibility = Visibility.Visible;
-            status.Text = "实时视频 · 帧 " + frame.FrameNumber + " · " + frame.CapturedAt.ToLocalTime().ToString("HH:mm:ss.fff");
+            status.Text = UiText.Format("Debug.LiveFrameAt", frame.FrameNumber, frame.CapturedAt.ToLocalTime().ToString("HH:mm:ss.fff"));
         }
         catch (OperationCanceledException) { if (version == generation) { Clear("预览已停止"); TelemetryChanged?.Invoke(null); } }
         catch (Exception) { if (version == generation) { Clear("实时预览暂不可用，请检查相机连接；状态会自动更新。"); counters.Text = ""; TelemetryChanged?.Invoke(null); } }

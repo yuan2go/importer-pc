@@ -63,7 +63,7 @@ internal sealed partial class StationDebugControl : UserControl
         inspection = vm.Application as ICameraInspection;
         rounds = vm.Application as ICameraReadRounds;
         evidence = new(vm, settings, details);
-        livePreview = new(vm, previewHeight: 206, showDiagnostics: false);
+        livePreview = new(vm, previewHeight: 166, showDiagnostics: false);
         livePreview.SelectDevice(Position.ReaderId);
         previewHost.Content = livePreview;
         previewDiagnostics.Content = livePreview.CreateDiagnostics();
@@ -114,6 +114,7 @@ internal sealed partial class StationDebugControl : UserControl
         };
         Unloaded += (_, _) => Deactivate();
     }
+    internal bool IsEvidenceVisible => tabs.SelectedIndex == 1;
     public bool ToggleEvidence()
     {
         tabs.SelectedIndex = tabs.SelectedIndex == 0 ? 1 : 0;
@@ -239,7 +240,7 @@ internal sealed partial class StationDebugControl : UserControl
     async Task PublishRoundAsync(CameraReadRound value, CancellationToken token)
     {
         if (!active || !vm.IsManagementMode || token.IsCancellationRequested) return;
-        camera.Text = Position.Heading + " · " + Position.DeviceLabel + "    " + vm.RcsServiceStatus;
+        camera.Text = Position.Heading + " · " + Position.CameraFooterText + "    " + vm.RcsServiceStatus;
         var sameCamera = value.DeviceId == Position.ReaderId;
         var detail = !sameCamera ? UiText.Get("Debug.CameraNotTriggered") : value.State == "Faulted" ? UiText.Get("Debug.ScanIncomplete") :
             value.State == "Locked" && value.CanSend ? UiText.Get("Debug.ResultLockedWait") : Ipc.Application.ParcelFlow.Desktop.ChineseInterfaceText.ParameterMessage(value.Detail, DebugFailure);
@@ -286,12 +287,13 @@ internal sealed partial class StationDebugControl : UserControl
             { Complete: false } => UiText.Get("Debug.PartialBody"),
             not null when originalResponseText is null => UiText.Get("Debug.NotText"),
             not null when originalResponseText?.Length == 0 => UiText.Get("Debug.EmptyBody"),
-            not null => UiText.Get("Debug.ReceivedResponse"),
+            not null => UiText.Get("Debug.ReceivedShort"),
             _ when value.SendBlockedReason is { } blocked => UiText.Get("Debug.NotSentDetail") + blocked,
             _ when value.State == "Sending" => UiText.Get("Debug.SendingStatus"),
             _ when value.SendAttempts > 0 => UiText.Get("Debug.MissingBody"),
             _ => "尚未发送请求"
         };
+        result.ToolTip = result.Text == UiText.Get("Debug.ReceivedShort") ? UiText.Get("Debug.ReceivedResponse") : result.Text;
         result.Visibility = result.Text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
     }
 
@@ -319,6 +321,7 @@ internal sealed partial class StationDebugControl : UserControl
     }
     void ClearPhoto() { photo.Source = null; imageHint.Visibility = Visibility.Visible; marks.Children.Clear(); displayedFrame = null; loadedFrame = ""; imageLayer.Width = imageLayer.Height = 0; }
     void ClearRoundDisplay() { ClearPhoto(); barcode.Clear(); updatingRequest = true; try { SetText(requestBarcode, manualDrafts.GetValueOrDefault(position, "")); } finally { updatingRequest = false; } requestDirty = manualDrafts.ContainsKey(position); requestBody.Clear(); responseBody.Clear(); displayedResponse = null; originalResponseText = null; copyResponse.IsEnabled = false; send.ToolTip = state.ToolTip = null; result.Text = UiText.Get("Debug.NotSent"); result.Visibility = Visibility.Visible; photoCaption.Text = UiText.Get("Debug.WaitPhoto"); imageHint.Text = UiText.Get("Debug.WaitPhotoHint"); }
+    internal void RefreshLanguage() { if (current is { } round) ShowResponse(round); Buttons(); }
     void ShowCameraTelemetry(ObservationDiagnostics? telemetry)
     {
         string Format(string key, double? value, string format, string unit) =>
@@ -346,7 +349,7 @@ internal sealed partial class StationDebugControl : UserControl
         photoState.Text = current?.ManualRequest == true ? UiText.Get("Debug.ManualNoImage") : noCode ? UiText.Get("Debug.NoCode") : displayedFrame is null ? UiText.Get("Debug.WaitScan") : UiText.Get("Debug.ResultLocked");
         if (current?.ManualRequest == true) photoCaption.Text = UiText.Get("Debug.ManualRequest");
         fillStatus.Text = requestDirty ? UiText.Get("Debug.DraftChanged") : current?.DeviceId == Position.ReaderId && current.RequestBody is not null ?
-            (current.ManualRequest ? "手工输入" : UiText.Get("Debug.CameraRead")) + " · " + Position.Heading : "";
+            (UiText.Get(current.ManualRequest ? "Debug.ManualCommand" : "Debug.CameraRead")) + " · " + Position.Heading : "";
         feedback.Visibility = string.IsNullOrWhiteSpace(feedback.Text) ? Visibility.Collapsed : Visibility.Visible;
         var waiting = batch is not null || observed?.State is "Preparing" or "Reading" or "Sealing" or "Sending";
         trigger.Content = armCommand is not null || beginCommand is not null ? UiText.Get("Debug.TriggerCheck") : current?.State is "Preparing" or "Reading" or "Sealing" ? UiText.Get("Debug.Scanning") : current?.Id is null || current.ManualRequest ? UiText.Get("Debug.Trigger") : UiText.Get("Debug.ScanAgain");
@@ -369,7 +372,7 @@ internal sealed partial class StationDebugControl : UserControl
         calibrationBadge.SetResourceReference(Border.BorderBrushProperty, calibration.Tone == "Muted" ? "Line" : calibration.Tone + "Border");
         calibrationHint.Text = calibration.CanStart && !livePreview.HasLiveFrame ? UiText.Get("Debug.SwitchLive") : calibration.Detail;
         calibrate.IsEnabled = active && !busy && calibration.CanStart && livePreview.HasLiveFrame;
-        calibrate.Content = Position.TrayPresence?.Calibrating == true ? "校准中…" : "确认空托盘并校准";
+        calibrate.Content = UiText.Get(Position.TrayPresence?.Calibrating == true ? "Debug.CalibratingStatus" : "Debug.ConfirmTray");
         left.IsEnabled = right.IsEnabled = !busy && batch is null; left.SetResourceReference(BackgroundProperty, position == "left" ? "AccentBackground" : "Surface"); right.SetResourceReference(BackgroundProperty, position == "right" ? "AccentBackground" : "Surface");
     }
     public void SetStationDebug(bool enabled)
@@ -434,7 +437,7 @@ internal sealed partial class StationDebugControl : UserControl
         value = value == "right" ? "right" : "left";
         if (value != position && (busy || prepareCommand is not null || armCommand is not null || sendCommand is not null))
         { feedback.Text = UiText.Get("Debug.ReconcileFirst"); return; }
-        position = value; generation++; authoritative = false; ClearRoundDisplay(); livePreview.SelectDevice(Position.ReaderId); camera.Text = Position.Heading + " · " + Position.DeviceLabel + "    " + vm.RcsServiceStatus; evidence.SelectPosition(position); Buttons();
+        position = value; generation++; authoritative = false; ClearRoundDisplay(); livePreview.SelectDevice(Position.ReaderId); camera.Text = Position.Heading + " · " + Position.CameraFooterText + "    " + vm.RcsServiceStatus; evidence.SelectPosition(position); Buttons();
     }
     public void Revoke() { Deactivate(); ClearRoundDisplay(); evidence.Revoke(); Buttons(); }
     async Task CloseScanScopeAsync(string session, string? round)

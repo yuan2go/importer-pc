@@ -28,7 +28,10 @@ public sealed partial class ParameterSettingsControl
         foreach (var content in new FrameworkElement[] { readinessLines, networkResults })
             if (content.Parent is Panel previous) previous.Children.Remove(content);
         var panel = new StackPanel();
-        panel.Children.Add(Text("配置检查结果", true));
+        if (Model is { } model) panel.Children.Add(StorageProtectionCard(model));
+        var heading = Text("配置检查结果", true);
+        heading.Margin = new(0, 10, 0, 6);
+        panel.Children.Add(heading);
         AutomationProperties.SetLiveSetting(readinessLines, AutomationLiveSetting.Polite);
         panel.Children.Add(readinessLines);
         var check = new Button { Content = "检查网络连接", MinHeight = 38, HorizontalAlignment = HorizontalAlignment.Left, Margin = new(0, 12, 0, 0), Style = (Style)Resources["ParameterQuietAction"] };
@@ -37,7 +40,6 @@ public sealed partial class ParameterSettingsControl
         panel.Children.Add(check);
         panel.Children.Add(Text("仅测试网络连通性，相机采图与 RCS 心跳将在启动后校验。"));
         panel.Children.Add(networkResults);
-        if (Model is { } model) panel.Children.Add(StorageProtectionCard(model));
         var card = Card(panel); card.Margin = new(0, 0, 0, 16); return card;
     }
 
@@ -51,7 +53,8 @@ public sealed partial class ParameterSettingsControl
         AutomationProperties.SetAutomationId(option, "FirstConfig.RecommendedStorageProtection");
         var summary = new TextBlock { TextWrapping = TextWrapping.Wrap };
         summary.SetResourceReference(TextBlock.ForegroundProperty, "Muted");
-        summary.SetResourceReference(TextBlock.TextProperty, "Field.StorageProtectionHelp");
+        summary.Text = model.Policy.StorageProtectionChanges();
+        AutomationProperties.SetAutomationId(summary, "FirstConfig.StorageProtectionChanges");
         summary.Visibility = option.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         content.Children.Add(option); content.Children.Add(summary);
         void Toggle()
@@ -62,7 +65,7 @@ public sealed partial class ParameterSettingsControl
                 if (option.IsChecked == true && string.IsNullOrWhiteSpace(root)) throw new InvalidDataException();
                 model.Policy.SetRecommendedStorageProtection(option.IsChecked == true, root);
                 summary.Visibility = option.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
-                summary.SetResourceReference(TextBlock.TextProperty, "Field.StorageProtectionHelp");
+                summary.Text = model.Policy.StorageProtectionChanges();
                 model.ValidateFields();
             }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException or ArgumentException)
@@ -84,6 +87,7 @@ public sealed partial class ParameterSettingsControl
         button.SetResourceReference(ContentControl.ContentProperty, "Field.ImportTemplate");
         AutomationProperties.SetAutomationId(button, "FirstConfig.ImportTemplate");
         var toast = new WorkstationToastHost { HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top };
+        AutomationProperties.SetAutomationId(toast, "FirstConfig.TemplateToast");
         panel.Children.Add(button); panel.Children.Add(toast);
         button.Click += async (_, _) =>
         {

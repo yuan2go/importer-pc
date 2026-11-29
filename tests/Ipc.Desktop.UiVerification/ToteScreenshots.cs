@@ -109,6 +109,12 @@ static partial class Program
             lines.Add($"PASS TOTE mixed-case chute glyphs occupy equal {cellWidth:F2} DIP cells in shipped Medium, including the hyphen and digits; ellipsis leaves clipboard text unchanged");
             Apply("en-US", light);
             await Capture(window, 1366, 768, evidence, "pr7a-tote-en-light", lines);
+            var faultEntry = ById<Button>(page, "Workstation.FaultGuide");
+            var exit = ById<Button>(page, "Workstation.Exit");
+            if (faultEntry.ActualHeight < 44 || Equals(faultEntry.Content, UiText.Get("Field.FaultGuide")) == false ||
+                Math.Abs(faultEntry.TranslatePoint(new Point(), page).Y - exit.TranslatePoint(new Point(), page).Y) > 1)
+                throw new InvalidOperationException("The fault guide pushed the tote header controls onto another row.");
+            await Capture(window, 1366, 768, evidence, "pr7b-tote-fault-entry-en-light", lines);
 
             fixture.Peer.Mode = "unpack";
             var right = await fixture.App.SubmitParcelBarcodeAsync(await fixture.Command("right", "6950123456826"), default);
@@ -170,7 +176,7 @@ static partial class Program
         finally { Apply("zh-CN", light); }
     }
 
-    static double AssertChuteCells(ChuteCodeCells chute, string expected)
+    static double AssertChuteCells(ChuteCodeCells chute, string expected, double expectedEmSize = 34)
     {
         var glyphs = GlyphRuns(chute).ToArray();
         if (glyphs.Length != expected.Length)
@@ -184,7 +190,7 @@ static partial class Program
             var font = run.GlyphTypeface;
             var center = run.BaselineOrigin.X + run.AdvanceWidths.Sum() / 2;
             if (!font.FontUri.ToString().EndsWith("notosanscjksc-medium.otf", StringComparison.OrdinalIgnoreCase) ||
-                font.Weight.ToOpenTypeWeight() != 500 || run.FontRenderingEmSize != 34 ||
+                font.Weight.ToOpenTypeWeight() != 500 || Math.Abs(run.FontRenderingEmSize - expectedEmSize) > 0.05 ||
                 !run.GlyphIndices.SequenceEqual(new[] { font.CharacterToGlyphMap[expected[i]] }) ||
                 Math.Abs(center - (firstCenter + i * cellWidth)) > 0.05)
                 throw new InvalidOperationException($"Chute glyph '{expected[i]}' has the wrong face, size or cell center ({center:F2} DIP).");

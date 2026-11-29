@@ -184,6 +184,18 @@ public sealed partial class OperationsWorkspaceControl : UserControl
         AuthorizationAction.Content = UiText.Get(HasConfirmedGrant ? "Ops.Permissions" : "Ops.VerifyPassword");
         RenderAuthorizationText();
         model.RefreshLanguage();
+        if (ReferenceEquals(deviceView.Content, debugHost))
+        {
+            deviceHeading.Text = UiText.Get(workspace ? "Ops.ScanDiagnostics" : "Ops.CameraCalibration");
+            deviceViewToggle.Content = UiText.Get("Ops.ConnectionDiagnostics");
+            evidenceViewToggle.Content = UiText.Get(debug?.IsEvidenceVisible == true ? "Debug.BackToScan" : "Debug.Records");
+            debug?.RefreshLanguage();
+        }
+        else if (ReferenceEquals(deviceView.Content, diagnostic))
+        {
+            deviceHeading.Text = UiText.Get("Ops.BrowseDiagnostics");
+            deviceViewToggle.Content = UiText.Get(workspace ? "Ops.BackToDiagnostics" : "Ops.OpenCameraView");
+        }
         if (ReferenceEquals(page.Content, authorizationGuide)) ShowAuthorizationGuide();
     }
 

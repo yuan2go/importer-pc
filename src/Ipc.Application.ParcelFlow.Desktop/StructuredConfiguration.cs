@@ -1,3 +1,4 @@
+using Ipc.Presentation.Wpf;
 using System.IO;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
@@ -109,6 +110,16 @@ public sealed class ConfigurationPolicyDraft : INotifyPropertyChanged
 
     (string History, string Logs, bool Cleanup, bool Backup, string Directory, string Interval, string Count)? beforeStorageProtection;
     internal bool StorageProtectionSelected => beforeStorageProtection is not null;
+
+    internal string StorageProtectionChanges()
+    {
+        if (beforeStorageProtection is not { } previous) return "";
+        string State(bool enabled) => UiText.Get(enabled ? "Field.StorageOn" : "Field.StorageOff");
+        string Prior(string value) => string.IsNullOrWhiteSpace(value) ? "—" : value;
+        return UiText.Format("Field.StorageProtectionChanges", Prior(previous.History), Prior(previous.Logs), State(previous.Cleanup),
+            previous.Backup ? UiText.Format("Field.StoragePriorSchedule", previous.Interval, previous.Count, previous.Directory) : State(false),
+            BackupDirectory);
+    }
     internal void SetRecommendedStorageProtection(bool enabled, string? dataRoot)
     {
         if (enabled == StorageProtectionSelected) return;

@@ -25,6 +25,8 @@ internal static class MvsStillFrames
     sealed class Camera(bool native = false) : IMvsApi
     {
         public volatile bool Moving = true;
+        public Func<string, float?>? ReadCameraMetric { get; set; }
+        public float? TryFloatValue(string key) => ReadCameraMetric?.Invoke(key);
         public bool MoveOnNextDecode { get; set; }
         public readonly ConcurrentQueue<(bool Decode, long At)> NativeCalls = new();
         int offset; uint number; nint buffer;
@@ -67,6 +69,41 @@ internal static class MvsStillFrames
         var parameters = new Dictionary<string, string> { ["device.ip"] = "192.0.2.30", ["device.serial"] = "SYNTH-STILL" };
         if (stillMs is not null) parameters["motion.still-ms"] = stillMs;
         return new(new("still-camera", "still-camera", parameters), camera, _ => new Lease(), decoder: decoder);
+    }
+
+    internal static async Task VerifyTelemetry()
+    {
+        foreach (var native in new[] { false, true })
+        {
+            var camera = new Camera(native) { Moving = false };
+            var readbacks = new ConcurrentQueue<string>();
+            if (!native) camera.ReadCameraMetric = key =>
+            {
+                Check(!camera.HasFrame, "optics readback holds no native frame loan");
+                readbacks.Enqueue(key);
+                return key switch { "ExposureTime" => 4500, "Gain" => 6, "ResultingFrameRate" => 20, _ => null };
+            };
+            await using var source = Source(camera, native ? null : new Decoder());
+            await source.StartControlledAsync(Wire.Id(), _ => true, _ => { }, default);
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(8));
+            ObservationDiagnostics sample;
+            do
+            {
+                await Task.Delay(20, timeout.Token);
+                sample = source.ReadDiagnostics();
+            }
+            while (sample.Frames < 8 || (!native && readbacks.Count < 6));
+            Check(sample.MeasuredFrameRateFps is > 0, "host measures received frames for either camera route");
+            Check(native ? sample.ExposureTimeUs is null && sample.GainDb is null && sample.DeviceFrameRateFps is null :
+                sample.ExposureTimeUs == 4500 && sample.GainDb == 6 && sample.DeviceFrameRateFps == 20,
+                "cached optics use MVS readback or remain absent on an unsupported API");
+            Check(native || readbacks.Take(3).SequenceEqual(new[] { "ExposureTime", "Gain", "ResultingFrameRate" }),
+                "SDK samples exactly the permitted optical keys on startup and on the poll");
+            await source.StopAsync(default);
+            sample = source.ReadDiagnostics();
+            Check(sample.MeasuredFrameRateFps is null && sample.ExposureTimeUs is null && sample.GainDb is null &&
+                sample.DeviceFrameRateFps is null, "stopping clears the optical and received-frame cache");
+        }
     }
 
     internal static async Task Run()

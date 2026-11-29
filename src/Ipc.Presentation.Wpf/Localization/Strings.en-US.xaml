@@ -1647,4 +1647,22 @@ Startup configuration · {3}</sys:String>
   <sys:String x:Key="Field.Fault.HEALTH.Symptom" xml:space="preserve">A required device or service is unavailable or its status has expired.</sys:String>
   <sys:String x:Key="Field.Fault.HEALTH.Actions" xml:space="preserve">1 Identify the source.  2 Check power and cables.  3 Verify the network adapter and address.</sys:String>
   <sys:String x:Key="Field.Fault.HEALTH.Escalate" xml:space="preserve">Contact the implementation team for serial or SDK mismatches, repeated disconnects, or RCS setup and protocol issues.</sys:String>
+  <sys:String x:Key="Field.StorageOn" xml:space="preserve">On</sys:String>
+  <sys:String x:Key="Field.StorageOff" xml:space="preserve">Off</sys:String>
+  <sys:String x:Key="Field.StoragePriorSchedule" xml:space="preserve">Every {0} min, up to {1} copies, folder {2}</sys:String>
+  <sys:String x:Key="Field.StorageProtectionChanges" xml:space="preserve">Completed records {0} → 14 days · Logs {1} → 14 days · Cleanup {2} → On&#10;Backup {3} → daily, up to 7 copies&#10;New backup folder {4}</sys:String>
+  <sys:String x:Key="Debug.CalibratingStatus" xml:space="preserve">Calibrating…</sys:String>
+  <sys:String x:Key="Debug.CaptureDiagnostics" xml:space="preserve">Capture and decoding diagnostics</sys:String>
+  <sys:String x:Key="Debug.LiveFrameAt" xml:space="preserve">Live video · Frame {0} · {1}</sys:String>
+  <sys:String x:Key="Debug.CalibrationFailed" xml:space="preserve">Calibration failed</sys:String>
+  <sys:String x:Key="Debug.ParcelPresent" xml:space="preserve">Parcel present</sys:String>
+  <sys:String x:Key="Debug.TrayWaiting" xml:space="preserve">Calibrated, awaiting confirmation</sys:String>
+  <sys:String x:Key="Debug.TrayUnlock" xml:space="preserve">Unlock management first.</sys:String>
+  <sys:String x:Key="Debug.TrayWaitState" xml:space="preserve">Wait for the station status to update.</sys:String>
+  <sys:String x:Key="Debug.TrayFinishParcel" xml:space="preserve">Finish the current parcel before calibration.</sys:String>
+  <sys:String x:Key="Debug.TrayDisableStation" xml:space="preserve">Disable {0} first or enter station diagnostics.</sys:String>
+  <sys:String x:Key="Debug.TrayUnavailable" xml:space="preserve">The camera is offline or does not support tray calibration.</sys:String>
+  <sys:String x:Key="Debug.TraySampling" xml:space="preserve">Keep the empty tray still. {0} frames sampled.</sys:String>
+  <sys:String x:Key="Debug.TrayCheckPicture" xml:space="preserve">Check that the live picture shows an empty tray, then calibrate.</sys:String>
+  <sys:String x:Key="Debug.ReceivedShort" xml:space="preserve">Reply received</sys:String>
 </ResourceDictionary>

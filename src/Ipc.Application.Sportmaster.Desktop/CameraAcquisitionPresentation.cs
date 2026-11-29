@@ -1,5 +1,5 @@
 using Ipc.Presentation.Wpf;
-﻿using Ipc.Application.Contracts;
+using Ipc.Application.Contracts;
 using Ipc.Platform;
 
 namespace Ipc.Application.Sportmaster.Desktop;
@@ -12,21 +12,21 @@ internal static class CameraAcquisitionPresentation
         var tray = position.TrayPresence;
         var (label, tone) = tray switch
         {
-            { Calibrating: true } => ("校准中…", "Accent"),
-            { Status: var status } when status.StartsWith("校准失败", StringComparison.Ordinal) => ("校准失败", "Danger"),
+            { Calibrating: true } => (UiText.Get("Debug.CalibratingStatus"), "Accent"),
+            { Status: var status } when status.StartsWith("校准失败", StringComparison.Ordinal) => (UiText.Get("Debug.CalibrationFailed"), "Danger"),
             { Presence: Ipc.Platform.TrayPresence.Absent } => (UiText.Get("Debug.TrayConfirmed"), "Success"),
-            { Presence: Ipc.Platform.TrayPresence.Present } => ("包裹在位", "Accent"),
-            { Calibrated: true } => ("已校准，等候确认", "Muted"),
+            { Presence: Ipc.Platform.TrayPresence.Present } => (UiText.Get("Debug.ParcelPresent"), "Accent"),
+            { Calibrated: true } => (UiText.Get("Debug.TrayWaiting"), "Muted"),
             _ => (UiText.Get("Debug.Uncalibrated"), "Warning")
         };
-        var problem = !vm.IsManagementMode ? "请先验证管理密码。" :
-            !vm.Fresh ? "请等待工作站状态恢复。" :
-            position.CurrentRound is not null ? "本位还有包裹，请结束本件后校准。" :
-            !stationDebug && !position.SupplyDisabled ? $"请先停用{position.Heading}，或进入整站调试。" :
-            tray is null ? "相机未连接，或不支持空托盘校准。" : null;
+        var problem = !vm.IsManagementMode ? UiText.Get("Debug.TrayUnlock") :
+            !vm.Fresh ? UiText.Get("Debug.TrayWaitState") :
+            position.CurrentRound is not null ? UiText.Get("Debug.TrayFinishParcel") :
+            !stationDebug && !position.SupplyDisabled ? UiText.Format("Debug.TrayDisableStation", position.Heading) :
+            tray is null ? UiText.Get("Debug.TrayUnavailable") : null;
         var detail = problem ?? (tray?.Calibrating == true
-            ? $"请保持空托盘和画面稳定。已采样 {tray.StableFrames} 帧。"
-            : tone == "Danger" ? tray!.Status : "请确认实时画面中没有包裹，再点击校准。");
+            ? UiText.Format("Debug.TraySampling", tray.StableFrames)
+            : tone == "Danger" ? tray!.Status : UiText.Get("Debug.TrayCheckPicture"));
         return (label, tone, detail, problem is null && tray?.Calibrating == false);
     }
 

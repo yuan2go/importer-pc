@@ -159,6 +159,7 @@ if (args.Contains("--sm-camera-reconfiguration"))
     return;
 }
 if (args.Contains("--mvs-stop-reconnect")) { await MvsStopReconnect.Run(); return; }
+if (args.Contains("--camera-telemetry")) { await MvsStillFrames.VerifyTelemetry(); return; }
 if (args.Contains("--mvs-still-frames")) { await MvsStillFrames.Run(); return; }
 if (args.Contains("--log-readable")) { LogReadable.Run(); return; }
 if (args.Contains("--work-card-current")) { await WorkCardCurrent.Run(workspace, root); return; }

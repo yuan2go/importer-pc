@@ -426,6 +426,8 @@ internal sealed class CameraRoundHarness : IAsyncDisposable
         internal bool WasReturned(byte[] pixels)
         { lock (copiedLoans) return copiedLoans.TryGetValue(pixels, out var loan) && Volatile.Read(ref loan.Returned); }
         internal RoundPixels? AutomaticPreview { get; set; }
+        internal Func<string, float?>? ReadCameraMetric { get; set; }
+        public float? TryFloatValue(string key) => ReadCameraMetric?.Invoke(key);
         uint automaticFrame;
         long lastAutomaticFrame;
         public bool HasFrame { get; private set; }

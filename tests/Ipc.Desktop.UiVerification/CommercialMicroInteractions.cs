@@ -2,6 +2,9 @@ extern alias Fixture;
 using System.Runtime.CompilerServices;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Automation;
+using System.Windows.Automation.Peers;
+using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Threading;
 using Ipc.Presentation.Wpf;
@@ -12,6 +15,7 @@ static partial class Program
 {
     static async Task CaptureClassicCopyEvidence(string root, string evidence, List<string> lines)
     {
+        const string chuteCode = "Wi-08";
         var resources = System.Windows.Application.Current.Resources;
         var themes = new WorkstationThemeManager();
         var localization = new WorkstationLocalizationManager();
@@ -21,13 +25,13 @@ static partial class Program
         {
             foreach (var (locale, theme, file) in new[]
             {
-                ("zh-CN", light, "pr7a-supply-zh-light"),
-                ("ru-RU", dark, "pr7a-supply-ru-dark")
+                ("zh-CN", light, "zh-light"),
+                ("ru-RU", dark, "ru-dark")
             })
             {
                 await using var fixture = new ManualSupplyHarness(root, Path.Combine(evidence, file + "-fixture"), deferred: false);
                 fixture.Peer.HeartbeatTransform = body => body.Replace("\"TASKING\"", "\"IDLE\"", StringComparison.Ordinal);
-                fixture.Peer.ReplySlot = "CH-08";
+                fixture.Peer.ReplySlot = chuteCode;
                 await fixture.StartAsync();
                 foreach (var camera in fixture.Factory.Cameras.Values) camera.ConfirmConnected();
                 localization.Apply(resources, locale);
@@ -52,7 +56,50 @@ static partial class Program
                     throw new InvalidOperationException("Classic missing task fields did not use the current language.");
                 var copy = Visuals<Button>(window).Single(button => button.IsVisible &&
                     System.Windows.Automation.AutomationProperties.GetAutomationId(button) == "Workstation.CopyChute");
-                await CaptureChuteToast(window, copy, "CH-08", evidence, file, lines);
+                var rendered = Visuals<ChuteCodeCells>(window).Single(element => element.IsVisible &&
+                    AutomationProperties.GetAutomationId(element) == "Workstation.CurrentSlot");
+                var fullWidth = AssertChuteCells(rendered, chuteCode, window.ViewModel.Left.DisplaySlotFontSize);
+                if ((UIElementAutomationPeer.CreatePeerForElement(rendered)?.GetName()) != chuteCode ||
+                    (string?)copy.ToolTip != chuteCode || AutomationProperties.GetName(copy) != chuteCode)
+                    throw new InvalidOperationException("The classic chute lost its accessible full code.");
+                await Capture(window, 1366, 768, evidence, "pr7b-supply-chute-cells-" + file, lines);
+                if (!rendered.IsVisible)
+                    throw new InvalidOperationException("The classic chute cleared before the evidence was captured.");
+                var widthBinding = BindingOperations.GetBindingBase(rendered, FrameworkElement.MaxWidthProperty)!;
+                rendered.MaxWidth = 3.1 * fullWidth;
+                try
+                {
+                    await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                    AssertChuteCells(rendered, "Wi…", window.ViewModel.Left.DisplaySlotFontSize);
+                    await CaptureChuteToast(window, copy, chuteCode, evidence, "supply-copy-trimmed-" + file, lines);
+                }
+                finally { BindingOperations.SetBinding(rendered, FrameworkElement.MaxWidthProperty, widthBinding); }
+                await CaptureChuteToast(window, copy, chuteCode, evidence, "pr7a-supply-" + file, lines);
+
+                var before = await fixture.App.SnapshotAsync();
+                var requests = fixture.Peer.Requests.Count;
+                var entry = Visuals<Button>(window).Single(button => button.IsVisible && AutomationProperties.GetAutomationId(button) == "Workstation.FaultGuide");
+                Press(entry);
+                await AwaitUi(() => window.OwnedWindows.OfType<FaultQuickReferenceWindow>().Any(guide => guide.IsVisible));
+                var guide = window.OwnedWindows.OfType<FaultQuickReferenceWindow>().Single();
+                var cards = ById<ItemsControl>(guide, "FaultGuide.Cards");
+                var search = ById<TextBox>(guide, "FaultGuide.Search");
+                search.Text = "CP-STORAGE";
+                await AwaitUi(() => cards.Items.Count == 1);
+                search.Clear();
+                await AwaitUi(() => cards.Items.Count == 5);
+                await Capture(guide, 1120, 710, evidence, "pr7b-fault-guide-" + file, lines);
+                var scroll = Visuals<ScrollViewer>(guide).Single(view => ReferenceEquals(view.Content, cards));
+                if (scroll.ScrollableHeight > 1 || !window.IsEnabled)
+                    throw new InvalidOperationException($"Fault guide extra scroll: {scroll.ScrollableHeight:F1} DIP, workstation enabled: {window.IsEnabled}.");
+                guide.Close();
+                var after = await fixture.App.SnapshotAsync();
+                var assignment = await fixture.App.OperationAsync(result.OperationId);
+                if (before.RuntimeId != after.RuntimeId || before.Paused != after.Paused ||
+                    requests != fixture.Peer.Requests.Count || assignment is not { State: Ipc.Application.Contracts.ParcelState.SlotResolved } ||
+                    assignment.Slot != chuteCode)
+                    throw new InvalidOperationException($"Fault guide changed runtime/pause, request count or assignment: pause {before.Paused}->{after.Paused}, requests {requests}->{fixture.Peer.Requests.Count}, operation {assignment?.State}.");
+                lines.Add("PASS FIELD classic chute cells, full automation and copy, modeless five-card fault guide");
             }
         }
         finally

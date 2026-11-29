@@ -87,6 +87,15 @@
           </StackPanel>
          </TabItem>
         </TabControl>
+        <Border Style="{DynamicResource StatusPillNeutral}" Margin="0,0,0,4"
+                AutomationProperties.AutomationId="Debug.CameraTelemetry" ToolTip="{DynamicResource Debug.TelemetryHelp}">
+         <WrapPanel>
+          <TextBlock x:Name="measuredFps" Typography.NumeralAlignment="Tabular" Margin="0,0,12,0"/>
+          <TextBlock x:Name="deviceFps" Typography.NumeralAlignment="Tabular" Margin="0,0,12,0"/>
+          <TextBlock x:Name="exposureTime" Typography.NumeralAlignment="Tabular" Margin="0,0,12,0"/>
+          <TextBlock x:Name="cameraGain" Typography.NumeralAlignment="Tabular"/>
+         </WrapPanel>
+        </Border>
         <Border Style="{StaticResource WorkstationCard}" Margin="0,0,0,8">
          <Grid>
           <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
@@ -102,15 +111,6 @@
           <Button x:Name="calibrate" Grid.Column="1" Margin="0" MinHeight="44" VerticalAlignment="Center"
                   AutomationProperties.AutomationId="CameraPreview.CalibrateEmptyTray" Content="{DynamicResource Debug.ConfirmTray}"/>
          </Grid>
-        </Border>
-        <Border Style="{DynamicResource StatusPillNeutral}" Margin="0,0,0,4"
-                AutomationProperties.AutomationId="Debug.CameraTelemetry" ToolTip="{DynamicResource Debug.TelemetryHelp}">
-         <WrapPanel>
-          <TextBlock x:Name="measuredFps" Typography.NumeralAlignment="Tabular" Margin="0,0,12,0"/>
-          <TextBlock x:Name="deviceFps" Typography.NumeralAlignment="Tabular" Margin="0,0,12,0"/>
-          <TextBlock x:Name="exposureTime" Typography.NumeralAlignment="Tabular" Margin="0,0,12,0"/>
-          <TextBlock x:Name="cameraGain" Typography.NumeralAlignment="Tabular"/>
-         </WrapPanel>
         </Border>
         <ContentControl x:Name="previewDiagnostics" Margin="0,0,0,8"/>
         <TextBox AutomationProperties.AutomationId="Debug.Barcode" x:Name="barcode" Style="{StaticResource DebugJson}" Height="Auto" MinHeight="44" MaxHeight="96"
@@ -142,7 +142,7 @@
          <TextBlock DockPanel.Dock="Left" Text="{DynamicResource Debug.RcsReply}" Style="{StaticResource DebugHeading}" Margin="0,0,12,0" VerticalAlignment="Center"/>
          <Button AutomationProperties.AutomationId="Debug.CopyResponse" x:Name="copyResponse" DockPanel.Dock="Right" Content="{DynamicResource Debug.CopyRaw}" Margin="8,0,0,0" IsEnabled="False"/>
          <TextBlock AutomationProperties.AutomationId="Debug.Result" x:Name="result" Text="{DynamicResource Debug.NotSent}" Style="{StaticResource DebugLabel}" Margin="0"
-                    VerticalAlignment="Center" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
+                    VerticalAlignment="Center" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" AutomationProperties.LiveSetting="Polite"/>
         </DockPanel>
         <TextBox AutomationProperties.AutomationId="Debug.ResponseBody" x:Name="responseBody" Grid.Row="5" Style="{StaticResource DebugJson}" AutomationProperties.Name="{DynamicResource Debug.RawResponse}"/>
        </Grid>

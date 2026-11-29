@@ -54,7 +54,7 @@ internal static partial class Program
         Button FindButton(string id) => Visuals(window).OfType<Button>().Single(b => AutomationProperties.GetAutomationId(b) == id);
         Button AuthorizeButton() => FindButton("Operations.Authorize");
         void Press(Button button) => window.Dispatcher.BeginInvoke(new Action(() => button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent))));
-        void Capture(string name)
+        void Capture(string name, FrameworkElement? popup = null)
         {
             window.UpdateLayout();
             var client = (FrameworkElement)window.Content;
@@ -62,8 +62,23 @@ internal static partial class Program
             if (Environment.GetEnvironmentVariable("IPC_EXPECTED_DPI") is { } expected &&
                 Math.Abs(dpi.DpiScaleX - double.Parse(expected, CultureInfo.InvariantCulture)) > 0.001)
                 throw new InvalidOperationException($"Expected DPI scale {expected}, actual {dpi.DpiScaleX}.");
-            var picture = new RenderTargetBitmap((int)Math.Ceiling(client.ActualWidth * dpi.DpiScaleX), (int)Math.Ceiling(client.ActualHeight * dpi.DpiScaleY), dpi.PixelsPerInchX, dpi.PixelsPerInchY, PixelFormats.Pbgra32);
-            picture.Render(client);
+            var clientRect = new Rect(client.RenderSize);
+            var popupRect = popup is null ? Rect.Empty : new Rect(client.PointFromScreen(popup.PointToScreen(new Point())), popup.RenderSize);
+            var bounds = Rect.Union(clientRect, popupRect);
+            var picture = new RenderTargetBitmap((int)Math.Ceiling(bounds.Width * dpi.DpiScaleX), (int)Math.Ceiling(bounds.Height * dpi.DpiScaleY), dpi.PixelsPerInchX, dpi.PixelsPerInchY, PixelFormats.Pbgra32);
+            if (popup is null) picture.Render(client);
+            else
+            {
+                var layer = new DrawingVisual();
+                using (var drawing = layer.RenderOpen())
+                {
+                    drawing.PushTransform(new TranslateTransform(-bounds.X, -bounds.Y));
+                    drawing.DrawRectangle(new VisualBrush(client), null, clientRect);
+                    drawing.DrawRectangle(new VisualBrush(popup), null, popupRect);
+                    drawing.Pop();
+                }
+                picture.Render(layer);
+            }
             var png = new PngBitmapEncoder();
             png.Frames.Add(BitmapFrame.Create(picture));
             using var output = File.Create(Path.Combine(root, name + ".png"));
@@ -170,6 +185,18 @@ internal static partial class Program
                     Check(Visuals(AuthorizeButton()).OfType<System.Windows.Shapes.Path>().Any(icon => icon.Data is not null),
                         "the authorization button renders an unlock icon with the localized action");
                     Capture("pr7a-operations-params-clean-ru");
+                    var menu = Visuals(window).OfType<MenuItem>().Single(item => item.Name == "AdvancedToggle" && item.IsVisible);
+                    menu.IsSubmenuOpen = true;
+                    var menuPopup = (System.Windows.Controls.Primitives.Popup)menu.Template.FindName("PART_Popup", menu);
+                    await Until(() => menuPopup?.Child is FrameworkElement { IsVisible: true, ActualHeight: > 0 });
+                    var menuBody = (FrameworkElement)menuPopup!.Child;
+                    foreach (var (id, label) in new[] { ("Technical.ExportTemplate", "Field.ExportTemplate"), ("Technical.ImportTemplate", "Field.ImportTemplate") })
+                    {
+                        var item = Visuals(menuBody).OfType<MenuItem>().Single(row => AutomationProperties.GetAutomationId(row) == id);
+                        Check(item.IsVisible && Equals(item.Header, UiText.Get(label)), "Russian station template action is visible: " + id);
+                    }
+                    Capture("pr7b-operations-template-menu-ru", menuBody);
+                    menu.IsSubmenuOpen = false;
                     var revision = model.Snapshot!.Configuration.Revision;
                     PageChoice().SelectedValue = alternatePage;
                     await Until(() => model.HasUnsavedConfiguration && FindButton("Parameters.Discard").IsVisible);
@@ -252,6 +279,30 @@ internal static partial class Program
                         Check(box.ActualHeight >= 6 * box.FontSize * box.FontFamily.LineSpacing && bottom <= surface.ActualHeight - 32,
                             $"{part} keeps six full lines in view at 1280×760 DIP (box {box.ActualHeight}, bottom {bottom})");
                     }
+                    var telemetry = Visuals(debugView).OfType<Border>().Single(item => AutomationProperties.GetAutomationId(item) == "Debug.CameraTelemetry");
+                    await Until(() => telemetry.IsVisible && Visuals(telemetry).OfType<TextBlock>().Count(text =>
+                        text.Text.EndsWith(" FPS", StringComparison.Ordinal) || text.Text.EndsWith(" μs", StringComparison.Ordinal) ||
+                        text.Text.EndsWith(" dB", StringComparison.Ordinal)) == 4);
+                    Capture("pr7b-operations-debug-telemetry-zh");
+                    PresentationPreferences.SaveLanguage(installation.Location.ApplicationId, "ru-RU");
+                    await Until(() => UiText.Language == "ru-RU" && Visuals(telemetry).OfType<TextBlock>().Any(text =>
+                        text.Text.StartsWith(UiText.Format("Debug.MeasuredFps", ""), StringComparison.Ordinal) &&
+                        text.Text.EndsWith(" FPS", StringComparison.Ordinal)));
+                    await Until(() => model.Fresh);
+                    Check(!Visuals(telemetry).OfType<TextBlock>().Any(text => text.Text.Any(c => c is >= '\u3400' and <= '\u9fff')) &&
+                        telemetry.TranslatePoint(new Point(0, telemetry.ActualHeight), surface).Y <= surface.ActualHeight - 36,
+                        "Russian telemetry is localized and fully above the workspace footer");
+                    foreach (var part in new[] { "requestBody", "responseBody" })
+                    {
+                        var box = (TextBox)debugView.FindName(part);
+                        var bottom = box.TranslatePoint(new Point(0, box.ActualHeight), surface).Y;
+                        var minimum = 6 * box.FontSize * box.FontFamily.LineSpacing;
+                        Check(box.ActualHeight >= minimum && bottom <= surface.ActualHeight - 32,
+                            $"{part} still fits after switching to Russian (height {box.ActualHeight:F1}, minimum {minimum:F1}, bottom {bottom:F1})");
+                    }
+                    Capture("pr7b-operations-debug-telemetry-ru");
+                    PresentationPreferences.SaveLanguage(installation.Location.ApplicationId, "zh-CN");
+                    await Until(() => UiText.Language == "zh-CN");
                 }
                 if (loseOwner)
                 {

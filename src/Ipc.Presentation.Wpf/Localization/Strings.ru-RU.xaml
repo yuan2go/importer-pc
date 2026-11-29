@@ -1647,4 +1647,22 @@
   <sys:String x:Key="Field.Fault.HEALTH.Symptom" xml:space="preserve">Требуемое устройство или служба недоступны либо данные о соединении устарели.</sys:String>
   <sys:String x:Key="Field.Fault.HEALTH.Actions" xml:space="preserve">1 Определите источник сбоя.  2 Проверьте питание и кабели.  3 Проверьте сетевой адаптер и адрес.</sys:String>
   <sys:String x:Key="Field.Fault.HEALTH.Escalate" xml:space="preserve">При расхождении номера или SDK, повторных отключениях либо проблемах RCS обратитесь к специалисту внедрения.</sys:String>
+  <sys:String x:Key="Field.StorageOn" xml:space="preserve">Включено</sys:String>
+  <sys:String x:Key="Field.StorageOff" xml:space="preserve">Выключено</sys:String>
+  <sys:String x:Key="Field.StoragePriorSchedule" xml:space="preserve">Каждые {0} мин, до {1} копий, папка {2}</sys:String>
+  <sys:String x:Key="Field.StorageProtectionChanges" xml:space="preserve">Записи {0} → 14 дней · Журналы {1} → 14 дней · Очистка {2} → включено&#10;Копирование {3} → ежедневно, до 7 копий&#10;Новая папка копий {4}</sys:String>
+  <sys:String x:Key="Debug.CalibratingStatus" xml:space="preserve">Калибровка…</sys:String>
+  <sys:String x:Key="Debug.CaptureDiagnostics" xml:space="preserve">Диагностика кадров и декодирования</sys:String>
+  <sys:String x:Key="Debug.LiveFrameAt" xml:space="preserve">Видео · Кадр {0} · {1}</sys:String>
+  <sys:String x:Key="Debug.CalibrationFailed" xml:space="preserve">Сбой калибровки</sys:String>
+  <sys:String x:Key="Debug.ParcelPresent" xml:space="preserve">Посылка на посту</sys:String>
+  <sys:String x:Key="Debug.TrayWaiting" xml:space="preserve">Калибровка выполнена, ожидается подтверждение</sys:String>
+  <sys:String x:Key="Debug.TrayUnlock" xml:space="preserve">Откройте доступ к управлению.</sys:String>
+  <sys:String x:Key="Debug.TrayWaitState" xml:space="preserve">Дождитесь обновления состояния станции.</sys:String>
+  <sys:String x:Key="Debug.TrayFinishParcel" xml:space="preserve">Обработайте текущую посылку перед калибровкой.</sys:String>
+  <sys:String x:Key="Debug.TrayDisableStation" xml:space="preserve">Отключите пост «{0}» или откройте диагностику станции.</sys:String>
+  <sys:String x:Key="Debug.TrayUnavailable" xml:space="preserve">Камера не подключена или не поддерживает калибровку лотка.</sys:String>
+  <sys:String x:Key="Debug.TraySampling" xml:space="preserve">Оставьте пустой лоток неподвижным. Получено кадров: {0}.</sys:String>
+  <sys:String x:Key="Debug.TrayCheckPicture" xml:space="preserve">Убедитесь, что лоток на видео пуст, затем запустите калибровку.</sys:String>
+  <sys:String x:Key="Debug.ReceivedShort" xml:space="preserve">Ответ получен</sys:String>
 </ResourceDictionary>

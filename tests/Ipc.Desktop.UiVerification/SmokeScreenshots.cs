@@ -47,6 +47,15 @@ static partial class Program
         foreach (var png in Directory.EnumerateFiles(operationsEvidence, "*.png"))
             File.Copy(png, Path.Combine(evidence, Path.GetFileName(png)));
 
+        using (var archive = ZipFile.Open(Path.Combine(evidence, "PR7B-operability-125dpi.zip"), ZipArchiveMode.Create))
+            foreach (var name in new[]
+            {
+                "pr7b-supply-chute-cells-zh-light", "pr7b-supply-chute-cells-ru-dark", "pr7b-tote-fault-entry-en-light",
+                "pr7b-fault-guide-zh-light", "pr7b-fault-guide-ru-dark", "pr7b-operations-debug-telemetry-zh",
+                "pr7b-operations-debug-telemetry-ru", "pr7b-operations-template-menu-ru", "pr7b-first-config-step4-protection"
+            })
+                archive.CreateEntryFromFile(Path.Combine(evidence, name + ".png"), name + ".png", CompressionLevel.Optimal);
+
         if (File.Exists(Path.Combine(evidence, "pr7a-installer-step1-ru.png")))
         {
             using var archive = ZipFile.Open(Path.Combine(evidence, "PR7A-commercial-ui-125dpi.zip"), ZipArchiveMode.Create);
@@ -511,6 +520,30 @@ static partial class Program
             if (step != 4) Press(primary);
         }
         await Capture(wizard, 1080, 700, evidence, "setup-step-4", lines);
+        var option = ById<CheckBox>(wizard, "FirstConfig.RecommendedStorageProtection");
+        var draftModel = editor!.Model!;
+        string StorageDraft()
+        {
+            var policy = draftModel.Policy;
+            return Wire.Encode(new { policy.HistoryDays, policy.DiagnosticLogDays, policy.AutomaticHistoryCleanup, policy.BackupEnabled,
+                policy.BackupDirectory, policy.BackupIntervalMinutes, policy.BackupMaximumSets });
+        }
+        var original = StorageDraft();
+        if (option.IsChecked != false || option.ActualHeight < 44) throw new InvalidOperationException("Storage protection must default off and be touch sized.");
+        option.IsChecked = true;
+        var protection = draftModel.Policy;
+        if (protection.HistoryDays != "14" || protection.DiagnosticLogDays != "14" || !protection.AutomaticHistoryCleanup ||
+            !protection.BackupEnabled || protection.BackupIntervalMinutes != "1440" ||
+            protection.BackupDirectory != Path.Combine(launch.DataRoot, "scheduled-backups"))
+            throw new InvalidOperationException("The recommended option did not edit the existing cleanup and backup draft.");
+        await Capture(wizard, 1080, 700, evidence, "pr7b-first-config-step4-protection", lines);
+        var changes = ById<TextBlock>(wizard, "FirstConfig.StorageProtectionChanges");
+        var surface = (FrameworkElement)wizard.Content;
+        if (changes.Text.Length == 0 || changes.TranslatePoint(new Point(0, changes.ActualHeight), surface).Y > surface.ActualHeight - 64)
+            throw new InvalidOperationException("The backup and retention differences are below the first-configuration viewport.");
+        option.IsChecked = false;
+        if (StorageDraft() != original) throw new InvalidOperationException("Unchecking storage protection did not restore the exact values.");
+        lines.Add("PASS FIELD first configuration storage opt-in edits the schema-3 draft and restores the exact prior values");
         var appearance = Visuals<Expander>(wizard).Single(panel => Equals(panel.Header, UiText.Get("Param.ExpandMaintenance")));
         appearance.IsExpanded = true;
         await AwaitUi(() => Visuals<ComboBox>(wizard).Any(choice => choice.IsVisible && choice.IsEnabled &&

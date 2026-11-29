@@ -38,6 +38,11 @@ public sealed class LocalizationTests
         }
 
         var russian = dictionaries[Array.FindIndex(WorkstationLocalizationManager.Languages.ToArray(), language => language.Code == "ru-RU")];
+        foreach (var key in russian.Keys.Where(key => key.StartsWith("Field.", StringComparison.Ordinal) ||
+            key.StartsWith("Debug.Tray", StringComparison.Ordinal) ||
+            key is "Debug.MeasuredFps" or "Debug.DeviceFps" or "Debug.ExposureTime" or "Debug.CameraGain" or "Debug.TelemetryHelp"
+                or "Debug.CaptureDiagnostics" or "Debug.LiveFrameAt" or "Debug.CalibratingStatus" or "Debug.CalibrationFailed" or "Debug.ParcelPresent" or "Debug.ReceivedShort"))
+            Assert.IsFalse(Regex.IsMatch(russian[key], @"[㐀-鿿]"), key);
         foreach (var key in new[]
         {
             "Param.SearchPlaceholder", "Param.AllApplied", "Param.DirtyCount", "Param.ApplyGuidance",

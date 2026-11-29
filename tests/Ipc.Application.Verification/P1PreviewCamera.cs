@@ -6,14 +6,29 @@ internal static class P1PreviewCamera
 {
     static readonly CameraRoundHarness.RoundPixels Empty = EmptyTrayImage();
 
-    internal static IControlledObservationSource Create(DeviceBinding binding, string dataRoot)
+    internal static IControlledObservationSource Create(DeviceBinding binding, string dataRoot, bool simulateMvsTelemetry = false)
     {
         var parameters = binding.Parameters!.ToDictionary();
-        parameters["reader.engine"] = "mvid-native";
+        parameters["reader.engine"] = simulateMvsTelemetry ? "mvs-zxing" : "mvid-native";
         binding = binding with { Parameters = parameters };
         var api = new CameraRoundHarness.RoundApi(binding) { AutomaticPreview = Empty };
+        if (simulateMvsTelemetry) api.ReadCameraMetric = key => key switch
+        {
+            "ExposureTime" => 4500,
+            "Gain" => 6,
+            "ResultingFrameRate" => 20,
+            _ => null
+        };
         return new MvsAcquisition(new(binding.DeviceId, binding.DeviceId, parameters), api,
-            serial => new ResourceLease(Path.Combine(dataRoot, "preview-camera-leases"), [serial]));
+            serial => new ResourceLease(Path.Combine(dataRoot, "preview-camera-leases"), [serial]),
+            decoder: simulateMvsTelemetry ? new PreviewDecoder() : null);
+    }
+
+    sealed class PreviewDecoder : IMonoBarcodeDecoder
+    {
+        public void Prepare() { }
+        public string[] Decode(byte[] pixels, int length, int width, int height) => [];
+        public void Release() { }
     }
 
     static CameraRoundHarness.RoundPixels EmptyTrayImage()

@@ -178,7 +178,7 @@ internal static partial class Program
         Trace.Listeners.Add(new TextWriterTraceListener(Console.Error));
         await using var h = new ManualSupplyHarness(workspace, Path.Combine(root, "station"), deferred: !smoke)
         {
-            CameraSource = smoke ? binding => P1PreviewCamera.Create(binding, root) : null,
+            CameraSource = smoke ? binding => P1PreviewCamera.Create(binding, root, simulateMvsTelemetry: true) : null,
             RootOwnership = () => new ResourceLease(Path.Combine(root, "leases"), ["operations-synthetic-business-owner"])
         };
         await h.StartAsync(ready); var initial = await h.App.SnapshotAsync();

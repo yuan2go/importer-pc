@@ -94,10 +94,7 @@ public partial class SupplyStationPosition : UserControl
         };
     }
 
-    void CurrentSlot_Click(object sender, MouseButtonEventArgs e)
-    {
-        if (CurrentSlot.SelectionLength == 0) CopyCurrentSlot_Click(sender, e);
-    }
+    void CurrentSlot_Click(object sender, MouseButtonEventArgs e) => CopyCurrentSlot_Click(sender, e);
 
     void CopyCurrentSlot_Click(object sender, RoutedEventArgs e)
     {

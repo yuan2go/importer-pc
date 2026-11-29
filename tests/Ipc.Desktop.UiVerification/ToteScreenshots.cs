@@ -93,7 +93,7 @@ static partial class Program
             leftBarcodeEntry.Focus();
             await AwaitUi(() => leftBarcodeEntry.IsKeyboardFocused);
             await Capture(window, 1366, 768, evidence, "pr7a-tote-zh-light", lines);
-            var chute = ById<ToteChuteCode>(leftLane, "Tote.ChuteValue");
+            var chute = ById<ChuteCodeCells>(leftLane, "Tote.ChuteValue");
             var copy = ById<Button>(leftLane, "Tote.TargetChute");
             var cellWidth = AssertChuteCells(chute, chuteCode);
             chute.MaxWidth = 3.1 * cellWidth;
@@ -170,7 +170,7 @@ static partial class Program
         finally { Apply("zh-CN", light); }
     }
 
-    static double AssertChuteCells(ToteChuteCode chute, string expected)
+    static double AssertChuteCells(ChuteCodeCells chute, string expected)
     {
         var glyphs = GlyphRuns(chute).ToArray();
         if (glyphs.Length != expected.Length)

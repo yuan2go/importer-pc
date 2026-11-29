@@ -146,20 +146,21 @@
         </Style>
        </Grid.Style>
        <Viewbox Stretch="Uniform" StretchDirection="DownOnly">
-       <TextBox x:Name="CurrentSlot" AutomationProperties.AutomationId="Workstation.CurrentSlot" PreviewMouseLeftButtonUp="CurrentSlot_Click" ToolTip="{DynamicResource Work.CopyChute}" Text="{Binding DisplaySlot,Mode=OneWay}" FontSize="{Binding DisplaySlotFontSize}" MaxWidth="{Binding ActualWidth,ElementName=SlotViewport}" TextWrapping="Wrap" TextAlignment="Center" Foreground="{DynamicResource Ink}" Background="Transparent" BorderThickness="0" Padding="0" IsReadOnly="True" FontFamily="{x:Static type:UiTypography.Interface}" FontWeight="{x:Static type:UiTypography.Emphasis}" AutomationProperties.Name="{Binding DisplaySlotLabel}">
-        <TextBox.Style>
-         <Style TargetType="TextBox" BasedOn="{StaticResource WorkstationTextBox}"><Setter Property="Margin" Value="0"/><Setter Property="MinHeight" Value="0"/>
-          <Style.Triggers>
-           <DataTrigger Binding="{Binding DisplaySlotVisible}" Value="False">
-            <Setter Property="Visibility" Value="Collapsed"/>
-           </DataTrigger>
-          </Style.Triggers>
-         </Style>
-        </TextBox.Style>
-       </TextBox>
+        <local:ChuteCodeCells AutomationProperties.AutomationId="Workstation.CurrentSlot" PreviewMouseLeftButtonUp="CurrentSlot_Click"
+                              Text="{Binding DisplaySlot}" ToolTip="{Binding DisplaySlot}" FontSize="{Binding DisplaySlotFontSize}"
+                              MaxWidth="{Binding ActualWidth, ElementName=SlotViewport}" Focusable="False" Foreground="{DynamicResource Ink}">
+         <local:ChuteCodeCells.Style>
+          <Style TargetType="local:ChuteCodeCells">
+           <Style.Triggers>
+            <DataTrigger Binding="{Binding DisplaySlotVisible}" Value="False"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+            <DataTrigger Binding="{Binding ShowConfirmedTask}" Value="True"><Setter Property="Cursor" Value="Hand"/></DataTrigger>
+           </Style.Triggers>
+          </Style>
+         </local:ChuteCodeCells.Style>
+        </local:ChuteCodeCells>
       </Viewbox>
        <Button Click="CopyCurrentSlot_Click" AutomationProperties.AutomationId="Workstation.CopyChute"
-               AutomationProperties.Name="{DynamicResource Work.CopyChute}" ToolTip="{DynamicResource Work.CopyChute}"
+               AutomationProperties.Name="{Binding DisplaySlot}" AutomationProperties.HelpText="{DynamicResource Work.CopyChute}" ToolTip="{Binding DisplaySlot}"
                HorizontalAlignment="Right" VerticalAlignment="Top" MinWidth="44" MinHeight="44" Padding="0">
         <Button.Style>
          <Style TargetType="Button" BasedOn="{StaticResource QuietButton}">

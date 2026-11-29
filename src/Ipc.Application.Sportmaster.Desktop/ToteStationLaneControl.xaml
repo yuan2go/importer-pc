@@ -92,7 +92,7 @@
         </Grid>
         <Button Grid.Column="1" Style="{DynamicResource ChuteCopyAction}" IsEnabled="{Binding ShowConfirmedTask}"
                 HorizontalContentAlignment="Stretch" Click="CopyChute_Click" Padding="9,4"
-                AutomationProperties.AutomationId="Tote.TargetChute" AutomationProperties.Name="{DynamicResource Work.CopyChute}"
+                AutomationProperties.AutomationId="Tote.TargetChute" AutomationProperties.Name="{Binding DisplaySlot}"
                 AutomationProperties.HelpText="{Binding DisplaySlot}"
                 ToolTipService.ShowOnDisabled="True" ToolTip="{Binding DisplaySlot}" Cursor="Hand">
          <Grid>
@@ -106,16 +106,16 @@
              </DataTrigger></Style.Triggers>
             </Style></TextBlock.Style>
            </TextBlock>
-           <local:ToteChuteCode FontFamily="{x:Static ui:UiTypography.Code}" FontSize="34" FontWeight="{x:Static ui:UiTypography.Emphasis}"
+           <local:ChuteCodeCells FontSize="34"
                                 Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
                                 Focusable="False" IsHitTestVisible="False" AutomationProperties.AutomationId="Tote.ChuteValue">
-            <local:ToteChuteCode.Style><Style TargetType="local:ToteChuteCode">
+            <local:ChuteCodeCells.Style><Style TargetType="local:ChuteCodeCells">
              <Setter Property="Text" Value="{Binding DisplaySlot}"/>
              <Style.Triggers><DataTrigger Binding="{Binding DisplaySlot}" Value="">
               <Setter Property="Text" Value="—"/>
              </DataTrigger></Style.Triggers>
-            </Style></local:ToteChuteCode.Style>
-           </local:ToteChuteCode>
+            </Style></local:ChuteCodeCells.Style>
+           </local:ChuteCodeCells>
           </StackPanel>
           <Path Grid.Column="1" Data="M 5,5 L 14,5 14,14 5,14 Z M 2,10 L 2,2 10,2" Width="16" Height="16" Margin="7,0,0,0"
                 Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.4"

@@ -30,7 +30,7 @@ public partial class SupplyStationWindow
         foreach (var player in cuePlayers.Values) player.SetVolume(volume);
         var muted = volume == 0;
         MuteToggleButton.IsChecked = muted;
-        var label = muted ? $"恢复提示音（{resumeCueVolume}%）" : "临时静音";
+        var label = muted ? UiText.Format("Work.UnmuteVolume", resumeCueVolume) : UiText.Get("Work.TemporaryMute");
         MuteToggleButton.ToolTip = label + "，仅本次运行";
         AutomationProperties.SetName(MuteToggleButton, label);
     }

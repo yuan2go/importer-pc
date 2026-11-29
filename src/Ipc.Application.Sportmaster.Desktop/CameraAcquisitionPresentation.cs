@@ -1,3 +1,4 @@
+using Ipc.Presentation.Wpf;
 ﻿using Ipc.Application.Contracts;
 using Ipc.Platform;
 
@@ -13,10 +14,10 @@ internal static class CameraAcquisitionPresentation
         {
             { Calibrating: true } => ("校准中…", "Accent"),
             { Status: var status } when status.StartsWith("校准失败", StringComparison.Ordinal) => ("校准失败", "Danger"),
-            { Presence: Ipc.Platform.TrayPresence.Absent } => ("空托盘已确认", "Success"),
+            { Presence: Ipc.Platform.TrayPresence.Absent } => (UiText.Get("Debug.TrayConfirmed"), "Success"),
             { Presence: Ipc.Platform.TrayPresence.Present } => ("包裹在位", "Accent"),
             { Calibrated: true } => ("已校准，等候确认", "Muted"),
-            _ => ("未校准", "Warning")
+            _ => (UiText.Get("Debug.Uncalibrated"), "Warning")
         };
         var problem = !vm.IsManagementMode ? "请先验证管理密码。" :
             !vm.Fresh ? "请等待工作站状态恢复。" :

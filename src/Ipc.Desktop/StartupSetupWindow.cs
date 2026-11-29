@@ -125,6 +125,13 @@ public sealed class StartupSetupWindow : StartupWorkflowWindow
             else { new ProductMaintenanceWindow(media!) { Owner = this }.ShowDialog(); Render(); }
         }, readOnly: true);
         cancel = Action(UiText.Get("Common.Cancel"), () => { Busy = false; Close(); return Task.CompletedTask; }, readOnly: true);
+        AutomationProperties.SetAutomationId(back, "Installation.Back");
+        AutomationProperties.SetAutomationId(next, "Installation.Next");
+        AutomationProperties.SetAutomationId(records, "Installation.OpenRecords");
+        AutomationProperties.SetAutomationId(resumeRemoval, "Installation.ResumeRemoval");
+        AutomationProperties.SetAutomationId(cancel, "Installation.Cancel");
+        AutomationProperties.SetAutomationId(recordFeedback, "Installation.Feedback");
+        AutomationProperties.SetAutomationId(installationStage, "Installation.Stage");
         next.IsDefault = false; cancel.IsCancel = true;
         AutomationProperties.SetLiveSetting(recordFeedback, AutomationLiveSetting.Polite);
         cancel.Click += (_, _) =>
@@ -163,14 +170,16 @@ public sealed class StartupSetupWindow : StartupWorkflowWindow
         if (end is not null) { row.ColumnDefinitions.Add(new() { Width = GridLength.Auto }); Grid.SetColumn(end, 2); row.Children.Add(end); }
         Body.Children.Add(row); return row;
     }
-    TextBox InstallationFolder(string label, string value, bool retainRegistered = false, bool reviewFrozen = false)
+    TextBox InstallationFolder(string id, string label, string value, bool retainRegistered = false, bool reviewFrozen = false)
     {
         var box = new TextBox { Text = value, IsReadOnly = retainRegistered || reviewFrozen, MinWidth = 0, FontSize = UiTypography.Label, HorizontalScrollBarVisibility = ScrollBarVisibility.Auto };
+        AutomationProperties.SetAutomationId(box, "Installation." + id);
         AutomationProperties.SetName(box, label);
         if (retainRegistered) AutomationProperties.SetHelpText(box, UiText.Get("Setup.RegisteredPathHelp"));
         else if (reviewFrozen) AutomationProperties.SetHelpText(box, UiText.Get("Setup.FrozenPathHelp"));
         box.SetBinding(ToolTipProperty, new System.Windows.Data.Binding(nameof(TextBox.Text)) { Source = box });
         var browse = new Button { Content = UiText.Get("Setup.Browse"), IsEnabled = !retainRegistered && !reviewFrozen, MinWidth = 72, Margin = new(10, 0, 0, 0) };
+        AutomationProperties.SetAutomationId(browse, "Installation.Browse" + id);
         AutomationProperties.SetName(browse, UiText.Get("Setup.BrowseName") + label);
         browse.Click += (_, _) => { var picker = new OpenFolderDialog { Title = label }; if (picker.ShowDialog(this) == true) box.Text = picker.FolderName; };
         Row(label, box, browse); return box;
@@ -289,11 +298,13 @@ public sealed class StartupSetupWindow : StartupWorkflowWindow
             Section(UiText.Get("Setup.Location"));
             // New SM stations use independent D-drive locations. Existing deployments
             // and explicitly reviewed/user-entered paths retain their original authority.
-            program = InstallationFolder(UiText.Get("Setup.ProgramDirectory"), selectedProgram.Length > 0 ? selectedProgram : reviewed?.ProgramRoot ?? (current is null ? (deploymentProfile.UsesStrictWindowsStorage ? InstallationIdentity.DefaultProgramRoot : WindowsStoragePaths.ProgramRoot("CainiaoSupplyStation")) : Directory.GetParent(Directory.GetParent(current.ReleaseRoot)!.FullName)!.FullName), retainRegistered, InlineReviewReady);
-            data = InstallationFolder(UiText.Get("Setup.DataDirectory"), enteredData ?? reviewed?.DataRoot ?? current?.DataRoot ?? (deploymentProfile.UsesStrictWindowsStorage ? InstallationIdentity.DefaultDataRoot : Path.Combine(WindowsDeploymentSetup.MachineRoot, "data")), retainRegistered, InlineReviewReady);
+            program = InstallationFolder("ProgramDirectory", UiText.Get("Setup.ProgramDirectory"), selectedProgram.Length > 0 ? selectedProgram : reviewed?.ProgramRoot ?? (current is null ? (deploymentProfile.UsesStrictWindowsStorage ? InstallationIdentity.DefaultProgramRoot : WindowsStoragePaths.ProgramRoot("CainiaoSupplyStation")) : Directory.GetParent(Directory.GetParent(current.ReleaseRoot)!.FullName)!.FullName), retainRegistered, InlineReviewReady);
+            data = InstallationFolder("DataDirectory", UiText.Get("Setup.DataDirectory"), enteredData ?? reviewed?.DataRoot ?? current?.DataRoot ?? (deploymentProfile.UsesStrictWindowsStorage ? InstallationIdentity.DefaultDataRoot : Path.Combine(WindowsDeploymentSetup.MachineRoot, "data")), retainRegistered, InlineReviewReady);
             if (retainRegistered) Note(UiText.Get("Setup.MaintainLocation"));
             startMenu = new CheckBox { Content = UiText.Get("Setup.StartMenuShortcut"), IsChecked = selectedStartMenu };
             desktopIcon = new CheckBox { Content = UiText.Get("Setup.DesktopShortcut"), IsChecked = selectedDesktop };
+            AutomationProperties.SetAutomationId(startMenu, "Installation.StartMenuShortcut");
+            AutomationProperties.SetAutomationId(desktopIcon, "Installation.DesktopShortcut");
             var shortcuts = new StackPanel(); shortcuts.Children.Add(startMenu); shortcuts.Children.Add(desktopIcon);
             if (deploymentProfile.SupportsAutoStart)
             {
@@ -327,6 +338,7 @@ public sealed class StartupSetupWindow : StartupWorkflowWindow
                     MinHeight = 44,
                     Margin = new(0, 16, 0, 8)
                 };
+                AutomationProperties.SetAutomationId(advanced, "Installation.AdvancedOptions");
                 AutomationProperties.SetName(advanced, UiText.Get("Setup.Advanced"));
                 advanced.Expanded += (_, _) => advancedExpanded = true;
                 advanced.Collapsed += (_, _) => advancedExpanded = false;
@@ -385,6 +397,7 @@ public sealed class StartupSetupWindow : StartupWorkflowWindow
             var canRun = ParcelStartupServices.IsRuntimeAccount(installed!);
             if (languageWarning is not null) Note(languageWarning);
             runAfter = new CheckBox { Content = UiText.Get("Setup.OpenAfter"), IsChecked = canRun && !reopenedInstallation, IsEnabled = canRun, VerticalAlignment = VerticalAlignment.Center, Margin = new(0, 16, 12, 0) };
+            AutomationProperties.SetAutomationId(runAfter, "Installation.OpenAfter");
             Actions.Children.Insert(0, runAfter); if (!canRun) Note(UiText.Get("Setup.UseOriginalAccount")); next.Content = UiText.Get("Common.Finish");
         }
     }

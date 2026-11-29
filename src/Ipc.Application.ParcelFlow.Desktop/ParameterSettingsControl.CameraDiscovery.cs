@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
 using Ipc.Application.Contracts;
+using Ipc.Presentation.Wpf;
 
 namespace Ipc.Application.ParcelFlow.Desktop;
 
@@ -39,9 +40,10 @@ public sealed partial class ParameterSettingsControl
             engine == "mvid-native" ? "海康原生识码" : "软件识码")).ToArray();
         var window = new Window
         {
-            Owner = owner, Title = "扫描局域网相机", WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            Owner = owner, Title = UiText.Get("Discovery.Title"), WindowStartupLocation = WindowStartupLocation.CenterOwner,
             Width = 920, Height = 520, MinWidth = 740, MinHeight = 360, ShowInTaskbar = false
         };
+        AutomationProperties.SetAutomationId(window, "CameraDiscovery.Dialog");
         UiTypography.Apply(window);
         window.SetResourceReference(BackgroundProperty, "Background");
         var panel = new DockPanel();
@@ -70,7 +72,7 @@ public sealed partial class ParameterSettingsControl
         panel.Children.Add(new ScrollViewer { Content = rows, VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
         string Bound(DiscoveredCamera camera)
         {
-            if (camera.HasIpConflict) return "地址冲突，请先修改相机 IP";
+            if (camera.HasIpConflict) return UiText.Get("Discovery.IpConflict");
             var sides = readers.Where(reader => ParameterEditorModel.CameraField(reader, "device.ip") == camera.Ip ||
                 ParameterEditorModel.CameraField(reader, "device.serial") == camera.Serial).Select(reader => reader.Role == "left" ? "左相机" : "右相机").ToArray();
             return sides.Length == 0 ? "未绑定" : "已绑定" + string.Join("、", sides);
@@ -110,7 +112,11 @@ public sealed partial class ParameterSettingsControl
                     foreach (var (value, index) in new[] { camera.Ip, camera.Model, camera.Serial, Bound(camera) }.Select((value, index) => (value, index)))
                     {
                         var cell = Text(value); cell.VerticalAlignment = VerticalAlignment.Center; cell.Margin = new(0, 2, 8, 2);
-                        if (index == 3 && camera.HasIpConflict) cell.SetResourceReference(TextBlock.ForegroundProperty, "Danger");
+                        if (index == 3 && camera.HasIpConflict)
+                        {
+                            AutomationProperties.SetAutomationId(cell, "CameraDiscovery.IpConflict");
+                            cell.SetResourceReference(TextBlock.ForegroundProperty, "Danger");
+                        }
                         Cell(row, cell, index);
                     }
                     var actions = new WrapPanel();
@@ -122,6 +128,7 @@ public sealed partial class ParameterSettingsControl
                             model.OtherCameraOwns(reader, camera) ? "另一侧已绑定此相机。请先清空另一侧的 IP。" : "";
                         var bind = new Button { Content = side == "left" ? "设为左相机" : "设为右相机", MinHeight = 44,
                             IsEnabled = blocked.Length == 0, Margin = new(0, 2, 4, 2), ToolTip = blocked.Length == 0 ? null : blocked };
+                        AutomationProperties.SetAutomationId(bind, side == "left" ? "CameraDiscovery.BindLeft" : "CameraDiscovery.BindRight");
                         ToolTipService.SetShowOnDisabled(bind, true);
                         bind.Click += (_, _) =>
                         {

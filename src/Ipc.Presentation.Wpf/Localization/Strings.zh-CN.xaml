@@ -1342,4 +1342,11 @@
     <sys:String x:Key="Tote.LaneChanged">本位状态已变化，请核对包裹和条码后再提交。</sys:String>
     <sys:String x:Key="Tote.Duplicate">本次条码已处理，请勿重复提交。</sys:String>
     <sys:String x:Key="Tote.UnconfirmedSubmit">提交结果未确认，请保留包裹；点“查看提交结果”，勿重复提交。</sys:String>
+  <sys:String x:Key="Ops.ConfirmDebugTitle" xml:space="preserve">进入设备调试</sys:String>
+  <sys:String x:Key="Debug.Uncalibrated" xml:space="preserve">未校准</sys:String>
+  <sys:String x:Key="Debug.TrayConfirmed" xml:space="preserve">空托盘已确认</sys:String>
+  <sys:String x:Key="Work.UnmuteVolume" xml:space="preserve">恢复提示音（{0}%）</sys:String>
+  <sys:String x:Key="Work.TemporaryMute" xml:space="preserve">临时静音</sys:String>
+  <sys:String x:Key="Discovery.Title" xml:space="preserve">扫描局域网相机</sys:String>
+  <sys:String x:Key="Discovery.IpConflict" xml:space="preserve">地址冲突，请先修改相机 IP</sys:String>
 </ResourceDictionary>

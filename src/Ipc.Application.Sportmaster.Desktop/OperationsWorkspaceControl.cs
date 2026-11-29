@@ -80,9 +80,15 @@ public sealed partial class OperationsWorkspaceControl : UserControl
         Resources.MergedDictionaries.Add(new() { Source = new Uri("/Ipc.Application.ParcelFlow.Desktop;component/ParameterSettingsTheme.xaml", UriKind.Relative) });
         Resources.MergedDictionaries.Add(new() { Source = new Uri("/Ipc.Application.Sportmaster.Desktop;component/OperationsWorkspaceTheme.xaml", UriKind.Relative) });
         statusPill.Child = status;
+        AutomationProperties.SetAutomationId(status, "Operations.AuthorizationStatus");
+        AutomationProperties.SetAutomationId(message, "Operations.ActionFeedback");
+        AutomationProperties.SetAutomationId(enterDebug, "Operations.EnterDebug");
+        AutomationProperties.SetAutomationId(leaveDebug, "Operations.ExitDebug");
+        AutomationProperties.SetAutomationId(deviceViewToggle, "Operations.DeviceView");
+        AutomationProperties.SetAutomationId(evidenceViewToggle, "Operations.DebugRecords");
         AutomationProperties.SetLiveSetting(status, AutomationLiveSetting.Polite);
         SetAuthorizationStatus("未授权（只读）", "验证本站管理密码后可执行运维操作。");
-        AuthorizationAction = Action("验证管理密码", async () =>
+        AuthorizationAction = Action("Authorize", "验证管理密码", async () =>
         {
             if (HasConfirmedGrant) AuthorizationOptionsRequested?.Invoke(this, EventArgs.Empty);
             else await Authenticate();
@@ -91,12 +97,11 @@ public sealed partial class OperationsWorkspaceControl : UserControl
         AuthorizationAction.MinWidth = 132;
         AuthorizationAction.Padding = new(16, 0, 16, 0);
         UpdateAuthorizationAction(authorized: false);
-        var authorizePage = Action("验证管理密码", Authenticate);
+        var authorizePage = Action("AuthorizePage", "验证管理密码", Authenticate);
         WorkstationLocalizationManager.Bind(authorizePage, ContentControl.ContentProperty, "Ops.VerifyPassword");
         authorizePage.HorizontalAlignment = HorizontalAlignment.Left;
         authorizePage.Margin = new(0, 10, 0, 0);
         authorizePage.SetResourceReference(StyleProperty, "Primary");
-        AutomationProperties.SetAutomationId(authorizePage, "Operations.AuthorizePage");
         guideHeading.FontSize = UiTypography.Position;
         guideHeading.FontWeight = UiTypography.Emphasis;
         var guide = new StackPanel();
@@ -106,15 +111,14 @@ public sealed partial class OperationsWorkspaceControl : UserControl
         authorizationGuide = new Border { Child = guide, Padding = new(24), Margin = new(0, 20, 0, 0), MaxWidth = 560,
             HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Top };
         authorizationGuide.SetResourceReference(StyleProperty, "WorkstationCard");
-        AutomationProperties.SetAutomationId(AuthorizationAction, "Operations.Authorize");
         PropertyChangedEventManager.AddHandler(UiText.Current, OnLanguageChanged, "Item[]");
 
         var details = new StackPanel();
         details.Children.Add(authorizationNotice);
         var actions = new WrapPanel();
         details.Children.Add(actions);
-        actions.Children.Add(Action("延长本窗授权", async () => { await authority.RenewManagementModeAsync(); await model.RefreshManagementModeAsync(); }));
-        actions.Children.Add(Action("管理密码…", async () =>
+        actions.Children.Add(Action("RenewAuthorization", "延长本窗授权", async () => { await authority.RenewManagementModeAsync(); await model.RefreshManagementModeAsync(); }));
+        actions.Children.Add(Action("ManagePassword", "管理密码…", async () =>
         {
             var dialog = new ManagementModeWindow(authority, bindSession: true) { Owner = Window.GetWindow(this) };
             dialog.ShowDialog();
@@ -192,9 +196,10 @@ public sealed partial class OperationsWorkspaceControl : UserControl
         statusPill.SetResourceReference(Border.BackgroundProperty, tone == "Muted" ? "Soft" : tone + "Background");
     }
     void Navigate(string target) { if (NavigationRequested is { } navigate) navigate(this, target); else ShowPage(target); }
-    Button Action(string label, Func<Task> action)
+    Button Action(string id, string label, Func<Task> action)
     {
         var button = new Button { Content = label, MinHeight = 44, Margin = new(0,0,8,4) };
+        AutomationProperties.SetAutomationId(button, "Operations." + id);
         actionButtons.Add(button);
         button.Click += async (_, _) => await Run(action); return button;
     }
@@ -376,7 +381,7 @@ public sealed partial class OperationsWorkspaceControl : UserControl
     async Task BeginDebug()
     {
         await model.RequireManagementModeAsync();
-        if (MessageBox.Show(Window.GetWindow(this), "进入设备调试会暂停整站自动读码和人工提交。相机预览仍可查看。结束调试后，工作站会核对恢复条件。", "进入设备调试",
+        if (MessageBox.Show(Window.GetWindow(this), "进入设备调试会暂停整站自动读码和人工提交。相机预览仍可查看。结束调试后，工作站会核对恢复条件。", UiText.Get("Ops.ConfirmDebugTitle"),
             MessageBoxButton.OKCancel, MessageBoxImage.Information, MessageBoxResult.Cancel) != MessageBoxResult.OK) return;
         window = Wire.Id();
         var receipt = await ((IManagementWorkspace)model.Application).SetManagementWorkspaceAsync(window, true, CancellationToken.None);
@@ -449,11 +454,12 @@ public sealed partial class OperationsWorkspaceControl : UserControl
         var dailyActions = new UniformGrid { Columns = 4 };
         dailyActions.SizeChanged += (_, args) => dailyActions.Columns = args.NewSize.Width < 760 ? 2 : 4;
         daily.Children.Add(dailyActions);
-        backupAction = Action(pendingBackup is null ? "创建完整备份…" : "查看备份结果", Backup);
+        backupAction = Action("CreateBackup", pendingBackup is null ? "创建完整备份…" : "查看备份结果", Backup);
         AutomationProperties.SetAutomationId(backupAction, "CompleteBackup.Operations");
         var cancelExport = new Button { Content = UiText.Get("History.CancelExport"), MinHeight = 44, Visibility = Visibility.Collapsed };
+        AutomationProperties.SetAutomationId(cancelExport, "Operations.CancelDiagnosticExport");
         cancelExport.Click += (_, _) => { diagnosticExport?.Cancel(); cancelExport.IsEnabled = false; model.Message = "正在取消诊断导出，请稍候。"; };
-        AddTile(dailyActions, Action("导出诊断包…", async () =>
+        AddTile(dailyActions, Action("ExportDiagnostics", "导出诊断包…", async () =>
         {
             await model.RequireManagementModeAsync();
             var picker = new SaveFileDialog { Filter = "诊断包|*.zip", FileName = "station-diagnostics-" + DateTime.Now.ToString("yyyyMMdd-HHmmss") + ".zip" };
@@ -469,8 +475,8 @@ public sealed partial class OperationsWorkspaceControl : UserControl
             finally { diagnosticExport = null; cancelExport.Visibility = Visibility.Collapsed; }
         }), "导出系统日志与状态快照。");
         AddTile(dailyActions, backupAction, "创建备份前将暂停接收新包裹。");
-        AddTile(dailyActions, Action("备份校验与管理", BackupSets), "校验完整性、导出移交或清理旧备份。");
-        AddTile(dailyActions, Action("检查并恢复供包", async () =>
+        AddTile(dailyActions, Action("ManageBackups", "备份校验与管理", BackupSets), "校验完整性、导出移交或清理旧备份。");
+        AddTile(dailyActions, Action("ResumeSupply", "检查并恢复供包", async () =>
         {
             await model.RequireManagementModeAsync();
             await model.CommandAsync("Resume");
@@ -486,23 +492,23 @@ public sealed partial class OperationsWorkspaceControl : UserControl
         var responsibility = Group("异常与任务核对", "Operations.Maintenance.Responsibilities");
         var laneActions = new UniformGrid { Columns = 2 };
         responsibility.Children.Add(laneActions);
-        AddTile(laneActions, Action("核对左位未决请求", () => ConfirmRemotePositionRecovery("left")), "核对超时或结果未知的请求，确认后解除拦截。");
-        AddTile(laneActions, Action("核对右位未决请求", () => ConfirmRemotePositionRecovery("right")), "核对超时或结果未知的请求，确认后解除拦截。");
+        AddTile(laneActions, Action("ReviewLeftRequest", "核对左位未决请求", () => ConfirmRemotePositionRecovery("left")), "核对超时或结果未知的请求，确认后解除拦截。");
+        AddTile(laneActions, Action("ReviewRightRequest", "核对右位未决请求", () => ConfirmRemotePositionRecovery("right")), "核对超时或结果未知的请求，确认后解除拦截。");
         var responsibilityActions = new UniformGrid { Columns = 3 };
         responsibilityActions.SizeChanged += (_, args) => responsibilityActions.Columns = args.NewSize.Width < 680 ? 2 : 3;
         responsibility.Children.Add(responsibilityActions);
-        AddTile(responsibilityActions, Action("备份恢复交接核对", () =>
+        AddTile(responsibilityActions, Action("ReviewRestoration", "备份恢复交接核对", () =>
         {
             parameters.ShowTechnicalTool(MaintenanceTool.RestoreHandoff);
             page.Content = parameters;
             return Task.CompletedTask;
         }), "核验恢复结果与待处理任务。");
-        AddTile(responsibilityActions, Action("核对异常作业与未完成输入…", async () =>
+        AddTile(responsibilityActions, Action("ReviewExceptions", "核对异常作业与未完成输入…", async () =>
         {
             await model.RequireManagementModeAsync(); await model.EnsureMaintenanceLoadedAsync();
             parameters.ShowTechnicalTool(MaintenanceTool.Recovery); page.Content = parameters;
         }), "按原作业或原扫码输入检查处理状态。");
-        AddTile(responsibilityActions, Action("关联追溯任务与日志", async () =>
+        AddTile(responsibilityActions, Action("TraceTask", "关联追溯任务与日志", async () =>
         {
             await model.RequireManagementModeAsync();
             if (responsibilities is null)
@@ -522,14 +528,13 @@ public sealed partial class OperationsWorkspaceControl : UserControl
         offlineNotice.Margin = new(4, 0, 4, 4);
         offlineNotice.SetResourceReference(TextBlock.ForegroundProperty, "Danger");
         danger.Children.Add(offlineNotice);
-        var openOffline = Action("打开离线维护…", offline);
+        var openOffline = Action("Maintenance.Offline", "打开离线维护…", offline);
         openOffline.HorizontalAlignment = HorizontalAlignment.Left;
         openOffline.Margin = new(4);
         const string offlineScope = "备份保管、离线配置、恢复、回滚、清理与卸载。";
         openOffline.Tag = offlineScope;
         AutomationProperties.SetHelpText(openOffline, offlineScope);
         openOffline.SetResourceReference(StyleProperty, "OperationsOfflineAction");
-        AutomationProperties.SetAutomationId(openOffline, "Operations.Maintenance.Offline");
         danger.Children.Add(openOffline);
         return new ScrollViewer { Content = body, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
     }
@@ -601,7 +606,10 @@ public sealed partial class OperationsWorkspaceControl : UserControl
         dialog.SetResourceReference(BackgroundProperty, "Surface");
         UiTypography.Apply(dialog);
         var body = new DockPanel(); var footer = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new(16) };
-        var close = new Button { Content = UiText.Get("Common.Close"), MinHeight = 44, IsCancel = true }; close.Click += (_, _) => dialog.Close(); footer.Children.Add(close);
+        var close = new Button { Content = UiText.Get("Common.Close"), MinHeight = 44, IsCancel = true };
+        AutomationProperties.SetAutomationId(close, "Operations.CloseTaskDetails");
+        close.Click += (_, _) => dialog.Close();
+        footer.Children.Add(close);
         DockPanel.SetDock(footer, Dock.Bottom); body.Children.Add(footer);
         body.Children.Add(new TextBox { Text = model.Details, IsReadOnly = true, TextWrapping = TextWrapping.Wrap, AcceptsReturn = true,
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Margin = new(16), BorderThickness = new(0) });

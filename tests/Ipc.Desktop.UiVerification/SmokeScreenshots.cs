@@ -161,7 +161,7 @@ static partial class Program
             await AwaitUi(() => model.Fresh && model.Left.CanSubmitBarcode);
             var left = await fixture.App.SubmitParcelBarcodeAsync(await fixture.Command("left", "6950123456833"), default);
             if (left.OperationId is null) throw new InvalidOperationException(left.Detail);
-            await AwaitUi(() => model.Left.ShowConfirmedTask && model.Left.Slot == "CH-08" && model.Right.CenteredStateTitle == "等待投包");
+            await AwaitUi(() => model.Left.ShowConfirmedTask && model.Left.Slot == "CH-08" && model.Right.CenteredStateTitle == UiText.Get("Work.WaitingToLoad"));
             await Capture(window, 1536, 816, evidence, "work-success-waiting", lines);
             AssertStatusDot(window, SupplyStationViewModel.StationStatusTone.Ready, "#FF147450");
             await Capture(window, 1536, 816, evidence, "work-theme-light", lines);
@@ -173,7 +173,7 @@ static partial class Program
             foreach (var position in Visuals<SupplyStationPosition>(window))
             {
                 var disabled = (Button)position.FindName("DisableSupply");
-                var heading = Visuals<TextBlock>(position).Single(text => AutomationProperties.GetName(text) == "投递位");
+                var heading = Visuals<TextBlock>(position).Single(text => AutomationProperties.GetAutomationId(text) == "Workstation.LaneHeading");
                 if (disabled.Background is not SolidColorBrush buttonColor || buttonColor.Color != (Color)ColorConverter.ConvertFromString("#172231") ||
                     heading.Foreground is not SolidColorBrush headingColor || headingColor.Color != (Color)ColorConverter.ConvertFromString("#F1F5F9"))
                     throw new InvalidOperationException("The dark workstation retained an unthemed lane switch or heading.");
@@ -189,11 +189,11 @@ static partial class Program
 
             PresentationPreferences.SaveTheme("sportmaster", WorkstationThemeManager.IndustrialLightId);
             await AwaitUi(() => window.Background is SolidColorBrush background && background.Color == (Color)ColorConverter.ConvertFromString("#F1F4F7"));
-            var mute = (ToggleButton)window.FindName("MuteToggleButton");
+            var mute = Visuals<ToggleButton>(window).Single(button => AutomationProperties.GetAutomationId(button) == "Workstation.Mute");
             if (!mute.IsVisible || mute.IsChecked != false || mute.ActualWidth != 44 || mute.ActualHeight != 44)
                 throw new InvalidOperationException("The 44 DIP cue control must start audible on a new profile.");
             mute.IsChecked = true;
-            if (!Equals(AutomationProperties.GetName(mute), "恢复提示音（80%）") ||
+            if (!Equals(AutomationProperties.GetName(mute), UiText.Format("Work.UnmuteVolume", 80)) ||
                 PresentationPreferences.ReadCueVolume("sportmaster") != PresentationPreferences.DefaultCueVolume ||
                 (await fixture.App.SnapshotAsync()).Paused)
                 throw new InvalidOperationException("Temporary mute changed the saved volume or paused supply.");
@@ -224,8 +224,8 @@ static partial class Program
                 var guidance = (ScrollViewer)rightPosition.FindName("RcsGuidancePanel");
                 var details = (Button)rightPosition.FindName("WorkDetails");
                 if (!guidance.IsVisible || model.Right.RcsGuidanceBarcode != "6950123456789" ||
-                    model.Right.RcsGuidanceBarcodeSuffix != "后 4 位：6789" ||
-                    !model.Right.RcsGuidanceSummary.StartsWith("取格口响应超时", StringComparison.Ordinal) ||
+                    model.Right.RcsGuidanceBarcodeSuffix != UiText.Get("Work.LastFourPrefix") + "6789" ||
+                    model.Right.RcsGuidanceSummary != UiText.Get("Work.TimeoutNoResend") ||
                     !remove.IsVisible || !details.IsEnabled || model.Right.CanSubmitBarcode)
                     throw new InvalidOperationException("The timed-out current parcel must show its barcode, recovery actions and existing submission block.");
                 await Capture(window, 1536, 816, evidence, "work-unknown-guidance", lines);
@@ -260,14 +260,14 @@ static partial class Program
                     throw new InvalidOperationException("Removing the parcel must clear the barcode and preserve the original remote fence and details without a new send.");
                 Press(details);
                 await AwaitUi(() => model.SelectedPage == "history" && model.Selected?.Id == pending.OperationId && !model.Busy);
-                Press(Visuals<Button>(window).Single(button => Equals(button.Content, "作业")));
+                Press(Visuals<Button>(window).Single(button => AutomationProperties.GetAutomationId(button) == "Workstation.Work"));
                 await AwaitUi(() => model.SelectedPage == "workstation");
             }
             finally { fixture.Peer.Hold = null; hold.TrySetResult(); }
 
-            Press(Visuals<Button>(window).Single(b => Equals(b.Content, "记录")));
+            Press(Visuals<Button>(window).Single(b => AutomationProperties.GetAutomationId(b) == "Workstation.Records"));
             await AwaitUi(() => model.HistoryLoaded && !model.Busy);
-            Press(Visuals<Button>(window).Single(b => Equals(b.Content, "今天")));
+            Press(Visuals<Button>(window).Single(b => AutomationProperties.GetAutomationId(b) == "History.Today"));
             await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
             Press(Visuals<Button>(window).Single(b => AutomationProperties.GetAutomationId(b) == "History.Query"));
             await AwaitUi(() => !model.Busy && model.CanExportHistory);
@@ -444,10 +444,10 @@ static partial class Program
             Press(Visuals<Button>(station).Single(button => AutomationProperties.GetAutomationId(button) == "CameraDiscovery.Open"));
             Window? picker = null;
             await AwaitUi(() => (picker = station.OwnedWindows.OfType<Window>().SingleOrDefault(window =>
-                window.IsVisible && window.Title == "扫描局域网相机")) is not null && Visuals<TextBlock>(picker).Any(text =>
-                    text.Text == "地址冲突，请先修改相机 IP"));
+                window.IsVisible && AutomationProperties.GetAutomationId(window) == "CameraDiscovery.Dialog")) is not null && Visuals<TextBlock>(picker).Any(text =>
+                    AutomationProperties.GetAutomationId(text) == "CameraDiscovery.IpConflict" && text.Text == UiText.Get("Discovery.IpConflict")));
             await using var pickerOwner = new NativeWindowOwner(picker!);
-            var choices = Visuals<Button>(picker!).Where(button => Equals(button.Content, "设为左相机") || Equals(button.Content, "设为右相机")).ToArray();
+            var choices = Visuals<Button>(picker!).Where(button => AutomationProperties.GetAutomationId(button) is "CameraDiscovery.BindLeft" or "CameraDiscovery.BindRight").ToArray();
             if (choices.Length != 6 || choices.Count(choice => choice.IsEnabled) != 2)
                 throw new InvalidOperationException("Conflict rows and bindings owned by the opposite side must disable their actions.");
             await Capture(picker!, 900, 480, evidence, "camera-discovery-dialog", lines);
@@ -493,18 +493,17 @@ static partial class Program
         ParameterSettingsControl? editor = null;
         await AwaitUi(() => (editor = Visuals<ParameterSettingsControl>(wizard).FirstOrDefault()) is { IsVisible: true, IsEnabled: true, Model: not null });
         await Capture(wizard, 1080, 700, evidence, "setup-step-1", lines);
-        var step = 0;
-        foreach (var label in new[] { "继续：左右相机", "继续：识读规则", "检查配置", "保存并进入" })
+        for (var step = 1; step <= 4; step++)
         {
-            var actionId = label == "保存并进入" ? "Startup.SaveAndStart" : "Startup.Next";
+            var actionId = step == 4 ? "Startup.SaveAndStart" : "Startup.Next";
             Button? primary = null;
+            await AwaitUi(() => editor!.PageProgress == UiText.Format("Param.FirstStep", step, 4));
             await AwaitUi(() => (primary = Visuals<Button>(wizard).FirstOrDefault(button =>
-                button.IsVisible && button.IsEnabled && Equals(button.Content, label) &&
+                button.IsVisible && button.IsEnabled &&
                 AutomationProperties.GetAutomationId(button) == actionId)) is not null);
             var visible = ((Panel)primary!.Parent).Children.OfType<Button>().Where(button => button.IsVisible).ToArray();
             if (visible[^1] != primary)
-                throw new InvalidOperationException($"Wizard primary action is not last: {label}");
-            ++step;
+                throw new InvalidOperationException($"Wizard primary action is not last on step {step}");
             if (step == 2)
             {
                 if (!Visuals<Button>(wizard).Any(button => button.IsVisible && AutomationProperties.GetAutomationId(button) == "CameraDiscovery.Open"))
@@ -512,10 +511,10 @@ static partial class Program
                 await Capture(wizard, 1080, 700, evidence, "setup-step-2-cameras", lines);
             }
             if (step == 3) await Capture(wizard, 1080, 700, evidence, "setup-step-3", lines);
-            if (label != "保存并进入") Press(primary);
+            if (step != 4) Press(primary);
         }
         await Capture(wizard, 1080, 700, evidence, "setup-step-4", lines);
-        var appearance = Visuals<Expander>(wizard).Single(panel => panel.Header is string title && title.StartsWith("维护与显示", StringComparison.Ordinal));
+        var appearance = Visuals<Expander>(wizard).Single(panel => Equals(panel.Header, UiText.Get("Param.ExpandMaintenance")));
         appearance.IsExpanded = true;
         await AwaitUi(() => Visuals<ComboBox>(wizard).Any(choice => choice.IsVisible && choice.IsEnabled &&
             AutomationProperties.GetAutomationId(choice) == "StationSettings.Theme"));

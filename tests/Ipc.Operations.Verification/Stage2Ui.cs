@@ -51,8 +51,8 @@ internal static partial class Program
                 await Task.Delay(30); await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
             }
         }
-        Button FindButton(string text) => Visuals(window).OfType<Button>().Single(b => Equals(b.Content, text));
-        Button AuthorizeButton() => Visuals(window).OfType<Button>().Single(b => AutomationProperties.GetAutomationId(b) == "Operations.Authorize");
+        Button FindButton(string id) => Visuals(window).OfType<Button>().Single(b => AutomationProperties.GetAutomationId(b) == id);
+        Button AuthorizeButton() => FindButton("Operations.Authorize");
         void Press(Button button) => window.Dispatcher.BeginInvoke(new Action(() => button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent))));
         void Capture(string name)
         {
@@ -76,7 +76,7 @@ internal static partial class Program
             {
                 window.Show(); var tabs = (TabControl)window.FindName("Pages");
                 await NativeClientSize.Set(window, (FrameworkElement)window.Content, 1280, 760);
-                await Until(() => ((TextBlock)window.FindName("ConnectionText")).Text == "工作站已连接");
+                await Until(() => Visuals(window).OfType<TextBlock>().Any(text => AutomationProperties.GetAutomationId(text) == "Operations.ConnectionStatus" && text.Text == UiText.Get("Ops.Connected")));
                 Capture("operations-overview");
                 if (smoke)
                 {
@@ -84,7 +84,7 @@ internal static partial class Program
                     await Until(() => ((TextBlock)window.FindName("ConnectionText")).Text == "Станция подключена");
                     Capture("operations-overview-ru");
                     PresentationPreferences.SaveLanguage(installation.Location.ApplicationId, "zh-CN");
-                    await Until(() => ((TextBlock)window.FindName("ConnectionText")).Text == "工作站已连接");
+                    await Until(() => Visuals(window).OfType<TextBlock>().Any(text => AutomationProperties.GetAutomationId(text) == "Operations.ConnectionStatus" && text.Text == UiText.Get("Ops.Connected")));
                 }
                 tabs.SelectedIndex = 1;
                 await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
@@ -99,7 +99,7 @@ internal static partial class Program
                 tabs.SelectedIndex = 3;
                 await Until(() => Visuals(window).OfType<OperationsWorkspaceControl>().Any());
                 Capture("operations-parameters-locked");
-                Check(Equals(AuthorizeButton().Content, "验证管理密码"), "unauthorized action has the full password label");
+                Check(Equals(AuthorizeButton().Content, UiText.Get("Ops.VerifyPassword")), "unauthorized action has the full password label");
                 Press(AuthorizeButton());
                 await Until(() => app.Windows.OfType<ManagementModeWindow>().Any(w => w.IsVisible));
                 var login = app.Windows.OfType<ManagementModeWindow>().Single(w => w.IsVisible);
@@ -116,13 +116,13 @@ internal static partial class Program
                 }
                 Check(!model.HasUnsavedConfiguration && !model.HasUnsavedDisplayPreferences,
                     "opening professional parameters creates no phantom dirty draft; business=" + model.HasUnsavedConfiguration + "; preferences=" + model.HasUnsavedDisplayPreferences);
-                await Until(() => Equals(AuthorizeButton().Content, "管理授权") && AuthorizeButton().IsEnabled);
+                await Until(() => Equals(AuthorizeButton().Content, UiText.Get("Ops.Permissions")) && AuthorizeButton().IsEnabled);
                 if (smoke)
                 {
                     Press(AuthorizeButton());
                     var options = (System.Windows.Controls.Primitives.Popup)window.FindName("AuthorizationOptions");
                     await Until(() => options.IsOpen);
-                    Check(Visuals(options.Child).OfType<Button>().Any(button => Equals(button.Content, "延长本窗授权")),
+                    Check(Visuals(options.Child).OfType<Button>().Any(button => AutomationProperties.GetAutomationId(button) == "Operations.RenewAuthorization"),
                         "authorized action opens the existing renewal options");
                     options.IsOpen = false;
                 }
@@ -164,26 +164,26 @@ internal static partial class Program
                     AutomationProperties.GetAutomationId(choice) == "StationSettings.Theme"), "technical editor does not expose the per-user theme selector");
                 Check(!model.Snapshot!.Paused && (loseOwner ? model.Snapshot.Positions!.Single(p => p.Id == "right").Admit : model.Snapshot.Positions!.All(p => p.Admit)), "native login and professional page leave legitimate admission open; existing parcel ownership is retained");
                 tabs.SelectedIndex = 2;
-                await Until(() => Visuals(window).OfType<Button>().Any(b => Equals(b.Content, "进入设备调试（暂停整站供包）") && b.IsEnabled));
+                await Until(() => Visuals(window).OfType<Button>().Any(b => AutomationProperties.GetAutomationId(b) == "Operations.EnterDebug" && b.IsEnabled));
                 var confirm = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(100) };
                 confirm.Tick += (_, _) =>
                 {
-                    var dialog = FindWindow("#32770", "进入设备调试");
+                    var dialog = FindWindow("#32770", UiText.Get("Ops.ConfirmDebugTitle"));
                     if (dialog == IntPtr.Zero) return;
                     GetWindowThreadProcessId(dialog, out var process);
                     if (process == Environment.ProcessId) { SendMessage(dialog, 0x111, new IntPtr(1), IntPtr.Zero); confirm.Stop(); }
                 };
-                confirm.Start(); Press(FindButton("进入设备调试（暂停整站供包）"));
-                await Until(() => FindButton("结束调试并恢复").IsEnabled && Visuals(window).OfType<UserControl>().Any(c => c.GetType().Name == "StationDebugControl"));
+                confirm.Start(); Press(FindButton("Operations.EnterDebug"));
+                await Until(() => FindButton("Operations.ExitDebug").IsEnabled && Visuals(window).OfType<UserControl>().Any(c => c.GetType().Name == "StationDebugControl"));
                 await Until(() => model.Snapshot!.Positions!.All(p => !p.Admit));
                 if (smoke)
                 {
                     var debugView = Visuals(window).OfType<UserControl>().Single(c => c.GetType().Name == "StationDebugControl");
-                    var calibration = (Button)debugView.FindName("calibrate");
-                    var calibrationStatus = (TextBlock)debugView.FindName("calibrationStatus");
-                    await Until(() => calibration.IsEnabled && calibrationStatus.Text == "未校准");
+                    var calibration = Visuals(debugView).OfType<Button>().Single(button => AutomationProperties.GetAutomationId(button) == "CameraPreview.CalibrateEmptyTray");
+                    var calibrationStatus = Visuals(debugView).OfType<TextBlock>().Single(text => AutomationProperties.GetAutomationId(text) == "Debug.CalibrationStatus");
+                    await Until(() => calibration.IsEnabled && calibrationStatus.Text == UiText.Get("Debug.Uncalibrated"));
                     Press(calibration);
-                    await Until(() => calibrationStatus.Text == "空托盘已确认");
+                    await Until(() => calibrationStatus.Text == UiText.Get("Debug.TrayConfirmed"));
                     var surface = (FrameworkElement)window.Content;
                     Check(calibration.TranslatePoint(new Point(0, calibration.ActualHeight), surface).Y <= surface.ActualHeight - 48,
                         "calibration action fits below the live picture without scrolling");
@@ -218,10 +218,10 @@ internal static partial class Program
                     await Until(() => !channel.Connected);
                     window.Close(); return;
                 }
-                Press(FindButton("结束调试并恢复"));
+                Press(FindButton("Operations.ExitDebug"));
                 await Until(() => model.Snapshot is { Paused: false, Positions: { } positions } &&
                     (smoke ? positions.Single(p => p.Id == "right").Admit : positions.All(p => p.Admit)) &&
-                    FindButton("进入设备调试（暂停整站供包）").IsEnabled);
+                    FindButton("Operations.EnterDebug").IsEnabled);
                 tabs.SelectedIndex = 4;
                 await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
                 Capture("operations-maintenance");

@@ -1342,4 +1342,11 @@
     <sys:String x:Key="Tote.LaneChanged">Состояние позиции изменилось. Проверьте отправление и штрихкод перед отправкой.</sys:String>
     <sys:String x:Key="Tote.Duplicate">Код уже обработан. Не отправляйте его повторно.</sys:String>
     <sys:String x:Key="Tote.UnconfirmedSubmit">Результат не подтверждён. Оставьте отправление и проверьте исходную отправку. Не отправляйте повторно.</sys:String>
+  <sys:String x:Key="Ops.ConfirmDebugTitle" xml:space="preserve">Открыть диагностику</sys:String>
+  <sys:String x:Key="Debug.Uncalibrated" xml:space="preserve">Калибровка не выполнена</sys:String>
+  <sys:String x:Key="Debug.TrayConfirmed" xml:space="preserve">Пустой лоток подтверждён</sys:String>
+  <sys:String x:Key="Work.UnmuteVolume" xml:space="preserve">Включить звук ({0}%)</sys:String>
+  <sys:String x:Key="Work.TemporaryMute" xml:space="preserve">Временно отключить звук</sys:String>
+  <sys:String x:Key="Discovery.Title" xml:space="preserve">Поиск камер в сети</sys:String>
+  <sys:String x:Key="Discovery.IpConflict" xml:space="preserve">Конфликт IP-адресов. Измените IP-адрес камеры.</sys:String>
 </ResourceDictionary>

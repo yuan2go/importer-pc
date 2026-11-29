@@ -40,24 +40,24 @@
         <StackPanel Margin="0,0,0,10">
        <DockPanel LastChildFill="True">
         <WrapPanel DockPanel.Dock="Right">
-         <Button x:Name="trigger" Content="{DynamicResource Debug.TriggerScan}" Style="{StaticResource Primary}" Margin="0,0,8,0"/>
+         <Button AutomationProperties.AutomationId="Debug.Trigger" x:Name="trigger" Content="{DynamicResource Debug.TriggerScan}" Style="{StaticResource Primary}" Margin="0,0,8,0"/>
          <Button x:Name="stopRead" Content="{DynamicResource Debug.StopScan}" Margin="0" Visibility="Collapsed" AutomationProperties.AutomationId="StopCameraReadRound"/>
         </WrapPanel>
         <WrapPanel>
-         <Button x:Name="left" Content="{DynamicResource Common.CamerasLeft}" Margin="0,0,8,0"/>
-         <Button x:Name="right" Content="{DynamicResource Common.CamerasRight}" Margin="0,0,12,0"/>
-         <TextBlock x:Name="readStatus" Text="{DynamicResource Debug.NotStarted}" Style="{StaticResource DebugLabel}"/>
+         <Button AutomationProperties.AutomationId="Debug.Left" x:Name="left" Content="{DynamicResource Common.CamerasLeft}" Margin="0,0,8,0"/>
+         <Button AutomationProperties.AutomationId="Debug.Right" x:Name="right" Content="{DynamicResource Common.CamerasRight}" Margin="0,0,12,0"/>
+         <TextBlock AutomationProperties.AutomationId="Debug.ReadStatus" x:Name="readStatus" Text="{DynamicResource Debug.NotStarted}" Style="{StaticResource DebugLabel}"/>
         </WrapPanel>
        </DockPanel>
        <WrapPanel Margin="0,4,0,0">
-        <TextBlock x:Name="camera" Text="{DynamicResource Common.CamerasLeft}" Style="{StaticResource DebugLabel}" Margin="0,0,12,0"/>
-        <TextBlock x:Name="state" Style="{StaticResource DebugLabel}" Margin="0" AutomationProperties.LiveSetting="Polite"/>
+        <TextBlock AutomationProperties.AutomationId="Debug.Camera" x:Name="camera" Text="{DynamicResource Common.CamerasLeft}" Style="{StaticResource DebugLabel}" Margin="0,0,12,0"/>
+        <TextBlock AutomationProperties.AutomationId="Debug.State" x:Name="state" Style="{StaticResource DebugLabel}" Margin="0" AutomationProperties.LiveSetting="Polite"/>
        </WrapPanel>
-       <TextBlock x:Name="feedback" Foreground="{DynamicResource Danger}" AutomationProperties.LiveSetting="Assertive" Visibility="Collapsed"/>
+       <TextBlock AutomationProperties.AutomationId="Debug.Feedback" x:Name="feedback" Foreground="{DynamicResource Danger}" AutomationProperties.LiveSetting="Assertive" Visibility="Collapsed"/>
         </StackPanel>
         <DockPanel Margin="0,0,0,8">
          <Border DockPanel.Dock="Right" Style="{StaticResource OperatorStatusBadge}" Background="{DynamicResource Soft}" BorderBrush="{DynamicResource Line}">
-          <TextBlock x:Name="photoState" Text="{DynamicResource Debug.WaitScan}" Foreground="{DynamicResource Muted}" FontSize="{x:Static type:UiTypography.Label}"/>
+          <TextBlock AutomationProperties.AutomationId="Debug.PhotoState" x:Name="photoState" Text="{DynamicResource Debug.WaitScan}" Foreground="{DynamicResource Muted}" FontSize="{x:Static type:UiTypography.Label}"/>
          </Border>
          <TextBlock Text="{DynamicResource Debug.Preview}" Style="{StaticResource DebugHeading}" Margin="0"/>
         </DockPanel>
@@ -73,17 +73,17 @@
               <Canvas x:Name="marks" IsHitTestVisible="False" ClipToBounds="True"/>
              </Grid>
             </ScrollViewer>
-            <TextBlock x:Name="imageHint" Text="{DynamicResource Debug.WaitImage}" Foreground="{DynamicResource DebugVideoInk}" Margin="24"
+            <TextBlock AutomationProperties.AutomationId="Debug.ImageHint" x:Name="imageHint" Text="{DynamicResource Debug.WaitImage}" Foreground="{DynamicResource DebugVideoInk}" Margin="24"
                        TextAlignment="Center" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
            </Grid>
            <WrapPanel Margin="0,10,0,0">
-            <Button x:Name="adapt" Content="{DynamicResource Debug.Fit}" Style="{StaticResource DebugAction}"/>
-            <Button x:Name="actual" Content="1:1" Style="{StaticResource DebugAction}"/>
-            <Button x:Name="more" Content="{DynamicResource Debug.ZoomIn}" Style="{StaticResource DebugAction}"/>
-            <Button x:Name="less" Content="{DynamicResource Debug.ZoomOut}" Style="{StaticResource DebugAction}"/>
+            <Button AutomationProperties.AutomationId="Debug.Adapt" x:Name="adapt" Content="{DynamicResource Debug.Fit}" Style="{StaticResource DebugAction}"/>
+            <Button AutomationProperties.AutomationId="Debug.Actual" x:Name="actual" Content="1:1" Style="{StaticResource DebugAction}"/>
+            <Button AutomationProperties.AutomationId="Debug.More" x:Name="more" Content="{DynamicResource Debug.ZoomIn}" Style="{StaticResource DebugAction}"/>
+            <Button AutomationProperties.AutomationId="Debug.Less" x:Name="less" Content="{DynamicResource Debug.ZoomOut}" Style="{StaticResource DebugAction}"/>
             <CheckBox x:Name="overlay" Content="{DynamicResource Debug.Overlay}" IsChecked="True" VerticalAlignment="Center" Margin="2,0,0,8"/>
            </WrapPanel>
-           <TextBlock x:Name="photoCaption" Text="{DynamicResource Debug.Capture}" Style="{StaticResource DebugLabel}"/>
+           <TextBlock AutomationProperties.AutomationId="Debug.PhotoCaption" x:Name="photoCaption" Text="{DynamicResource Debug.Capture}" Style="{StaticResource DebugLabel}"/>
           </StackPanel>
          </TabItem>
         </TabControl>
@@ -94,17 +94,17 @@
            <WrapPanel>
             <TextBlock Text="{DynamicResource Debug.Calibration}" Style="{StaticResource DebugHeading}" Margin="0,0,10,0" VerticalAlignment="Center"/>
             <Border x:Name="calibrationBadge" Style="{StaticResource OperatorStatusBadge}">
-             <TextBlock x:Name="calibrationStatus" AutomationProperties.LiveSetting="Polite"/>
+             <TextBlock AutomationProperties.AutomationId="Debug.CalibrationStatus" x:Name="calibrationStatus" AutomationProperties.LiveSetting="Polite"/>
             </Border>
            </WrapPanel>
-           <TextBlock x:Name="calibrationHint" Style="{StaticResource DebugLabel}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+           <TextBlock AutomationProperties.AutomationId="Debug.CalibrationHint" x:Name="calibrationHint" Style="{StaticResource DebugLabel}" TextWrapping="Wrap" Margin="0,4,0,0"/>
           </StackPanel>
           <Button x:Name="calibrate" Grid.Column="1" Margin="0" MinHeight="44" VerticalAlignment="Center"
                   AutomationProperties.AutomationId="CameraPreview.CalibrateEmptyTray" Content="{DynamicResource Debug.ConfirmTray}"/>
          </Grid>
         </Border>
         <ContentControl x:Name="previewDiagnostics" Margin="0,0,0,8"/>
-        <TextBox x:Name="barcode" Style="{StaticResource DebugJson}" Height="Auto" MinHeight="44" MaxHeight="96"
+        <TextBox AutomationProperties.AutomationId="Debug.Barcode" x:Name="barcode" Style="{StaticResource DebugJson}" Height="Auto" MinHeight="44" MaxHeight="96"
                  AutomationProperties.Name="{DynamicResource Debug.FullBarcode}"/>
         <Expander x:Name="batchExpander" Header="{DynamicResource Debug.SampleScan}" Margin="0,8,0,0"><StackPanel x:Name="batchPanel"/></Expander>
        </StackPanel>
@@ -118,24 +118,24 @@
         <TextBlock Text="{DynamicResource Debug.RcsTest}" Style="{StaticResource DebugHeading}"/>
         <DockPanel Grid.Row="1">
          <WrapPanel DockPanel.Dock="Right" Margin="8,0,0,0">
-          <Button x:Name="prepare" Content="{DynamicResource Debug.Prepare}" Style="{StaticResource DebugAction}" Margin="0,0,8,0"/>
-          <Button x:Name="send" Content="{DynamicResource Debug.Send}" Style="{StaticResource DebugAction}" Margin="0" ToolTip="{DynamicResource Debug.SendHelp}"/>
+          <Button AutomationProperties.AutomationId="Debug.Prepare" x:Name="prepare" Content="{DynamicResource Debug.Prepare}" Style="{StaticResource DebugAction}" Margin="0,0,8,0"/>
+          <Button AutomationProperties.AutomationId="Debug.Send" x:Name="send" Content="{DynamicResource Debug.Send}" Style="{StaticResource DebugAction}" Margin="0" ToolTip="{DynamicResource Debug.SendHelp}"/>
          </WrapPanel>
-         <TextBox x:Name="requestBarcode" Margin="0" MaxHeight="64" MaxLength="4096" TextWrapping="Wrap"
+         <TextBox AutomationProperties.AutomationId="Debug.RequestBarcode" x:Name="requestBarcode" Margin="0" MaxHeight="64" MaxLength="4096" TextWrapping="Wrap"
                   AutomationProperties.Name="{DynamicResource Debug.RequestBarcode}" ToolTip="{DynamicResource Debug.InputHelp}"/>
         </DockPanel>
         <DockPanel Grid.Row="2" Margin="0,8,0,6">
          <TextBlock DockPanel.Dock="Left" Text="{DynamicResource Debug.RequestPayload}" Style="{StaticResource DebugHeading}" Margin="0,0,12,0" VerticalAlignment="Center"/>
-         <TextBlock x:Name="fillStatus" Style="{StaticResource DebugLabel}" Margin="0" VerticalAlignment="Center" TextWrapping="Wrap"/>
+         <TextBlock AutomationProperties.AutomationId="Debug.FillStatus" x:Name="fillStatus" Style="{StaticResource DebugLabel}" Margin="0" VerticalAlignment="Center" TextWrapping="Wrap"/>
         </DockPanel>
-        <TextBox x:Name="requestBody" Grid.Row="3" Style="{StaticResource DebugJson}" AutomationProperties.Name="{DynamicResource Debug.CurrentPayload}"/>
+        <TextBox AutomationProperties.AutomationId="Debug.RequestBody" x:Name="requestBody" Grid.Row="3" Style="{StaticResource DebugJson}" AutomationProperties.Name="{DynamicResource Debug.CurrentPayload}"/>
         <DockPanel Grid.Row="4" Margin="0,8,0,6">
          <TextBlock DockPanel.Dock="Left" Text="{DynamicResource Debug.RcsReply}" Style="{StaticResource DebugHeading}" Margin="0,0,12,0" VerticalAlignment="Center"/>
-         <Button x:Name="copyResponse" DockPanel.Dock="Right" Content="{DynamicResource Debug.CopyRaw}" Margin="8,0,0,0" IsEnabled="False"/>
-         <TextBlock x:Name="result" Text="{DynamicResource Debug.NotSent}" Style="{StaticResource DebugLabel}" Margin="0"
+         <Button AutomationProperties.AutomationId="Debug.CopyResponse" x:Name="copyResponse" DockPanel.Dock="Right" Content="{DynamicResource Debug.CopyRaw}" Margin="8,0,0,0" IsEnabled="False"/>
+         <TextBlock AutomationProperties.AutomationId="Debug.Result" x:Name="result" Text="{DynamicResource Debug.NotSent}" Style="{StaticResource DebugLabel}" Margin="0"
                     VerticalAlignment="Center" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
         </DockPanel>
-        <TextBox x:Name="responseBody" Grid.Row="5" Style="{StaticResource DebugJson}" AutomationProperties.Name="{DynamicResource Debug.RawResponse}"/>
+        <TextBox AutomationProperties.AutomationId="Debug.ResponseBody" x:Name="responseBody" Grid.Row="5" Style="{StaticResource DebugJson}" AutomationProperties.Name="{DynamicResource Debug.RawResponse}"/>
        </Grid>
       </Border>
      </Grid>

@@ -1342,4 +1342,11 @@ It may have been removed during cleanup.</sys:String>
     <sys:String x:Key="Tote.LaneChanged">Lane status changed. Check the parcel and barcode before submitting.</sys:String>
     <sys:String x:Key="Tote.Duplicate">This barcode was already handled. Do not submit it again.</sys:String>
     <sys:String x:Key="Tote.UnconfirmedSubmit">The result is unconfirmed. Keep the parcel and check the original submission. Do not send it again.</sys:String>
+  <sys:String x:Key="Ops.ConfirmDebugTitle" xml:space="preserve">Enter device diagnostics</sys:String>
+  <sys:String x:Key="Debug.Uncalibrated" xml:space="preserve">Not calibrated</sys:String>
+  <sys:String x:Key="Debug.TrayConfirmed" xml:space="preserve">Empty tray confirmed</sys:String>
+  <sys:String x:Key="Work.UnmuteVolume" xml:space="preserve">Unmute ({0}%)</sys:String>
+  <sys:String x:Key="Work.TemporaryMute" xml:space="preserve">Mute temporarily</sys:String>
+  <sys:String x:Key="Discovery.Title" xml:space="preserve">Find network cameras</sys:String>
+  <sys:String x:Key="Discovery.IpConflict" xml:space="preserve">IP address conflict. Change the camera IP address.</sys:String>
 </ResourceDictionary>

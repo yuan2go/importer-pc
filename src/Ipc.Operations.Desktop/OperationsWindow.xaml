@@ -159,20 +159,20 @@
                  Foreground="{DynamicResource Ink}" VerticalAlignment="Center"/>
       <Border Grid.Column="1" Background="{DynamicResource Soft}" BorderBrush="{DynamicResource Line}" BorderThickness="1"
               CornerRadius="{DynamicResource RadiusBadge}" Padding="8,3" Margin="8,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center">
-       <TextBlock x:Name="StationText" Text="{DynamicResource Ops.VerifyStation}" TextTrimming="CharacterEllipsis"
+       <TextBlock AutomationProperties.AutomationId="Operations.StationText" x:Name="StationText" Text="{DynamicResource Ops.VerifyStation}" TextTrimming="CharacterEllipsis"
                   Foreground="{DynamicResource Muted}" FontSize="{x:Static type:UiTypography.Label}"/>
       </Border>
      </Grid>
      <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,12,0">
       <Border x:Name="ConnectionPill" Style="{StaticResource OperatorStatusBadge}" BorderBrush="{DynamicResource Line}" Padding="9,4" Background="{DynamicResource Soft}" CornerRadius="{DynamicResource RadiusBadge}" VerticalAlignment="Center">
-       <TextBlock x:Name="ConnectionText" Text="{DynamicResource Ops.CheckConnection}" FontSize="{x:Static type:UiTypography.Label}"
+       <TextBlock AutomationProperties.AutomationId="Operations.ConnectionStatus" x:Name="ConnectionText" Text="{DynamicResource Ops.CheckConnection}" FontSize="{x:Static type:UiTypography.Label}"
                   AutomationProperties.LiveSetting="Polite" Foreground="{DynamicResource Muted}"/>
       </Border>
       <ContentControl x:Name="AuthorizationStatusHost" Margin="6,0,0,0" VerticalAlignment="Center"/>
      </StackPanel>
      <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
       <ContentControl x:Name="AuthorizationActionHost" VerticalAlignment="Center"/>
-      <ToggleButton x:Name="EnvironmentToggle" Content="{DynamicResource Ops.Environment}" Style="{StaticResource OperationsToggle}" Margin="6,0,0,0"/>
+      <ToggleButton AutomationProperties.AutomationId="Operations.EnvironmentToggle" x:Name="EnvironmentToggle" Content="{DynamicResource Ops.Environment}" Style="{StaticResource OperationsToggle}" Margin="6,0,0,0"/>
      </StackPanel>
     </Grid>
    </Border>
@@ -189,8 +189,8 @@
      <Grid>
       <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
       <StackPanel Margin="0,0,12,0">
-       <TextBox x:Name="InstallationText" Style="{DynamicResource ReadonlyValue}" IsTabStop="True" AutomationProperties.Name="{DynamicResource Ops.EnvironmentAccessible}"/>
-       <TextBlock x:Name="ConnectionDetails" Style="{StaticResource OperationsHint}" Margin="0,4,0,0"/>
+       <TextBox AutomationProperties.AutomationId="Operations.InstallationText" x:Name="InstallationText" Style="{DynamicResource ReadonlyValue}" IsTabStop="True" AutomationProperties.Name="{DynamicResource Ops.EnvironmentAccessible}"/>
+       <TextBlock AutomationProperties.AutomationId="Operations.ConnectionDetails" x:Name="ConnectionDetails" Style="{StaticResource OperationsHint}" Margin="0,4,0,0"/>
       </StackPanel>
       <ContentControl x:Name="TechnicalFailureHost" Grid.Row="1" Margin="0,12,0,0"/>
      </Grid>
@@ -261,7 +261,7 @@
        </StackPanel>
       </Border>
       <Expander Header="{DynamicResource Ops.Technical}" Margin="0,2,8,0">
-       <TextBox x:Name="TechnicalText" IsReadOnly="True" TextWrapping="Wrap" AcceptsReturn="True"
+       <TextBox AutomationProperties.AutomationId="Operations.TechnicalText" x:Name="TechnicalText" IsReadOnly="True" TextWrapping="Wrap" AcceptsReturn="True"
                 VerticalScrollBarVisibility="Auto" MaxHeight="220"/>
       </Expander>
      </StackPanel>
@@ -293,7 +293,7 @@
         </WrapPanel.Resources>
         <StackPanel Style="{StaticResource LogFilterField}" MinWidth="268">
          <TextBlock Text="{DynamicResource Ops.LogArea}" Style="{StaticResource OperationsHint}"/>
-         <ComboBox x:Name="LogAreas" Margin="0" Height="44" TextSearch.TextPath="Label" AutomationProperties.Name="{DynamicResource Ops.LogArea}">
+         <ComboBox AutomationProperties.AutomationId="Operations.LogAreas" x:Name="LogAreas" Margin="0" Height="44" TextSearch.TextPath="Label" AutomationProperties.Name="{DynamicResource Ops.LogArea}">
           <ComboBox.ItemTemplate>
            <DataTemplate>
             <TextBlock Text="{Binding Label}" ToolTip="{Binding Label}" MaxWidth="244"
@@ -304,39 +304,39 @@
         </StackPanel>
         <StackPanel Style="{StaticResource LogFilterField}" Width="148">
          <TextBlock Text="{DynamicResource Common.Time}" Style="{StaticResource OperationsHint}"/>
-         <ComboBox x:Name="TimeRange" Margin="0" SelectedIndex="0" Height="44" AutomationProperties.Name="{DynamicResource Ops.TimeAccessible}">
+         <ComboBox AutomationProperties.AutomationId="Operations.TimeRange" x:Name="TimeRange" Margin="0" SelectedIndex="0" Height="44" AutomationProperties.Name="{DynamicResource Ops.TimeAccessible}">
           <ComboBoxItem Content="{DynamicResource Ops.LastHour}"/><ComboBoxItem Content="{DynamicResource Common.DateToday}"/><ComboBoxItem Content="{DynamicResource Common.LastDay}"/>
          </ComboBox>
         </StackPanel>
         <StackPanel Style="{StaticResource LogFilterField}" Width="88">
          <TextBlock Text="{DynamicResource Common.Level}" Style="{StaticResource OperationsHint}"/>
-         <ComboBox x:Name="Level" Margin="0" SelectedIndex="0" Height="44" AutomationProperties.Name="{DynamicResource Ops.LevelAccessible}">
+         <ComboBox AutomationProperties.AutomationId="Operations.Level" x:Name="Level" Margin="0" SelectedIndex="0" Height="44" AutomationProperties.Name="{DynamicResource Ops.LevelAccessible}">
           <ComboBoxItem Content="{DynamicResource Common.All}"/><ComboBoxItem Content="{DynamicResource Common.Error}"/><ComboBoxItem Content="{DynamicResource Common.Warning}"/><ComboBoxItem Content="{DynamicResource Common.Info}"/>
          </ComboBox>
         </StackPanel>
         <StackPanel Style="{StaticResource LogFilterField}" Width="88">
          <TextBlock Text="{DynamicResource Common.Source}" Style="{StaticResource OperationsHint}"/>
-         <TextBox x:Name="SourceFilter" Height="44" Margin="0" AutomationProperties.Name="{DynamicResource Ops.LogSource}"/>
+         <TextBox AutomationProperties.AutomationId="Operations.SourceFilter" x:Name="SourceFilter" Height="44" Margin="0" AutomationProperties.Name="{DynamicResource Ops.LogSource}"/>
         </StackPanel>
         <StackPanel Style="{StaticResource LogFilterField}" Width="126">
          <TextBlock Text="{DynamicResource Ops.Keyword}" Style="{StaticResource OperationsHint}"/>
-         <TextBox x:Name="Keyword" Height="44" Margin="0" AutomationProperties.Name="{DynamicResource Ops.KeywordAccessible}"/>
+         <TextBox AutomationProperties.AutomationId="Operations.Keyword" x:Name="Keyword" Height="44" Margin="0" AutomationProperties.Name="{DynamicResource Ops.KeywordAccessible}"/>
         </StackPanel>
-        <CheckBox x:Name="KeyEvents" Content="{DynamicResource Ops.KeyEvents}" IsChecked="True" VerticalAlignment="Bottom" MinHeight="44" Margin="0,0,0,6"/>
+        <CheckBox AutomationProperties.AutomationId="Operations.KeyEvents" x:Name="KeyEvents" Content="{DynamicResource Ops.KeyEvents}" IsChecked="True" VerticalAlignment="Bottom" MinHeight="44" Margin="0,0,0,6"/>
        </WrapPanel>
        <DockPanel Grid.Row="1" Margin="0,0,0,8">
         <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
-         <Button x:Name="QueryButton" Content="{DynamicResource Common.Query}" Click="QueryClick" Style="{DynamicResource Primary}"/>
-         <Button x:Name="CancelQuery" Content="{DynamicResource Common.CancelQuery}" Click="CancelClick" IsEnabled="False" Margin="6,0,0,0">
+         <Button AutomationProperties.AutomationId="Operations.QueryButton" x:Name="QueryButton" Content="{DynamicResource Common.Query}" Click="QueryClick" Style="{DynamicResource Primary}"/>
+         <Button AutomationProperties.AutomationId="Operations.CancelQuery" x:Name="CancelQuery" Content="{DynamicResource Common.CancelQuery}" Click="CancelClick" IsEnabled="False" Margin="6,0,0,0">
           <Button.Style><Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
            <Style.Triggers><Trigger Property="IsEnabled" Value="False"><Setter Property="Visibility" Value="Collapsed"/></Trigger></Style.Triggers>
           </Style></Button.Style>
          </Button>
         </StackPanel>
-        <TextBlock x:Name="LogStatus" Text="{DynamicResource Ops.PickScope}" Style="{StaticResource OperationsHint}"
+        <TextBlock AutomationProperties.AutomationId="Operations.LogStatus" x:Name="LogStatus" Text="{DynamicResource Ops.PickScope}" Style="{StaticResource OperationsHint}"
                    VerticalAlignment="Center" Margin="0,0,8,0" AutomationProperties.LiveSetting="Polite"/>
        </DockPanel>
-       <DataGrid x:Name="LogGrid" Grid.Row="2" RowHeight="44" FontSize="{x:Static type:UiTypography.Log}" SelectionMode="Extended"
+       <DataGrid AutomationProperties.AutomationId="Operations.LogGrid" x:Name="LogGrid" Grid.Row="2" RowHeight="44" FontSize="{x:Static type:UiTypography.Log}" SelectionMode="Extended"
                  SelectionUnit="FullRow" SelectionChanged="LogSelectionChanged" ClipboardCopyMode="IncludeHeader" AutomationProperties.Name="{DynamicResource Ops.QueryLog}">
         <DataGrid.Columns>
          <DataGridTextColumn Header="{Binding [Ops.TimeLocal], Source={x:Static type:UiText.Current}}" Binding="{Binding At, StringFormat={}{0:MM-dd HH:mm:ss.fff}}" Width="180"/>
@@ -346,13 +346,13 @@
          <DataGridTextColumn Header="{Binding [Common.Original], Source={x:Static type:UiText.Current}}" Binding="{Binding Text}" Width="*"/>
         </DataGrid.Columns>
        </DataGrid>
-       <TextBox x:Name="LogDetail" Grid.Row="3" Visibility="Collapsed" Height="100" IsReadOnly="True" TextWrapping="NoWrap"
+       <TextBox AutomationProperties.AutomationId="Operations.LogDetail" x:Name="LogDetail" Grid.Row="3" Visibility="Collapsed" Height="100" IsReadOnly="True" TextWrapping="NoWrap"
                 AcceptsReturn="True" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" AutomationProperties.Name="{DynamicResource Ops.RawLog}"/>
        <DockPanel Grid.Row="4" Margin="0,6,0,0">
         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-         <Button Content="{DynamicResource Ops.CopyLog}" Click="CopyClick"/>
-         <Button x:Name="PreviousButton" Content="{DynamicResource Common.Previous}" Click="PreviousClick" IsEnabled="False" Margin="6,0,0,0"/>
-         <Button x:Name="NextButton" Content="{DynamicResource Common.NextPage}" Click="NextClick" IsEnabled="False" Margin="6,0,0,0"/>
+         <Button AutomationProperties.AutomationId="Operations.CopyLog" Content="{DynamicResource Ops.CopyLog}" Click="CopyClick"/>
+         <Button AutomationProperties.AutomationId="Operations.PreviousButton" x:Name="PreviousButton" Content="{DynamicResource Common.Previous}" Click="PreviousClick" IsEnabled="False" Margin="6,0,0,0"/>
+         <Button AutomationProperties.AutomationId="Operations.NextButton" x:Name="NextButton" Content="{DynamicResource Common.NextPage}" Click="NextClick" IsEnabled="False" Margin="6,0,0,0"/>
         </StackPanel>
         <TextBlock x:Name="PageText" Style="{StaticResource OperationsHint}" VerticalAlignment="Center"/>
        </DockPanel>
@@ -360,7 +360,7 @@
         <ScrollViewer MaxHeight="116" VerticalScrollBarVisibility="Auto">
          <StackPanel>
           <TextBlock Text="{DynamicResource Ops.OfflineBoundary}" Style="{StaticResource OperationsHint}"/>
-          <TextBox x:Name="LogNotices" Style="{DynamicResource ReadonlyValue}"/>
+          <TextBox AutomationProperties.AutomationId="Operations.LogNotices" x:Name="LogNotices" Style="{DynamicResource ReadonlyValue}"/>
          </StackPanel>
         </ScrollViewer>
        </Expander>

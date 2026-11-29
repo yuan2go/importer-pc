@@ -23,7 +23,7 @@
   <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
   <Border Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1" Padding="20,12">
    <DockPanel>
-    <Button x:Name="EditSettings" DockPanel.Dock="Right" Content="{DynamicResource Settings.UnlockEdit}" Click="Edit_Click" Style="{DynamicResource Primary}" VerticalAlignment="Center" Margin="12,0,0,0"/>
+    <Button AutomationProperties.AutomationId="StationSettings.EditSettings" x:Name="EditSettings" DockPanel.Dock="Right" Content="{DynamicResource Settings.UnlockEdit}" Click="Edit_Click" Style="{DynamicResource Primary}" VerticalAlignment="Center" Margin="12,0,0,0"/>
     <TextBlock DockPanel.Dock="Left" Text="{DynamicResource Settings.StationTitle}" FontSize="{x:Static type:UiTypography.PageTitle}"
                FontWeight="{x:Static type:UiTypography.Emphasis}" VerticalAlignment="Center"/>
     <Border Style="{DynamicResource OperatorStatusBadge}" Background="{DynamicResource Soft}" BorderBrush="{DynamicResource Line}"
@@ -36,7 +36,7 @@
   <Grid Grid.Row="1">
    <ScrollViewer x:Name="ReadOnlyBody" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
     <StackPanel Margin="24">
-     <TextBox x:Name="ReadOnlySettings" Style="{DynamicResource ReadonlyValue}" IsTabStop="True" Margin="0,0,0,12" AutomationProperties.Name="{DynamicResource Settings.VersionStatus}"/>
+     <TextBox AutomationProperties.AutomationId="StationSettings.ReadOnlySettings" x:Name="ReadOnlySettings" Style="{DynamicResource ReadonlyValue}" IsTabStop="True" Margin="0,0,0,12" AutomationProperties.Name="{DynamicResource Settings.VersionStatus}"/>
      <StackPanel x:Name="EffectiveSettingsCards">
       <Border Style="{StaticResource SettingsCard}">
        <StackPanel>
@@ -85,9 +85,9 @@
   <Border Grid.Row="2" Style="{StaticResource OperatorActionFooter}" Padding="20,0" Height="64">
    <DockPanel>
     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-     <Button x:Name="ReturnToWorkstation" Content="{DynamicResource Settings.ReturnWork}" Click="Return_Click" Margin="0,0,8,0"
+     <Button AutomationProperties.AutomationId="StationSettings.ReturnToWorkstation" x:Name="ReturnToWorkstation" Content="{DynamicResource Settings.ReturnWork}" Click="Return_Click" Margin="0,0,8,0"
              ToolTip="{DynamicResource Settings.HideHelp}"/>
-     <Button x:Name="CloseSettings" Content="{DynamicResource Common.Close}" Click="Close_Click" Margin="0,0,8,0"
+     <Button AutomationProperties.AutomationId="StationSettings.CloseSettings" x:Name="CloseSettings" Content="{DynamicResource Common.Close}" Click="Close_Click" Margin="0,0,8,0"
              ToolTip="{DynamicResource Settings.CloseHelp}"/>
      <StackPanel x:Name="EditActions" Orientation="Horizontal" Visibility="Collapsed"/>
     </StackPanel>

@@ -41,13 +41,13 @@
       </Ellipse>
       <TextBlock Text="{Binding OperatorStatus}" MaxWidth="136" TextWrapping="Wrap" VerticalAlignment="Center"/>
      </StackPanel>
-     <Button Content="{Binding RcsButtonText}" IsEnabled="{Binding CanCheckRcs}" Click="CheckRcs_Click" MinHeight="44" Margin="3,0"/>
+     <Button AutomationProperties.AutomationId="Workstation.CheckRcs" Content="{Binding RcsButtonText}" IsEnabled="{Binding CanCheckRcs}" Click="CheckRcs_Click" MinHeight="44" Margin="3,0"/>
      <TextBlock Text="{Binding Snapshot.CurrentOperator.DisplayName}" TextWrapping="Wrap" MaxWidth="110" VerticalAlignment="Center" Margin="5,0"/>
-     <Button x:Name="MuteButton" MinHeight="44" Click="Mute_Click" Margin="3,0"/>
-     <Button Content="{DynamicResource Common.Settings}" Click="Settings_Click" MinHeight="44" Margin="3,0"/>
-     <Button Content="{DynamicResource Work.NavRecords}" Click="History_Click" MinHeight="44" Margin="3,0"/>
-     <Button Content="{DynamicResource Work.Exit}" Click="Exit_Click" MinHeight="44" Margin="3,0"/>
-     <TextBlock x:Name="ClockText" VerticalAlignment="Center" Foreground="{DynamicResource Muted}" Margin="5,0"/>
+     <Button AutomationProperties.AutomationId="Workstation.Mute" x:Name="MuteButton" MinHeight="44" Click="Mute_Click" Margin="3,0"/>
+     <Button AutomationProperties.AutomationId="Workstation.Settings" Content="{DynamicResource Common.Settings}" Click="Settings_Click" MinHeight="44" Margin="3,0"/>
+     <Button AutomationProperties.AutomationId="Workstation.Records" Content="{DynamicResource Work.NavRecords}" Click="History_Click" MinHeight="44" Margin="3,0"/>
+     <Button AutomationProperties.AutomationId="Workstation.Exit" Content="{DynamicResource Work.Exit}" Click="Exit_Click" MinHeight="44" Margin="3,0"/>
+     <TextBlock AutomationProperties.AutomationId="Tote.ClockText" x:Name="ClockText" VerticalAlignment="Center" Foreground="{DynamicResource Muted}" Margin="5,0"/>
     </WrapPanel>
    </Grid>
   </Border>
@@ -61,11 +61,11 @@
      AutomationProperties.AutomationId="Tote.ContainerInput" AutomationProperties.Name="{DynamicResource Tote.ContainerCode}"
      ToolTip="{DynamicResource Tote.ContainerCode}" KeyDown="ToteInput_KeyDown"/>
     <TextBlock Text="{DynamicResource Tote.Plan}" TextWrapping="Wrap" MaxWidth="140" Margin="0,0,5,0" VerticalAlignment="Center"/>
-    <TextBox x:Name="PlanInput" MinHeight="44" Width="70" MaxLength="10" Margin="0,0,12,0"
+    <TextBox AutomationProperties.AutomationId="Tote.PlanInput" x:Name="PlanInput" MinHeight="44" Width="70" MaxLength="10" Margin="0,0,12,0"
      AutomationProperties.Name="{DynamicResource Tote.Plan}" KeyDown="ToteInput_KeyDown"/>
     <StackPanel Margin="0,0,12,0" VerticalAlignment="Center" Orientation="Horizontal">
      <TextBlock Text="{DynamicResource Tote.Count}" Foreground="{DynamicResource Muted}" Margin="0,0,5,0"/>
-     <TextBlock x:Name="CountText" Foreground="{DynamicResource Accent}" FontWeight="Medium"/>
+     <TextBlock AutomationProperties.AutomationId="Tote.CountText" x:Name="CountText" Foreground="{DynamicResource Accent}" FontWeight="Medium"/>
     </StackPanel>
     <Button Content="{DynamicResource Tote.End}" AutomationProperties.AutomationId="Tote.EndSupply"
      Click="EndSupply_Click" MinHeight="44"/>
@@ -76,7 +76,7 @@
   </Grid>
   <Border Grid.Row="3" Margin="0,6,0,0" Padding="8,3" Background="{DynamicResource Surface}" CornerRadius="{DynamicResource RadiusControl}">
    <DockPanel>
-    <TextBlock x:Name="SessionFeedback" DockPanel.Dock="Right" MaxWidth="380" Foreground="{DynamicResource Accent}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
+    <TextBlock AutomationProperties.AutomationId="Tote.SessionFeedback" x:Name="SessionFeedback" DockPanel.Dock="Right" MaxWidth="380" Foreground="{DynamicResource Accent}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
     <TextBlock Foreground="{DynamicResource Muted}" TextWrapping="Wrap">
      <Run Text="{Binding SettingsRunMode,Mode=OneWay}"/>
      <Run Text=" · "/>

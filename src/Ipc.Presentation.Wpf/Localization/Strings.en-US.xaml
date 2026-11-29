@@ -551,6 +551,7 @@ Check the original receipt and current state before retrying. A failure does not
   <sys:String x:Key="Work.CalibrationAfterReconnect" xml:space="preserve">Maintenance must calibrate the empty tray after a restart or reconnect. Until then, select Parcel removed after removing a problem parcel.</sys:String>
   <sys:String x:Key="Work.OldChuteInvalid" xml:space="preserve">Previous chute has expired</sys:String>
   <sys:String x:Key="Work.NotReceived" xml:space="preserve">Not received</sys:String>
+  <sys:String x:Key="Work.NotReturned" xml:space="preserve">Not returned</sys:String>
   <sys:String x:Key="Work.StaleChute" xml:space="preserve">Status updates stopped. The previous chute is no longer valid.</sys:String>
   <sys:String x:Key="Work.WaitSnapshot" xml:space="preserve">Waiting for workstation status.</sys:String>
   <sys:String x:Key="Work.CameraDisabledManual" xml:space="preserve">Camera disabled. You can enter a barcode manually.</sys:String>

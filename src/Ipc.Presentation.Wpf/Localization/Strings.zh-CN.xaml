@@ -551,6 +551,7 @@
   <sys:String x:Key="Work.CalibrationAfterReconnect" xml:space="preserve">重启或重连后需由运维校准空托盘。未校准期间，取下异常包裹后请按“已取下包裹”。</sys:String>
   <sys:String x:Key="Work.OldChuteInvalid" xml:space="preserve">旧格口已失效</sys:String>
   <sys:String x:Key="Work.NotReceived" xml:space="preserve">未取得</sys:String>
+  <sys:String x:Key="Work.NotReturned" xml:space="preserve">未返回</sys:String>
   <sys:String x:Key="Work.StaleChute" xml:space="preserve">状态中断，旧格口已失效。</sys:String>
   <sys:String x:Key="Work.WaitSnapshot" xml:space="preserve">等待状态读取。</sys:String>
   <sys:String x:Key="Work.CameraDisabledManual" xml:space="preserve">相机未启用，可手动输入条码。</sys:String>

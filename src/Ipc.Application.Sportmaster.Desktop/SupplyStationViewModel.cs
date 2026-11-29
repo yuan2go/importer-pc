@@ -263,7 +263,7 @@ public sealed partial class SupplyStationPositionViewModel : INotifyPropertyChan
     public string Barcode => ObservedBarcode;
     public bool CurrentTaskAvailable => owner.Fresh && CurrentRound is { } round && Operation?.RoundId == round.Id &&
         Operation.Wcs?.State == StageState.Accepted && round.SuccessAt is not null;
-    public string Slot => !owner.Fresh ? UiText.Get("Work.OldChuteInvalid") : CurrentTaskAvailable ? string.IsNullOrWhiteSpace(Operation!.Slot) ? OperatorCopy.NotReturned : Operation.Slot : UiText.Get("Work.NotReceived");
+    public string Slot => !owner.Fresh ? UiText.Get("Work.OldChuteInvalid") : CurrentTaskAvailable ? string.IsNullOrWhiteSpace(Operation!.Slot) ? UiText.Get("Work.NotReturned") : Operation.Slot : UiText.Get("Work.NotReceived");
     public string AttentionReason => !owner.Fresh ? UiText.Get("Work.StaleChute") :
         ParcelPresentation.RcsTimedOut(Operation) ? OperatorCopy.TimeoutUnconfirmed :
         CenteredRcsRejection ? CenteredStateTitle :
@@ -280,7 +280,7 @@ public sealed partial class SupplyStationPositionViewModel : INotifyPropertyChan
     WcsDestinationResult? CurrentDestination => CurrentTaskAvailable
         ? Operation!.Wcs!.Replies.LastOrDefault(r => r.BusinessAccepted == true && r.RequestId == Operation.Wcs.Request.Id &&
             r.PayloadHash == Operation.Wcs.Request.PayloadHash)?.Destination : null;
-    string TaskValue(string? value) => !owner.Fresh ? UiText.Get("Common.Expired") : !CurrentTaskAvailable ? "—" : string.IsNullOrWhiteSpace(value) ? OperatorCopy.NotReturned : value;
+    string TaskValue(string? value) => !owner.Fresh ? UiText.Get("Common.Expired") : !CurrentTaskAvailable ? "—" : string.IsNullOrWhiteSpace(value) ? UiText.Get("Work.NotReturned") : value;
     public string WaveNo => TaskValue(CurrentDestination?.WaveNo);
     public string TaskId => TaskValue(CurrentDestination?.TaskId);
     public string SkuId => TaskValue(CurrentDestination?.SkuId);

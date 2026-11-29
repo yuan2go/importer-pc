@@ -99,7 +99,7 @@ public sealed partial class OperationsWorkspaceControl : UserControl
             if (HasConfirmedGrant) AuthorizationOptionsRequested?.Invoke(this, EventArgs.Empty);
             else await Authenticate();
         });
-        AuthorizationAction.SetResourceReference(ContentControl.ContentTemplateProperty, "OperationsAuthorizationLabel");
+        AuthorizationAction.ContentTemplate = (DataTemplate)Resources["OperationsAuthorizationLabel"];
         AuthorizationAction.Margin = new(0);
         AuthorizationAction.MinWidth = 132;
         AuthorizationAction.Padding = new(16, 0, 16, 0);

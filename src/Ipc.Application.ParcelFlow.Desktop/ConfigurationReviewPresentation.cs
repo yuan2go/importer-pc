@@ -117,7 +117,11 @@ public partial class ParcelViewModel
     public ConfigurationChangeItem[] GetConfigurationChangeItems()
     {
         var candidate = CurrentReviewCandidate();
-        return [.. BuildConfigurationChangeItems(configurationReviewBaseline ?? structuredBase ?? Wire.Decode<ParcelConfiguration>(savedCandidate), candidate), .. WindowPreferenceChanges()];
+        // The saved editor document uses the same normalized defaults as the draft.
+        // They should not appear as operator edits when the stored configuration omitted them.
+        var savedEditor = savedCandidate.Length > 0 ? Wire.Decode<ParcelConfiguration>(savedCandidate)
+            : configurationReviewBaseline ?? structuredBase ?? throw new InvalidOperationException(UiText.Get("Settings.LoadFailed"));
+        return [.. BuildConfigurationChangeItems(savedEditor, candidate), .. WindowPreferenceChanges()];
     }
     void NotifyConfigurationReview()
     {

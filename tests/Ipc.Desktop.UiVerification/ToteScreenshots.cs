@@ -2,6 +2,7 @@ extern alias Fixture;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
+using System.Windows.Media;
 using System.Windows.Threading;
 using Ipc.Application.Contracts;
 using Ipc.Application.Sportmaster.Desktop;
@@ -14,11 +15,12 @@ static partial class Program
 {
     static async Task CaptureToteStation(string root, string evidence, List<string> lines)
     {
+        const string chuteCode = "Wi-08";
         await using var fixture = new ManualSupplyHarness(root, Path.Combine(evidence, "tote"), deferred: false);
         fixture.Peer.HeartbeatTransform = body => body.Replace("\"TASKING\"", "\"IDLE\"", StringComparison.Ordinal);
         fixture.Peer.ReplyWaveNo = "WAVE-001";
         fixture.Peer.ReplyQuantity = "1";
-        fixture.Peer.ReplySlot = "CH-08";
+        fixture.Peer.ReplySlot = chuteCode;
         await fixture.StartAsync();
         foreach (var camera in fixture.Factory.Cameras.Values) camera.ConfirmConnected();
 
@@ -66,6 +68,15 @@ static partial class Program
         if (left.OperationId is null) throw new InvalidOperationException(left.Detail);
         await AwaitUi(() => model.Left.ShowConfirmedTask &&
             ((TextBlock)page.FindName("CountText")).Text == UiText.Format("Tote.Progress", 1, 3));
+        var leftLane = Visuals<ToteStationLaneControl>(page).Single(lane => ((SupplyStationPositionViewModel)lane.DataContext).PositionId == "left");
+        var rightLane = Visuals<ToteStationLaneControl>(page).Single(lane => ((SupplyStationPositionViewModel)lane.DataContext).PositionId == "right");
+        var leftHistory = ById<Expander>(leftLane, "Tote.ScanHistory");
+        var leftCount = ById<TextBlock>(leftLane, "Tote.LanePaceText");
+        if (model.Snapshot?.CurrentShiftAssignments?.GetValueOrDefault("left") != 1 ||
+            leftCount.Text != UiText.Format("Work.LanePace", 1) || !Equals(leftHistory.Header, UiText.Format("Tote.ScanHistoryCount", 1)) ||
+            ById<TextBlock>(rightLane, "Tote.LanePaceText").Text != UiText.Format("Work.LanePace", 0))
+            throw new InvalidOperationException("Tote history and the shift totals are not from the same published frame.");
+        lines.Add("PASS TOTE left chute, left shift total and left history advance together while the right total stays zero");
         var before = await fixture.App.SnapshotAsync();
 
         void Apply(string code, UiThemeDescriptor theme)
@@ -78,20 +89,53 @@ static partial class Program
         try
         {
             Apply("zh-CN", light);
-            await Capture(window, 1366, 768, evidence, "tote-station-zh-light", lines);
+            var leftBarcodeEntry = ById<TextBox>(leftLane, "Tote.Left.BarcodeInput");
+            leftBarcodeEntry.Focus();
+            await AwaitUi(() => leftBarcodeEntry.IsKeyboardFocused);
+            await Capture(window, 1366, 768, evidence, "pr7a-tote-zh-light", lines);
+            var chute = ById<ToteChuteCode>(leftLane, "Tote.ChuteValue");
+            var copy = ById<Button>(leftLane, "Tote.TargetChute");
+            var cellWidth = AssertChuteCells(chute, chuteCode);
+            chute.MaxWidth = 3.1 * cellWidth;
+            try
+            {
+                await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                AssertChuteCells(chute, "Wi…");
+                if (!Equals(copy.ToolTip, chuteCode) || AutomationProperties.GetHelpText(copy) != chuteCode)
+                    throw new InvalidOperationException("Trimming lost the original chute code in the tooltip or automation.");
+                await CaptureChuteToast(window, copy, chuteCode, evidence, "tote-copy-toast", lines);
+            }
+            finally { chute.ClearValue(FrameworkElement.MaxWidthProperty); }
+            lines.Add($"PASS TOTE mixed-case chute glyphs occupy equal {cellWidth:F2} DIP cells in shipped Medium, including the hyphen and digits; ellipsis leaves clipboard text unchanged");
             Apply("en-US", light);
-            await Capture(window, 1366, 768, evidence, "tote-station-en-light", lines);
+            await Capture(window, 1366, 768, evidence, "pr7a-tote-en-light", lines);
 
             fixture.Peer.Mode = "unpack";
             var right = await fixture.App.SubmitParcelBarcodeAsync(await fixture.Command("right", "6950123456826"), default);
             if (right.OperationId is null) throw new InvalidOperationException(right.Detail);
             await AwaitUi(() => Visuals<Button>(page).Any(button => button.IsVisible &&
                 AutomationProperties.GetAutomationId(button) == "Tote.ConfirmUnpack"));
-            await Capture(window, 1366, 768, evidence, "tote-station-unpack-card-en", lines);
+            await Capture(window, 1366, 768, evidence, "pr7a-tote-unpack-en-light", lines);
+            AssertUnpackInView(rightLane);
 
             Apply("ru-RU", dark);
-            foreach (var expander in Visuals<Expander>(page)) expander.IsExpanded = true;
-            await Capture(window, 1366, 768, evidence, "tote-station-ru-dark", lines);
+            await Capture(window, 1366, 768, evidence, "pr7a-tote-unpack-ru-dark", lines);
+            AssertUnpackInView(rightLane);
+            foreach (var lane in new[] { leftLane, rightLane })
+            {
+                foreach (var id in new[] { "Tote.VehicleText", "Tote.CameraStatus" })
+                {
+                    var status = ById<TextBlock>(lane, id);
+                    if (status.TextWrapping != TextWrapping.NoWrap || status.TextTrimming != TextTrimming.CharacterEllipsis ||
+                        status.Parent is not Border { IsHitTestVisible: true, ToolTip: string { Length: > 0 } })
+                        throw new InvalidOperationException("A device status is not a read-only, single-line badge with full tooltip.");
+                }
+                var clear = ById<Button>(lane, "Tote.ClearButton");
+                var submit = (Button)((ContentControl)lane.FindName("DispatchAction")).Content;
+                if (clear.ActualHeight < 44 || submit.ActualHeight < 44 || Math.Abs(submit.ActualWidth / (clear.ActualWidth + 6) - 1.4) > 0.05)
+                    throw new InvalidOperationException("Tote action row lost its 44 DIP targets or its 1:1.4 column ratio.");
+            }
+            lines.Add("PASS TOTE both themes keep the scan heading and unpack confirmation in view with single-line device badges and 44 DIP actions");
             if (before.RuntimeId != (await fixture.App.SnapshotAsync()).RuntimeId || !ReferenceEquals(page, Visuals<ToteSupplyStationWindow>(window).Single()))
                 throw new InvalidOperationException("Theme or language replaced the workstation instance.");
 
@@ -124,5 +168,38 @@ static partial class Program
                 throw new InvalidOperationException("Unpack removal issued a second destination request.");
         }
         finally { Apply("zh-CN", light); }
+    }
+
+    static double AssertChuteCells(ToteChuteCode chute, string expected)
+    {
+        var glyphs = GlyphRuns(chute).ToArray();
+        if (glyphs.Length != expected.Length)
+            throw new InvalidOperationException($"Expected {expected.Length} rendered chute glyphs. Got {glyphs.Length}.");
+        var dpi = VisualTreeHelper.GetDpi(chute);
+        var cellWidth = Math.Ceiling(chute.FontSize * dpi.DpiScaleX) / dpi.DpiScaleX;
+        var firstCenter = (chute.ActualWidth - (expected.Length - 1) * cellWidth) / 2;
+        for (var i = 0; i < glyphs.Length; i++)
+        {
+            var run = glyphs[i];
+            var font = run.GlyphTypeface;
+            var center = run.BaselineOrigin.X + run.AdvanceWidths.Sum() / 2;
+            if (!font.FontUri.ToString().EndsWith("notosanscjksc-medium.otf", StringComparison.OrdinalIgnoreCase) ||
+                font.Weight.ToOpenTypeWeight() != 500 || run.FontRenderingEmSize != 34 ||
+                !run.GlyphIndices.SequenceEqual(new[] { font.CharacterToGlyphMap[expected[i]] }) ||
+                Math.Abs(center - (firstCenter + i * cellWidth)) > 0.05)
+                throw new InvalidOperationException($"Chute glyph '{expected[i]}' has the wrong face, size or cell center ({center:F2} DIP).");
+        }
+        return cellWidth;
+    }
+
+    static void AssertUnpackInView(ToteStationLaneControl lane)
+    {
+        var scroll = ById<ScrollViewer>(lane, "Tote.LaneScroll");
+        var heading = ById<TextBlock>(lane, "Tote.ScanHeading");
+        var apply = ById<Button>(lane, "Tote.ConfirmUnpack");
+        var headingTop = heading.TranslatePoint(new Point(), scroll).Y;
+        var applyBottom = apply.TranslatePoint(new Point(0, apply.ActualHeight), scroll).Y;
+        if (scroll.VerticalOffset != 0 || scroll.ScrollableHeight > 1 || headingTop < 0 || applyBottom > scroll.ActualHeight)
+            throw new InvalidOperationException($"Unpack must fit in one viewport: heading={headingTop}, button={applyBottom}, viewport={scroll.ActualHeight}, overflow={scroll.ScrollableHeight} DIP.");
     }
 }

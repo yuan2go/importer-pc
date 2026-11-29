@@ -24,15 +24,17 @@ static partial class Program
 
     static async Task SmokeScreenshots(string root, string evidence, List<string> lines)
     {
+        await VerifyToastLifetime(lines);
         await CaptureToteStation(root, evidence, lines);
         await CaptureInstaller(evidence, lines);
+        await CaptureClassicCopyEvidence(root, evidence, lines);
         await CaptureWorkstation(root, evidence, lines);
         await CaptureFirstConfiguration(evidence, lines);
         await CaptureUncalibrated(root, evidence, lines);
 
         var build = typeof(Program).Assembly.GetCustomAttribute<AssemblyConfigurationAttribute>()!.Configuration;
-        var operations = Path.Combine(root, "tests", "Ipc.Operations.Verification", "bin", build,
-            "net10.0-windows", "Ipc.Operations.Verification.exe");
+        var operations = Environment.GetEnvironmentVariable("IPC_OPERATIONS_VERIFICATION_EXECUTABLE") ??
+            Path.Combine(root, "tests", "Ipc.Operations.Verification", "bin", build, "net10.0-windows", "Ipc.Operations.Verification.exe");
         var operationsEvidence = Path.Combine(evidence, "operations");
         var settings = new ProcessStartInfo(operations) { UseShellExecute = false };
         settings.ArgumentList.Add(root);
@@ -42,25 +44,17 @@ static partial class Program
         try { await process.WaitForExitAsync().WaitAsync(TimeSpan.FromMinutes(2)); }
         finally { if (!process.HasExited) process.Kill(entireProcessTree: true); }
         if (process.ExitCode != 0) throw new InvalidOperationException($"Operations screenshot process exited with {process.ExitCode}.");
-        foreach (var png in Directory.EnumerateFiles(operationsEvidence, "operations-*.png"))
+        foreach (var png in Directory.EnumerateFiles(operationsEvidence, "*.png"))
             File.Copy(png, Path.Combine(evidence, Path.GetFileName(png)));
 
-        using (var toteArchive = ZipFile.Open(Path.Combine(evidence, "PR5-tote-multipage-125dpi.zip"), ZipArchiveMode.Create))
+        if (File.Exists(Path.Combine(evidence, "pr7a-installer-step1-ru.png")))
         {
+            using var archive = ZipFile.Open(Path.Combine(evidence, "PR7A-commercial-ui-125dpi.zip"), ZipArchiveMode.Create);
             foreach (var name in new[]
             {
-                "tote-station-zh-light", "tote-station-en-light", "tote-station-ru-dark", "tote-station-unpack-card-en",
-                "tote-station-end-supply-modal-ru", "operations-workstation-page-switch-zh", "operations-workstation-page-switch-ru"
-            })
-                toteArchive.CreateEntryFromFile(Path.Combine(evidence, name + ".png"), name + ".png", CompressionLevel.Optimal);
-        }
-        if (File.Exists(Path.Combine(evidence, "setup-step1-ru.png")))
-        {
-            using var archive = ZipFile.Open(Path.Combine(evidence, "PR4-i18n-125dpi.zip"), ZipArchiveMode.Create);
-            foreach (var name in new[]
-            {
-                "installer-language-picker", "setup-step1-ru", "work-en-light", "work-ru-light", "work-ru-dark",
-                "work-ru-compact", "work-unknown-guidance-ru", "settings-preferences-lang-theme-ru", "operations-overview-ru"
+                "pr7a-tote-zh-light", "pr7a-tote-en-light", "pr7a-tote-unpack-en-light", "pr7a-tote-unpack-ru-dark",
+                "pr7a-supply-zh-light", "pr7a-supply-ru-dark", "pr7a-operations-params-clean-ru",
+                "pr7a-operations-params-dirty-ru", "pr7a-installer-step1-ru"
             })
                 archive.CreateEntryFromFile(Path.Combine(evidence, name + ".png"), name + ".png", CompressionLevel.Optimal);
         }
@@ -103,7 +97,7 @@ static partial class Program
                 var shortcuts = Visuals<Expander>(wizard.Window).Single(panel => AutomationProperties.GetName(panel) == UiText.Get("Setup.Advanced"));
                 shortcuts.IsExpanded = true;
                 await AwaitUi(() => Visuals<CheckBox>(wizard.Window).Any(check => Equals(check.Content, UiText.Get("Setup.StartMenuShortcut"))));
-                await Capture(wizard.Window, 1000, 690, evidence, "setup-step1-ru", lines);
+                await Capture(wizard.Window, 1000, 690, evidence, "pr7a-installer-step1-ru", lines);
             }
             else
             {
@@ -352,10 +346,13 @@ static partial class Program
                 PresentationPreferences.ReadTheme("sportmaster", WorkstationThemeManager.IndustrialLightId) != WorkstationThemeManager.IndustrialDarkId ||
                 !Equals(station.FindResource("Background"), window.FindResource("Background")))
                 throw new InvalidOperationException("The normal save must apply local theme to both windows without changing business configuration or pausing.");
-            if (PresentationPreferences.ReadLanguage("sportmaster") != "ru-RU" ||
-                !Equals(station.FindResource("Common.SetupDisplay"), "Экран и звуки") ||
-                !Equals(window.FindResource("Common.SetupDisplay"), "Экран и звуки"))
+            if (PresentationPreferences.ReadLanguage("sportmaster") != "ru-RU" || UiText.Language != "ru-RU" ||
+                !Equals(station.FindResource("Common.SetupDisplay"), UiText.Get("Common.SetupDisplay")) ||
+                !Equals(window.FindResource("Common.SetupDisplay"), UiText.Get("Common.SetupDisplay")))
                 throw new InvalidOperationException("The normal settings save did not apply Russian to both open windows.");
+            var appearanceToast = ById<WorkstationToastHost>(station, "Workstation.Toast");
+            await AwaitUi(() => appearanceToast.IsVisible &&
+                ById<TextBlock>(appearanceToast, "Workstation.ToastMessage").Text == UiText.Get("Settings.PreferencesApplied"));
             await Capture(station, 1220, 800, evidence, "settings-preferences-lang-theme-ru", lines);
             lines.Add("PASS THEME AND LANGUAGE normal settings save updates both open windows without advancing business configuration or pausing");
             PresentationPreferences.SaveLanguage("sportmaster", "zh-CN");

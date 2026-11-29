@@ -73,6 +73,9 @@ static partial class Program
                 yield return child;
     }
 
+    static T ById<T>(DependencyObject root, string id) where T : DependencyObject =>
+        Visuals<T>(root).Single(element => System.Windows.Automation.AutomationProperties.GetAutomationId(element) == id);
+
     static async Task AwaitUi(Func<bool> ready)
     {
         var started = Stopwatch.GetTimestamp();

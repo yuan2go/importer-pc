@@ -92,7 +92,11 @@ public partial class SupplyStationWindow
             if (args.PropertyName == nameof(ViewModel.InputTargetPosition) && ViewModel.InputTargetPosition is "left" or "right")
             { barcodeSelectionCancelled = false; recentInputPosition = ViewModel.InputTargetPosition; }
             if (args.PropertyName == nameof(ViewModel.SelectedPage)) ViewModel.NotifyPaceVisibility();
-            if (args.PropertyName == nameof(ViewModel.Fresh) && !ViewModel.Fresh) ViewModel.SetPace(null);
+            if (args.PropertyName == nameof(ViewModel.Fresh))
+            {
+                if (ViewModel.Fresh) ViewModel.NotifyPaceText();
+                else ViewModel.SetPace(null);
+            }
             if (args.PropertyName == nameof(ViewModel.SelectedPage) && ViewModel.SelectedPage != "workstation") CancelBarcodeSelection();
         };
         PreviewTextInput += (_, args) =>

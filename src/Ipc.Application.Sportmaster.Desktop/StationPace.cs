@@ -34,18 +34,20 @@ public sealed partial class SupplyStationViewModel
     StationPace.Value? pace;
     bool showPace = true, paceSampled;
     public Visibility PaceVisibility => showPace && SelectedPage == "workstation" ? Visibility.Visible : Visibility.Collapsed;
-    public string PaceText => pace is { } reading
-        ? UiText.Format("Work.Pace", reading.Total, reading.PerMinute is { } rate ? UiText.Format("Work.PacePerMinute", rate) : "—")
+    long? ShiftTotal => Fresh ? Snapshot?.CurrentShiftAssignments?.Values.Sum() ?? pace?.Total : null;
+    public string PaceText => ShiftTotal is { } total
+        ? UiText.Format("Work.Pace", total, pace?.PerMinute is { } rate ? UiText.Format("Work.PacePerMinute", rate) : "—")
         : UiText.Get(paceSampled ? "Work.PaceMissing" : "Work.PaceInitial");
-    public string PaceCompact => pace is { } reading
-        ? UiText.Format("Work.PaceCompact", reading.Total, reading.PerMinute?.ToString("F1") ?? "—")
+    public string PaceCompact => ShiftTotal is { } total
+        ? UiText.Format("Work.PaceCompact", total, pace?.PerMinute?.ToString("F1") ?? "—")
         : UiText.Get("Work.PaceCompactMissing");
     internal void SetPace(StationPace.Value? value)
     {
         paceSampled = true;
         pace = Fresh && value is not null && Stopwatch.GetElapsedTime(value.At) < TimeSpan.FromSeconds(6) ? value : null;
-        foreach (var name in new[] { nameof(PaceVisibility), nameof(PaceText), nameof(PaceCompact) }) Changed(name);
+        NotifyPaceText();
     }
+    internal void NotifyPaceText() { Changed(nameof(PaceText)); Changed(nameof(PaceCompact)); }
     internal void NotifyPaceVisibility() => Changed(nameof(PaceVisibility));
     internal void SetPaceVisibility(bool visible) { showPace = visible; Changed(nameof(PaceVisibility)); }
 }

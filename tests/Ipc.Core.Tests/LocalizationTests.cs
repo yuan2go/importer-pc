@@ -37,6 +37,18 @@ public sealed class LocalizationTests
             }
         }
 
+        var russian = dictionaries[Array.FindIndex(WorkstationLocalizationManager.Languages.ToArray(), language => language.Code == "ru-RU")];
+        foreach (var key in new[]
+        {
+            "Param.SearchPlaceholder", "Param.AllApplied", "Param.DirtyCount", "Param.ApplyGuidance",
+            "Param.DiscardChanges", "Param.ViewChanges", "Param.SaveApply", "Param.SaveAndLeave", "Param.KeepEditing",
+            "Ops.GrantExpires", "Ops.StationName", "Ops.VerifyPassword", "Advanced.RestoreReviewHelp", "Work.NotReturned"
+        })
+        {
+            Assert.IsFalse(string.IsNullOrWhiteSpace(russian[key]), key);
+            Assert.IsFalse(Regex.IsMatch(russian[key], @"[\u3400-\u9fff]"), key);
+        }
+
         static int[] Arguments(string value) => Regex.Matches(value, @"(?<!\{)\{(\d+)(?:[,:}])")
             .Select(match => int.Parse(match.Groups[1].Value, CultureInfo.InvariantCulture)).Order().ToArray();
     }

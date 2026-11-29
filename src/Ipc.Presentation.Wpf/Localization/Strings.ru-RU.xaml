@@ -551,6 +551,7 @@
   <sys:String x:Key="Work.CalibrationAfterReconnect" xml:space="preserve">После перезапуска или переподключения техник должен откалибровать пустой лоток. До калибровки снимите проблемную посылку и нажмите «Посылка снята».</sys:String>
   <sys:String x:Key="Work.OldChuteInvalid" xml:space="preserve">Прежняя ячейка недействительна</sys:String>
   <sys:String x:Key="Work.NotReceived" xml:space="preserve">Не получено</sys:String>
+  <sys:String x:Key="Work.NotReturned" xml:space="preserve">Нет данных</sys:String>
   <sys:String x:Key="Work.StaleChute" xml:space="preserve">Данные не обновляются. Прежняя ячейка недействительна.</sys:String>
   <sys:String x:Key="Work.WaitSnapshot" xml:space="preserve">Ожидается состояние станции.</sys:String>
   <sys:String x:Key="Work.CameraDisabledManual" xml:space="preserve">Камера отключена. Штрихкод можно ввести вручную.</sys:String>

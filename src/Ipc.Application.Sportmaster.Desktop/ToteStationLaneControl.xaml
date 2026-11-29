@@ -1,6 +1,7 @@
 <UserControl x:Class="Ipc.Application.Sportmaster.Desktop.ToteStationLaneControl"
  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ xmlns:local="clr-namespace:Ipc.Application.Sportmaster.Desktop"
  xmlns:ui="clr-namespace:Ipc.Presentation.Wpf;assembly=Ipc.Presentation.Wpf" Foreground="{DynamicResource Ink}">
  <UserControl.Resources>
   <Style x:Key="ToteCard" TargetType="Border" BasedOn="{StaticResource WorkstationCard}">
@@ -57,19 +58,26 @@
      <Border Style="{StaticResource ToteCard}">
       <StackPanel>
        <TextBlock Text="{DynamicResource Tote.Scan}" Style="{StaticResource ToteHeading}" AutomationProperties.AutomationId="Tote.ScanHeading"/>
-       <Grid Margin="0,2">
+       <Grid Margin="0,2,0,0">
         <Grid.ColumnDefinitions><ColumnDefinition Width="2*"/><ColumnDefinition Width="3*"/></Grid.ColumnDefinitions>
-        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
         <TextBlock Text="{DynamicResource Tote.Barcode}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,5,0"/>
         <ContentControl Grid.Column="1" x:Name="ScanEntry" HorizontalContentAlignment="Stretch"/>
-        <TextBlock Grid.Row="1" Text="{DynamicResource Tote.Sku}" TextWrapping="Wrap"/>
-        <TextBlock AutomationProperties.AutomationId="Tote.SkuText" Grid.Row="1" Grid.Column="1" x:Name="SkuText" Style="{StaticResource ToteValue}"/>
-        <TextBlock Grid.Row="2" Text="{DynamicResource Tote.Quantity}" TextWrapping="Wrap"/>
-        <TextBlock AutomationProperties.AutomationId="Tote.QuantityText" Grid.Row="2" Grid.Column="1" x:Name="QuantityText" Style="{StaticResource ToteValue}"/>
+       </Grid>
+       <Grid Margin="0,3,0,0">
+        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+        <DockPanel Margin="0,0,14,0">
+         <TextBlock DockPanel.Dock="Left" Text="{DynamicResource Tote.Sku}" Margin="0,0,8,0"/>
+         <TextBlock AutomationProperties.AutomationId="Tote.SkuText" x:Name="SkuText" TextTrimming="CharacterEllipsis"
+                    ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
+        </DockPanel>
+        <StackPanel Grid.Column="1" Orientation="Horizontal">
+         <TextBlock Text="{DynamicResource Tote.Quantity}" Margin="0,0,8,0"/>
+         <TextBlock AutomationProperties.AutomationId="Tote.QuantityText" x:Name="QuantityText"/>
+        </StackPanel>
        </Grid>
       </StackPanel>
      </Border>
-     <Border Style="{StaticResource ToteCard}">
+     <Border x:Name="TaskCard" Style="{StaticResource ToteCard}">
       <StackPanel>
        <TextBlock Text="{DynamicResource Tote.Task}" Style="{StaticResource ToteHeading}"/>
        <Grid Margin="0,3,0,0">
@@ -85,6 +93,7 @@
         <Button Grid.Column="1" Style="{DynamicResource ChuteCopyAction}" IsEnabled="{Binding ShowConfirmedTask}"
                 HorizontalContentAlignment="Stretch" Click="CopyChute_Click" Padding="9,4"
                 AutomationProperties.AutomationId="Tote.TargetChute" AutomationProperties.Name="{DynamicResource Work.CopyChute}"
+                AutomationProperties.HelpText="{Binding DisplaySlot}"
                 ToolTipService.ShowOnDisabled="True" ToolTip="{Binding DisplaySlot}" Cursor="Hand">
          <Grid>
           <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
@@ -97,15 +106,16 @@
              </DataTrigger></Style.Triggers>
             </Style></TextBlock.Style>
            </TextBlock>
-           <TextBlock FontFamily="{x:Static ui:UiTypography.Code}" FontSize="34" TextWrapping="NoWrap"
-                      TextTrimming="CharacterEllipsis" AutomationProperties.AutomationId="Tote.ChuteValue">
-            <TextBlock.Style><Style TargetType="TextBlock">
+           <local:ToteChuteCode FontFamily="{x:Static ui:UiTypography.Code}" FontSize="34" FontWeight="{x:Static ui:UiTypography.Emphasis}"
+                                Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                Focusable="False" IsHitTestVisible="False" AutomationProperties.AutomationId="Tote.ChuteValue">
+            <local:ToteChuteCode.Style><Style TargetType="local:ToteChuteCode">
              <Setter Property="Text" Value="{Binding DisplaySlot}"/>
              <Style.Triggers><DataTrigger Binding="{Binding DisplaySlot}" Value="">
               <Setter Property="Text" Value="—"/>
              </DataTrigger></Style.Triggers>
-            </Style></TextBlock.Style>
-           </TextBlock>
+            </Style></local:ToteChuteCode.Style>
+           </local:ToteChuteCode>
           </StackPanel>
           <Path Grid.Column="1" Data="M 5,5 L 14,5 14,14 5,14 Z M 2,10 L 2,2 10,2" Width="16" Height="16" Margin="7,0,0,0"
                 Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.4"

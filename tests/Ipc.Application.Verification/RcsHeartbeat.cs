@@ -357,8 +357,10 @@ static partial class SportmasterRcs
                 Arrival = p.Arrival! with { RecoveryReason = "SYNTHETIC placement blocker", Submitted = true }
             }).ToArray()
         });
-        Check(display.Left.VehicleStatusText == snapshot.Positions!.Single(p => p.Id == "left").Vehicle!.VehicleNo + " · 待就绪" &&
-            display.Right.VehicleStatusText == snapshot.Positions!.Single(p => p.Id == "right").Vehicle!.VehicleNo + " · 作业中",
+        var leftVehicle = snapshot.Positions!.Single(p => p.Id == "left").Vehicle!;
+        var rightVehicle = snapshot.Positions!.Single(p => p.Id == "right").Vehicle!;
+        Check(display.Left.VehicleStatusText == UiText.Format("Work.AgvNumbered", UiText.Get("Work.CompactCanLoad"), leftVehicle.VehicleNo) &&
+            display.Right.VehicleStatusText == UiText.Format("Work.AgvNumbered", UiText.Get("Work.VehicleBusy"), rightVehicle.VehicleNo),
             "a blocked or submitted parcel cannot replace the actual heartbeat vehicle number and status on either lane");
         var receipt = await station.App.SubmitParcelBarcodeAsync(new(Wire.Id(), snapshot.RuntimeId, snapshot.Configuration.Revision, "right", "SYNTH-WORKING-AGV", ParcelBarcodeInputKind.Keyboard, null, null) { ExpectedArrivalGeneration = snapshot.Positions!.Single(p => p.Id == "right").Arrival!.Generation, ExpectedPlacementBoundary = snapshot.Positions!.Single(p => p.Id == "right").Arrival!.PlacementBoundary }, default);
         Check(receipt.Status == "Admitted", "a working vehicle is informational and cannot block a real manual admission");

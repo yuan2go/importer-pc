@@ -136,6 +136,7 @@ internal static partial class Program
                 await Until(PageChoiceVisible);
                 var pageChoice = PageChoice();
                 var originalPage = pageChoice.SelectedValue;
+                var originalPolicyPage = model.StructuredPolicy!.WorkstationPage;
                 Check(pageChoice.IsEnabled && pageChoice.Items.Count == 3 && pageChoice.ActualHeight >= 44,
                     "professional parameters offer both workstation pages and the installer default");
                 var alternatePage = Equals(originalPage, "tote-station") ? "supply-station" : "tote-station";
@@ -154,6 +155,48 @@ internal static partial class Program
                     await Until(() => Visuals(PageChoice()).OfType<TextBlock>().Any(text => text.Text == localeDefault) &&
                         Visuals(window).OfType<TextBlock>().Any(text => text.IsVisible && text.Text == UiText.Get("Page.WhenIdle")));
                     Capture("operations-workstation-page-switch-ru");
+                    var footer = Visuals(window).OfType<TextBlock>().Single(text =>
+                        AutomationProperties.GetAutomationId(text) == "Parameters.FooterStatus");
+                    var searchHint = Visuals(window).OfType<TextBlock>().Single(text =>
+                        AutomationProperties.GetAutomationId(text) == "ParameterSearch.Placeholder");
+                    var authorization = Visuals(window).OfType<TextBlock>().Single(text =>
+                        AutomationProperties.GetAutomationId(text) == "Operations.AuthorizationStatus");
+                    await Until(() => footer.Text == UiText.Get("Param.AllApplied") &&
+                        searchHint.Text == UiText.Get("Param.SearchPlaceholder") &&
+                        authorization.Text.StartsWith(UiText.Format("Ops.GrantExpires", ""), StringComparison.Ordinal));
+                    Check(searchHint.TextWrapping == TextWrapping.NoWrap &&
+                        !new[] { footer.Text, searchHint.Text, authorization.Text }.Any(text => text.Any(c => c is >= '\u3400' and <= '\u9fff')),
+                        "Russian search, authorization and clean footer use single-language strings");
+                    Check(Visuals(AuthorizeButton()).OfType<System.Windows.Shapes.Path>().Any(icon => icon.Data is not null),
+                        "the authorization button renders an unlock icon with the localized action");
+                    Capture("pr7a-operations-params-clean-ru");
+                    var revision = model.Snapshot!.Configuration.Revision;
+                    PageChoice().SelectedValue = alternatePage;
+                    await Until(() => model.HasUnsavedConfiguration && FindButton("Parameters.Discard").IsVisible);
+                    Check(footer.Text == UiText.Format("Param.DirtyCount", 1),
+                        $"footer counts the actual edited field ({footer.Text}; {string.Join(", ", model.GetConfigurationChangeItems().Select(change => change.TechnicalPath))})");
+                    Check(Equals(FindButton("Parameters.Save").Content, UiText.Get("Param.SaveApply")) && FindButton("Parameters.Save").IsEnabled,
+                        "a single parameter change displays the dirty count and available Save and Apply action");
+                    Capture("pr7a-operations-params-dirty-ru");
+                    _ = window.Dispatcher.BeginInvoke(new Action(window.Close));
+                    Button? keepEditing = null;
+                    await Until(() => (keepEditing = window.OwnedWindows.OfType<Window>().Where(child => child.IsVisible)
+                        .SelectMany(child => Visuals(child).OfType<Button>()).FirstOrDefault(button =>
+                            AutomationProperties.GetAutomationId(button) == "Parameters.Leave.KeepEditing")) is not null);
+                    Press(keepEditing!);
+                    await Until(() => window.IsEnabled && model.HasUnsavedConfiguration && FindButton("Parameters.Discard").IsEnabled);
+                    Press(FindButton("Parameters.Discard"));
+                    try { await Until(() => !model.HasUnsavedConfiguration && footer.Text == UiText.Get("Param.AllApplied")); }
+                    catch (TimeoutException error)
+                    {
+                        throw new InvalidOperationException($"Discard did not clear the draft: {footer.Text}; selected page={model.StructuredPolicy?.WorkstationPage}; draft={model.HasUnsavedConfiguration}", error);
+                    }
+                    Check(model.StructuredPolicy?.WorkstationPage == originalPolicyPage && model.Snapshot.Configuration.Revision == revision &&
+                        !FindButton("Parameters.Discard").IsVisible,
+                        "continuing to edit retains the draft and discard restores the saved form without a revision");
+                    Check(editor.NavigateToParameter("WorkstationPage"), "the restored form remains reachable after discard");
+                    await Until(PageChoiceVisible);
+                    Check(Equals(PageChoice().SelectedValue, originalPage), "the restored form displays the saved workstation page");
                     PresentationPreferences.SaveLanguage(installation.Location.ApplicationId, "zh-CN");
                     await Until(() => UiText.Language == "zh-CN");
                 }

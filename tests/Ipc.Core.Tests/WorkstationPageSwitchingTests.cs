@@ -92,10 +92,15 @@ public sealed class WorkstationPageSwitchingTests
         var left = Operation("1", "left", ParcelState.SlotResolved, clock.GetUtcNow());
         var right = Operation("2", "right", ParcelState.WcsRejected, clock.GetUtcNow());
         controller.Observe([left, right]);
+        Assert.AreEqual(1, controller.DispatchedCount);
+        Assert.AreEqual(ParcelState.SlotResolved, controller.LeftHistory.Single().State);
+        Assert.AreEqual(ParcelState.WcsRejected, controller.RightHistory.Single().State);
         controller.Observe([left, right with { State = ParcelState.SlotResolved }]);
         Assert.AreEqual(2, controller.DispatchedCount);
         Assert.AreEqual(1, controller.LeftHistory.Count);
-        Assert.AreEqual(1, controller.RightHistory.Count);
+        Assert.AreEqual(ParcelState.SlotResolved, controller.RightHistory.Single().State);
+        Assert.AreEqual(controller.DispatchedCount, new[] { controller.LeftHistory, controller.RightHistory }
+            .Sum(history => history.Count(item => item.State == ParcelState.SlotResolved)));
         Assert.IsTrue(controller.HasShortage);
         Assert.AreEqual(1, controller.MissingCount);
         Assert.ThrowsExactly<ArgumentException>(() => controller.ContainerCode = "TOTE\u0001");

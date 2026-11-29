@@ -50,6 +50,8 @@ public partial class ToteStationLaneControl : UserControl
         SkuText.Text = destination?.SkuId ?? unpack?.SkuId ?? "—";
         QuantityText.Text = destination?.Quantity ?? unpack?.ScanQty.ToString() ?? "—";
         UnpackCard.Visibility = unpack is null ? Visibility.Collapsed : Visibility.Visible;
+        TaskCard.Visibility = unpack is not null && string.IsNullOrEmpty(destination?.WaveNo) && string.IsNullOrEmpty(destination?.TaskId)
+            ? Visibility.Collapsed : Visibility.Visible;
         ParcelRemoval.Visibility = unpack is null ? Visibility.Visible : Visibility.Collapsed;
         var languageChanged = shownLanguage != UiText.Language;
         if (unpack is not null && (unpack != shownUnpack || languageChanged))

@@ -90,7 +90,19 @@ public partial class MaintenancePage : UserControl
 
     void DiscardChanges_Click(object sender, RoutedEventArgs e)
     {
-        if (DataContext is ParcelViewModel vm) vm.DiscardConfigurationEdits();
+        if (DataContext is not ParcelViewModel vm || !vm.CanDiscardConfiguration) return;
+        var category = vm.HasUnsavedConfiguration && vm.CanEditFormConfiguration
+            ? MainParameterEditor.CurrentPageCategory : null;
+        var title = MainParameterEditor.CurrentPageTitle;
+        vm.DiscardConfigurationEdits();
+        if (category is { } group)
+        {
+            Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(() =>
+            {
+                if (ReferenceEquals(DataContext, vm) && MainParameterEditor.IsVisible)
+                    MainParameterEditor.ShowPage(group, title);
+            }));
+        }
     }
 
     public async Task<bool> ConfirmCloseWithEditsAsync(Window owner)

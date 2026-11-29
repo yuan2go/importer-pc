@@ -140,7 +140,11 @@ public sealed class StartupSetupWindow : StartupWorkflowWindow
             CloseAfterCancellation = true; preparing.Cancel(); cancel.IsEnabled = false;
             Message(UiText.Get("Setup.CancelPreparing"));
         };
-        foreach (var button in Actions.Children.OfType<Button>()) { button.MinHeight = System.Globalization.CultureInfo.CurrentUICulture.Name == PresentationPreferences.DefaultLanguage ? 40 : 44; button.Margin = new(10, 16, 0, 0); }
+        foreach (var button in Actions.Children.OfType<Button>())
+        {
+            button.MinHeight = 44;
+            button.Margin = new(10, 16, 0, 0);
+        }
         Render(); Loaded += async (_, _) => await Run(Next);
         Closed += (_, _) =>
         {
@@ -172,13 +176,13 @@ public sealed class StartupSetupWindow : StartupWorkflowWindow
     }
     TextBox InstallationFolder(string id, string label, string value, bool retainRegistered = false, bool reviewFrozen = false)
     {
-        var box = new TextBox { Text = value, IsReadOnly = retainRegistered || reviewFrozen, MinWidth = 0, FontSize = UiTypography.Label, HorizontalScrollBarVisibility = ScrollBarVisibility.Auto };
+        var box = new TextBox { Text = value, IsReadOnly = retainRegistered || reviewFrozen, MinWidth = 0, MinHeight = 44, FontSize = UiTypography.Label, HorizontalScrollBarVisibility = ScrollBarVisibility.Auto };
         AutomationProperties.SetAutomationId(box, "Installation." + id);
         AutomationProperties.SetName(box, label);
         if (retainRegistered) AutomationProperties.SetHelpText(box, UiText.Get("Setup.RegisteredPathHelp"));
         else if (reviewFrozen) AutomationProperties.SetHelpText(box, UiText.Get("Setup.FrozenPathHelp"));
         box.SetBinding(ToolTipProperty, new System.Windows.Data.Binding(nameof(TextBox.Text)) { Source = box });
-        var browse = new Button { Content = UiText.Get("Setup.Browse"), IsEnabled = !retainRegistered && !reviewFrozen, MinWidth = 72, Margin = new(10, 0, 0, 0) };
+        var browse = new Button { Content = UiText.Get("Setup.Browse"), IsEnabled = !retainRegistered && !reviewFrozen, MinWidth = 72, MinHeight = 44, Margin = new(10, 0, 0, 0) };
         AutomationProperties.SetAutomationId(browse, "Installation.Browse" + id);
         AutomationProperties.SetName(browse, UiText.Get("Setup.BrowseName") + label);
         browse.Click += (_, _) => { var picker = new OpenFolderDialog { Title = label }; if (picker.ShowDialog(this) == true) box.Text = picker.FolderName; };
@@ -396,7 +400,7 @@ public sealed class StartupSetupWindow : StartupWorkflowWindow
             else Note(needsFirstConfiguration == false ? UiText.Get("Setup.FoundConfig") : configurationMessage.Length > 0 ? configurationMessage : UiText.Get("Setup.FirstConfiguration"));
             var canRun = ParcelStartupServices.IsRuntimeAccount(installed!);
             if (languageWarning is not null) Note(languageWarning);
-            runAfter = new CheckBox { Content = UiText.Get("Setup.OpenAfter"), IsChecked = canRun && !reopenedInstallation, IsEnabled = canRun, VerticalAlignment = VerticalAlignment.Center, Margin = new(0, 16, 12, 0) };
+            runAfter = new CheckBox { Content = UiText.Get("Setup.OpenAfter"), IsChecked = canRun && !reopenedInstallation, IsEnabled = canRun, MinHeight = 44, VerticalAlignment = VerticalAlignment.Center, Margin = new(0, 16, 12, 0) };
             AutomationProperties.SetAutomationId(runAfter, "Installation.OpenAfter");
             Actions.Children.Insert(0, runAfter); if (!canRun) Note(UiText.Get("Setup.UseOriginalAccount")); next.Content = UiText.Get("Common.Finish");
         }

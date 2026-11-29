@@ -14,6 +14,7 @@ public sealed partial class ParameterSettingsControl
     ObjectPage[] OrderedPages() => (FirstConfiguration ? pages.OrderBy(p => p.Order) : BusinessDesktopCatalog.For(Model?.ApplicationId).UsesWorkstationSettingsFlow ? pages.OrderBy(p => p.TaskOrder) : pages.AsEnumerable()).Where(p => p.Available).ToArray();
     IReadOnlyList<int> FirstCategories => BusinessDesktopCatalog.For(Model?.ApplicationId).SetupCategories;
     public string CurrentPageTitle => currentPage?.Title ?? "";
+    internal int? CurrentPageCategory => currentPage?.Category;
     public string PageProgress => FirstConfiguration && currentPage is not null ? UiText.Format("Param.FirstStep", Array.IndexOf(FirstCategories.ToArray(), currentPage.Category) + 1, FirstCategories.Count) : currentPage is null ? UiText.Get("Param.NoPage") : UiText.Format("Param.PageOf", Array.IndexOf(OrderedPages(), currentPage) + 1, OrderedPages().Length, UiText.Authored(currentPage.GroupTitle), currentPage.PageHeading);
     public bool IsReviewPage => currentPage?.Category == 4;
     public bool HasPreviousPage => currentPage is not null && Array.IndexOf(OrderedPages(), currentPage) > 0;

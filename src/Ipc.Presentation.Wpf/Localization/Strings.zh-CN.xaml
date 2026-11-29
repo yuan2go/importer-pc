@@ -50,7 +50,7 @@
     <sys:String x:Key="Setup.Incomplete" xml:space="preserve">安装未完成</sys:String>
     <sys:String x:Key="Setup.Installing" xml:space="preserve">正在安装</sys:String>
     <sys:String x:Key="Setup.Preparing" xml:space="preserve">准备安装</sys:String>
-    <sys:String x:Key="Setup.Options" xml:space="preserve">安装选项</sys:String>
+    <sys:String x:Key="Setup.Options" xml:space="preserve">安装位置与选项</sys:String>
     <sys:String x:Key="Setup.Confirm" xml:space="preserve">确认安装</sys:String>
     <sys:String x:Key="Setup.Complete" xml:space="preserve">安装完成</sys:String>
     <sys:String x:Key="Setup.EditOptions" xml:space="preserve">修改选项</sys:String>
@@ -67,7 +67,7 @@
     <sys:String x:Key="Setup.CancellationNotice" xml:space="preserve">取消是否可用以当前步骤和取消按钮为准。请求取消后仍须等待本次结果；关闭窗口不会回滚安装。</sys:String>
     <sys:String x:Key="Setup.CheckingMedia" xml:space="preserve">正在检查安装文件，请稍候…</sys:String>
     <sys:String x:Key="Setup.ReviewReady" xml:space="preserve">选项已核对。请查看本次影响，点击安装后才修改电脑。</sys:String>
-    <sys:String x:Key="Setup.ChooseOptions" xml:space="preserve">选择安装位置和安装设置，然后点击下一步。</sys:String>
+    <sys:String x:Key="Setup.ChooseOptions" xml:space="preserve">选择安装位置和快捷方式，然后继续。</sys:String>
     <sys:String x:Key="Setup.ActionLabel" xml:space="preserve">本次操作：</sys:String>
     <sys:String x:Key="Setup.ConfirmOptions" xml:space="preserve">。确认以下选项后开始。</sys:String>
     <sys:String x:Key="Setup.Installed" xml:space="preserve">菜鸟供包台已安装。</sys:String>
@@ -247,11 +247,11 @@
     <sys:String x:Key="Setup.CouldNotReadDeployment" xml:space="preserve">
 当前登记未读取：</sys:String>
     <sys:String x:Key="Setup.CopyVersion" xml:space="preserve">版本信息（可选择复制）</sys:String>
-    <sys:String x:Key="Setup.StepWelcome" xml:space="preserve">1  欢迎与位置</sys:String>
-    <sys:String x:Key="Setup.StepInstall" xml:space="preserve">2  安装</sys:String>
-    <sys:String x:Key="Setup.StepFinished" xml:space="preserve">3  安装完成</sys:String>
-    <sys:String x:Key="Setup.StepOptions" xml:space="preserve">1  安装选项</sys:String>
-    <sys:String x:Key="Setup.StepConfirm" xml:space="preserve">2  确认并安装</sys:String>
+    <sys:String x:Key="Setup.StepWelcome" xml:space="preserve">安装位置与选项</sys:String>
+    <sys:String x:Key="Setup.StepInstall" xml:space="preserve">确认安装</sys:String>
+    <sys:String x:Key="Setup.StepFinished" xml:space="preserve">安装完成</sys:String>
+    <sys:String x:Key="Setup.StepOptions" xml:space="preserve">安装位置与选项</sys:String>
+    <sys:String x:Key="Setup.StepConfirm" xml:space="preserve">确认安装</sys:String>
     <sys:String x:Key="Setup.VersionInformation" xml:space="preserve">版本信息</sys:String>
     <sys:String x:Key="Setup.MaintenanceUnknown" xml:space="preserve">上次操作结果未确认，请勿重复执行。请先查看结果，或关闭窗口（记录会保留）。</sys:String>
     <sys:String x:Key="Setup.MaintenancePastUnknown" xml:space="preserve">上次维护操作结果未确认，请勿重复执行。
@@ -321,12 +321,12 @@
   <sys:String x:Key="Work.DismissNotice" xml:space="preserve">关闭提示</sys:String>
   <sys:String x:Key="Work.LastResult" xml:space="preserve">最近一次操作结果，可选择复制</sys:String>
   <sys:String x:Key="Work.WindowTooSmall" xml:space="preserve">窗口太小，无法完整显示作业信息（至少需要 800 × 420）。请最大化窗口；相机和当前任务不受影响。</sys:String>
-  <sys:String x:Key="Work.Lane" xml:space="preserve">投递位</sys:String>
+  <sys:String x:Key="Work.Lane" xml:space="preserve">工位</sys:String>
   <sys:String x:Key="Work.Enable" xml:space="preserve">启用</sys:String>
   <sys:String x:Key="Work.Disable" xml:space="preserve">停用</sys:String>
   <sys:String x:Key="Work.DisablePending" xml:space="preserve">停用中</sys:String>
-  <sys:String x:Key="Work.EnableLane" xml:space="preserve">启用本投递位</sys:String>
-  <sys:String x:Key="Work.DisableLane" xml:space="preserve">停用本投递位</sys:String>
+  <sys:String x:Key="Work.EnableLane" xml:space="preserve">启用工位</sys:String>
+  <sys:String x:Key="Work.DisableLane" xml:space="preserve">停用工位</sys:String>
   <sys:String x:Key="Work.BarcodeInput" xml:space="preserve">本次条码，可输入，回车提交</sys:String>
   <sys:String x:Key="Work.BarcodeHelp" xml:space="preserve">点击本位后输入；保留前导零。直接输入将替换已显示的整条旧码。完整条码输入后按回车或点击提交。</sys:String>
   <sys:String x:Key="Work.ClearInput" xml:space="preserve">清空输入</sys:String>
@@ -382,12 +382,12 @@
   <sys:String x:Key="History.Export" xml:space="preserve">导出表格</sys:String>
   <sys:String x:Key="History.ExportHelp" xml:space="preserve">先查询，再导出当前查询结果</sys:String>
   <sys:String x:Key="History.CancelExport" xml:space="preserve">取消导出</sys:String>
-  <sys:String x:Key="History.Filters" xml:space="preserve">筛选条件 · 条码、投递位、状态与时间</sys:String>
+  <sys:String x:Key="History.Filters" xml:space="preserve">按条码、工位、状态或时间筛选</sys:String>
   <sys:String x:Key="History.Barcode" xml:space="preserve">完整条码</sys:String>
   <sys:String x:Key="History.BarcodeAccessible" xml:space="preserve">历史完整条码</sys:String>
   <sys:String x:Key="History.BarcodeHelp" xml:space="preserve">输入完整条码，保留前导零</sys:String>
-  <sys:String x:Key="History.LaneAccessible" xml:space="preserve">历史投递位</sys:String>
-  <sys:String x:Key="History.LaneHelp" xml:space="preserve">按投递位筛选；已停用的投递位可在“更多筛选”中按编号查询</sys:String>
+  <sys:String x:Key="History.LaneAccessible" xml:space="preserve">历史工位</sys:String>
+  <sys:String x:Key="History.LaneHelp" xml:space="preserve">按工位筛选。用更多筛选查询已停用工位的编号。</sys:String>
   <sys:String x:Key="History.BusinessState" xml:space="preserve">业务状态</sys:String>
   <sys:String x:Key="History.StateAccessible" xml:space="preserve">历史业务状态</sys:String>
   <sys:String x:Key="History.TimeRange" xml:space="preserve">时间范围</sys:String>
@@ -401,8 +401,8 @@
   <sys:String x:Key="History.MoreFilters" xml:space="preserve">更多筛选与查询信息</sys:String>
   <sys:String x:Key="History.Request" xml:space="preserve">请求编号</sys:String>
   <sys:String x:Key="History.OriginalRequest" xml:space="preserve">历史原请求编号</sys:String>
-  <sys:String x:Key="History.ExactLane" xml:space="preserve">历史投递位编号</sys:String>
-  <sys:String x:Key="History.ExactLaneAccessible" xml:space="preserve">历史投递位精确ID</sys:String>
+  <sys:String x:Key="History.ExactLane" xml:space="preserve">历史工位编号</sys:String>
+  <sys:String x:Key="History.ExactLaneAccessible" xml:space="preserve">历史工位 ID</sys:String>
   <sys:String x:Key="History.ScannedAt" xml:space="preserve">扫描时间</sys:String>
   <sys:String x:Key="History.Chute" xml:space="preserve">格口</sys:String>
   <sys:String x:Key="History.BarcodeImage" xml:space="preserve">条码 / 图片</sys:String>
@@ -503,7 +503,7 @@
   <sys:String x:Key="Work.RcsNotConfiguredDetail" xml:space="preserve">RCS 服务：待配置</sys:String>
   <sys:String x:Key="Work.RcsConfirmDetail" xml:space="preserve">RCS 服务：等待连接确认</sys:String>
   <sys:String x:Key="Work.RcsUnknownDetail" xml:space="preserve">RCS 服务：状态未知</sys:String>
-  <sys:String x:Key="Work.RcsOnline" xml:space="preserve">RCS：在线</sys:String>
+  <sys:String x:Key="Work.RcsOnline" xml:space="preserve">RCS 在线</sys:String>
   <sys:String x:Key="Work.RcsOffline" xml:space="preserve">RCS：离线</sys:String>
   <sys:String x:Key="Work.RcsSimulated" xml:space="preserve">RCS：模拟连接</sys:String>
   <sys:String x:Key="Work.RcsNotConfigured" xml:space="preserve">RCS：待配置</sys:String>
@@ -537,13 +537,13 @@
   <sys:String x:Key="Work.ReferenceAccepted" xml:space="preserve">模拟扫描已提交，等待处理结果。</sys:String>
   <sys:String x:Key="Work.ReferenceNotAccepted" xml:space="preserve">模拟扫描未受理，请查看本位受阻原因。</sys:String>
   <sys:String x:Key="Work.SimulateRead" xml:space="preserve">模拟本位读码</sys:String>
-  <sys:String x:Key="Work.LeftLane" xml:space="preserve">左投递位</sys:String>
-  <sys:String x:Key="Work.RightLane" xml:space="preserve">右投递位</sys:String>
+  <sys:String x:Key="Work.LeftLane" xml:space="preserve">左工位</sys:String>
+  <sys:String x:Key="Work.RightLane" xml:space="preserve">右工位</sys:String>
   <sys:String x:Key="Work.Vehicle" xml:space="preserve">小车</sys:String>
-  <sys:String x:Key="Work.VehiclePending" xml:space="preserve">小车：待确认</sys:String>
+  <sys:String x:Key="Work.VehiclePending" xml:space="preserve">等待小车</sys:String>
   <sys:String x:Key="Work.CanLoad" xml:space="preserve">可投包</sys:String>
-  <sys:String x:Key="Work.VehicleNotReady" xml:space="preserve">待就绪</sys:String>
-  <sys:String x:Key="Work.VehicleBusy" xml:space="preserve">作业中</sys:String>
+  <sys:String x:Key="Work.VehicleNotReady" xml:space="preserve">小车待确认</sys:String>
+  <sys:String x:Key="Work.VehicleBusy" xml:space="preserve">小车作业中</sys:String>
   <sys:String x:Key="Common.NotConfigured" xml:space="preserve">未配置</sys:String>
   <sys:String x:Key="Common.ConfigurePending" xml:space="preserve">待配置</sys:String>
   <sys:String x:Key="Work.AddressMissing" xml:space="preserve">尚未配置地址</sys:String>
@@ -618,8 +618,8 @@
   <sys:String x:Key="Work.CameraLastConfirmed" xml:space="preserve"> · 最后确认 </sys:String>
   <sys:String x:Key="Work.StatusWaitingRecovery" xml:space="preserve">状态读取中断，等待恢复</sys:String>
   <sys:String x:Key="Work.ViewportTooSmall" xml:space="preserve">窗口过小，请最大化窗口</sys:String>
-  <sys:String x:Key="Work.LaneDisabled" xml:space="preserve">本投递位未启用</sys:String>
-  <sys:String x:Key="Work.LaneStatusReading" xml:space="preserve">正在读取投递位状态</sys:String>
+  <sys:String x:Key="Work.LaneDisabled" xml:space="preserve">工位已停用</sys:String>
+  <sys:String x:Key="Work.LaneStatusReading" xml:space="preserve">正在读取工位状态</sys:String>
   <sys:String x:Key="Work.TaskConflictPrefix" xml:space="preserve">本位作业信息不一致，已停止新操作并重新读取（作业 </sys:String>
   <sys:String x:Key="Work.NotEnabled" xml:space="preserve">未启用</sys:String>
   <sys:String x:Key="Work.TaskConflictRereading" xml:space="preserve">作业信息不一致 · 正在重新读取</sys:String>
@@ -639,7 +639,7 @@
   <sys:String x:Key="Work.UnknownLocked" xml:space="preserve">结果未确认 · 本位已锁定</sys:String>
   <sys:String x:Key="Work.ConflictLocked" xml:space="preserve">格口结果冲突 · 本位已锁定</sys:String>
   <sys:String x:Key="Work.ConflictDoNotUse" xml:space="preserve">返回结果与原请求存在冲突，请勿盲目投递</sys:String>
-  <sys:String x:Key="Work.TimeoutNoResend" xml:space="preserve">取格口响应超时，系统不会自动重发，请勿重复扫码</sys:String>
+  <sys:String x:Key="Work.TimeoutNoResend" xml:space="preserve">格口响应超时。请勿重复扫码，先核对结果。</sys:String>
   <sys:String x:Key="Work.UnknownNoResend" xml:space="preserve">取格口结果未确认，系统不会自动重发，请勿重复扫码</sys:String>
   <sys:String x:Key="Work.FullBarcodePrefix" xml:space="preserve">完整条码：</sys:String>
   <sys:String x:Key="Work.LastFourPrefix" xml:space="preserve">后 4 位：</sys:String>
@@ -726,7 +726,7 @@
   <sys:String x:Key="Work.WaitRescan" xml:space="preserve">等待重新扫码</sys:String>
   <sys:String x:Key="Work.Processing" xml:space="preserve">处理中</sys:String>
   <sys:String x:Key="Work.NoChute" xml:space="preserve">未取得格口</sys:String>
-  <sys:String x:Key="Work.PreviousChuteReadOnly" xml:space="preserve">上一件格口，仅供查看</sys:String>
+  <sys:String x:Key="Work.PreviousChuteReadOnly" xml:space="preserve">上一件格口 · 仅供查看</sys:String>
   <sys:String x:Key="Work.ChuteNotYetAvailable" xml:space="preserve">本次处理中，尚未取得有效格口</sys:String>
   <sys:String x:Key="Work.CurrentChuteCopy" xml:space="preserve">本次有效格口，可选择复制</sys:String>
   <sys:String x:Key="Work.PreviousChuteStatus" xml:space="preserve">上一件：格口已取得 · 仅供查看</sys:String>
@@ -790,14 +790,14 @@
   <sys:String x:Key="Settings.ReviewChanges" xml:space="preserve">查看改动</sys:String>
   <sys:String x:Key="Ops.Connected" xml:space="preserve">工作站已连接</sys:String>
   <sys:String x:Key="Ops.VerifiedTime" xml:space="preserve">本机只读状态连接已核验 · 状态时间 {0}</sys:String>
-  <sys:String x:Key="Ops.StationName" xml:space="preserve">站点 {0}</sys:String>
+  <sys:String x:Key="Ops.StationName" xml:space="preserve">站点 · {0}</sys:String>
   <sys:String x:Key="Ops.PendingYes" xml:space="preserve">有待生效设置</sys:String>
   <sys:String x:Key="Ops.PendingNo" xml:space="preserve">无待生效设置</sys:String>
   <sys:String x:Key="Ops.Executing" xml:space="preserve">在途请求 {0}</sys:String>
   <sys:String x:Key="Ops.RuntimeInfo" xml:space="preserve">运行实例：{0}
 快照修订：{1}</sys:String>
-  <sys:String x:Key="Ops.LeftPosition" xml:space="preserve">左投递位</sys:String>
-  <sys:String x:Key="Ops.RightPosition" xml:space="preserve">右投递位</sys:String>
+  <sys:String x:Key="Ops.LeftPosition" xml:space="preserve">左工位</sys:String>
+  <sys:String x:Key="Ops.RightPosition" xml:space="preserve">右工位</sys:String>
   <sys:String x:Key="Ops.NoPosition" xml:space="preserve">工作站尚未提供本位状态。</sys:String>
   <sys:String x:Key="Ops.CanInduct" xml:space="preserve">正常准入</sys:String>
   <sys:String x:Key="Ops.CannotInduct" xml:space="preserve">暂不能供包</sys:String>
@@ -873,7 +873,7 @@
 点击“触发扫码”开始读取。</sys:String>
   <sys:String x:Key="Debug.ManualRequest" xml:space="preserve">本次为手工输入请求。</sys:String>
   <sys:String x:Key="Debug.ReconcileFirst" xml:space="preserve">请先在本位核对原调试命令结果，再切换相机。</sys:String>
-  <sys:String x:Key="Ops.EnterDebug" xml:space="preserve">进入设备调试（暂停整站供包）</sys:String>
+  <sys:String x:Key="Ops.EnterDebug" xml:space="preserve">进入设备调试</sys:String>
   <sys:String x:Key="Ops.LeaveDebug" xml:space="preserve">结束调试并恢复</sys:String>
   <sys:String x:Key="Ops.DebugRecords" xml:space="preserve">调试记录</sys:String>
   <sys:String x:Key="Ops.ConnectionDiagnostics" xml:space="preserve">查看连接诊断</sys:String>
@@ -919,7 +919,7 @@
   <sys:String x:Key="Param.StationCodeHint" xml:space="preserve">RCS 分配给整台供包台的编码，左右取格口和心跳共用。</sys:String>
   <sys:String x:Key="Param.RcsService" xml:space="preserve">RCS 服务</sys:String>
   <sys:String x:Key="Param.RcsProtocol" xml:space="preserve">协议与心跳</sys:String>
-  <sys:String x:Key="Param.RcsBoth" xml:space="preserve">左右投递位共用这个 RCS 地址。保存后按提示重连或重启。</sys:String>
+  <sys:String x:Key="Param.RcsBoth" xml:space="preserve">两个工位共用此 RCS 地址。保存后按提示重连或重启。</sys:String>
   <sys:String x:Key="Param.TargetRequired" xml:space="preserve">服务地址 *</sys:String>
   <sys:String x:Key="Param.Target" xml:space="preserve">服务地址</sys:String>
   <sys:String x:Key="Param.AddressHelp" xml:space="preserve">HTTP(S) 地址，路径为 /rcs/sorter/api。</sys:String>
@@ -976,7 +976,7 @@
   <sys:String x:Key="Param.NoPage" xml:space="preserve">尚未选择配置页</sys:String>
   <sys:String x:Key="Param.Steps" xml:space="preserve">前进时检查前置页面，返回保留输入</sys:String>
   <sys:String x:Key="Param.CheckReady" xml:space="preserve">尚未发现字段错误。请逐步检查；相机和 RCS 可留待以后配置。</sys:String>
-  <sys:String x:Key="Param.ValidateFailure" xml:space="preserve">有参数尚未设置或格式不正确，请修正标出的字段。</sys:String>
+  <sys:String x:Key="Param.ValidateFailure" xml:space="preserve">有参数缺失或格式不正确。请修正标出的字段。</sys:String>
   <sys:String x:Key="Param.PatternFailure" xml:space="preserve">条码规则格式不正确，请检查括号、符号和转义。</sys:String>
   <sys:String x:Key="Param.ValidationFallback" xml:space="preserve">参数检查未通过，请查看诊断详情并修正输入。</sys:String>
   <sys:String x:Key="Startup.OpenUninstaller" xml:space="preserve">正在打开卸载程序</sys:String>
@@ -1075,7 +1075,7 @@
   <sys:String x:Key="Lane.Diagnostics" xml:space="preserve">设备调试正在进行</sys:String>
   <sys:String x:Key="Lane.AwaitDiagnostics" xml:space="preserve">请联系运维人员结束设备调试后再上件</sys:String>
   <sys:String x:Key="Lane.DisabledOrDisabling" xml:space="preserve">本位已停用或正在停用</sys:String>
-  <sys:String x:Key="Lane.EnableThenLoad" xml:space="preserve">请启用本投递位后再上件</sys:String>
+  <sys:String x:Key="Lane.EnableThenLoad" xml:space="preserve">请先启用工位，再放入包裹</sys:String>
   <sys:String x:Key="Lane.VerifyStationSettings" xml:space="preserve">本站配置需要核对</sys:String>
   <sys:String x:Key="Lane.VerifyLogin" xml:space="preserve">SM 不使用操作员登录，请在工作站设置核对本站配置</sys:String>
   <sys:String x:Key="Lane.LocalService" xml:space="preserve">本位设备正在维护</sys:String>
@@ -1123,12 +1123,12 @@
   <sys:String x:Key="Settings.CloseWindow" xml:space="preserve">关闭设置窗</sys:String>
   <sys:String x:Key="Settings.OpenMode" xml:space="preserve">窗口方式</sys:String>
   <sys:String x:Key="Settings.Cues" xml:space="preserve">提示音</sys:String>
-  <sys:String x:Key="Settings.PrefReadFailure" xml:space="preserve">偏好未能读取，原文件保留；请检查本机设置文件与访问权限。</sys:String>
+  <sys:String x:Key="Settings.PrefReadFailure" xml:space="preserve">无法读取本机偏好。请检查设置文件和访问权限。</sys:String>
   <sys:String x:Key="Settings.Unreadable" xml:space="preserve">未能读取</sys:String>
   <sys:String x:Key="Settings.Edit" xml:space="preserve">设置编辑</sys:String>
   <sys:String x:Key="Settings.GrantRecheck" xml:space="preserve">尚未确认本窗编辑授权，请重新验证。</sys:String>
   <sys:String x:Key="Settings.LoadDraft" xml:space="preserve">读取完整设置草稿</sys:String>
-  <sys:String x:Key="Settings.LoadFailed" xml:space="preserve">设置读取未完成，原配置保留，请核对状态后重试。</sys:String>
+  <sys:String x:Key="Settings.LoadFailed" xml:space="preserve">无法读取设置。请检查工作站状态后重试。</sys:String>
   <sys:String x:Key="Settings.EditNotOpened" xml:space="preserve">设置编辑尚未打开，原配置和输入保留。</sys:String>
   <sys:String x:Key="Settings.CloseIncomplete" xml:space="preserve">设置窗口尚未关闭，原授权和输入保留：</sys:String>
   <sys:String x:Key="Settings.CloseRetry" xml:space="preserve">授权结束或原操作收尾未确认，请再次关闭重试。</sys:String>
@@ -1145,7 +1145,7 @@
   <sys:String x:Key="Debug.ScanUnsupported" xml:space="preserve">当前业务不提供按轮扫码及手动请求。</sys:String>
   <sys:String x:Key="Debug.AwaitLive" xml:space="preserve">请等待当前相机的实时画面，再确认空托盘。</sys:String>
   <sys:String x:Key="Debug.RestoreStatus" xml:space="preserve">请先恢复当前运行状态读取。</sys:String>
-  <sys:String x:Key="Debug.CheckOriginalLane" xml:space="preserve">请返回原投递位核对上次准备结果；不把原命令用于当前投递位。</sys:String>
+  <sys:String x:Key="Debug.CheckOriginalLane" xml:space="preserve">请回到原工位核对上次准备结果。</sys:String>
   <sys:String x:Key="Debug.CheckPrepare" xml:space="preserve">上次准备结果未确认，请先查看本轮结果；不会重复创建请求。</sys:String>
   <sys:String x:Key="Debug.SingleScan" xml:space="preserve">单次扫码调试</sys:String>
   <sys:String x:Key="Debug.NoSession" xml:space="preserve">未读取到当前调试会话。</sys:String>
@@ -1208,15 +1208,15 @@
   <sys:String x:Key="Header.ResumeInstruction" xml:space="preserve">确认现场后点击“恢复供包”</sys:String>
   <sys:String x:Key="Header.DebugActive" xml:space="preserve">运维调试中，请等待调试结束</sys:String>
   <sys:String x:Key="Header.WaitCalls" xml:space="preserve">不再接收新包裹，正在等待本位请求结束</sys:String>
-  <sys:String x:Key="Header.BothDisabled" xml:space="preserve">左右投递位均未启用，请先配置或启用工位</sys:String>
+  <sys:String x:Key="Header.BothDisabled" xml:space="preserve">两个工位均已停用。请配置或启用工位。</sys:String>
   <sys:String x:Key="Header.ConfigureRcs" xml:space="preserve">请在“设置”填写 RCS 地址</sys:String>
   <sys:String x:Key="Header.AwaitRcs" xml:space="preserve">等待 RCS 心跳确认</sys:String>
   <sys:String x:Key="Header.Stopping" xml:space="preserve">工作站正在停止</sys:String>
-  <sys:String x:Key="Header.RightUnavailable" xml:space="preserve">右投递位暂不能供包</sys:String>
-  <sys:String x:Key="Header.LeftUnavailable" xml:space="preserve">左投递位暂不能供包</sys:String>
+  <sys:String x:Key="Header.RightUnavailable" xml:space="preserve">右工位暂时无法供包</sys:String>
+  <sys:String x:Key="Header.LeftUnavailable" xml:space="preserve">左工位暂时无法供包</sys:String>
   <sys:String x:Key="Header.LeftContinues" xml:space="preserve">左位照常作业，请按右卡提示处理</sys:String>
   <sys:String x:Key="Header.RightContinues" xml:space="preserve">右位照常作业，请按左卡提示处理</sys:String>
-  <sys:String x:Key="Header.CheckLanes" xml:space="preserve">请按投递位卡片上的提示处理</sys:String>
+  <sys:String x:Key="Header.CheckLanes" xml:space="preserve">请查看工位提示</sys:String>
   <sys:String x:Key="Header.Connections" xml:space="preserve">还差 {0} 项连接配置</sys:String>
   <sys:String x:Key="Header.ConfigureRcsFirst" xml:space="preserve">配置并启用 RCS 后，可手动输入条码取格口；不要求配置或连接相机。</sys:String>
   <sys:String x:Key="Work.SimSafety" xml:space="preserve">模拟模式 · 软件暂停不是安全急停 · 不操作真实设备</sys:String>
@@ -1228,8 +1228,8 @@
   <sys:String x:Key="Work.PaceCompactMissing" xml:space="preserve">本班 — · — 次/分</sys:String>
   <sys:String x:Key="Work.PaceCompact" xml:space="preserve">本班 {0:N0} 次 · {1} 次/分</sys:String>
   <sys:String x:Key="Work.PacePerMinute" xml:space="preserve">{0:F1} 次/分</sys:String>
-  <sys:String x:Key="Work.LanePaceMissing" xml:space="preserve">本位本班格口 —</sys:String>
-  <sys:String x:Key="Work.LanePace" xml:space="preserve">本位本班格口 {0:N0} 次</sys:String>
+  <sys:String x:Key="Work.LanePaceMissing" xml:space="preserve">本班分配 · —</sys:String>
+  <sys:String x:Key="Work.LanePace" xml:space="preserve">本班分配 · {0:N0}</sys:String>
   <sys:String x:Key="Work.DisablingShort" xml:space="preserve">停用中…</sys:String>
   <sys:String x:Key="Work.CurrentLaneEnabled" xml:space="preserve">本位已启用</sys:String>
   <sys:String x:Key="Work.CurrentLaneDisabling" xml:space="preserve">本位停用中</sys:String>
@@ -1239,15 +1239,15 @@
   <sys:String x:Key="Work.DisabledExplain" xml:space="preserve">本位已停用，不接收条码。</sys:String>
   <sys:String x:Key="Work.NoCameraCode" xml:space="preserve">相机编码未配置，本位停用；在设置填写后可启用。</sys:String>
   <sys:String x:Key="Work.CompactScanHint" xml:space="preserve">等待相机扫码或输入条码</sys:String>
-  <sys:String x:Key="Work.CompactCanLoad" xml:space="preserve">可投包</sys:String>
+  <sys:String x:Key="Work.CompactCanLoad" xml:space="preserve">小车就绪</sys:String>
   <sys:String x:Key="Ops.Permissions" xml:space="preserve">管理授权</sys:String>
-  <sys:String x:Key="Ops.VerifyPassword" xml:space="preserve">验证管理密码</sys:String>
+  <sys:String x:Key="Ops.VerifyPassword" xml:space="preserve">解锁管理</sys:String>
   <sys:String x:Key="Settings.InstalledOnly" xml:space="preserve">请从已安装的供包台打开设置。</sys:String>
   <sys:String x:Key="Settings.PreferenceApplied" xml:space="preserve">已保存并生效</sys:String>
   <sys:String x:Key="Settings.SavedSeparately" xml:space="preserve">业务配置与本机偏好分别保存。</sys:String>
   <sys:String x:Key="Settings.PreferenceResult" xml:space="preserve">{0}：{1}</sys:String>
   <sys:String x:Key="Ops.Version" xml:space="preserve">业务版本 {0}</sys:String>
-  <sys:String x:Key="Ops.ReadOnly" xml:space="preserve">未授权（只读）</sys:String>
+  <sys:String x:Key="Ops.ReadOnly" xml:space="preserve">已锁定 · 只读</sys:String>
   <sys:String x:Key="Ops.VerifyForActions" xml:space="preserve">验证本站管理密码后可执行运维操作。</sys:String>
   <sys:String x:Key="Ops.Running" xml:space="preserve">运行中</sys:String>
   <sys:String x:Key="Ops.SoftwarePaused" xml:space="preserve">软件暂停</sys:String>
@@ -1260,18 +1260,18 @@
   <sys:String x:Key="Ops.LostControl" xml:space="preserve">控制未连接</sys:String>
   <sys:String x:Key="Ops.CheckControl" xml:space="preserve">工作站控制连接已中断，请恢复连接后核对操作结果。</sys:String>
   <sys:String x:Key="Ops.AuthorizationPending" xml:space="preserve">授权未确认</sys:String>
-  <sys:String x:Key="Ops.EndedAuthorization" xml:space="preserve">本窗授权已结束或未确认。请验证管理密码，编辑输入保留。</sys:String>
+  <sys:String x:Key="Ops.EndedAuthorization" xml:space="preserve">管理授权未确认。请重新解锁。</sys:String>
   <sys:String x:Key="Ops.DebugPaused" xml:space="preserve">调试中 · 整站暂停</sys:String>
-  <sys:String x:Key="Ops.ConfirmDebugEnd" xml:space="preserve">设备调试已暂停整站供包及人工提交。按原调试会话结束并核对恢复。</sys:String>
-  <sys:String x:Key="Ops.Authorized" xml:space="preserve">已授权</sys:String>
-  <sys:String x:Key="Ops.GrantExpires" xml:space="preserve">已授权 · {0} 到期</sys:String>
+  <sys:String x:Key="Ops.ConfirmDebugEnd" xml:space="preserve">调试期间供包暂停。请结束调试并核对工作站状态。</sys:String>
+  <sys:String x:Key="Ops.Authorized" xml:space="preserve">已解锁</sys:String>
+  <sys:String x:Key="Ops.GrantExpires" xml:space="preserve">已解锁 · 至 {0}</sys:String>
   <sys:String x:Key="Ops.ViewEdit" xml:space="preserve">浏览与编辑不暂停供包。</sys:String>
   <sys:String x:Key="Ops.GrantReview" xml:space="preserve">授权状态待核对</sys:String>
     <sys:String x:Key="Page.WhenIdle">空闲时切换</sys:String>
     <sys:String x:Key="Page.Classic">经典作业页</sys:String>
     <sys:String x:Key="Page.ClassicDescription">标准作业布局</sys:String>
     <sys:String x:Key="Page.Supply">经典大格口供包页</sys:String>
-    <sys:String x:Key="Page.SupplyDescription">突出显示左右投递位的格口号</sys:String>
+    <sys:String x:Key="Page.SupplyDescription">突出显示两个工位的格口号</sys:String>
     <sys:String x:Key="Page.Tote">料箱拆包双位供包页</sys:String>
     <sys:String x:Key="Page.ToteDescription">双工位扫码、拆包核对与本地料箱计数</sys:String>
     <sys:String x:Key="Page.Setting">作业界面</sys:String>
@@ -1282,21 +1282,21 @@
     <sys:String x:Key="Tote.Title">供包台</sys:String>
     <sys:String x:Key="Tote.Subtitle">双相机扫码供包</sys:String>
     <sys:String x:Key="Tote.ScanHistoryCount">扫码历史 · {0}</sys:String>
-    <sys:String x:Key="Tote.Current">当前料箱</sys:String>
-    <sys:String x:Key="Tote.ContainerCode">料箱条码</sys:String>
-    <sys:String x:Key="Tote.Local">本地料箱计数</sys:String>
-    <sys:String x:Key="Tote.Plan">计划件数（可选）</sys:String>
+    <sys:String x:Key="Tote.Current">当前周转箱</sys:String>
+    <sys:String x:Key="Tote.ContainerCode">周转箱条码</sys:String>
+    <sys:String x:Key="Tote.Local">仅本机统计</sys:String>
+    <sys:String x:Key="Tote.Plan">计划数</sys:String>
     <sys:String x:Key="Tote.Count">已投件数</sys:String>
-    <sys:String x:Key="Tote.End">结束供包</sys:String>
-    <sys:String x:Key="Tote.ForceEnd">强制结束</sys:String>
-    <sys:String x:Key="Tote.Shortage">料箱尚有欠件</sys:String>
+    <sys:String x:Key="Tote.End">完箱结束</sys:String>
+    <sys:String x:Key="Tote.ForceEnd">确认完箱</sys:String>
+    <sys:String x:Key="Tote.Shortage">周转箱尚未达到计划数</sys:String>
     <sys:String x:Key="Tote.CountSummary">已投 {0} 件，计划 {1} 件</sys:String>
-    <sys:String x:Key="Tote.Missing">缺少 {0} 件。确认后清空本地料箱计数。</sys:String>
-    <sys:String x:Key="Tote.Ended">本地料箱会话已结束。</sys:String>
-    <sys:String x:Key="Tote.EndFailed">未能记录本地结束操作，料箱会话已保留。</sys:String>
-    <sys:String x:Key="Tote.InvalidCode">料箱条码最多 128 字符，不能包含控制字符。</sys:String>
-    <sys:String x:Key="Tote.InvalidPlan">计划件数须为正整数或留空。</sys:String>
-    <sys:String x:Key="Tote.FinishBeforeChanging">本箱已有作业记录，请先结束供包再更换料箱。</sys:String>
+    <sys:String x:Key="Tote.Missing">还差 {0} 件。完箱后清空本机计数。</sys:String>
+    <sys:String x:Key="Tote.Ended">周转箱已结束。</sys:String>
+    <sys:String x:Key="Tote.EndFailed">无法结束周转箱。请检查本机存储后重试。</sys:String>
+    <sys:String x:Key="Tote.InvalidCode">周转箱条码无效。请输入不超过 128 个字符且不含控制字符的条码。</sys:String>
+    <sys:String x:Key="Tote.InvalidPlan">计划数无效。请输入正整数或留空。</sys:String>
+    <sys:String x:Key="Tote.FinishBeforeChanging">当前周转箱已有记录。请先完箱，再扫描下一个周转箱。</sys:String>
     <sys:String x:Key="Tote.Scan">扫码信息</sys:String>
     <sys:String x:Key="Tote.Task">任务信息</sys:String>
     <sys:String x:Key="Tote.Barcode">商品条码</sys:String>
@@ -1307,7 +1307,7 @@
     <sys:String x:Key="Tote.Chute">目标格口</sys:String>
     <sys:String x:Key="Tote.ScanQuantity">扫描数量：{0}</sys:String>
     <sys:String x:Key="Tote.UnpackLine">格口 {0} · 订单 {1} · 剩余 {2}</sys:String>
-    <sys:String x:Key="Tote.Unpack">拆包核对</sys:String>
+    <sys:String x:Key="Tote.Unpack">需要拆包</sys:String>
     <sys:String x:Key="Tote.UnpackConfirm">确认已拆包并取下</sys:String>
     <sys:String x:Key="Tote.ScanHistory">扫码历史</sys:String>
     <sys:String x:Key="Tote.ClearInput">清空</sys:String>
@@ -1317,7 +1317,7 @@
     <sys:String x:Key="Tote.Mute">静音</sys:String>
     <sys:String x:Key="Tote.SoundOn">恢复提示音</sys:String>
     <sys:String x:Key="Tote.HelpSafety">紧急情况请按现场急停按钮。</sys:String>
-    <sys:String x:Key="Tote.AgvBlocked">小车未确认到位，暂不能投包。</sys:String>
+    <sys:String x:Key="Tote.AgvBlocked">等待小车到位后再投包。</sys:String>
     <sys:String x:Key="Tote.CameraBadge">相机 · {0}</sys:String>
     <sys:String x:Key="Tote.AgvBadge">小车 · {0}</sys:String>
     <sys:String x:Key="Tote.RecordAssigned">已分配格口</sys:String>
@@ -1330,16 +1330,16 @@
     <sys:String x:Key="Tote.VehicleRecheck">小车已变化，输入保留为草稿；请核对当前包裹后点击重新确认。</sys:String>
     <sys:String x:Key="Tote.Rebased">已确认本位包裹，请重新提交条码。</sys:String>
     <sys:String x:Key="Tote.SubmitWait">当前不能提交，请等待状态恢复。</sys:String>
-    <sys:String x:Key="Tote.LaneBlocked">本位暂不能接收新条码；请按当前提示处理。</sys:String>
+    <sys:String x:Key="Tote.LaneBlocked">工位暂不能扫码。请查看工位提示。</sys:String>
     <sys:String x:Key="Tote.OldBarcode">框内是上一件的条码；请输入本件条码后再提交。</sys:String>
     <sys:String x:Key="Tote.IncompleteBarcode">条码不完整，请清空后重扫或重新输入。</sys:String>
     <sys:String x:Key="Tote.EnterFullBarcode">请输入完整条码，再按回车或点击提交。</sys:String>
-    <sys:String x:Key="Tote.NoInputBasis">本位状态未读取，请稍后再提交。</sys:String>
+    <sys:String x:Key="Tote.NoInputBasis">尚未取得工位状态。请稍后提交。</sys:String>
     <sys:String x:Key="Tote.Submitting">正在提交，请等待结果，勿重复扫描。</sys:String>
     <sys:String x:Key="Tote.Submitted">本次条码已受理。</sys:String>
-    <sys:String x:Key="Tote.Refused">本次条码未受理，请核对条码和本位提示。</sys:String>
-    <sys:String x:Key="Tote.Blocked">本位暂不能受理，请按本位提示处理。</sys:String>
-    <sys:String x:Key="Tote.LaneChanged">本位状态已变化，请核对包裹和条码后再提交。</sys:String>
+    <sys:String x:Key="Tote.Refused">条码未受理。请核对条码和工位提示。</sys:String>
+    <sys:String x:Key="Tote.Blocked">工位暂不能受理。请查看工位提示。</sys:String>
+    <sys:String x:Key="Tote.LaneChanged">工位状态已变化。请核对包裹和条码后再提交。</sys:String>
     <sys:String x:Key="Tote.Duplicate">本次条码已处理，请勿重复提交。</sys:String>
     <sys:String x:Key="Tote.UnconfirmedSubmit">提交结果未确认，请保留包裹；点“查看提交结果”，勿重复提交。</sys:String>
   <sys:String x:Key="Ops.ConfirmDebugTitle" xml:space="preserve">进入设备调试</sys:String>
@@ -1349,4 +1349,262 @@
   <sys:String x:Key="Work.TemporaryMute" xml:space="preserve">临时静音</sys:String>
   <sys:String x:Key="Discovery.Title" xml:space="preserve">扫描局域网相机</sys:String>
   <sys:String x:Key="Discovery.IpConflict" xml:space="preserve">地址冲突，请先修改相机 IP</sys:String>
+  <sys:String x:Key="Param.SearchPlaceholder" xml:space="preserve">搜索参数 (Ctrl+F)</sys:String>
+  <sys:String x:Key="Param.SearchName" xml:space="preserve">搜索参数</sys:String>
+  <sys:String x:Key="Param.SearchHelp" xml:space="preserve">按名称或用途搜索。按 Enter 打开第一项，按 Esc 清空。</sys:String>
+  <sys:String x:Key="Param.SearchResults" xml:space="preserve">参数搜索结果</sys:String>
+  <sys:String x:Key="Param.SearchClear" xml:space="preserve">清除搜索</sys:String>
+  <sys:String x:Key="Param.SearchEmpty" xml:space="preserve">没有匹配项。请换一个关键词。</sys:String>
+  <sys:String x:Key="Param.SearchCount" xml:space="preserve">匹配项 · {0}</sys:String>
+  <sys:String x:Key="Param.SaveApply" xml:space="preserve">保存并应用</sys:String>
+  <sys:String x:Key="Param.ApplyGuidance" xml:space="preserve">保存后将提示设置何时生效。</sys:String>
+  <sys:String x:Key="Param.RestartGuidance" xml:space="preserve">保存设置后重启软件即可生效。</sys:String>
+  <sys:String x:Key="Param.AllApplied" xml:space="preserve">所有设置已生效</sys:String>
+  <sys:String x:Key="Param.AppliedAfterRestart" xml:space="preserve">已保存 · 重启后生效</sys:String>
+  <sys:String x:Key="Param.Dirty" xml:space="preserve">有未保存更改</sys:String>
+  <sys:String x:Key="Param.DirtyCount" xml:space="preserve">有 {0} 项未保存更改</sys:String>
+  <sys:String x:Key="Param.ViewChanges" xml:space="preserve">查看差异</sys:String>
+  <sys:String x:Key="Param.DiscardChanges" xml:space="preserve">放弃更改</sys:String>
+  <sys:String x:Key="Param.SaveAndLeave" xml:space="preserve">保存并离开</sys:String>
+  <sys:String x:Key="Param.KeepEditing" xml:space="preserve">继续编辑</sys:String>
+  <sys:String x:Key="Param.CloseConfirm" xml:space="preserve">设置尚未保存。离开前请选择如何处理。</sys:String>
+  <sys:String x:Key="Param.AdvancedOnly" xml:space="preserve">请在运维工具中打开高级设置。</sys:String>
+  <sys:String x:Key="Param.FixHighlighted" xml:space="preserve">有些设置无效。请修正标出的字段。</sys:String>
+  <sys:String x:Key="Param.InvalidChanges" xml:space="preserve">无法预览更改。请核对已填写的设置。</sys:String>
+  <sys:String x:Key="Param.NoCameraSerial" xml:space="preserve">无法读取相机序列号。请检查标出的相机设置。</sys:String>
+  <sys:String x:Key="Param.ChangeDuringValidation" xml:space="preserve">检查时设置发生变化。请再次保存以检查当前设置。</sys:String>
+  <sys:String x:Key="Tote.Optional" xml:space="preserve">选填</sys:String>
+  <sys:String x:Key="Tote.AssignedCount" xml:space="preserve">已分配 · {0}</sys:String>
+  <sys:String x:Key="Tote.Progress" xml:space="preserve">{0} / {1}</sys:String>
+  <sys:String x:Key="Tote.CameraCode" xml:space="preserve">相机编码 · {0}</sys:String>
+  <sys:String x:Key="Tote.AgvDetail" xml:space="preserve">小车 {0} · 工位 {1} · {2}</sys:String>
+  <sys:String x:Key="Work.CopyChute" xml:space="preserve">复制格口号</sys:String>
+  <sys:String x:Key="Work.ChuteCopied" xml:space="preserve">已复制 {0}</sys:String>
+  <sys:String x:Key="Work.ClipboardUnavailable" xml:space="preserve">剪贴板暂不可用。请稍后重试。</sys:String>
+  <sys:String x:Key="Settings.ThemeApplied" xml:space="preserve">配色已应用</sys:String>
+  <sys:String x:Key="Settings.LanguageApplied" xml:space="preserve">界面语言已应用</sys:String>
+  <sys:String x:Key="Settings.PreferencesApplied" xml:space="preserve">配色和界面语言已应用</sys:String>
+  <sys:String x:Key="Work.HealthCheck" xml:space="preserve">检查连接</sys:String>
+  <sys:String x:Key="Work.MuteSessionHelp" xml:space="preserve">{0} · 仅本次运行</sys:String>
+  <sys:String x:Key="Work.RcsDisconnected" xml:space="preserve">RCS 离线</sys:String>
+  <sys:String x:Key="Work.RcsStatus" xml:space="preserve">RCS 连接状态</sys:String>
+  <sys:String x:Key="Ops.SourceUnrecorded" xml:space="preserve">未记录</sys:String>
+  <sys:String x:Key="Ops.BuildDetails" xml:space="preserve">{0}
+来源提交 · {1}
+本站数据 · {2}
+启动配置 · {3}</sys:String>
+  <sys:String x:Key="Ops.StatusExpired" xml:space="preserve">状态已过期</sys:String>
+  <sys:String x:Key="Ops.Reconnecting" xml:space="preserve">工作站状态已过期。正在重新连接…</sys:String>
+  <sys:String x:Key="Ops.OfflineConfirm" xml:space="preserve">请先完全关闭工作站。继续后将进入离线维护。</sys:String>
+  <sys:String x:Key="Ops.ProductionLogs" xml:space="preserve">生产日志</sys:String>
+  <sys:String x:Key="Ops.SimulationLogs" xml:space="preserve">模拟日志</sys:String>
+  <sys:String x:Key="Ops.NoStoredLogs" xml:space="preserve">当前安装没有保留运行日志。可核对其他记录。</sys:String>
+  <sys:String x:Key="Ops.LogScopeFailed" xml:space="preserve">无法读取日志范围 · {0}</sys:String>
+  <sys:String x:Key="Ops.DeviceConfirmed" xml:space="preserve">连接已确认</sys:String>
+  <sys:String x:Key="Ops.DevicePending" xml:space="preserve">连接待确认</sys:String>
+  <sys:String x:Key="Ops.ConfirmedTime" xml:space="preserve">确认时间 {0}</sys:String>
+  <sys:String x:Key="Ops.DeviceDisconnected" xml:space="preserve">未连接</sys:String>
+  <sys:String x:Key="Ops.ManualScan" xml:space="preserve">可人工扫码</sys:String>
+  <sys:String x:Key="Ops.FilterUnapplied" xml:space="preserve">筛选尚未应用。请点击查询。</sys:String>
+  <sys:String x:Key="Ops.NoLogScope" xml:space="preserve">没有可查询的日志。</sys:String>
+  <sys:String x:Key="Ops.ReadingLogs" xml:space="preserve">正在读取日志…</sys:String>
+  <sys:String x:Key="Ops.SearchLogsFirst" xml:space="preserve">请先查询日志。</sys:String>
+  <sys:String x:Key="Ops.LogPage" xml:space="preserve">第 {0} 页</sys:String>
+  <sys:String x:Key="Ops.LogPageStatus" xml:space="preserve">本页 {0} 条（截至 {1:HH:mm:ss}）。选中行可查看和复制原文。</sys:String>
+  <sys:String x:Key="Ops.LogScope" xml:space="preserve">日志范围 · {0}</sys:String>
+  <sys:String x:Key="Ops.LogCancelled" xml:space="preserve">已取消本次查询。</sys:String>
+  <sys:String x:Key="Ops.LogReadFailed" xml:space="preserve">无法读取日志。请重新查询。· {0}</sys:String>
+  <sys:String x:Key="Ops.ReadStopped" xml:space="preserve">查看已停止</sys:String>
+  <sys:String x:Key="Ops.ReleaseUnconfirmed" xml:space="preserve">尚未确认读取资源已释放。请再次关闭窗口。</sys:String>
+  <sys:String x:Key="Setup.TechnicalDetails" xml:space="preserve">技术详情</sys:String>
+  <sys:String x:Key="Setup.FirstConfigSteps" xml:space="preserve">开始配置前，请先设置管理密码。</sys:String>
+  <sys:String x:Key="Setup.GoToNext" xml:space="preserve">继续 · {0}</sys:String>
+  <sys:String x:Key="Setup.CheckSettings" xml:space="preserve">检查配置</sys:String>
+  <sys:String x:Key="Setup.SaveAndEnter" xml:space="preserve">保存并进入</sys:String>
+  <sys:String x:Key="Setup.SaveAndStart" xml:space="preserve">保存并启动</sys:String>
+  <sys:String x:Key="Ops.RenewAccess" xml:space="preserve">延长授权</sys:String>
+  <sys:String x:Key="Ops.ManagePassword" xml:space="preserve">管理密码…</sys:String>
+  <sys:String x:Key="Debug.BackToScan" xml:space="preserve">返回扫码调试</sys:String>
+  <sys:String x:Key="Ops.DebugNotStarted" xml:space="preserve">设备调试尚未开始。请先确认暂停供包。</sys:String>
+  <sys:String x:Key="Ops.ActionBusy" xml:space="preserve">上一项操作仍在进行。请稍候。</sys:String>
+  <sys:String x:Key="Ops.ActionFailed" xml:space="preserve">操作未完成。请查看详情后重试。</sys:String>
+  <sys:String x:Key="Ops.WorkspaceName" xml:space="preserve">供包运维</sys:String>
+  <sys:String x:Key="Ops.AccessUnconfirmed" xml:space="preserve">尚未确认授权。请重新解锁。</sys:String>
+  <sys:String x:Key="Ops.DebugReleased" xml:space="preserve">调试设备已释放。请查看工作站状态。</sys:String>
+  <sys:String x:Key="Ops.ReadStatusFailure" xml:space="preserve">无法确认工作站状态。</sys:String>
+  <sys:String x:Key="Ops.UnlockDebug" xml:space="preserve">解锁设备调试</sys:String>
+  <sys:String x:Key="Ops.UnlockParams" xml:space="preserve">解锁高级设置</sys:String>
+  <sys:String x:Key="Ops.UnlockDebugHelp" xml:space="preserve">请输入管理密码。启动调试前会请您确认暂停供包。</sys:String>
+  <sys:String x:Key="Ops.UnlockParamsHelp" xml:space="preserve">请输入管理密码，即可在供包期间查看或编辑设置。</sys:String>
+  <sys:String x:Key="Ops.UnlockFirst" xml:space="preserve">请先解锁管理。</sys:String>
+  <sys:String x:Key="Ops.CheckConnectionRetry" xml:space="preserve">工作站连接中断。请检查连接后重试。</sys:String>
+  <sys:String x:Key="Ops.AccessChanged" xml:space="preserve">管理授权已变化。请重新解锁。</sys:String>
+  <sys:String x:Key="Ops.NoMatchingSetting" xml:space="preserve">当前设备没有这项设置。请检查设备配置。</sys:String>
+  <sys:String x:Key="Ops.DataSettingsOpen" xml:space="preserve">已打开数据与记录设置。</sys:String>
+  <sys:String x:Key="Ops.AdvancedOpen" xml:space="preserve">已打开高级设置。请在工作台设置中修改相机 IP、相机编码和 RCS 地址。</sys:String>
+  <sys:String x:Key="Ops.ParamsDisconnected" xml:space="preserve">无法读取高级设置。请恢复连接并重新解锁。</sys:String>
+  <sys:String x:Key="Ops.ParamsExpired" xml:space="preserve">管理授权已到期。请重新解锁后打开高级设置。</sys:String>
+  <sys:String x:Key="Ops.SeeEnvironment" xml:space="preserve">请查看顶部的环境信息。</sys:String>
+  <sys:String x:Key="Ops.ParamsFailed" xml:space="preserve">无法打开高级设置。</sys:String>
+  <sys:String x:Key="Ops.DebugPauseConfirm" xml:space="preserve">设备调试会暂停自动读码和人工提交，相机预览保持开启。紧急情况请使用现场急停。</sys:String>
+  <sys:String x:Key="Ops.ScanDiagnostics" xml:space="preserve">扫码调试</sys:String>
+  <sys:String x:Key="Ops.CameraCalibration" xml:space="preserve">相机画面与校准</sys:String>
+  <sys:String x:Key="Ops.BackToDiagnostics" xml:space="preserve">返回调试画面</sys:String>
+  <sys:String x:Key="Ops.OpenCameraView" xml:space="preserve">查看相机画面</sys:String>
+  <sys:String x:Key="Ops.DebugEnded" xml:space="preserve">调试已结束。请查看工作站状态。</sys:String>
+  <sys:String x:Key="Ops.RoutineMaintenance" xml:space="preserve">日常维护与诊断</sys:String>
+  <sys:String x:Key="Ops.BackupResult" xml:space="preserve">查看备份结果</sys:String>
+  <sys:String x:Key="Ops.CancelExporting" xml:space="preserve">正在取消导出…</sys:String>
+  <sys:String x:Key="Ops.ExportDiagnostics" xml:space="preserve">导出诊断包…</sys:String>
+  <sys:String x:Key="Ops.DiagnosticsFile" xml:space="preserve">诊断包</sys:String>
+  <sys:String x:Key="Ops.Exporting" xml:space="preserve">正在导出诊断包…</sys:String>
+  <sys:String x:Key="Ops.ExportHelp" xml:space="preserve">导出系统日志和当前设备状态。</sys:String>
+  <sys:String x:Key="Ops.BackupPauseHint" xml:space="preserve">备份前会暂停接收新包裹。</sys:String>
+  <sys:String x:Key="Ops.ManageBackups" xml:space="preserve">管理备份</sys:String>
+  <sys:String x:Key="Ops.BackupHelp" xml:space="preserve">核验、导出或清理备份。</sys:String>
+  <sys:String x:Key="Ops.ResumeSupplyAction" xml:space="preserve">检查并恢复供包</sys:String>
+  <sys:String x:Key="Ops.ResumeSupplyHelp" xml:space="preserve">核对现场和待处理任务后恢复供包。</sys:String>
+  <sys:String x:Key="Ops.ReviewWork" xml:space="preserve">异常与任务核对</sys:String>
+  <sys:String x:Key="Ops.ReviewLeft" xml:space="preserve">核对左工位请求</sys:String>
+  <sys:String x:Key="Ops.ReviewRight" xml:space="preserve">核对右工位请求</sys:String>
+  <sys:String x:Key="Ops.ReviewRequestHelp" xml:space="preserve">核对超时或结果未知的请求后解除拦截。</sys:String>
+  <sys:String x:Key="Ops.ReviewRestore" xml:space="preserve">核对备份恢复</sys:String>
+  <sys:String x:Key="Ops.ReviewRestoreHelp" xml:space="preserve">核对恢复结果与待处理任务。</sys:String>
+  <sys:String x:Key="Ops.ReviewExceptions" xml:space="preserve">核对异常作业和扫码…</sys:String>
+  <sys:String x:Key="Ops.ReviewExceptionsHelp" xml:space="preserve">查看原作业和扫码的处理状态。</sys:String>
+  <sys:String x:Key="Ops.TraceTask" xml:space="preserve">按任务查询日志</sys:String>
+  <sys:String x:Key="Ops.TraceTaskHelp" xml:space="preserve">用任务号查找作业记录和日志。</sys:String>
+  <sys:String x:Key="Ops.OfflineMaintenanceTitle" xml:space="preserve">打开离线维护</sys:String>
+  <sys:String x:Key="Ops.OfflineMaintenanceGroup" xml:space="preserve">离线维护</sys:String>
+  <sys:String x:Key="Ops.OfflineMaintenanceScope" xml:space="preserve">管理备份、配置、恢复、回滚、清理和卸载。</sys:String>
+  <sys:String x:Key="Ops.BackupFile" xml:space="preserve">完整备份数据库</sys:String>
+  <sys:String x:Key="Ops.BackupConfirm" xml:space="preserve">备份会暂停接收新包裹。完成后，请检查工作站并恢复供包。</sys:String>
+  <sys:String x:Key="Ops.BackupNotStarted" xml:space="preserve">尚未确认暂停。请检查工作站后再创建备份。</sys:String>
+  <sys:String x:Key="Ops.BackupTarget" xml:space="preserve">备份目标 · </sys:String>
+  <sys:String x:Key="Ops.BackupWaiting" xml:space="preserve">正在创建备份。完成前请保持暂停。</sys:String>
+  <sys:String x:Key="Ops.BackupNotSubmitted" xml:space="preserve">备份命令尚未提交 · </sys:String>
+  <sys:String x:Key="Ops.BackupUnconfirmed" xml:space="preserve">备份结果待确认。请查看结果，勿重复创建。</sys:String>
+  <sys:String x:Key="Ops.BackupNoEvidence" xml:space="preserve">尚未找到完整备份。请继续核对原操作。</sys:String>
+  <sys:String x:Key="Ops.BackupIdentity" xml:space="preserve">备份编号 · </sys:String>
+  <sys:String x:Key="Ops.BackupCompleteUnconfirmed" xml:space="preserve">备份文件完整，创建结果仍待确认。</sys:String>
+  <sys:String x:Key="Ops.BackupSetVerified" xml:space="preserve">备份文件已核验，可在管理备份中处理。核对工作站后再恢复供包。</sys:String>
+  <sys:String x:Key="Ops.BackupSetNotVerified" xml:space="preserve">备份完整性尚未确认。请在管理备份中核对原备份。</sys:String>
+  <sys:String x:Key="Ops.TaskDetailsUnavailable" xml:space="preserve">无法打开作业详情。请按任务号查询记录。</sys:String>
+  <sys:String x:Key="Ops.TaskDetails" xml:space="preserve">作业记录 · </sys:String>
+  <sys:String x:Key="Ops.ActionStillRunning" xml:space="preserve">运维操作仍在进行。请等待结果或结束调试。</sys:String>
+  <sys:String x:Key="Ops.CloseWithEdits" xml:space="preserve">设置尚未保存。要放弃更改并关闭窗口吗？</sys:String>
+  <sys:String x:Key="Ops.EditsRetained" xml:space="preserve">可以继续编辑设置。</sys:String>
+  <sys:String x:Key="Advanced.Compare" xml:space="preserve">对比当前与待生效设置…</sys:String>
+  <sys:String x:Key="Advanced.Modules" xml:space="preserve">已安装模块…</sys:String>
+  <sys:String x:Key="Advanced.Inventory" xml:space="preserve">已安装组件…</sys:String>
+  <sys:String x:Key="Advanced.Installation" xml:space="preserve">安装与卸载组件…</sys:String>
+  <sys:String x:Key="Advanced.Bindings" xml:space="preserve">设备与工位分配…</sys:String>
+  <sys:String x:Key="Advanced.DataEditor" xml:space="preserve">编辑完整配置…</sys:String>
+  <sys:String x:Key="Advanced.ConfigurationRecords" xml:space="preserve">查看设置记录…</sys:String>
+  <sys:String x:Key="Advanced.ReviewBackup" xml:space="preserve">核对备份恢复…</sys:String>
+  <sys:String x:Key="Advanced.ReviewExceptionsMenu" xml:space="preserve">处理异常作业…</sys:String>
+  <sys:String x:Key="Advanced.Access" xml:space="preserve">管理授权…</sys:String>
+  <sys:String x:Key="Advanced.BindingTitle" xml:space="preserve">设备分配</sys:String>
+  <sys:String x:Key="Advanced.BindingHelp" xml:space="preserve">设备标识仅供查看。新增设备后可分配工位，使用完整配置前请先切换编辑方式。</sys:String>
+  <sys:String x:Key="Advanced.ValidateDraft" xml:space="preserve">检查全部设置</sys:String>
+  <sys:String x:Key="Advanced.SwitchToData" xml:space="preserve">在完整配置中编辑</sys:String>
+  <sys:String x:Key="Advanced.ReadSources" xml:space="preserve">读码设备 · 选择设备查看参数</sys:String>
+  <sys:String x:Key="Advanced.DeviceId" xml:space="preserve">设备 ID</sys:String>
+  <sys:String x:Key="Advanced.OriginalRole" xml:space="preserve">当前角色</sys:String>
+  <sys:String x:Key="Advanced.Provider" xml:space="preserve">已安装驱动</sys:String>
+  <sys:String x:Key="Advanced.ProviderHelp" xml:space="preserve">驱动必须与本次安装的版本和清单匹配</sys:String>
+  <sys:String x:Key="Advanced.InstanceId" xml:space="preserve">实例 ID</sys:String>
+  <sys:String x:Key="Advanced.Stations" xml:space="preserve">各工位设备 · 留空使用默认设备</sys:String>
+  <sys:String x:Key="Advanced.ReaderSource" xml:space="preserve">读码设备</sys:String>
+  <sys:String x:Key="Advanced.Scale" xml:space="preserve">工位秤</sys:String>
+  <sys:String x:Key="Advanced.Camera" xml:space="preserve">工位相机</sys:String>
+  <sys:String x:Key="Advanced.AssignedDevices" xml:space="preserve">设备分配 · 保存并重启后生效</sys:String>
+  <sys:String x:Key="Advanced.BindingScope" xml:space="preserve">备份、重量、图像和驱动参数请在设置页编辑。</sys:String>
+  <sys:String x:Key="Advanced.DataTitle" xml:space="preserve">完整配置</sys:String>
+  <sys:String x:Key="Advanced.DataHelp" xml:space="preserve">完整配置包含设备、工位和组件。检查通过后，请保存并重启。</sys:String>
+  <sys:String x:Key="Advanced.SwitchStructuredData" xml:space="preserve">切换到完整配置编辑</sys:String>
+  <sys:String x:Key="Advanced.LoadForm" xml:space="preserve">在表单中编辑当前配置</sys:String>
+  <sys:String x:Key="Advanced.ValidateFull" xml:space="preserve">检查完整配置</sys:String>
+  <sys:String x:Key="Advanced.ActiveAndPending" xml:space="preserve">当前设置 / 待生效设置</sys:String>
+  <sys:String x:Key="Advanced.PendingRestart" xml:space="preserve">重启后生效</sys:String>
+  <sys:String x:Key="Advanced.ModuleSettings" xml:space="preserve">模块设置</sys:String>
+  <sys:String x:Key="Advanced.ComponentSettings" xml:space="preserve">组件与设置</sys:String>
+  <sys:String x:Key="Advanced.AddComponent" xml:space="preserve">添加未分配组件</sys:String>
+  <sys:String x:Key="Advanced.RemoveComponent" xml:space="preserve">移除所选未分配组件</sys:String>
+  <sys:String x:Key="Advanced.Capability" xml:space="preserve">功能</sys:String>
+  <sys:String x:Key="Advanced.Target" xml:space="preserve">服务地址 / 设备 ID</sys:String>
+  <sys:String x:Key="Advanced.Contract" xml:space="preserve">接口版本</sys:String>
+  <sys:String x:Key="Advanced.RestoreReview" xml:space="preserve">恢复检查</sys:String>
+  <sys:String x:Key="Advanced.RestoreReviewHelp" xml:space="preserve">恢复后保持暂停。请核对原请求、结果未确认的任务、设备和 RCS，并查实最后使用的请求编号。核对后手动恢复供包。</sys:String>
+  <sys:String x:Key="Advanced.ReadRestore" xml:space="preserve">查看恢复详情</sys:String>
+  <sys:String x:Key="Advanced.ConfirmRestore" xml:space="preserve">确认检查并保持暂停</sys:String>
+  <sys:String x:Key="Advanced.RequestIdHelp" xml:space="preserve">已核实的最大请求编号（整数，至少等于原记录中的最大值）</sys:String>
+  <sys:String x:Key="Advanced.RequestId" xml:space="preserve">已核实的最大请求编号</sys:String>
+  <sys:String x:Key="Advanced.RestoreNotes" xml:space="preserve">恢复检查说明</sys:String>
+  <sys:String x:Key="Advanced.PackageTitle" xml:space="preserve">组件安装</sys:String>
+  <sys:String x:Key="Advanced.PackagePath" xml:space="preserve">已签名安装包路径</sys:String>
+  <sys:String x:Key="Advanced.PackageHash" xml:space="preserve">安装包校验值</sys:String>
+  <sys:String x:Key="Advanced.VerifyInstall" xml:space="preserve">验证签名并安装</sys:String>
+  <sys:String x:Key="Advanced.RemoveHelp" xml:space="preserve">可卸载未被设置、作业记录或备份使用的组件。</sys:String>
+  <sys:String x:Key="Advanced.RemovePackage" xml:space="preserve">卸载所选组件</sys:String>
+  <sys:String x:Key="Advanced.RecoverInstallDetails" xml:space="preserve">按操作编号继续安装</sys:String>
+  <sys:String x:Key="Advanced.RecoverInstallHelp" xml:space="preserve">请从原安装日志复制确切的操作编号。</sys:String>
+  <sys:String x:Key="Advanced.RecoverInstall" xml:space="preserve">继续原安装</sys:String>
+  <sys:String x:Key="Advanced.ExceptionTitle" xml:space="preserve">异常作业</sys:String>
+  <sys:String x:Key="Advanced.ExceptionHelp" xml:space="preserve">请在记录中选中作业。格口未确认时只查结果，不重发。</sys:String>
+  <sys:String x:Key="Advanced.HandlingNote" xml:space="preserve">处理说明（包裹已检查并取下）</sys:String>
+  <sys:String x:Key="Advanced.ContinueUpload" xml:space="preserve">继续附加文件上传</sys:String>
+  <sys:String x:Key="Advanced.CancelRequest" xml:space="preserve">取消未发送的请求</sys:String>
+  <sys:String x:Key="Advanced.ConfirmBacklog" xml:space="preserve">确认已检查积压包裹</sys:String>
+  <sys:String x:Key="Advanced.ArchiveWork" xml:space="preserve">归档已完成作业</sys:String>
+  <sys:String x:Key="Advanced.ConflictId" xml:space="preserve">冲突作业编号</sys:String>
+  <sys:String x:Key="Advanced.ConfirmConflict" xml:space="preserve">确认作业冲突已解决</sys:String>
+  <sys:String x:Key="Advanced.ReceiptHelp" xml:space="preserve">请选择一条接收记录，再查看结果。</sys:String>
+  <sys:String x:Key="Advanced.ReceiptId" xml:space="preserve">接收记录编号</sys:String>
+  <sys:String x:Key="Advanced.ReadReceipt" xml:space="preserve">查看所选作业的接收记录</sys:String>
+  <sys:String x:Key="Advanced.QueryMissingResult" xml:space="preserve">查询请求结果</sys:String>
+  <sys:String x:Key="Advanced.ReviewScans" xml:space="preserve">核对待处理扫码</sys:String>
+  <sys:String x:Key="Advanced.ReviewScansHelp" xml:space="preserve">扫码可能还未生成作业。请暂停供包，检查包裹并记录结果。</sys:String>
+  <sys:String x:Key="Advanced.LoadScans" xml:space="preserve">查看待处理扫码</sys:String>
+  <sys:String x:Key="Advanced.PendingScans" xml:space="preserve">待核对的扫码</sys:String>
+  <sys:String x:Key="Advanced.ScanDetails" xml:space="preserve">扫码详情</sys:String>
+  <sys:String x:Key="Advanced.ReviewNotes" xml:space="preserve">核对说明</sys:String>
+  <sys:String x:Key="Advanced.ConfirmScan" xml:space="preserve">确认已核对</sys:String>
+  <sys:String x:Key="Advanced.BackupTitle" xml:space="preserve">完整备份</sys:String>
+  <sys:String x:Key="Advanced.BackupLocation" xml:space="preserve">备份保存位置</sys:String>
+  <sys:String x:Key="Advanced.BackupContents" xml:space="preserve">请将数据库文件和同名 .recovery 文件夹一起保管，在维护工具中恢复。</sys:String>
+  <sys:String x:Key="Advanced.CreateBackup" xml:space="preserve">创建完整备份</sys:String>
+  <sys:String x:Key="Advanced.BackupPath" xml:space="preserve">新备份路径</sys:String>
+  <sys:String x:Key="Advanced.TemplatesAndDisplay" xml:space="preserve">模板与显示</sys:String>
+  <sys:String x:Key="Advanced.Templates" xml:space="preserve">设置模板</sys:String>
+  <sys:String x:Key="Advanced.TemplateHelp" xml:space="preserve">用模板把通用设置复制到另一台供包台；现场参数和数据需单独配置。</sys:String>
+  <sys:String x:Key="Advanced.PreviewTemplate" xml:space="preserve">导入并预览模板…</sys:String>
+  <sys:String x:Key="Advanced.LocalDisplay" xml:space="preserve">本机显示偏好</sys:String>
+  <sys:String x:Key="Advanced.LocalDisplayHelp" xml:space="preserve">在系统设置中修改显示偏好，按当前 Windows 用户保存。</sys:String>
+  <sys:String x:Key="Ops.OpenOfflineAction" xml:space="preserve">打开离线维护…</sys:String>
+  <sys:String x:Key="Param.PageOf" xml:space="preserve">第 {0} / {1} 页 · {2} · {3}</sys:String>
+  <sys:String x:Key="Setup.FirstCameras" xml:space="preserve">左右相机</sys:String>
+  <sys:String x:Key="Setup.FirstRules" xml:space="preserve">识读规则</sys:String>
+  <sys:String x:Key="Work.MainLane" xml:space="preserve">主工位</sys:String>
+  <sys:String x:Key="Work.AgvNumbered" xml:space="preserve">{0} · {1}</sys:String>
+  <sys:String x:Key="Discovery.Scanning" xml:space="preserve">正在扫描…</sys:String>
+  <sys:String x:Key="Discovery.Rescan" xml:space="preserve">重新扫描</sys:String>
+  <sys:String x:Key="Discovery.Engine" xml:space="preserve">按识码方式扫描</sys:String>
+  <sys:String x:Key="Discovery.Unassigned" xml:space="preserve">未绑定</sys:String>
+  <sys:String x:Key="Discovery.Assigned" xml:space="preserve">已分配 · {0}</sys:String>
+  <sys:String x:Key="Discovery.NoEngine" xml:space="preserve">当前没有可扫描的海康相机。</sys:String>
+  <sys:String x:Key="Discovery.NoCamera" xml:space="preserve">未找到相机。请检查网线、供电和网络设置。</sys:String>
+  <sys:String x:Key="Discovery.CamerasFound" xml:space="preserve">找到 {0} 台海康相机。</sys:String>
+  <sys:String x:Key="Discovery.Model" xml:space="preserve">相机型号</sys:String>
+  <sys:String x:Key="Discovery.Serial" xml:space="preserve">序列号</sys:String>
+  <sys:String x:Key="Discovery.Status" xml:space="preserve">当前状态</sys:String>
+  <sys:String x:Key="Discovery.RescanEngine" xml:space="preserve">请选择该工位的识码方式并重新扫描。</sys:String>
+  <sys:String x:Key="Discovery.AssignedElsewhere" xml:space="preserve">另一工位已使用此相机。请先清空另一工位的 IP 地址。</sys:String>
+  <sys:String x:Key="Discovery.BindLeft" xml:space="preserve">设为左相机</sys:String>
+  <sys:String x:Key="Discovery.BindRight" xml:space="preserve">设为右相机</sys:String>
+  <sys:String x:Key="Discovery.UnlockAgain" xml:space="preserve">编辑授权已到期。请重新解锁后再选相机。</sys:String>
+  <sys:String x:Key="Discovery.ScanFailed" xml:space="preserve">相机扫描未完成。请检查网络和驱动后再试。</sys:String>
+  <sys:String x:Key="Setup.ContinueSettings" xml:space="preserve">继续填写设置</sys:String>
+  <sys:String x:Key="Setup.RepairRestore" xml:space="preserve">修复恢复入口…</sys:String>
+  <sys:String x:Key="Setup.ReviewRestore" xml:space="preserve">核对并接管恢复…</sys:String>
 </ResourceDictionary>

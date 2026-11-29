@@ -214,10 +214,9 @@ public sealed partial class SupplyStationPositionViewModel : INotifyPropertyChan
     public string Heading => requestedPosition == "left" ? UiText.Get("Work.LeftLane") : UiText.Get("Work.RightLane");
     StationVehicleState? vehicle;
     public string VehicleNumberText => vehicle?.VehicleNo ?? UiText.Get("Work.Vehicle");
-    public string VehicleStatusText => vehicle is null ? UiText.Get("Work.VehiclePending") : VehicleNumberText + " · " + (vehicle.Status switch
-    { "IDLE" => CanAdmit || CanSubmitBarcode ? UiText.Get("Work.CompactCanLoad") : UiText.Get("Work.VehicleNotReady"), "TASKING" => UiText.Get("Work.VehicleBusy"), _ => UiText.Get("Common.Pending") });
-    public string CompactVehicleStatusText => vehicle?.Status switch { "IDLE" => CanAdmit || CanSubmitBarcode ? UiText.Get("Work.CompactCanLoad") : UiText.Get("Work.VehicleNotReady"), "TASKING" => UiText.Get("Work.VehicleBusy"), _ => UiText.Get("Common.Pending") };
-    public string VehicleStatusForegroundKey => vehicle?.Status switch { "IDLE" when CanAdmit || CanSubmitBarcode => "OperatorSuccess", "TASKING" => "OperatorDanger", _ => "Muted" };
+    public string VehicleStatusText => vehicle is null ? UiText.Get("Work.VehiclePending") : UiText.Format("Work.AgvNumbered", CompactVehicleStatusText, VehicleNumberText);
+    public string CompactVehicleStatusText => vehicle?.Status switch { "IDLE" => UiText.Get("Work.CompactCanLoad"), "TASKING" => UiText.Get("Work.VehicleBusy"), _ => UiText.Get("Work.VehiclePending") };
+    public string VehicleStatusForegroundKey => vehicle?.Status switch { "IDLE" => "OperatorSuccess", "TASKING" => "OperatorDanger", _ => "Muted" };
     public bool InputTargetActive => owner.InputTargetPosition == PositionId;
     internal void SetInputFocused(bool focused) { if (focused && !SupplyEnabled) return; if (focused || InputTargetActive) owner.SetInputTarget(focused ? PositionId : ""); }
     internal void RefreshLanguage() => PropertyChanged?.Invoke(this, new(null));

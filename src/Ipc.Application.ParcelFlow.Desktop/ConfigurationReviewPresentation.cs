@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Ipc.Application.Contracts;
 using Ipc.Platform;
+using Ipc.Presentation.Wpf;
 namespace Ipc.Application.ParcelFlow.Desktop;
 
 public sealed record ConfigurationChangeItem(string Category, string Object, string Label, string Before, string After, string Path, string TechnicalPath)
@@ -22,12 +23,12 @@ public partial class ParcelViewModel
     public string ConfigurationSubmissionDetail => configurationSubmissionDetail;
     public bool ConfigurationReviewIsCurrent => reviewedConfigurationSignature is not null && reviewedConfigurationSignature == CurrentReviewSignature();
     public bool CanReviewConfiguration => !Busy && (HasUnconfirmedConfigurationSubmission || HasUnsavedConfiguration || HasUnsavedDisplayPreferences);
-    public string ConfigurationSaveActionText => HasUnconfirmedConfigurationSubmission ? "查看保存结果…" : "保存设置";
+    public string ConfigurationSaveActionText => UiText.Get(HasUnconfirmedConfigurationSubmission ? "Settings.CheckSave" : "Param.SaveApply");
     public bool CanSubmitReviewedConfiguration => (CanConfigure || IsManagementMode && !HasUnsavedConfiguration && HasUnsavedDisplayPreferences) && ConfigurationReviewIsCurrent && reviewedConfigurationChanges.Length > 0 && !HasUnconfirmedConfigurationSubmission && (HasUnsavedConfiguration || HasUnsavedDisplayPreferences);
     public ConfigurationChangeItem[] ReviewedConfigurationChanges => reviewedConfigurationChanges;
-    public string ConfigurationDraftStatusText => HasUnconfirmedConfigurationSubmission ? "保存结果未确认" : HasUnsavedConfiguration || HasUnsavedDisplayPreferences ? "有未保存的更改" : "没有未保存的更改";
+    public string ConfigurationDraftStatusText => HasUnconfirmedConfigurationSubmission ? UiText.Get("Settings.SaveUnconfirmed") : UiText.Get(HasUnsavedConfiguration || HasUnsavedDisplayPreferences ? "Param.Dirty" : "Param.AllApplied");
     public bool HasPreferenceSaveFailure => smPreferences?.LastSaveComplete == false;
-    public string ConfigurationActivationGuidance => DesktopProfile.SupportsLiveConfiguration ? "条码规则、相机和 RCS 设置符合当前责任条件时可热生效，只重新连接对应设备；受阻或混合其他设置时待重启。以保存回执为准。" : "保存后需重启软件生效；重启前继续使用当前设置。";
+    public string ConfigurationActivationGuidance => UiText.Get(DesktopProfile.SupportsLiveConfiguration ? "Param.ApplyGuidance" : "Param.RestartGuidance");
     public string ConfigurationSavedStatusText => HasUnconfirmedConfigurationSubmission ? "请先查看上次保存结果" : Snapshot?.Configuration.Failure is not null ? ConfigurationActivationOutcome :
         Snapshot?.Configuration.Pending is not null ? "已保存 · 重启软件后生效" : configurationSubmissionOutcome == "Effective" ? "设置已保存并生效" : ConfigurationActivationGuidance;
     string CurrentReviewSignature() => configurationAuthority + "\n" + (configurationAuthority == "高级JSON" ? ConfigurationDraft : ConfigurationEditSignature()) + "\n" + WindowModeDraft + "\n" + smPreferences?.Signature;
@@ -50,12 +51,12 @@ public partial class ParcelViewModel
             configurationSubmissionOutcome = ""; NotifyConfigurationReview(); return true;
         }
         if (configurationAuthority == "结构化表单" && ParameterEditor is { } identityEditor && !await identityEditor.PrepareCameraIdentitiesAsync())
-        { Message = "未能读取相机序列号，请检查标出的相机设置；输入已保留。"; return false; }
+        { Message = UiText.Get("Param.NoCameraSerial"); return false; }
         if (configurationAuthority == "结构化表单" && ParameterEditor is { } editor && !editor.ValidateFields())
         {
             validationState = "有设置需要修正";
             NotifyConfigurationEditorState();
-            Message = ChineseInterfaceText.ParameterMessage(editor.Issues[0].Message, "请修正标出的设置后再保存。") + "已填写的内容会保留。";
+            Message = ChineseInterfaceText.ParameterMessage(editor.Issues[0].Message, UiText.Get("Param.FixHighlighted"));
             return false;
         }
         ParcelConfiguration candidate;
@@ -64,15 +65,15 @@ public partial class ParcelViewModel
         {
             validationState = "有设置需要修正";
             if (configurationAuthority == "结构化表单") ParameterEditor?.Report(error.Message);
-            NotifyConfigurationEditorState(); Message = "设置检查未通过，请修正标出的参数；输入已保留。"; return false;
+            NotifyConfigurationEditorState(); Message = UiText.Get("Param.FixHighlighted"); return false;
         }
         var signature = CurrentReviewSignature();
         var validation = await ServiceAsync(() => application.ValidateConfigurationAsync(candidate));
         if (signature != CurrentReviewSignature())
-        { validationState = "检查期间输入已改变"; NotifyConfigurationEditorState(); Message = "输入已改变，本次检查已过期。请重新保存以检查当前更改。"; return false; }
+        { validationState = "检查期间输入已改变"; NotifyConfigurationEditorState(); Message = UiText.Get("Param.ChangeDuringValidation"); return false; }
         validationState = validation.Status == "Validated" ? "检查通过" : ChineseInterfaceText.ParameterMessage(validation.Reason, "检查未通过，请查看诊断详情并修正设置。");
         if (validation.Status != "Validated")
-        { if (configurationAuthority == "结构化表单") ParameterEditor?.Report(validation.Reason); NotifyConfigurationEditorState(); Message = validationState + "已填写的内容会保留。"; return false; }
+        { if (configurationAuthority == "结构化表单") ParameterEditor?.Report(validation.Reason); NotifyConfigurationEditorState(); Message = validationState; return false; }
         // The same rules the Application applies; it may still fall back to a restart (e.g. an unconfirmed request).
         var live = Snapshot is { } snapshot && (ConfigurationActivation.RulesOnly(snapshot.ApplicationId, snapshot.Configuration.Effective, snapshot.Configuration.Pending, candidate) ||
             ConfigurationActivation.LiveDevices(snapshot.ApplicationId, snapshot.Configuration.Effective, snapshot.Configuration.Pending, candidate) is not null);

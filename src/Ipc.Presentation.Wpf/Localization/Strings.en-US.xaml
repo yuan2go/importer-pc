@@ -50,7 +50,7 @@ Original operation: </sys:String>
     <sys:String x:Key="Setup.Incomplete" xml:space="preserve">Setup incomplete</sys:String>
     <sys:String x:Key="Setup.Installing" xml:space="preserve">Installing</sys:String>
     <sys:String x:Key="Setup.Preparing" xml:space="preserve">Preparing setup</sys:String>
-    <sys:String x:Key="Setup.Options" xml:space="preserve">Setup options</sys:String>
+    <sys:String x:Key="Setup.Options" xml:space="preserve">Installation Location and Options</sys:String>
     <sys:String x:Key="Setup.Confirm" xml:space="preserve">Confirm installation</sys:String>
     <sys:String x:Key="Setup.Complete" xml:space="preserve">Setup complete</sys:String>
     <sys:String x:Key="Setup.EditOptions" xml:space="preserve">Edit options</sys:String>
@@ -67,7 +67,7 @@ Original operation: </sys:String>
     <sys:String x:Key="Setup.CancellationNotice" xml:space="preserve">Cancel is available when the current step permits it. After cancelling, wait for the result. Closing the window does not roll back setup.</sys:String>
     <sys:String x:Key="Setup.CheckingMedia" xml:space="preserve">Checking installation files. Please wait…</sys:String>
     <sys:String x:Key="Setup.ReviewReady" xml:space="preserve">Options verified. Review the impact. Setup changes this computer only after you select Install.</sys:String>
-    <sys:String x:Key="Setup.ChooseOptions" xml:space="preserve">Choose the installation location and options, then select Next.</sys:String>
+    <sys:String x:Key="Setup.ChooseOptions" xml:space="preserve">Choose the installation folders and shortcuts, then continue.</sys:String>
     <sys:String x:Key="Setup.ActionLabel" xml:space="preserve">Operation: </sys:String>
     <sys:String x:Key="Setup.ConfirmOptions" xml:space="preserve">. Confirm the following options to proceed.</sys:String>
     <sys:String x:Key="Setup.Installed" xml:space="preserve">Cainiao Induction Station is installed.</sys:String>
@@ -247,11 +247,11 @@ Current build → target build:
     <sys:String x:Key="Setup.CouldNotReadDeployment" xml:space="preserve">
 Current registration could not be read: </sys:String>
     <sys:String x:Key="Setup.CopyVersion" xml:space="preserve">Version information (select to copy)</sys:String>
-    <sys:String x:Key="Setup.StepWelcome" xml:space="preserve">1  Welcome and location</sys:String>
-    <sys:String x:Key="Setup.StepInstall" xml:space="preserve">2  Install</sys:String>
-    <sys:String x:Key="Setup.StepFinished" xml:space="preserve">3  Finish</sys:String>
-    <sys:String x:Key="Setup.StepOptions" xml:space="preserve">1  Setup options</sys:String>
-    <sys:String x:Key="Setup.StepConfirm" xml:space="preserve">2  Confirm and install</sys:String>
+    <sys:String x:Key="Setup.StepWelcome" xml:space="preserve">Installation Location and Options</sys:String>
+    <sys:String x:Key="Setup.StepInstall" xml:space="preserve">Confirm Installation</sys:String>
+    <sys:String x:Key="Setup.StepFinished" xml:space="preserve">Installation Complete</sys:String>
+    <sys:String x:Key="Setup.StepOptions" xml:space="preserve">Installation Location and Options</sys:String>
+    <sys:String x:Key="Setup.StepConfirm" xml:space="preserve">Confirm Installation</sys:String>
     <sys:String x:Key="Setup.VersionInformation" xml:space="preserve">Version information</sys:String>
     <sys:String x:Key="Setup.MaintenanceUnknown" xml:space="preserve">The last result is unconfirmed. Check it before retrying. You may close this window and the records will be kept.</sys:String>
     <sys:String x:Key="Setup.MaintenancePastUnknown" xml:space="preserve">The last maintenance result is unconfirmed. Do not repeat the operation.
@@ -321,12 +321,12 @@ Check the original receipt and current state before retrying. A failure does not
   <sys:String x:Key="Work.DismissNotice" xml:space="preserve">Dismiss</sys:String>
   <sys:String x:Key="Work.LastResult" xml:space="preserve">Latest operation result. Select to copy.</sys:String>
   <sys:String x:Key="Work.WindowTooSmall" xml:space="preserve">The work view needs at least 800 × 420. Maximize the window. Cameras and active work are unchanged.</sys:String>
-  <sys:String x:Key="Work.Lane" xml:space="preserve">Induction lane</sys:String>
+  <sys:String x:Key="Work.Lane" xml:space="preserve">Station</sys:String>
   <sys:String x:Key="Work.Enable" xml:space="preserve">Enable</sys:String>
   <sys:String x:Key="Work.Disable" xml:space="preserve">Disable</sys:String>
   <sys:String x:Key="Work.DisablePending" xml:space="preserve">Disabling</sys:String>
-  <sys:String x:Key="Work.EnableLane" xml:space="preserve">Enable this lane</sys:String>
-  <sys:String x:Key="Work.DisableLane" xml:space="preserve">Disable this lane</sys:String>
+  <sys:String x:Key="Work.EnableLane" xml:space="preserve">Enable Station</sys:String>
+  <sys:String x:Key="Work.DisableLane" xml:space="preserve">Disable Station</sys:String>
   <sys:String x:Key="Work.BarcodeInput" xml:space="preserve">Current barcode. Enter to submit.</sys:String>
   <sys:String x:Key="Work.BarcodeHelp" xml:space="preserve">Select this lane and enter the full barcode, including leading zeros. Typing replaces the displayed code. Press Enter or select Submit.</sys:String>
   <sys:String x:Key="Work.ClearInput" xml:space="preserve">Clear input</sys:String>
@@ -382,12 +382,12 @@ Check the original receipt and current state before retrying. A failure does not
   <sys:String x:Key="History.Export" xml:space="preserve">Export table</sys:String>
   <sys:String x:Key="History.ExportHelp" xml:space="preserve">Run a search before exporting the results.</sys:String>
   <sys:String x:Key="History.CancelExport" xml:space="preserve">Cancel export</sys:String>
-  <sys:String x:Key="History.Filters" xml:space="preserve">Filters · Barcode, lane, status and time</sys:String>
+  <sys:String x:Key="History.Filters" xml:space="preserve">Filter by barcode, station, status, or time</sys:String>
   <sys:String x:Key="History.Barcode" xml:space="preserve">Full barcode</sys:String>
   <sys:String x:Key="History.BarcodeAccessible" xml:space="preserve">Full historical barcode</sys:String>
   <sys:String x:Key="History.BarcodeHelp" xml:space="preserve">Enter the full barcode with leading zeros.</sys:String>
-  <sys:String x:Key="History.LaneAccessible" xml:space="preserve">Historical lane</sys:String>
-  <sys:String x:Key="History.LaneHelp" xml:space="preserve">Filter by lane. For a disabled lane, enter its ID under More filters.</sys:String>
+  <sys:String x:Key="History.LaneAccessible" xml:space="preserve">Station History</sys:String>
+  <sys:String x:Key="History.LaneHelp" xml:space="preserve">Filter by station. Use More Filters to find inactive station IDs.</sys:String>
   <sys:String x:Key="History.BusinessState" xml:space="preserve">Work status</sys:String>
   <sys:String x:Key="History.StateAccessible" xml:space="preserve">Historical work status</sys:String>
   <sys:String x:Key="History.TimeRange" xml:space="preserve">Time range</sys:String>
@@ -401,8 +401,8 @@ Check the original receipt and current state before retrying. A failure does not
   <sys:String x:Key="History.MoreFilters" xml:space="preserve">More filters and search details</sys:String>
   <sys:String x:Key="History.Request" xml:space="preserve">Request ID</sys:String>
   <sys:String x:Key="History.OriginalRequest" xml:space="preserve">Original request ID</sys:String>
-  <sys:String x:Key="History.ExactLane" xml:space="preserve">Historical lane ID</sys:String>
-  <sys:String x:Key="History.ExactLaneAccessible" xml:space="preserve">Exact historical lane ID</sys:String>
+  <sys:String x:Key="History.ExactLane" xml:space="preserve">Historical Station ID</sys:String>
+  <sys:String x:Key="History.ExactLaneAccessible" xml:space="preserve">Historical Station ID</sys:String>
   <sys:String x:Key="History.ScannedAt" xml:space="preserve">Scan time</sys:String>
   <sys:String x:Key="History.Chute" xml:space="preserve">Chute</sys:String>
   <sys:String x:Key="History.BarcodeImage" xml:space="preserve">Barcode / image</sys:String>
@@ -503,7 +503,7 @@ Check the original receipt and current state before retrying. A failure does not
   <sys:String x:Key="Work.RcsNotConfiguredDetail" xml:space="preserve">RCS service: Not configured</sys:String>
   <sys:String x:Key="Work.RcsConfirmDetail" xml:space="preserve">RCS service: Checking connection</sys:String>
   <sys:String x:Key="Work.RcsUnknownDetail" xml:space="preserve">RCS service: Unknown status</sys:String>
-  <sys:String x:Key="Work.RcsOnline" xml:space="preserve">RCS: Online</sys:String>
+  <sys:String x:Key="Work.RcsOnline" xml:space="preserve">RCS Online</sys:String>
   <sys:String x:Key="Work.RcsOffline" xml:space="preserve">RCS: Offline</sys:String>
   <sys:String x:Key="Work.RcsSimulated" xml:space="preserve">RCS: Simulation</sys:String>
   <sys:String x:Key="Work.RcsNotConfigured" xml:space="preserve">RCS: Not set</sys:String>
@@ -537,13 +537,13 @@ Check the original receipt and current state before retrying. A failure does not
   <sys:String x:Key="Work.ReferenceAccepted" xml:space="preserve">Simulated barcode submitted. Waiting for the result.</sys:String>
   <sys:String x:Key="Work.ReferenceNotAccepted" xml:space="preserve">Simulated scan was not accepted. Check the lane notice.</sys:String>
   <sys:String x:Key="Work.SimulateRead" xml:space="preserve">Simulate lane scan</sys:String>
-  <sys:String x:Key="Work.LeftLane" xml:space="preserve">Left lane</sys:String>
-  <sys:String x:Key="Work.RightLane" xml:space="preserve">Right lane</sys:String>
+  <sys:String x:Key="Work.LeftLane" xml:space="preserve">Left Station</sys:String>
+  <sys:String x:Key="Work.RightLane" xml:space="preserve">Right Station</sys:String>
   <sys:String x:Key="Work.Vehicle" xml:space="preserve">Vehicle</sys:String>
-  <sys:String x:Key="Work.VehiclePending" xml:space="preserve">Vehicle: Pending</sys:String>
+  <sys:String x:Key="Work.VehiclePending" xml:space="preserve">Waiting for AGV</sys:String>
   <sys:String x:Key="Work.CanLoad" xml:space="preserve">Ready to load</sys:String>
-  <sys:String x:Key="Work.VehicleNotReady" xml:space="preserve">Not ready</sys:String>
-  <sys:String x:Key="Work.VehicleBusy" xml:space="preserve">Busy</sys:String>
+  <sys:String x:Key="Work.VehicleNotReady" xml:space="preserve">AGV Pending</sys:String>
+  <sys:String x:Key="Work.VehicleBusy" xml:space="preserve">AGV Working</sys:String>
   <sys:String x:Key="Common.NotConfigured" xml:space="preserve">Not configured</sys:String>
   <sys:String x:Key="Common.ConfigurePending" xml:space="preserve">Not set</sys:String>
   <sys:String x:Key="Work.AddressMissing" xml:space="preserve">Address not configured</sys:String>
@@ -618,8 +618,8 @@ Original result time: </sys:String>
   <sys:String x:Key="Work.CameraLastConfirmed" xml:space="preserve"> · Last confirmed: </sys:String>
   <sys:String x:Key="Work.StatusWaitingRecovery" xml:space="preserve">Status unavailable. Waiting for recovery.</sys:String>
   <sys:String x:Key="Work.ViewportTooSmall" xml:space="preserve">Maximize the window.</sys:String>
-  <sys:String x:Key="Work.LaneDisabled" xml:space="preserve">This lane is disabled.</sys:String>
-  <sys:String x:Key="Work.LaneStatusReading" xml:space="preserve">Reading lane status</sys:String>
+  <sys:String x:Key="Work.LaneDisabled" xml:space="preserve">Station Disabled</sys:String>
+  <sys:String x:Key="Work.LaneStatusReading" xml:space="preserve">Checking station status</sys:String>
   <sys:String x:Key="Work.TaskConflictPrefix" xml:space="preserve">Conflicting task information. New work paused while checking task </sys:String>
   <sys:String x:Key="Work.NotEnabled" xml:space="preserve">Not enabled</sys:String>
   <sys:String x:Key="Work.TaskConflictRereading" xml:space="preserve">Conflicting task information · Rechecking</sys:String>
@@ -639,7 +639,7 @@ Original result time: </sys:String>
   <sys:String x:Key="Work.UnknownLocked" xml:space="preserve">Result unconfirmed · Lane locked</sys:String>
   <sys:String x:Key="Work.ConflictLocked" xml:space="preserve">Conflicting chute result · Lane locked</sys:String>
   <sys:String x:Key="Work.ConflictDoNotUse" xml:space="preserve">The result conflicts with the original request. Do not use the chute.</sys:String>
-  <sys:String x:Key="Work.TimeoutNoResend" xml:space="preserve">The chute response timed out. The request will not be resent. Do not scan again.</sys:String>
+  <sys:String x:Key="Work.TimeoutNoResend" xml:space="preserve">The chute request timed out. Check the result before scanning again.</sys:String>
   <sys:String x:Key="Work.UnknownNoResend" xml:space="preserve">The chute result is unconfirmed. The request will not be resent. Do not scan again.</sys:String>
   <sys:String x:Key="Work.FullBarcodePrefix" xml:space="preserve">Full barcode: </sys:String>
   <sys:String x:Key="Work.LastFourPrefix" xml:space="preserve">Last 4 digits: </sys:String>
@@ -726,7 +726,7 @@ After confirming, you can handle the next parcel.</sys:String>
   <sys:String x:Key="Work.WaitRescan" xml:space="preserve">Waiting for a new scan</sys:String>
   <sys:String x:Key="Work.Processing" xml:space="preserve">Processing</sys:String>
   <sys:String x:Key="Work.NoChute" xml:space="preserve">No chute received</sys:String>
-  <sys:String x:Key="Work.PreviousChuteReadOnly" xml:space="preserve">Previous chute, view only</sys:String>
+  <sys:String x:Key="Work.PreviousChuteReadOnly" xml:space="preserve">Previous Chute · View Only</sys:String>
   <sys:String x:Key="Work.ChuteNotYetAvailable" xml:space="preserve">Processing. A valid chute has not arrived yet.</sys:String>
   <sys:String x:Key="Work.CurrentChuteCopy" xml:space="preserve">Current valid chute. Select to copy.</sys:String>
   <sys:String x:Key="Work.PreviousChuteStatus" xml:space="preserve">Previous parcel: Chute assigned · View only</sys:String>
@@ -790,14 +790,14 @@ After confirming, you can handle the next parcel.</sys:String>
   <sys:String x:Key="Settings.ReviewChanges" xml:space="preserve">Review changes</sys:String>
   <sys:String x:Key="Ops.Connected" xml:space="preserve">Workstation connected</sys:String>
   <sys:String x:Key="Ops.VerifiedTime" xml:space="preserve">Local read-only connection verified · Status time {0}</sys:String>
-  <sys:String x:Key="Ops.StationName" xml:space="preserve">Station {0}</sys:String>
+  <sys:String x:Key="Ops.StationName" xml:space="preserve">Site · {0}</sys:String>
   <sys:String x:Key="Ops.PendingYes" xml:space="preserve">Settings pending</sys:String>
   <sys:String x:Key="Ops.PendingNo" xml:space="preserve">No pending settings</sys:String>
   <sys:String x:Key="Ops.Executing" xml:space="preserve">Requests in progress: {0}</sys:String>
   <sys:String x:Key="Ops.RuntimeInfo" xml:space="preserve">Runtime instance: {0}
 Snapshot revision: {1}</sys:String>
-  <sys:String x:Key="Ops.LeftPosition" xml:space="preserve">Left lane</sys:String>
-  <sys:String x:Key="Ops.RightPosition" xml:space="preserve">Right lane</sys:String>
+  <sys:String x:Key="Ops.LeftPosition" xml:space="preserve">Left Station</sys:String>
+  <sys:String x:Key="Ops.RightPosition" xml:space="preserve">Right Station</sys:String>
   <sys:String x:Key="Ops.NoPosition" xml:space="preserve">The workstation has not reported this lane's status.</sys:String>
   <sys:String x:Key="Ops.CanInduct" xml:space="preserve">Ready for induction</sys:String>
   <sys:String x:Key="Ops.CannotInduct" xml:space="preserve">Induction unavailable</sys:String>
@@ -873,7 +873,7 @@ Action incomplete: </sys:String>
 Select Scan to start.</sys:String>
   <sys:String x:Key="Debug.ManualRequest" xml:space="preserve">This request uses manual input.</sys:String>
   <sys:String x:Key="Debug.ReconcileFirst" xml:space="preserve">Check this lane's previous diagnostics command before changing cameras.</sys:String>
-  <sys:String x:Key="Ops.EnterDebug" xml:space="preserve">Start diagnostics (pause all induction)</sys:String>
+  <sys:String x:Key="Ops.EnterDebug" xml:space="preserve">Start Device Diagnostics</sys:String>
   <sys:String x:Key="Ops.LeaveDebug" xml:space="preserve">End diagnostics and resume</sys:String>
   <sys:String x:Key="Ops.DebugRecords" xml:space="preserve">Diagnostics records</sys:String>
   <sys:String x:Key="Ops.ConnectionDiagnostics" xml:space="preserve">Connection diagnostics</sys:String>
@@ -882,7 +882,7 @@ Select Scan to start.</sys:String>
   <sys:String x:Key="Ops.BackupPlan" xml:space="preserve">Backup schedule and status</sys:String>
   <sys:String x:Key="Ops.OfflineMaintenanceNotice" xml:space="preserve">Close the workstation completely before offline maintenance. Selecting this action closes this tool and opens the offline maintenance program.</sys:String>
   <sys:String x:Key="Ops.ViewBackupResult" xml:space="preserve">View backup result</sys:String>
-  <sys:String x:Key="Ops.CreateBackup" xml:space="preserve">Create full backup…</sys:String>
+  <sys:String x:Key="Ops.CreateBackup" xml:space="preserve">Create Full Backup…</sys:String>
   <sys:String x:Key="Ops.TechnicalDetails" xml:space="preserve">Technical details</sys:String>
   <sys:String x:Key="Ops.CalibrateEmpty" xml:space="preserve">Confirm an empty tray and calibrate</sys:String>
   <sys:String x:Key="Ops.WaitRead" xml:space="preserve">Waiting for a reading</sys:String>
@@ -919,7 +919,7 @@ Select Scan to start.</sys:String>
   <sys:String x:Key="Param.StationCodeHint" xml:space="preserve">RCS code for this whole workstation, shared by both lanes for chute requests and heartbeats.</sys:String>
   <sys:String x:Key="Param.RcsService" xml:space="preserve">RCS service</sys:String>
   <sys:String x:Key="Param.RcsProtocol" xml:space="preserve">Protocol and heartbeat</sys:String>
-  <sys:String x:Key="Param.RcsBoth" xml:space="preserve">Both lanes use this RCS address. Follow the prompts to reconnect or restart after saving.</sys:String>
+  <sys:String x:Key="Param.RcsBoth" xml:space="preserve">Both stations use this RCS address. Follow the prompt to reconnect or restart after saving.</sys:String>
   <sys:String x:Key="Param.TargetRequired" xml:space="preserve">Service address *</sys:String>
   <sys:String x:Key="Param.Target" xml:space="preserve">Service address</sys:String>
   <sys:String x:Key="Param.AddressHelp" xml:space="preserve">HTTP(S) address with the path /rcs/sorter/api.</sys:String>
@@ -976,7 +976,7 @@ Select Scan to start.</sys:String>
   <sys:String x:Key="Param.NoPage" xml:space="preserve">Select a settings page</sys:String>
   <sys:String x:Key="Param.Steps" xml:space="preserve">Continuing checks earlier pages. Going back keeps your entries.</sys:String>
   <sys:String x:Key="Param.CheckReady" xml:space="preserve">No field errors found yet. Go through the checks. Cameras and RCS can be configured later.</sys:String>
-  <sys:String x:Key="Param.ValidateFailure" xml:space="preserve">Some settings are missing or invalid. Correct the marked fields.</sys:String>
+  <sys:String x:Key="Param.ValidateFailure" xml:space="preserve">A setting is missing or invalid. Correct the highlighted fields.</sys:String>
   <sys:String x:Key="Param.PatternFailure" xml:space="preserve">The barcode rule is invalid. Check brackets, symbols and escapes.</sys:String>
   <sys:String x:Key="Param.ValidationFallback" xml:space="preserve">The settings check failed. See diagnostics and correct your entries.</sys:String>
   <sys:String x:Key="Startup.OpenUninstaller" xml:space="preserve">Opening uninstaller</sys:String>
@@ -1075,7 +1075,7 @@ Select Scan to start.</sys:String>
   <sys:String x:Key="Lane.Diagnostics" xml:space="preserve">Device diagnostics in progress</sys:String>
   <sys:String x:Key="Lane.AwaitDiagnostics" xml:space="preserve">Ask maintenance to end diagnostics before loading.</sys:String>
   <sys:String x:Key="Lane.DisabledOrDisabling" xml:space="preserve">This lane is disabled or is being disabled</sys:String>
-  <sys:String x:Key="Lane.EnableThenLoad" xml:space="preserve">Enable this lane before loading.</sys:String>
+  <sys:String x:Key="Lane.EnableThenLoad" xml:space="preserve">Enable the station before placing a parcel</sys:String>
   <sys:String x:Key="Lane.VerifyStationSettings" xml:space="preserve">Verify station settings</sys:String>
   <sys:String x:Key="Lane.VerifyLogin" xml:space="preserve">SM does not use operator sign-in. Check the station configuration under Settings.</sys:String>
   <sys:String x:Key="Lane.LocalService" xml:space="preserve">Lane devices under maintenance</sys:String>
@@ -1123,12 +1123,12 @@ Select Scan to start.</sys:String>
   <sys:String x:Key="Settings.CloseWindow" xml:space="preserve">Close settings</sys:String>
   <sys:String x:Key="Settings.OpenMode" xml:space="preserve">Window mode</sys:String>
   <sys:String x:Key="Settings.Cues" xml:space="preserve">Sound cues</sys:String>
-  <sys:String x:Key="Settings.PrefReadFailure" xml:space="preserve"> preference could not be read. The original file is kept. Check the local settings file and permissions.</sys:String>
+  <sys:String x:Key="Settings.PrefReadFailure" xml:space="preserve">Local preferences could not be read. Check the settings file and permissions.</sys:String>
   <sys:String x:Key="Settings.Unreadable" xml:space="preserve">Could not read</sys:String>
   <sys:String x:Key="Settings.Edit" xml:space="preserve">Edit settings</sys:String>
   <sys:String x:Key="Settings.GrantRecheck" xml:space="preserve">Edit access for this window is unconfirmed. Verify again.</sys:String>
   <sys:String x:Key="Settings.LoadDraft" xml:space="preserve">Load the complete settings draft</sys:String>
-  <sys:String x:Key="Settings.LoadFailed" xml:space="preserve">Settings did not finish loading. The original is kept. Check the status and try again.</sys:String>
+  <sys:String x:Key="Settings.LoadFailed" xml:space="preserve">Settings could not be loaded. Check the workstation and try again.</sys:String>
   <sys:String x:Key="Settings.EditNotOpened" xml:space="preserve">Editing did not open. The original settings and your inputs are kept.</sys:String>
   <sys:String x:Key="Settings.CloseIncomplete" xml:space="preserve">Settings are still open. Authorization and input are kept: </sys:String>
   <sys:String x:Key="Settings.CloseRetry" xml:space="preserve">The end of authorization or the original action is unconfirmed. Try closing again.</sys:String>
@@ -1145,7 +1145,7 @@ Select Scan to start.</sys:String>
   <sys:String x:Key="Debug.ScanUnsupported" xml:space="preserve">This application does not support round-based scanning or manual requests.</sys:String>
   <sys:String x:Key="Debug.AwaitLive" xml:space="preserve">Wait for the live camera image before confirming an empty tray.</sys:String>
   <sys:String x:Key="Debug.RestoreStatus" xml:space="preserve">Restore live status first.</sys:String>
-  <sys:String x:Key="Debug.CheckOriginalLane" xml:space="preserve">Return to the original lane to verify the preparation result. Do not use that command on this lane.</sys:String>
+  <sys:String x:Key="Debug.CheckOriginalLane" xml:space="preserve">Return to the original station to check the previous preparation result.</sys:String>
   <sys:String x:Key="Debug.CheckPrepare" xml:space="preserve">Preparation is unconfirmed. Check the result for this round. No duplicate request will be created.</sys:String>
   <sys:String x:Key="Debug.SingleScan" xml:space="preserve">Single-scan diagnostics</sys:String>
   <sys:String x:Key="Debug.NoSession" xml:space="preserve">The current diagnostics session is unavailable.</sys:String>
@@ -1208,15 +1208,15 @@ It may have been removed during cleanup.</sys:String>
   <sys:String x:Key="Header.ResumeInstruction" xml:space="preserve">Check the work area and select Resume.</sys:String>
   <sys:String x:Key="Header.DebugActive" xml:space="preserve">Device diagnostics in progress. Please wait.</sys:String>
   <sys:String x:Key="Header.WaitCalls" xml:space="preserve">No new parcels. Waiting for current requests to finish.</sys:String>
-  <sys:String x:Key="Header.BothDisabled" xml:space="preserve">Both lanes are disabled. Configure or enable a lane.</sys:String>
+  <sys:String x:Key="Header.BothDisabled" xml:space="preserve">Both stations are disabled. Configure or enable a station.</sys:String>
   <sys:String x:Key="Header.ConfigureRcs" xml:space="preserve">Enter the RCS address in Settings.</sys:String>
   <sys:String x:Key="Header.AwaitRcs" xml:space="preserve">Waiting for RCS heartbeat</sys:String>
   <sys:String x:Key="Header.Stopping" xml:space="preserve">Workstation is stopping</sys:String>
-  <sys:String x:Key="Header.RightUnavailable" xml:space="preserve">Right lane unavailable</sys:String>
-  <sys:String x:Key="Header.LeftUnavailable" xml:space="preserve">Left lane unavailable</sys:String>
+  <sys:String x:Key="Header.RightUnavailable" xml:space="preserve">Right Station Unavailable</sys:String>
+  <sys:String x:Key="Header.LeftUnavailable" xml:space="preserve">Left Station Unavailable</sys:String>
   <sys:String x:Key="Header.LeftContinues" xml:space="preserve">The left lane can continue. Follow the guidance on the right.</sys:String>
   <sys:String x:Key="Header.RightContinues" xml:space="preserve">The right lane can continue. Follow the guidance on the left.</sys:String>
-  <sys:String x:Key="Header.CheckLanes" xml:space="preserve">Follow the guidance shown on each lane.</sys:String>
+  <sys:String x:Key="Header.CheckLanes" xml:space="preserve">Check the station messages</sys:String>
   <sys:String x:Key="Header.Connections" xml:space="preserve">Connections to configure: {0}</sys:String>
   <sys:String x:Key="Header.ConfigureRcsFirst" xml:space="preserve">Once RCS is enabled, enter a barcode manually to request a chute. A camera is optional.</sys:String>
   <sys:String x:Key="Work.SimSafety" xml:space="preserve">Simulation · Software pause is not an emergency stop · No physical equipment is operated</sys:String>
@@ -1228,8 +1228,8 @@ It may have been removed during cleanup.</sys:String>
   <sys:String x:Key="Work.PaceCompactMissing" xml:space="preserve">Shift — · —/min</sys:String>
   <sys:String x:Key="Work.PaceCompact" xml:space="preserve">Shift {0:N0} · {1}/min</sys:String>
   <sys:String x:Key="Work.PacePerMinute" xml:space="preserve">{0:F1}/min</sys:String>
-  <sys:String x:Key="Work.LanePaceMissing" xml:space="preserve">Lane assigned: —</sys:String>
-  <sys:String x:Key="Work.LanePace" xml:space="preserve">Lane assigned: {0:N0}</sys:String>
+  <sys:String x:Key="Work.LanePaceMissing" xml:space="preserve">Assigned this shift · —</sys:String>
+  <sys:String x:Key="Work.LanePace" xml:space="preserve">Assigned this shift · {0:N0}</sys:String>
   <sys:String x:Key="Work.DisablingShort" xml:space="preserve">Stopping…</sys:String>
   <sys:String x:Key="Work.CurrentLaneEnabled" xml:space="preserve">This lane is enabled</sys:String>
   <sys:String x:Key="Work.CurrentLaneDisabling" xml:space="preserve">This lane is being disabled</sys:String>
@@ -1239,15 +1239,15 @@ It may have been removed during cleanup.</sys:String>
   <sys:String x:Key="Work.DisabledExplain" xml:space="preserve">This lane is disabled and does not accept barcodes.</sys:String>
   <sys:String x:Key="Work.NoCameraCode" xml:space="preserve">This lane is disabled until a camera code is entered in Settings.</sys:String>
   <sys:String x:Key="Work.CompactScanHint" xml:space="preserve">Scan or enter barcode</sys:String>
-  <sys:String x:Key="Work.CompactCanLoad" xml:space="preserve">Ready</sys:String>
-  <sys:String x:Key="Ops.Permissions" xml:space="preserve">Access</sys:String>
-  <sys:String x:Key="Ops.VerifyPassword" xml:space="preserve">Verify admin password</sys:String>
+  <sys:String x:Key="Work.CompactCanLoad" xml:space="preserve">AGV Ready</sys:String>
+  <sys:String x:Key="Ops.Permissions" xml:space="preserve">Management Access</sys:String>
+  <sys:String x:Key="Ops.VerifyPassword" xml:space="preserve">Unlock Management</sys:String>
   <sys:String x:Key="Settings.InstalledOnly" xml:space="preserve">Open settings from the installed workstation.</sys:String>
   <sys:String x:Key="Settings.PreferenceApplied" xml:space="preserve">Saved and applied</sys:String>
   <sys:String x:Key="Settings.SavedSeparately" xml:space="preserve">Workstation settings and personal preferences are saved separately. </sys:String>
   <sys:String x:Key="Settings.PreferenceResult" xml:space="preserve">{0}: {1}</sys:String>
   <sys:String x:Key="Ops.Version" xml:space="preserve">Business version {0}</sys:String>
-  <sys:String x:Key="Ops.ReadOnly" xml:space="preserve">Read-only</sys:String>
+  <sys:String x:Key="Ops.ReadOnly" xml:space="preserve">Locked · View Only</sys:String>
   <sys:String x:Key="Ops.VerifyForActions" xml:space="preserve">Verify the station password to perform maintenance.</sys:String>
   <sys:String x:Key="Ops.Running" xml:space="preserve">Running</sys:String>
   <sys:String x:Key="Ops.SoftwarePaused" xml:space="preserve">Software pause</sys:String>
@@ -1260,18 +1260,18 @@ It may have been removed during cleanup.</sys:String>
   <sys:String x:Key="Ops.LostControl" xml:space="preserve">Control connection lost</sys:String>
   <sys:String x:Key="Ops.CheckControl" xml:space="preserve">The control connection is down. Restore it and check the original result.</sys:String>
   <sys:String x:Key="Ops.AuthorizationPending" xml:space="preserve">Access unconfirmed</sys:String>
-  <sys:String x:Key="Ops.EndedAuthorization" xml:space="preserve">Access for this window ended or is unconfirmed. Verify the password. Your edits are kept.</sys:String>
+  <sys:String x:Key="Ops.EndedAuthorization" xml:space="preserve">Management access could not be confirmed. Unlock it again.</sys:String>
   <sys:String x:Key="Ops.DebugPaused" xml:space="preserve">Diagnostics · Induction paused</sys:String>
-  <sys:String x:Key="Ops.ConfirmDebugEnd" xml:space="preserve">Diagnostics paused induction and manual submission. End the original session and verify that operation resumes.</sys:String>
-  <sys:String x:Key="Ops.Authorized" xml:space="preserve">Access granted</sys:String>
-  <sys:String x:Key="Ops.GrantExpires" xml:space="preserve">Access until {0}</sys:String>
+  <sys:String x:Key="Ops.ConfirmDebugEnd" xml:space="preserve">Feeding is paused during diagnostics. End diagnostics and check the workstation status.</sys:String>
+  <sys:String x:Key="Ops.Authorized" xml:space="preserve">Unlocked</sys:String>
+  <sys:String x:Key="Ops.GrantExpires" xml:space="preserve">Unlocked · until {0}</sys:String>
   <sys:String x:Key="Ops.ViewEdit" xml:space="preserve">Viewing and editing leave induction running.</sys:String>
   <sys:String x:Key="Ops.GrantReview" xml:space="preserve">Verify access</sys:String>
     <sys:String x:Key="Page.WhenIdle">Changes when idle</sys:String>
     <sys:String x:Key="Page.Classic">Classic workstation</sys:String>
     <sys:String x:Key="Page.ClassicDescription">Standard workstation layout</sys:String>
     <sys:String x:Key="Page.Supply">Large-slot supply view</sys:String>
-    <sys:String x:Key="Page.SupplyDescription">Highlights the destination slots for both lanes</sys:String>
+    <sys:String x:Key="Page.SupplyDescription">Highlights the chute number at each station</sys:String>
     <sys:String x:Key="Page.Tote">Dual-lane tote view</sys:String>
     <sys:String x:Key="Page.ToteDescription">Dual-lane scanning, unpack checks, and local tote counts</sys:String>
     <sys:String x:Key="Page.Setting">Workstation view</sys:String>
@@ -1282,21 +1282,21 @@ It may have been removed during cleanup.</sys:String>
     <sys:String x:Key="Tote.Title">Supply Station</sys:String>
     <sys:String x:Key="Tote.Subtitle">Dual-camera workstation</sys:String>
     <sys:String x:Key="Tote.ScanHistoryCount">Scan history · {0}</sys:String>
-    <sys:String x:Key="Tote.Current">Current tote</sys:String>
-    <sys:String x:Key="Tote.ContainerCode">Tote barcode</sys:String>
-    <sys:String x:Key="Tote.Local">Local tote count</sys:String>
-    <sys:String x:Key="Tote.Plan">Planned (optional)</sys:String>
+    <sys:String x:Key="Tote.Current">Current Tote</sys:String>
+    <sys:String x:Key="Tote.ContainerCode">Tote Barcode</sys:String>
+    <sys:String x:Key="Tote.Local">Local Count Only</sys:String>
+    <sys:String x:Key="Tote.Plan">Planned Count</sys:String>
     <sys:String x:Key="Tote.Count">Dispatched</sys:String>
-    <sys:String x:Key="Tote.End">End supply</sys:String>
-    <sys:String x:Key="Tote.ForceEnd">End with shortage</sys:String>
-    <sys:String x:Key="Tote.Shortage">Tote shortage</sys:String>
+    <sys:String x:Key="Tote.End">Finish Tote</sys:String>
+    <sys:String x:Key="Tote.ForceEnd">Finish Anyway</sys:String>
+    <sys:String x:Key="Tote.Shortage">Tote Below Plan</sys:String>
     <sys:String x:Key="Tote.CountSummary">Dispatched: {0} · Planned: {1}</sys:String>
-    <sys:String x:Key="Tote.Missing">Missing: {0}. Confirm to clear the local tote count.</sys:String>
-    <sys:String x:Key="Tote.Ended">Local tote session ended.</sys:String>
-    <sys:String x:Key="Tote.EndFailed">Could not log the end of supply. The tote session is still open.</sys:String>
-    <sys:String x:Key="Tote.InvalidCode">A tote barcode must have at most 128 characters and no control characters.</sys:String>
-    <sys:String x:Key="Tote.InvalidPlan">Enter a positive whole number or leave the plan blank.</sys:String>
-    <sys:String x:Key="Tote.FinishBeforeChanging">This tote has activity. End supply before changing the tote.</sys:String>
+    <sys:String x:Key="Tote.Missing">{0} items are missing. Finishing resets the local count.</sys:String>
+    <sys:String x:Key="Tote.Ended">Tote finished.</sys:String>
+    <sys:String x:Key="Tote.EndFailed">The tote could not be finished. Check local storage and try again.</sys:String>
+    <sys:String x:Key="Tote.InvalidCode">The tote barcode is invalid. Enter up to 128 characters without control characters.</sys:String>
+    <sys:String x:Key="Tote.InvalidPlan">The planned count is invalid. Enter a positive whole number or leave it blank.</sys:String>
+    <sys:String x:Key="Tote.FinishBeforeChanging">The current tote has scan records. Finish it before scanning the next tote.</sys:String>
     <sys:String x:Key="Tote.Scan">Scan info</sys:String>
     <sys:String x:Key="Tote.Task">Task info</sys:String>
     <sys:String x:Key="Tote.Barcode">Product barcode</sys:String>
@@ -1317,7 +1317,7 @@ It may have been removed during cleanup.</sys:String>
     <sys:String x:Key="Tote.Mute">Mute</sys:String>
     <sys:String x:Key="Tote.SoundOn">Unmute</sys:String>
     <sys:String x:Key="Tote.HelpSafety">Use the physical emergency stop in an emergency.</sys:String>
-    <sys:String x:Key="Tote.AgvBlocked">Vehicle arrival is unconfirmed. Wait before loading.</sys:String>
+    <sys:String x:Key="Tote.AgvBlocked">Wait for the AGV before placing a parcel.</sys:String>
     <sys:String x:Key="Tote.CameraBadge">Camera · {0}</sys:String>
     <sys:String x:Key="Tote.AgvBadge">AGV · {0}</sys:String>
     <sys:String x:Key="Tote.RecordAssigned">Slot assigned</sys:String>
@@ -1330,16 +1330,16 @@ It may have been removed during cleanup.</sys:String>
     <sys:String x:Key="Tote.VehicleRecheck">The vehicle changed. Check this parcel and confirm the saved draft again.</sys:String>
     <sys:String x:Key="Tote.Rebased">Parcel confirmed. Submit the barcode again.</sys:String>
     <sys:String x:Key="Tote.SubmitWait">Submission unavailable. Wait for the station to recover.</sys:String>
-    <sys:String x:Key="Tote.LaneBlocked">This lane cannot accept a new barcode. Follow its current instructions.</sys:String>
+    <sys:String x:Key="Tote.LaneBlocked">The station cannot accept a scan. Check the station message.</sys:String>
     <sys:String x:Key="Tote.OldBarcode">This is the previous barcode. Enter the current parcel barcode before submitting.</sys:String>
     <sys:String x:Key="Tote.IncompleteBarcode">Incomplete barcode. Clear the draft and scan or enter it again.</sys:String>
     <sys:String x:Key="Tote.EnterFullBarcode">Enter the full barcode, then press Enter or Dispatch.</sys:String>
-    <sys:String x:Key="Tote.NoInputBasis">Lane status unavailable. Try again when it updates.</sys:String>
+    <sys:String x:Key="Tote.NoInputBasis">Station status is pending. Try submitting again in a moment.</sys:String>
     <sys:String x:Key="Tote.Submitting">Submitting. Wait for the result and avoid scanning again.</sys:String>
     <sys:String x:Key="Tote.Submitted">Barcode accepted.</sys:String>
-    <sys:String x:Key="Tote.Refused">Barcode rejected. Check the code and the lane instructions.</sys:String>
-    <sys:String x:Key="Tote.Blocked">Lane admission is blocked. Follow the lane instructions.</sys:String>
-    <sys:String x:Key="Tote.LaneChanged">Lane status changed. Check the parcel and barcode before submitting.</sys:String>
+    <sys:String x:Key="Tote.Refused">The barcode was rejected. Check the barcode and the station message.</sys:String>
+    <sys:String x:Key="Tote.Blocked">The station cannot accept the barcode. Check the station message.</sys:String>
+    <sys:String x:Key="Tote.LaneChanged">The station status changed. Check the parcel and barcode before submitting.</sys:String>
     <sys:String x:Key="Tote.Duplicate">This barcode was already handled. Do not submit it again.</sys:String>
     <sys:String x:Key="Tote.UnconfirmedSubmit">The result is unconfirmed. Keep the parcel and check the original submission. Do not send it again.</sys:String>
   <sys:String x:Key="Ops.ConfirmDebugTitle" xml:space="preserve">Enter device diagnostics</sys:String>
@@ -1349,4 +1349,262 @@ It may have been removed during cleanup.</sys:String>
   <sys:String x:Key="Work.TemporaryMute" xml:space="preserve">Mute temporarily</sys:String>
   <sys:String x:Key="Discovery.Title" xml:space="preserve">Find network cameras</sys:String>
   <sys:String x:Key="Discovery.IpConflict" xml:space="preserve">IP address conflict. Change the camera IP address.</sys:String>
+  <sys:String x:Key="Param.SearchPlaceholder" xml:space="preserve">Search settings (Ctrl+F)</sys:String>
+  <sys:String x:Key="Param.SearchName" xml:space="preserve">Search settings</sys:String>
+  <sys:String x:Key="Param.SearchHelp" xml:space="preserve">Search by name or purpose. Press Enter to open the first result or Esc to clear.</sys:String>
+  <sys:String x:Key="Param.SearchResults" xml:space="preserve">Settings search results</sys:String>
+  <sys:String x:Key="Param.SearchClear" xml:space="preserve">Clear search</sys:String>
+  <sys:String x:Key="Param.SearchEmpty" xml:space="preserve">No matches. Try a different search term.</sys:String>
+  <sys:String x:Key="Param.SearchCount" xml:space="preserve">Matches · {0}</sys:String>
+  <sys:String x:Key="Param.SaveApply" xml:space="preserve">Save and Apply</sys:String>
+  <sys:String x:Key="Param.ApplyGuidance" xml:space="preserve">After saving, you’ll see when the changes take effect.</sys:String>
+  <sys:String x:Key="Param.RestartGuidance" xml:space="preserve">Save settings and restart to apply them.</sys:String>
+  <sys:String x:Key="Param.AllApplied" xml:space="preserve">All settings applied</sys:String>
+  <sys:String x:Key="Param.AppliedAfterRestart" xml:space="preserve">Saved · Applies after restart</sys:String>
+  <sys:String x:Key="Param.Dirty" xml:space="preserve">Unsaved changes</sys:String>
+  <sys:String x:Key="Param.DirtyCount" xml:space="preserve">Unsaved changes · {0}</sys:String>
+  <sys:String x:Key="Param.ViewChanges" xml:space="preserve">Review Changes</sys:String>
+  <sys:String x:Key="Param.DiscardChanges" xml:space="preserve">Discard Changes</sys:String>
+  <sys:String x:Key="Param.SaveAndLeave" xml:space="preserve">Save and Leave</sys:String>
+  <sys:String x:Key="Param.KeepEditing" xml:space="preserve">Keep Editing</sys:String>
+  <sys:String x:Key="Param.CloseConfirm" xml:space="preserve">There are unsaved changes. Choose what to do before leaving.</sys:String>
+  <sys:String x:Key="Param.AdvancedOnly" xml:space="preserve">Open advanced settings from the management tools.</sys:String>
+  <sys:String x:Key="Param.FixHighlighted" xml:space="preserve">Some settings are invalid. Correct the highlighted fields.</sys:String>
+  <sys:String x:Key="Param.InvalidChanges" xml:space="preserve">Changes could not be previewed. Check the values you entered.</sys:String>
+  <sys:String x:Key="Param.NoCameraSerial" xml:space="preserve">The camera serial number could not be read. Check the highlighted camera settings.</sys:String>
+  <sys:String x:Key="Param.ChangeDuringValidation" xml:space="preserve">Settings changed during validation. Save again to check the current values.</sys:String>
+  <sys:String x:Key="Tote.Optional" xml:space="preserve">Optional</sys:String>
+  <sys:String x:Key="Tote.AssignedCount" xml:space="preserve">Assigned · {0}</sys:String>
+  <sys:String x:Key="Tote.Progress" xml:space="preserve">{0} / {1}</sys:String>
+  <sys:String x:Key="Tote.CameraCode" xml:space="preserve">Camera code · {0}</sys:String>
+  <sys:String x:Key="Tote.AgvDetail" xml:space="preserve">AGV {0} · {1} · {2}</sys:String>
+  <sys:String x:Key="Work.CopyChute" xml:space="preserve">Copy chute number</sys:String>
+  <sys:String x:Key="Work.ChuteCopied" xml:space="preserve">Copied {0}</sys:String>
+  <sys:String x:Key="Work.ClipboardUnavailable" xml:space="preserve">Clipboard unavailable. Try again in a moment.</sys:String>
+  <sys:String x:Key="Settings.ThemeApplied" xml:space="preserve">Theme applied</sys:String>
+  <sys:String x:Key="Settings.LanguageApplied" xml:space="preserve">Language applied</sys:String>
+  <sys:String x:Key="Settings.PreferencesApplied" xml:space="preserve">Theme and language applied</sys:String>
+  <sys:String x:Key="Work.HealthCheck" xml:space="preserve">Check Connection</sys:String>
+  <sys:String x:Key="Work.MuteSessionHelp" xml:space="preserve">{0} · This session only</sys:String>
+  <sys:String x:Key="Work.RcsDisconnected" xml:space="preserve">RCS Offline</sys:String>
+  <sys:String x:Key="Work.RcsStatus" xml:space="preserve">RCS connection status</sys:String>
+  <sys:String x:Key="Ops.SourceUnrecorded" xml:space="preserve">Not recorded</sys:String>
+  <sys:String x:Key="Ops.BuildDetails" xml:space="preserve">{0}
+Source commit · {1}
+Station data · {2}
+Startup configuration · {3}</sys:String>
+  <sys:String x:Key="Ops.StatusExpired" xml:space="preserve">Status expired</sys:String>
+  <sys:String x:Key="Ops.Reconnecting" xml:space="preserve">Workstation status expired. Reconnecting…</sys:String>
+  <sys:String x:Key="Ops.OfflineConfirm" xml:space="preserve">Close the workstation completely before opening offline maintenance.</sys:String>
+  <sys:String x:Key="Ops.ProductionLogs" xml:space="preserve">Production Logs</sys:String>
+  <sys:String x:Key="Ops.SimulationLogs" xml:space="preserve">Simulation Logs</sys:String>
+  <sys:String x:Key="Ops.NoStoredLogs" xml:space="preserve">This installation has no retained logs. Check the other records.</sys:String>
+  <sys:String x:Key="Ops.LogScopeFailed" xml:space="preserve">Could not read log scope · {0}</sys:String>
+  <sys:String x:Key="Ops.DeviceConfirmed" xml:space="preserve">Connection confirmed</sys:String>
+  <sys:String x:Key="Ops.DevicePending" xml:space="preserve">Connection pending</sys:String>
+  <sys:String x:Key="Ops.ConfirmedTime" xml:space="preserve">Confirmed at {0}</sys:String>
+  <sys:String x:Key="Ops.DeviceDisconnected" xml:space="preserve">Disconnected</sys:String>
+  <sys:String x:Key="Ops.ManualScan" xml:space="preserve">Manual scanning available</sys:String>
+  <sys:String x:Key="Ops.FilterUnapplied" xml:space="preserve">Filters are unapplied. Select Search.</sys:String>
+  <sys:String x:Key="Ops.NoLogScope" xml:space="preserve">There are no logs to search.</sys:String>
+  <sys:String x:Key="Ops.ReadingLogs" xml:space="preserve">Reading logs…</sys:String>
+  <sys:String x:Key="Ops.SearchLogsFirst" xml:space="preserve">Search logs first.</sys:String>
+  <sys:String x:Key="Ops.LogPage" xml:space="preserve">Page {0}</sys:String>
+  <sys:String x:Key="Ops.LogPageStatus" xml:space="preserve">{0} entries on this page (through {1:HH:mm:ss}). Select rows to view or copy the original text.</sys:String>
+  <sys:String x:Key="Ops.LogScope" xml:space="preserve">Log scope · {0}</sys:String>
+  <sys:String x:Key="Ops.LogCancelled" xml:space="preserve">Log search cancelled.</sys:String>
+  <sys:String x:Key="Ops.LogReadFailed" xml:space="preserve">Logs could not be read. Run the search again. · {0}</sys:String>
+  <sys:String x:Key="Ops.ReadStopped" xml:space="preserve">Viewing stopped</sys:String>
+  <sys:String x:Key="Ops.ReleaseUnconfirmed" xml:space="preserve">Read resources may still be in use. Close the window again.</sys:String>
+  <sys:String x:Key="Setup.TechnicalDetails" xml:space="preserve">Technical Details</sys:String>
+  <sys:String x:Key="Setup.FirstConfigSteps" xml:space="preserve">Set a management password before configuring the workstation.</sys:String>
+  <sys:String x:Key="Setup.GoToNext" xml:space="preserve">Continue to {0}</sys:String>
+  <sys:String x:Key="Setup.CheckSettings" xml:space="preserve">Check Settings</sys:String>
+  <sys:String x:Key="Setup.SaveAndEnter" xml:space="preserve">Save and Open Workstation</sys:String>
+  <sys:String x:Key="Setup.SaveAndStart" xml:space="preserve">Save and Start</sys:String>
+  <sys:String x:Key="Ops.RenewAccess" xml:space="preserve">Extend Access</sys:String>
+  <sys:String x:Key="Ops.ManagePassword" xml:space="preserve">Management Password…</sys:String>
+  <sys:String x:Key="Debug.BackToScan" xml:space="preserve">Back to Scan Diagnostics</sys:String>
+  <sys:String x:Key="Ops.DebugNotStarted" xml:space="preserve">Device diagnostics are idle. Confirm the workstation pause to start.</sys:String>
+  <sys:String x:Key="Ops.ActionBusy" xml:space="preserve">The previous action is still running. Please wait.</sys:String>
+  <sys:String x:Key="Ops.ActionFailed" xml:space="preserve">The action did not finish. Review the details before trying again.</sys:String>
+  <sys:String x:Key="Ops.WorkspaceName" xml:space="preserve">Workstation Management</sys:String>
+  <sys:String x:Key="Ops.AccessUnconfirmed" xml:space="preserve">Access could not be confirmed. Unlock management again.</sys:String>
+  <sys:String x:Key="Ops.DebugReleased" xml:space="preserve">Diagnostic devices have been released. Check the workstation status.</sys:String>
+  <sys:String x:Key="Ops.ReadStatusFailure" xml:space="preserve">Workstation status could not be confirmed.</sys:String>
+  <sys:String x:Key="Ops.UnlockDebug" xml:space="preserve">Unlock Device Diagnostics</sys:String>
+  <sys:String x:Key="Ops.UnlockParams" xml:space="preserve">Unlock Advanced Settings</sys:String>
+  <sys:String x:Key="Ops.UnlockDebugHelp" xml:space="preserve">Enter the management password. You will confirm the pause before starting diagnostics.</sys:String>
+  <sys:String x:Key="Ops.UnlockParamsHelp" xml:space="preserve">Enter the management password to view or edit settings while the workstation is running.</sys:String>
+  <sys:String x:Key="Ops.UnlockFirst" xml:space="preserve">Unlock management first.</sys:String>
+  <sys:String x:Key="Ops.CheckConnectionRetry" xml:space="preserve">The workstation connection was interrupted. Check the connection and try again.</sys:String>
+  <sys:String x:Key="Ops.AccessChanged" xml:space="preserve">Management access changed. Unlock it again.</sys:String>
+  <sys:String x:Key="Ops.NoMatchingSetting" xml:space="preserve">This setting is unavailable for the current device. Check the device configuration.</sys:String>
+  <sys:String x:Key="Ops.DataSettingsOpen" xml:space="preserve">Data and records settings are open.</sys:String>
+  <sys:String x:Key="Ops.AdvancedOpen" xml:space="preserve">Advanced settings are open. Use workstation settings to change the camera IP address, camera code, or RCS address.</sys:String>
+  <sys:String x:Key="Ops.ParamsDisconnected" xml:space="preserve">Advanced settings could not be loaded. Reconnect and unlock management again.</sys:String>
+  <sys:String x:Key="Ops.ParamsExpired" xml:space="preserve">Management access expired. Unlock management to reopen advanced settings.</sys:String>
+  <sys:String x:Key="Ops.SeeEnvironment" xml:space="preserve">Open Environment for diagnostic details.</sys:String>
+  <sys:String x:Key="Ops.ParamsFailed" xml:space="preserve">Advanced settings could not be opened.</sys:String>
+  <sys:String x:Key="Ops.DebugPauseConfirm" xml:space="preserve">Device diagnostics pause automatic scanning and manual submissions. Camera previews stay on. Use the physical emergency stop in an emergency.</sys:String>
+  <sys:String x:Key="Ops.ScanDiagnostics" xml:space="preserve">Scan Diagnostics</sys:String>
+  <sys:String x:Key="Ops.CameraCalibration" xml:space="preserve">Camera View and Calibration</sys:String>
+  <sys:String x:Key="Ops.BackToDiagnostics" xml:space="preserve">Back to Diagnostics</sys:String>
+  <sys:String x:Key="Ops.OpenCameraView" xml:space="preserve">Open Camera View</sys:String>
+  <sys:String x:Key="Ops.DebugEnded" xml:space="preserve">Diagnostics ended. Check the workstation status.</sys:String>
+  <sys:String x:Key="Ops.RoutineMaintenance" xml:space="preserve">Routine Maintenance</sys:String>
+  <sys:String x:Key="Ops.BackupResult" xml:space="preserve">View Backup Result</sys:String>
+  <sys:String x:Key="Ops.CancelExporting" xml:space="preserve">Cancelling export…</sys:String>
+  <sys:String x:Key="Ops.ExportDiagnostics" xml:space="preserve">Export Diagnostics…</sys:String>
+  <sys:String x:Key="Ops.DiagnosticsFile" xml:space="preserve">Diagnostic bundle</sys:String>
+  <sys:String x:Key="Ops.Exporting" xml:space="preserve">Exporting diagnostics…</sys:String>
+  <sys:String x:Key="Ops.ExportHelp" xml:space="preserve">Export system logs and current device status.</sys:String>
+  <sys:String x:Key="Ops.BackupPauseHint" xml:space="preserve">New parcels are paused before backup.</sys:String>
+  <sys:String x:Key="Ops.ManageBackups" xml:space="preserve">Manage Backups</sys:String>
+  <sys:String x:Key="Ops.BackupHelp" xml:space="preserve">Verify, export, or remove backups.</sys:String>
+  <sys:String x:Key="Ops.ResumeSupplyAction" xml:space="preserve">Review and Resume Feeding</sys:String>
+  <sys:String x:Key="Ops.ResumeSupplyHelp" xml:space="preserve">Check the workstation and pending tasks before resuming.</sys:String>
+  <sys:String x:Key="Ops.ReviewWork" xml:space="preserve">Exceptions and Task Review</sys:String>
+  <sys:String x:Key="Ops.ReviewLeft" xml:space="preserve">Review Left Station Requests</sys:String>
+  <sys:String x:Key="Ops.ReviewRight" xml:space="preserve">Review Right Station Requests</sys:String>
+  <sys:String x:Key="Ops.ReviewRequestHelp" xml:space="preserve">Confirm the outcome of timed-out or unresolved requests to clear the block.</sys:String>
+  <sys:String x:Key="Ops.ReviewRestore" xml:space="preserve">Review Restored Backup</sys:String>
+  <sys:String x:Key="Ops.ReviewRestoreHelp" xml:space="preserve">Verify the restore and check pending tasks.</sys:String>
+  <sys:String x:Key="Ops.ReviewExceptions" xml:space="preserve">Review Exceptions and Scans…</sys:String>
+  <sys:String x:Key="Ops.ReviewExceptionsHelp" xml:space="preserve">Check the status of the original job or scan.</sys:String>
+  <sys:String x:Key="Ops.TraceTask" xml:space="preserve">Find Logs by Task</sys:String>
+  <sys:String x:Key="Ops.TraceTaskHelp" xml:space="preserve">Use a task ID to find records and logs.</sys:String>
+  <sys:String x:Key="Ops.OfflineMaintenanceTitle" xml:space="preserve">Open Offline Maintenance</sys:String>
+  <sys:String x:Key="Ops.OfflineMaintenanceGroup" xml:space="preserve">Offline Maintenance</sys:String>
+  <sys:String x:Key="Ops.OfflineMaintenanceScope" xml:space="preserve">Manage backups, settings, recovery, rollback, cleanup, and removal.</sys:String>
+  <sys:String x:Key="Ops.BackupFile" xml:space="preserve">Full backup database</sys:String>
+  <sys:String x:Key="Ops.BackupConfirm" xml:space="preserve">Backup pauses new parcels. When it finishes, check the workstation and resume feeding.</sys:String>
+  <sys:String x:Key="Ops.BackupNotStarted" xml:space="preserve">The pause was not confirmed. Check the workstation before creating the backup.</sys:String>
+  <sys:String x:Key="Ops.BackupTarget" xml:space="preserve">Backup destination · </sys:String>
+  <sys:String x:Key="Ops.BackupWaiting" xml:space="preserve">Backup is in progress. Keep the workstation paused until it finishes.</sys:String>
+  <sys:String x:Key="Ops.BackupNotSubmitted" xml:space="preserve">Backup command was not submitted · </sys:String>
+  <sys:String x:Key="Ops.BackupUnconfirmed" xml:space="preserve">The backup result is pending. Check the result before creating another backup.</sys:String>
+  <sys:String x:Key="Ops.BackupNoEvidence" xml:space="preserve">A complete backup has not been found. Check the original operation.</sys:String>
+  <sys:String x:Key="Ops.BackupIdentity" xml:space="preserve">Backup ID · </sys:String>
+  <sys:String x:Key="Ops.BackupCompleteUnconfirmed" xml:space="preserve">The backup files are complete. The operation result is still pending.</sys:String>
+  <sys:String x:Key="Ops.BackupSetVerified" xml:space="preserve">The backup files are verified and available in Manage Backups. Check the workstation before resuming.</sys:String>
+  <sys:String x:Key="Ops.BackupSetNotVerified" xml:space="preserve">Backup integrity is unconfirmed. Check the original set in Manage Backups.</sys:String>
+  <sys:String x:Key="Ops.TaskDetailsUnavailable" xml:space="preserve">Job details are unavailable. Look up the task ID in Records.</sys:String>
+  <sys:String x:Key="Ops.TaskDetails" xml:space="preserve">Job record · </sys:String>
+  <sys:String x:Key="Ops.ActionStillRunning" xml:space="preserve">A maintenance action is running. Wait for the result or end diagnostics.</sys:String>
+  <sys:String x:Key="Ops.CloseWithEdits" xml:space="preserve">Settings have unsaved changes. Discard them and close?</sys:String>
+  <sys:String x:Key="Ops.EditsRetained" xml:space="preserve">You can continue editing the settings.</sys:String>
+  <sys:String x:Key="Advanced.Compare" xml:space="preserve">Compare Active and Pending Settings…</sys:String>
+  <sys:String x:Key="Advanced.Modules" xml:space="preserve">Installed Modules…</sys:String>
+  <sys:String x:Key="Advanced.Inventory" xml:space="preserve">Installed Components…</sys:String>
+  <sys:String x:Key="Advanced.Installation" xml:space="preserve">Install or Remove Components…</sys:String>
+  <sys:String x:Key="Advanced.Bindings" xml:space="preserve">Device and Station Assignments…</sys:String>
+  <sys:String x:Key="Advanced.DataEditor" xml:space="preserve">Edit Full Configuration…</sys:String>
+  <sys:String x:Key="Advanced.ConfigurationRecords" xml:space="preserve">Settings History…</sys:String>
+  <sys:String x:Key="Advanced.ReviewBackup" xml:space="preserve">Review Restored Backup…</sys:String>
+  <sys:String x:Key="Advanced.ReviewExceptionsMenu" xml:space="preserve">Resolve Job Exceptions…</sys:String>
+  <sys:String x:Key="Advanced.Access" xml:space="preserve">Management Access…</sys:String>
+  <sys:String x:Key="Advanced.BindingTitle" xml:space="preserve">Device Assignments</sys:String>
+  <sys:String x:Key="Advanced.BindingHelp" xml:space="preserve">Device IDs are read-only. Add devices before assigning them and switch editing modes before opening the full configuration.</sys:String>
+  <sys:String x:Key="Advanced.ValidateDraft" xml:space="preserve">Check All Settings</sys:String>
+  <sys:String x:Key="Advanced.SwitchToData" xml:space="preserve">Edit Full Configuration</sys:String>
+  <sys:String x:Key="Advanced.ReadSources" xml:space="preserve">Scanning Devices · Select a device to view its settings</sys:String>
+  <sys:String x:Key="Advanced.DeviceId" xml:space="preserve">Device ID</sys:String>
+  <sys:String x:Key="Advanced.OriginalRole" xml:space="preserve">Current Role</sys:String>
+  <sys:String x:Key="Advanced.Provider" xml:space="preserve">Installed Driver</sys:String>
+  <sys:String x:Key="Advanced.ProviderHelp" xml:space="preserve">Use a driver that matches the installed version and manifest</sys:String>
+  <sys:String x:Key="Advanced.InstanceId" xml:space="preserve">Instance ID</sys:String>
+  <sys:String x:Key="Advanced.Stations" xml:space="preserve">Station Devices · Leave blank to use the defaults</sys:String>
+  <sys:String x:Key="Advanced.ReaderSource" xml:space="preserve">Scanning Device</sys:String>
+  <sys:String x:Key="Advanced.Scale" xml:space="preserve">Station Scale</sys:String>
+  <sys:String x:Key="Advanced.Camera" xml:space="preserve">Station Camera</sys:String>
+  <sys:String x:Key="Advanced.AssignedDevices" xml:space="preserve">Device Assignments · Save and restart to apply</sys:String>
+  <sys:String x:Key="Advanced.BindingScope" xml:space="preserve">Edit backup, weight, image, and driver options in Settings.</sys:String>
+  <sys:String x:Key="Advanced.DataTitle" xml:space="preserve">Full Configuration</sys:String>
+  <sys:String x:Key="Advanced.DataHelp" xml:space="preserve">The full configuration includes devices, stations, and components. Validate it, then save and restart.</sys:String>
+  <sys:String x:Key="Advanced.SwitchStructuredData" xml:space="preserve">Switch to Full Configuration</sys:String>
+  <sys:String x:Key="Advanced.LoadForm" xml:space="preserve">Edit Current Configuration in Form</sys:String>
+  <sys:String x:Key="Advanced.ValidateFull" xml:space="preserve">Check Full Configuration</sys:String>
+  <sys:String x:Key="Advanced.ActiveAndPending" xml:space="preserve">Active / Pending Settings</sys:String>
+  <sys:String x:Key="Advanced.PendingRestart" xml:space="preserve">Applies After Restart</sys:String>
+  <sys:String x:Key="Advanced.ModuleSettings" xml:space="preserve">Module Settings</sys:String>
+  <sys:String x:Key="Advanced.ComponentSettings" xml:space="preserve">Components and Settings</sys:String>
+  <sys:String x:Key="Advanced.AddComponent" xml:space="preserve">Add Unassigned Component</sys:String>
+  <sys:String x:Key="Advanced.RemoveComponent" xml:space="preserve">Remove Selected Unassigned Component</sys:String>
+  <sys:String x:Key="Advanced.Capability" xml:space="preserve">Capability</sys:String>
+  <sys:String x:Key="Advanced.Target" xml:space="preserve">Service Address / Device ID</sys:String>
+  <sys:String x:Key="Advanced.Contract" xml:space="preserve">Interface Version</sys:String>
+  <sys:String x:Key="Advanced.RestoreReview" xml:space="preserve">Restore Review</sys:String>
+  <sys:String x:Key="Advanced.RestoreReviewHelp" xml:space="preserve">Feeding stays paused after a restore. Check original requests, unconfirmed tasks, devices, and RCS, and verify the highest request ID used. Resume feeding manually after the review.</sys:String>
+  <sys:String x:Key="Advanced.ReadRestore" xml:space="preserve">View Restore Details</sys:String>
+  <sys:String x:Key="Advanced.ConfirmRestore" xml:space="preserve">Confirm Review and Keep Paused</sys:String>
+  <sys:String x:Key="Advanced.RequestIdHelp" xml:space="preserve">Highest verified request ID (integer, at least the prior recorded maximum)</sys:String>
+  <sys:String x:Key="Advanced.RequestId" xml:space="preserve">Highest Verified Request ID</sys:String>
+  <sys:String x:Key="Advanced.RestoreNotes" xml:space="preserve">Restore Review Notes</sys:String>
+  <sys:String x:Key="Advanced.PackageTitle" xml:space="preserve">Component Installation</sys:String>
+  <sys:String x:Key="Advanced.PackagePath" xml:space="preserve">Signed Package Path</sys:String>
+  <sys:String x:Key="Advanced.PackageHash" xml:space="preserve">Package Checksum</sys:String>
+  <sys:String x:Key="Advanced.VerifyInstall" xml:space="preserve">Verify Signature and Install</sys:String>
+  <sys:String x:Key="Advanced.RemoveHelp" xml:space="preserve">You can remove components that settings, job records, and backups no longer use.</sys:String>
+  <sys:String x:Key="Advanced.RemovePackage" xml:space="preserve">Remove Selected Component</sys:String>
+  <sys:String x:Key="Advanced.RecoverInstallDetails" xml:space="preserve">Resume Installation by Operation ID</sys:String>
+  <sys:String x:Key="Advanced.RecoverInstallHelp" xml:space="preserve">Copy the exact operation ID from the original installation log.</sys:String>
+  <sys:String x:Key="Advanced.RecoverInstall" xml:space="preserve">Resume Original Installation</sys:String>
+  <sys:String x:Key="Advanced.ExceptionTitle" xml:space="preserve">Job Exceptions</sys:String>
+  <sys:String x:Key="Advanced.ExceptionHelp" xml:space="preserve">Select a job in Records. Jobs without a confirmed chute can only be checked for a result.</sys:String>
+  <sys:String x:Key="Advanced.HandlingNote" xml:space="preserve">Handling Notes (Parcel Checked and Removed)</sys:String>
+  <sys:String x:Key="Advanced.ContinueUpload" xml:space="preserve">Continue Attachment Upload</sys:String>
+  <sys:String x:Key="Advanced.CancelRequest" xml:space="preserve">Cancel Unsent Request</sys:String>
+  <sys:String x:Key="Advanced.ConfirmBacklog" xml:space="preserve">Confirm Backlogged Parcels Checked</sys:String>
+  <sys:String x:Key="Advanced.ArchiveWork" xml:space="preserve">Archive Completed Jobs</sys:String>
+  <sys:String x:Key="Advanced.ConflictId" xml:space="preserve">Conflicting Job ID</sys:String>
+  <sys:String x:Key="Advanced.ConfirmConflict" xml:space="preserve">Confirm Job Conflict Resolved</sys:String>
+  <sys:String x:Key="Advanced.ReceiptHelp" xml:space="preserve">Select a receipt record to review its result.</sys:String>
+  <sys:String x:Key="Advanced.ReceiptId" xml:space="preserve">Receipt Record ID</sys:String>
+  <sys:String x:Key="Advanced.ReadReceipt" xml:space="preserve">View Receipts for Selected Job</sys:String>
+  <sys:String x:Key="Advanced.QueryMissingResult" xml:space="preserve">Check Request Result</sys:String>
+  <sys:String x:Key="Advanced.ReviewScans" xml:space="preserve">Review Pending Scans</sys:String>
+  <sys:String x:Key="Advanced.ReviewScansHelp" xml:space="preserve">The scan may not have created a job yet. Pause feeding, check the parcel, and record the result.</sys:String>
+  <sys:String x:Key="Advanced.LoadScans" xml:space="preserve">View Pending Scans</sys:String>
+  <sys:String x:Key="Advanced.PendingScans" xml:space="preserve">Scans to Review</sys:String>
+  <sys:String x:Key="Advanced.ScanDetails" xml:space="preserve">Scan Details</sys:String>
+  <sys:String x:Key="Advanced.ReviewNotes" xml:space="preserve">Review Notes</sys:String>
+  <sys:String x:Key="Advanced.ConfirmScan" xml:space="preserve">Confirm Review</sys:String>
+  <sys:String x:Key="Advanced.BackupTitle" xml:space="preserve">Full Backup</sys:String>
+  <sys:String x:Key="Advanced.BackupLocation" xml:space="preserve">Backup Location</sys:String>
+  <sys:String x:Key="Advanced.BackupContents" xml:space="preserve">Keep the database file and its matching .recovery folder together. Restore them in Maintenance.</sys:String>
+  <sys:String x:Key="Advanced.CreateBackup" xml:space="preserve">Create Full Backup</sys:String>
+  <sys:String x:Key="Advanced.BackupPath" xml:space="preserve">New Backup Path</sys:String>
+  <sys:String x:Key="Advanced.TemplatesAndDisplay" xml:space="preserve">Templates and Display</sys:String>
+  <sys:String x:Key="Advanced.Templates" xml:space="preserve">Settings Templates</sys:String>
+  <sys:String x:Key="Advanced.TemplateHelp" xml:space="preserve">Use templates to copy common settings to another workstation. Configure site settings and data separately.</sys:String>
+  <sys:String x:Key="Advanced.PreviewTemplate" xml:space="preserve">Import and Preview Template…</sys:String>
+  <sys:String x:Key="Advanced.LocalDisplay" xml:space="preserve">Local Display Preferences</sys:String>
+  <sys:String x:Key="Advanced.LocalDisplayHelp" xml:space="preserve">Edit display preferences in System Settings. They are saved for the current Windows user.</sys:String>
+  <sys:String x:Key="Ops.OpenOfflineAction" xml:space="preserve">Open Offline Maintenance…</sys:String>
+  <sys:String x:Key="Param.PageOf" xml:space="preserve">Page {0} / {1} · {2} · {3}</sys:String>
+  <sys:String x:Key="Setup.FirstCameras" xml:space="preserve">Left and Right Cameras</sys:String>
+  <sys:String x:Key="Setup.FirstRules" xml:space="preserve">Scan Rules</sys:String>
+  <sys:String x:Key="Work.MainLane" xml:space="preserve">Main Station</sys:String>
+  <sys:String x:Key="Work.AgvNumbered" xml:space="preserve">{0} · {1}</sys:String>
+  <sys:String x:Key="Discovery.Scanning" xml:space="preserve">Scanning…</sys:String>
+  <sys:String x:Key="Discovery.Rescan" xml:space="preserve">Scan Again</sys:String>
+  <sys:String x:Key="Discovery.Engine" xml:space="preserve">Search by scan engine</sys:String>
+  <sys:String x:Key="Discovery.Unassigned" xml:space="preserve">Unassigned</sys:String>
+  <sys:String x:Key="Discovery.Assigned" xml:space="preserve">Assigned · {0}</sys:String>
+  <sys:String x:Key="Discovery.NoEngine" xml:space="preserve">No Hikvision cameras are configured for discovery.</sys:String>
+  <sys:String x:Key="Discovery.NoCamera" xml:space="preserve">No cameras found. Check the cables, power, and network settings.</sys:String>
+  <sys:String x:Key="Discovery.CamerasFound" xml:space="preserve">Found {0} Hikvision cameras.</sys:String>
+  <sys:String x:Key="Discovery.Model" xml:space="preserve">Camera Model</sys:String>
+  <sys:String x:Key="Discovery.Serial" xml:space="preserve">Serial Number</sys:String>
+  <sys:String x:Key="Discovery.Status" xml:space="preserve">Current Status</sys:String>
+  <sys:String x:Key="Discovery.RescanEngine" xml:space="preserve">Select the scan engine for this station and search again.</sys:String>
+  <sys:String x:Key="Discovery.AssignedElsewhere" xml:space="preserve">The other station uses this camera. Clear that station’s IP address first.</sys:String>
+  <sys:String x:Key="Discovery.BindLeft" xml:space="preserve">Use as Left Camera</sys:String>
+  <sys:String x:Key="Discovery.BindRight" xml:space="preserve">Use as Right Camera</sys:String>
+  <sys:String x:Key="Discovery.UnlockAgain" xml:space="preserve">Editing access expired. Unlock settings before selecting a camera.</sys:String>
+  <sys:String x:Key="Discovery.ScanFailed" xml:space="preserve">Camera discovery did not finish. Check the network and driver, then try again.</sys:String>
+  <sys:String x:Key="Setup.ContinueSettings" xml:space="preserve">Continue Setup</sys:String>
+  <sys:String x:Key="Setup.RepairRestore" xml:space="preserve">Repair Restored Entry…</sys:String>
+  <sys:String x:Key="Setup.ReviewRestore" xml:space="preserve">Review and Confirm Restore…</sys:String>
 </ResourceDictionary>

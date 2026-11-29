@@ -31,7 +31,7 @@ public partial class SupplyStationWindow
         var muted = volume == 0;
         MuteToggleButton.IsChecked = muted;
         var label = muted ? UiText.Format("Work.UnmuteVolume", resumeCueVolume) : UiText.Get("Work.TemporaryMute");
-        MuteToggleButton.ToolTip = label + "，仅本次运行";
+        MuteToggleButton.ToolTip = UiText.Format("Work.MuteSessionHelp", label);
         AutomationProperties.SetName(MuteToggleButton, label);
     }
     void MuteToggle_Changed(object sender, RoutedEventArgs e)

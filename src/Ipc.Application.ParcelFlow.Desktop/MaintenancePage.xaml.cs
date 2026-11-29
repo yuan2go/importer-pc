@@ -6,6 +6,7 @@ using System.IO;
 using Microsoft.Win32;
 using Ipc.Application.Contracts;
 using Ipc.Platform;
+using Ipc.Presentation.Wpf;
 namespace Ipc.Application.ParcelFlow.Desktop;
 
 public enum MaintenanceTool { Bindings, Candidate, Running, Modules, Inventory, RestoreHandoff, Installation, Recovery, Backup, Display }
@@ -48,7 +49,7 @@ public partial class MaintenancePage : UserControl
     public MaintenancePage()
     {
         InitializeComponent();
-        MainParameterEditor.PageValidationFailed += (_, _) => { if (DataContext is ParcelViewModel vm) vm.Message = "请修正当前页标出的参数；输入已保留。"; };
+        MainParameterEditor.PageValidationFailed += (_, _) => { if (DataContext is ParcelViewModel vm) vm.Message = UiText.Get("Param.FixHighlighted"); };
         MainParameterEditor.MaintenanceRequested += (_, _) => ShowTechnicalTool(0);
         MainParameterEditor.BackupSetsRequested += async (_, _) => { if (ManageBackupSetsAsync is { } manage && DataContext is ParcelViewModel vm) await vm.RunAsync(manage, "完整备份保管"); };
         MainParameterEditor.BackupRequested += async (_, _) => { if (CompleteBackupAsync is { } backup && DataContext is ParcelViewModel vm) await vm.RunAsync(backup, "创建完整备份"); else ShowTechnicalTool(MaintenanceTool.Backup); };
@@ -97,7 +98,7 @@ public partial class MaintenancePage : UserControl
         {
             if (vm.CanEditFormConfiguration && ConfigurationCloseGuard.CommitAndFindInvalid(this, enabledOnly: true) is { } invalid)
             {
-                vm.Message = "请修正标出的输入后再保存；全部输入已保留。";
+                vm.Message = UiText.Get("Param.FixHighlighted");
                 FocusInvalidEditor(invalid); return;
             }
             bool ready = false;
@@ -143,17 +144,17 @@ public partial class MaintenancePage : UserControl
     {
         if (Audience != SmParameterAudience.Field && DataContext is ParcelViewModel { AdvancedConfigurationReadOnly: false }) { ShowTechnicalTool(1); return; }
         TechnicalTabs.Visibility = Visibility.Collapsed; MainParameterEditor.Visibility = Visibility.Visible;
-        BackToSettings.Visibility = Visibility.Collapsed; ToolTitle.Text = "未保存的修改会保留";
+        BackToSettings.Visibility = Visibility.Collapsed; ToolTitle.Text = "";
     }
     public void ShowTechnicalMaintenance() => ShowTechnicalTool(0);
     public void ShowTechnicalTool(MaintenanceTool tool) => ShowTechnicalTool((int)tool);
     public void ShowTechnicalTool(int index)
     {
-        if (Audience == SmParameterAudience.Field) throw new InvalidOperationException("专业维护请在供包运维工具中办理。");
+        if (Audience == SmParameterAudience.Field) throw new InvalidOperationException(UiText.Get("Param.AdvancedOnly"));
         if (index < 0 || index >= TechnicalTabs.Items.Count) throw new ArgumentOutOfRangeException(nameof(index));
         TechnicalTabs.SelectedIndex = index; TechnicalTabs.Visibility = Visibility.Visible; MainParameterEditor.Visibility = Visibility.Collapsed;
         BackToSettings.Visibility = index == 1 && DataContext is ParcelViewModel { AdvancedConfigurationReadOnly: false } ? Visibility.Collapsed : Visibility.Visible;
-        ToolTitle.Text = new[] { "实例与角色绑定", "高级 JSON 编辑", "已保存与运行中的配置", "已安装模块描述", "已安装组件", "换机恢复核对", "安装与卸载组件", "异常作业处理", "创建完整备份", "设置模板" }[index];
+        ToolTitle.Text = ((TabItem)TechnicalTabs.Items[index]).Header?.ToString() ?? "";
     }
     public bool NavigateToParameter(string path) { ShowParameterEditor(); return MainParameterEditor.NavigateTo(path); }
     void ReviewChanges_Click(object sender, RoutedEventArgs e)
@@ -162,7 +163,8 @@ public partial class MaintenancePage : UserControl
         try { ConfigurationSaveReviewWindow.ShowChanges(Window.GetWindow(this), vm.GetConfigurationChangeItems(), vm.DraftRevisionState); }
         catch (Exception error)
         {
-            vm.Message = "有输入尚不能组成完整设置：" + error.Message + "；输入保留。";
+            System.Diagnostics.Trace.TraceError("Settings preview: {0}", DiagnosticText.Protect(error.ToString()));
+            vm.Message = UiText.Get("Param.InvalidChanges");
             if (vm.CanEditFormConfiguration && vm.ParameterEditor is { } model) { model.ValidateFields(); ShowParameterEditor(); MainParameterEditor.FocusFirstIssue(); }
         }
     }

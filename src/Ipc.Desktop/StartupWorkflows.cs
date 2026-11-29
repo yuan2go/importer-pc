@@ -243,7 +243,7 @@ sealed class StartupRepairWindow : StartupWorkflowWindow
             else if (selectedTask == RepairTask.Directory) SelectTask(RepairTask.Parameters);
             else { SelectTask(RepairTask.Review); await CheckCandidate(); }
         });
-        Action(RepairAction.SaveAndStart, initialConfiguration ? "保存并进入" : "保存并启动", async () =>
+        Action(RepairAction.SaveAndStart, UiText.Get(initialConfiguration ? "Setup.SaveAndEnter" : "Setup.SaveAndStart"), async () =>
         {
             if (!(lastSaveConfirmed && !startupSaveUncertain && document?.Candidate is { } confirmed && Wire.Encode(RequireDraft()) == Wire.Encode(confirmed))) await CheckCandidate();
             savingCandidate = true;
@@ -894,14 +894,16 @@ sealed class StartupRepairWindow : StartupWorkflowWindow
             button.Visibility = (RestoreAdopted ? kind == RepairAction.Exit : visible) ? Visibility.Visible : Visibility.Collapsed;
             button.IsEnabled = CanExecute(kind);
             button.IsDefault = false;
-            if (kind == RepairAction.Next) button.Content = initialConfiguration
-                ? parameterControl?.NextPageIsReview == true ? "检查配置" : parameterControl?.NextPageTitle switch
+            if (kind == RepairAction.Next) button.Content = initialConfiguration && parameterControl?.NextPageIsReview != true
+                ? parameterControl?.NextPageTitle switch
                 {
-                    "条码筛选" => "继续：识读规则",
-                    var title => "继续：" + title
+                    "左右相机" => UiText.Format("Setup.GoToNext", UiText.Get("Setup.FirstCameras")),
+                    "条码筛选" => UiText.Format("Setup.GoToNext", UiText.Get("Setup.FirstRules")),
+                    { } title => UiText.Format("Setup.GoToNext", UiText.Authored(title)),
+                    _ => UiText.Get("Common.Next")
                 }
-                : selectedTask == RepairTask.Directory ? "继续填写参数" : "检查配置";
-            if (kind == RepairAction.AdoptRestore) button.Content = restoredPreview?.State == "ProjectionPending" ? "修复原恢复入口…" : "核对并接管原恢复…";
+                : UiText.Get(!initialConfiguration && selectedTask == RepairTask.Directory ? "Setup.ContinueSettings" : "Setup.CheckSettings");
+            if (kind == RepairAction.AdoptRestore) button.Content = UiText.Get(restoredPreview?.State == "ProjectionPending" ? "Setup.RepairRestore" : "Setup.ReviewRestore");
             button.IsCancel = kind == RepairAction.Exit;
         }
         var primary = RestoreAdopted ? RepairAction.Exit : initialConfiguration ? draft is null ? RepairAction.Reload : parameterControl?.IsReviewPage == true ? RepairAction.SaveAndStart : RepairAction.Next

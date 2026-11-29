@@ -1,3 +1,4 @@
+using Ipc.Presentation.Wpf;
 using System.Globalization;
 using System.Text.RegularExpressions;
 using Ipc.Application.Contracts;
@@ -35,7 +36,7 @@ public partial class ParcelViewModel
             return "本次查询：" + string.Join(" · ", parts) + " · 第 " + (historyPageIndex + 1) + " 页";
         }
     }
-    public static string PositionName(string? id) => id switch { null or "" => "全部", "left" => "左投递位", "right" => "右投递位", "main" => "主投递位", _ => id };
+    public static string PositionName(string? id) => id switch { null or "" => UiText.Get("Common.All"), "left" => UiText.Get("Work.LeftLane"), "right" => UiText.Get("Work.RightLane"), "main" => UiText.Get("Work.MainLane"), _ => id };
     public sealed record HistoryPositionChoice(string Id, string Label);
     readonly HashSet<string> historicalPositions = [];
     public HistoryPositionChoice[] HistoryPositionChoices => [new("", "全部投递位"), .. (Snapshot is { } s ? ParcelBindings.Positions(s.Configuration.Effective) : []).Select(p => new HistoryPositionChoice(p.Id,

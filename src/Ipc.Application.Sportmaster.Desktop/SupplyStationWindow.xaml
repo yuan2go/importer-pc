@@ -106,7 +106,7 @@
      </ToggleButton>
      <Popup IsOpen="{Binding IsChecked,ElementName=PreferenceNoticeButton,Mode=TwoWay}" PlacementTarget="{Binding ElementName=PreferenceNoticeButton}" Placement="Bottom" HorizontalOffset="-276" StaysOpen="False" AllowsTransparency="True">
       <Border Style="{StaticResource WorkstationCard}" Width="320" Margin="6" Effect="{DynamicResource ShadowPopup}">
-       <TextBox Text="{Binding PreferenceNoticeText,Mode=OneWay,TargetNullValue=暂无本机设置通知}" Style="{DynamicResource ReadonlyValue}" IsReadOnly="True" TextWrapping="Wrap" MaxHeight="180" VerticalScrollBarVisibility="Auto" AutomationProperties.Name="{DynamicResource Work.ReadNotice}"/>
+       <TextBox Text="{Binding PreferenceNoticeText,Mode=OneWay}" Style="{DynamicResource ReadonlyValue}" IsReadOnly="True" TextWrapping="Wrap" MaxHeight="180" VerticalScrollBarVisibility="Auto" AutomationProperties.Name="{DynamicResource Work.ReadNotice}"/>
       </Border>
      </Popup>
      </Grid>

@@ -10,7 +10,7 @@ public sealed partial class ParameterSettingsControl
 {
     void AddCameraDiscovery(ObjectPage page, ParameterEditorModel model)
     {
-        var scan = new Button { Content = "扫描局域网相机", MinHeight = 44, Margin = new(12, 0, 0, 0) };
+        var scan = new Button { Content = UiText.Get("Discovery.Title"), MinHeight = 44, Margin = new(12, 0, 0, 0) };
         AutomationProperties.SetAutomationId(scan, "CameraDiscovery.Open");
         var header = new DockPanel { Margin = new(0, 0, 0, 8) };
         var heading = (TextBlock)page.Body.Children[0];
@@ -24,9 +24,9 @@ public sealed partial class ParameterSettingsControl
         {
             if (Window.GetWindow(this) is not { } owner || !ReferenceEquals(Model, model)) return;
             scan.IsEnabled = false;
-            scan.Content = "正在扫描…";
+            scan.Content = UiText.Get("Discovery.Scanning");
             try { ShowCameraDiscovery(owner, model); }
-            finally { scan.Content = "扫描局域网相机"; scan.IsEnabled = true; }
+            finally { scan.Content = UiText.Get("Discovery.Title"); scan.IsEnabled = true; }
         };
     }
 
@@ -37,7 +37,7 @@ public sealed partial class ParameterSettingsControl
         var readers = model.Readers.Where(reader => reader.IsSimpleCamera && reader.Provider?.Implementation == "hikrobot-mvs-reader").ToArray();
         string Engine(CapabilityDraft reader) => ParameterEditorModel.CameraField(reader, "reader.engine");
         var engines = readers.Select(Engine).Distinct().Select(engine => new DiscoveryEngine(engine,
-            engine == "mvid-native" ? "海康原生识码" : "软件识码")).ToArray();
+            UiText.Authored(engine == "mvid-native" ? "海康原生识码" : "软件识码"))).ToArray();
         var window = new Window
         {
             Owner = owner, Title = UiText.Get("Discovery.Title"), WindowStartupLocation = WindowStartupLocation.CenterOwner,
@@ -49,13 +49,13 @@ public sealed partial class ParameterSettingsControl
         var panel = new DockPanel();
         window.Content = Themed(new Border { Padding = new(20), Child = panel }, Border.BackgroundProperty, "Background");
         var top = new DockPanel { Margin = new(0, 0, 0, 12) };
-        var again = new Button { Content = "重新扫描", MinHeight = 44, Margin = new(12, 0, 0, 0) };
+        var again = new Button { Content = UiText.Get("Discovery.Rescan"), MinHeight = 44, Margin = new(12, 0, 0, 0) };
         AutomationProperties.SetAutomationId(again, "CameraDiscovery.Rescan");
         DockPanel.SetDock(again, Dock.Right);
         top.Children.Add(again);
         var choice = new ComboBox { ItemsSource = engines, DisplayMemberPath = "Label", SelectedIndex = 0, MinHeight = 44,
             Visibility = engines.Length > 1 ? Visibility.Visible : Visibility.Collapsed };
-        AutomationProperties.SetName(choice, "按识码方式扫描");
+        AutomationProperties.SetName(choice, UiText.Get("Discovery.Engine"));
         DockPanel.SetDock(choice, Dock.Right);
         top.Children.Add(choice);
         var status = Text("");
@@ -64,7 +64,7 @@ public sealed partial class ParameterSettingsControl
         DockPanel.SetDock(top, Dock.Top);
         panel.Children.Add(top);
 
-        var close = new Button { Content = "关闭", IsCancel = true, MinHeight = 44, HorizontalAlignment = HorizontalAlignment.Right,
+        var close = new Button { Content = UiText.Get("Common.Close"), IsCancel = true, MinHeight = 44, HorizontalAlignment = HorizontalAlignment.Right,
             Margin = new(0, 12, 0, 0) };
         DockPanel.SetDock(close, Dock.Bottom);
         panel.Children.Add(close);
@@ -74,8 +74,8 @@ public sealed partial class ParameterSettingsControl
         {
             if (camera.HasIpConflict) return UiText.Get("Discovery.IpConflict");
             var sides = readers.Where(reader => ParameterEditorModel.CameraField(reader, "device.ip") == camera.Ip ||
-                ParameterEditorModel.CameraField(reader, "device.serial") == camera.Serial).Select(reader => reader.Role == "left" ? "左相机" : "右相机").ToArray();
-            return sides.Length == 0 ? "未绑定" : "已绑定" + string.Join("、", sides);
+                ParameterEditorModel.CameraField(reader, "device.serial") == camera.Serial).Select(reader => reader.Role == "left" ? UiText.Get("Common.CamerasLeft") : UiText.Get("Common.CamerasRight")).ToArray();
+            return sides.Length == 0 ? UiText.Get("Discovery.Unassigned") : UiText.Format("Discovery.Assigned", string.Join(" · ", sides));
         }
         Grid Columns()
         {
@@ -91,19 +91,19 @@ public sealed partial class ParameterSettingsControl
             if (scanning) return;
             rows.Children.Clear();
             if (choice.SelectedItem is not DiscoveryEngine target)
-            { status.Text = "当前设置没有可扫描的海康相机。"; again.IsEnabled = false; return; }
+            { status.Text = UiText.Get("Discovery.NoEngine"); again.IsEnabled = false; return; }
             scanning = true; again.IsEnabled = choice.IsEnabled = false;
-            status.Text = "正在扫描…";
+            status.Text = UiText.Get("Discovery.Scanning");
             try
             {
                 var cameras = await model.CameraDiscoverer!(target.Id);
                 if (!window.IsVisible) return;
-                status.Text = cameras.Length == 0 ? "没有发现相机。请检查网线、供电和电脑网段。" :
-                    $"已发现 {cameras.Length} 台海康相机。扫描不会修改相机设置。";
+                status.Text = cameras.Length == 0 ? UiText.Get("Discovery.NoCamera") :
+                    UiText.Format("Discovery.CamerasFound", cameras.Length);
                 if (cameras.Length == 0) return;
                 var header = Columns();
                 header.Margin = new(16, 0, 16, 0);
-                foreach (var (label, index) in new[] { "IPv4 地址", "相机型号", "序列号", "当前状态" }.Select((label, index) => (label, index)))
+                foreach (var (label, index) in new[] { "IPv4 地址", UiText.Get("Discovery.Model"), UiText.Get("Discovery.Serial"), UiText.Get("Discovery.Status") }.Select((label, index) => (label, index)))
                     Cell(header, Text(label, true), index);
                 rows.Children.Add(header);
                 foreach (var camera in cameras)
@@ -123,10 +123,10 @@ public sealed partial class ParameterSettingsControl
                     foreach (var side in new[] { "left", "right" })
                     {
                         var reader = readers.SingleOrDefault(reader => reader.Role == side);
-                        var blocked = camera.HasIpConflict ? "地址冲突，请先修改相机 IP。" :
-                            reader is null || Engine(reader) != target.Id ? "请按本位识码方式重新扫描。" :
-                            model.OtherCameraOwns(reader, camera) ? "另一侧已绑定此相机。请先清空另一侧的 IP。" : "";
-                        var bind = new Button { Content = side == "left" ? "设为左相机" : "设为右相机", MinHeight = 44,
+                        var blocked = camera.HasIpConflict ? UiText.Get("Discovery.IpConflict") :
+                            reader is null || Engine(reader) != target.Id ? UiText.Get("Discovery.RescanEngine") :
+                            model.OtherCameraOwns(reader, camera) ? UiText.Get("Discovery.AssignedElsewhere") : "";
+                        var bind = new Button { Content = side == "left" ? UiText.Get("Discovery.BindLeft") : UiText.Get("Discovery.BindRight"), MinHeight = 44,
                             IsEnabled = blocked.Length == 0, Margin = new(0, 2, 4, 2), ToolTip = blocked.Length == 0 ? null : blocked };
                         AutomationProperties.SetAutomationId(bind, side == "left" ? "CameraDiscovery.BindLeft" : "CameraDiscovery.BindRight");
                         ToolTipService.SetShowOnDisabled(bind, true);
@@ -134,7 +134,7 @@ public sealed partial class ParameterSettingsControl
                         {
                             try
                             {
-                                if (!IsEnabled || !ReferenceEquals(Model, model)) throw new InvalidOperationException("编辑授权已结束，请重新验证后再选择。");
+                                if (!IsEnabled || !ReferenceEquals(Model, model)) throw new InvalidOperationException(UiText.Get("Discovery.UnlockAgain"));
                                 model.BindDiscoveredCamera(reader!, camera, target.Id); window.Close();
                             }
                             catch (InvalidOperationException error) { status.Text = error.Message; }
@@ -147,7 +147,7 @@ public sealed partial class ParameterSettingsControl
             }
             catch (Exception error)
             {
-                status.Text = ChineseInterfaceText.ParameterMessage(error.Message, "扫描未完成。请检查网络和相机驱动后再试。");
+                status.Text = ChineseInterfaceText.ParameterMessage(error.Message, UiText.Get("Discovery.ScanFailed"));
             }
             finally { scanning = false; again.IsEnabled = choice.IsEnabled = true; }
         }

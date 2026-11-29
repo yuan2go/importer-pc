@@ -61,9 +61,9 @@ public partial class OperationsWindow : Window
             OfflineLogs.Visibility = Visibility.Visible;
         };
         var location = installation.Location;
-        var source = string.IsNullOrWhiteSpace(location.SourceCommit) ? "未记录" : location.SourceCommit;
-        InstallationText.Text = $"{VersionText.Text}\n来源提交：{source}\n本站数据：{location.DataRoot}\n启动配置：{location.ConfigurationDirectory}";
-        ConnectionDetails.Text = "正在核验本机连接…";
+        var source = string.IsNullOrWhiteSpace(location.SourceCommit) ? UiText.Get("Ops.SourceUnrecorded") : location.SourceCommit;
+        InstallationText.Text = UiText.Format("Ops.BuildDetails", VersionText.Text, source, location.DataRoot, location.ConfigurationDirectory);
+        ConnectionDetails.Text = UiText.Get("Ops.CheckConnection");
         ShowDeviceCards(null, DateTimeOffset.UtcNow);
         LogAreas.SelectionChanged += FiltersChanged; TimeRange.SelectionChanged += FiltersChanged; Level.SelectionChanged += FiltersChanged;
         SourceFilter.TextChanged += FiltersChanged; Keyword.TextChanged += FiltersChanged;
@@ -77,7 +77,7 @@ public partial class OperationsWindow : Window
                 if (current is not null && (Stopwatch.GetElapsedTime(observedTicks) > OperationsProtocol.Freshness ||
                     DateTimeOffset.UtcNow - current.CapturedAt > OperationsProtocol.Freshness ||
                     current.Devices.Any(d => d.Ready && d.ValidUntil <= DateTimeOffset.UtcNow)))
-                    Invalidate("状态已过期", "工作站数据已过期，正在重新核验连接。");
+                    Invalidate(UiText.Get("Ops.StatusExpired"), UiText.Get("Ops.Reconnecting"));
             };
             freshness.Start();
             discovery = DiscoverLogs();
@@ -123,7 +123,7 @@ public partial class OperationsWindow : Window
     }
     async Task OfflineMaintenance()
     {
-        if (MessageBox.Show(this, "请先完全关闭工作站。继续后，本工具将退出并启动独立维护程序。", "打开离线维护",
+        if (MessageBox.Show(this, UiText.Get("Ops.OfflineConfirm"), UiText.Get("Ops.OfflineMaintenanceTitle"),
             MessageBoxButton.OKCancel, MessageBoxImage.Information, MessageBoxResult.Cancel) != MessageBoxResult.OK) return;
         await workspace.CloseAsync(activeHandoff: true);
         try { await Task.Run(() => WindowsDeploymentSetup.LaunchOperationsMaintenance("sportmaster")); }
@@ -140,13 +140,13 @@ public partial class OperationsWindow : Window
             LogAreas.ItemsSource = directories.Select(p =>
             {
                 var parts = System.IO.Path.GetRelativePath(installation.Location.DataRoot, p).Split(System.IO.Path.DirectorySeparatorChar);
-                return new Area(p, parts[1] + " · " + (parts[0] == "Production" ? "生产日志" : "模拟日志"));
+                return new Area(p, parts[1] + " · " + (parts[0] == "Production" ? UiText.Get("Ops.ProductionLogs") : UiText.Get("Ops.SimulationLogs")));
             }).ToArray();
             if (directories.Length > 0) LogAreas.SelectedIndex = 0;
-            else LogStatus.Text = "当前安装尚无保留的运行日志。日志空白不能证明未发生业务。";
+            else LogStatus.Text = UiText.Get("Ops.NoStoredLogs");
         }
         catch (OperationCanceledException) when (closing) { }
-        catch (Exception error) { LogStatus.Text = "无法读取日志范围：" + DiagnosticText.Protect(error.Message); }
+        catch (Exception error) { LogStatus.Text = UiText.Format("Ops.LogScopeFailed", DiagnosticText.Protect(error.Message)); }
     }
 
     async Task Observe()
@@ -215,16 +215,16 @@ public partial class OperationsWindow : Window
         var now = DateTimeOffset.UtcNow;
         ShowDeviceCards(value, now);
         TechnicalText.Text = UiText.Format("Ops.RuntimeInfo", value.RuntimeId, value.Revision) + "\n" + string.Join("\n", value.Reasons) +
-            string.Join("", value.Positions.Select(p => "\n" + (p.Id == "left" ? "左位" : "右位") + "：" + string.Join("；", p.Reasons))) +
+            string.Join("", value.Positions.Select(p => "\n" + UiText.Get(p.Id == "left" ? "Work.LeftLane" : "Work.RightLane") + " · " + string.Join(" · ", p.Reasons.Select(UiText.Authored)))) +
             string.Join("", value.Devices.Where(d => d.Name is not ("左相机" or "右相机" or "RCS")).Select(d =>
-                "\n" + d.Name + "：" + (HasCurrentConfirmation(d, now) ? "连接确认有效" : "连接待确认") +
-                " · 确认时间 " + d.ConfirmedAt.ToLocalTime().ToString("HH:mm:ss")));
+                "\n" + UiText.Authored(d.Name) + " · " + UiText.Get(HasCurrentConfirmation(d, now) ? "Ops.DeviceConfirmed" : "Ops.DevicePending") +
+                " · " + UiText.Format("Ops.ConfirmedTime", d.ConfirmedAt.ToLocalTime().ToString("HH:mm:ss"))));
     }
 
     static PositionCard MakePositionCard(OperationsOverview overview, string id, string title)
     {
         var position = overview.Positions.FirstOrDefault(p => p.Id == id);
-        if (position is null) return new(title, "状态待确认", false, UiText.Get("Common.Pending"), UiText.Get("Common.Pending"), UiText.Get("Common.Pending"), UiText.Get("Common.Pending"), UiText.Get("Ops.NoPosition"));
+        if (position is null) return new(title, UiText.Get("Ops.VehiclePending"), false, UiText.Get("Common.Pending"), UiText.Get("Common.Pending"), UiText.Get("Common.Pending"), UiText.Get("Common.Pending"), UiText.Get("Ops.NoPosition"));
         var status = position.Control switch
         {
             "Disabled" => UiText.Get("Work.Disabled"),
@@ -242,9 +242,9 @@ public partial class OperationsWindow : Window
         DeviceCard Connection(string name)
         {
             var device = overview?.Devices.FirstOrDefault(d => d.Name == name);
-            if (device is null) return new(UiText.Authored(name), "未连接", UiText.Get("Ops.NoDetection"));
+            if (device is null) return new(UiText.Authored(name), UiText.Get("Ops.DeviceDisconnected"), UiText.Get("Ops.NoDetection"));
             var confirmed = HasCurrentConfirmation(device, now);
-            return new(UiText.Authored(name), confirmed ? UiText.Get("Ops.Online") : "未连接",
+            return new(UiText.Authored(name), confirmed ? UiText.Get("Ops.Online") : UiText.Get("Ops.DeviceDisconnected"),
                 UiText.Format("Ops.LastChecked", device.ConfirmedAt.ToLocalTime().ToString("HH:mm:ss")), confirmed);
         }
 
@@ -264,7 +264,7 @@ public partial class OperationsWindow : Window
         var notices = position.Reasons.Select(r => Enum.TryParse<ParcelInputBlockReason>(r, out var reason) ? ParcelInputReasons.ActionableNotice(reason) : null)
             .OfType<string>().Select(UiText.Authored).Distinct().ToArray();
         if (position.Admit && position.Control is not ("Disabled" or "Disabling"))
-            return position.Manual ? cameraOnline ? UiText.Get("Ops.PrepareBoth") : "可人工扫码" : UiText.Get("Ops.PrepareAutomatic");
+            return position.Manual ? cameraOnline ? UiText.Get("Ops.PrepareBoth") : UiText.Get("Ops.ManualScan") : UiText.Get("Ops.PrepareAutomatic");
         return notices.Length > 0 ? string.Join("\n", notices) : UiText.Get("Ops.CheckLane");
     }
 
@@ -278,7 +278,7 @@ public partial class OperationsWindow : Window
         logs?.Release(selection); selection = null; applied = null;
         LogGrid.ItemsSource = null; LogDetail.Clear(); LogNotices.Clear(); PageText.Text = "";
         PreviousButton.IsEnabled = NextButton.IsEnabled = false;
-        LogStatus.Text = "筛选条件尚未应用，请点击查询。";
+        LogStatus.Text = UiText.Get("Ops.FilterUnapplied");
     }
     async Task RunQuery(int requestedOffset, bool fresh)
     {
@@ -287,10 +287,10 @@ public partial class OperationsWindow : Window
     }
     async Task Query(int requestedOffset, bool fresh)
     {
-        if (LogAreas.SelectedItem is not Area area) { LogStatus.Text = "没有可查询的运行日志范围。"; return; }
+        if (LogAreas.SelectedItem is not Area area) { LogStatus.Text = UiText.Get("Ops.NoLogScope"); return; }
         QueryButton.IsEnabled = PreviousButton.IsEnabled = NextButton.IsEnabled = false; CancelQuery.IsEnabled = true;
         Filters.IsEnabled = LogAreas.IsEnabled = false;
-        LogGrid.ItemsSource = null; LogDetail.Clear(); LogNotices.Clear(); PageText.Text = ""; LogStatus.Text = "正在读取固定日志范围…";
+        LogGrid.ItemsSource = null; LogDetail.Clear(); LogNotices.Clear(); PageText.Text = ""; LogStatus.Text = UiText.Get("Ops.ReadingLogs");
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(lifetime.Token); queryStop = stop;
         try
         {
@@ -303,7 +303,7 @@ public partial class OperationsWindow : Window
                     { KeyEvents = KeyEvents.IsChecked == true };
                 logs = SoftwareLogReader.OperationalReadOnly(logDirectory, installation.RequireRead);
             }
-            if (logs is null || applied is null) throw new InvalidOperationException("请先查询日志。");
+            if (logs is null || applied is null) throw new InvalidOperationException(UiText.Get("Ops.SearchLogsFirst"));
             var reader = logs;
             var fixedQuery = applied; var fixedSelection = selection;
             var page = await Task.Run(() => reader.QueryAsync(fixedQuery, fixedSelection, requestedOffset, stop.Token), stop.Token);
@@ -311,13 +311,13 @@ public partial class OperationsWindow : Window
             stop.Token.ThrowIfCancellationRequested();
             selection = page.Selection; offset = requestedOffset;
             LogGrid.ItemsSource = page.Entries.Select(entry => entry with { At = entry.At?.ToLocalTime() }).ToArray();
-            PageText.Text = $"第 {offset / 200 + 1} 页";
+            PageText.Text = UiText.Format("Ops.LogPage", offset / 200 + 1);
             PreviousButton.IsEnabled = offset > 0; NextButton.IsEnabled = page.HasMore;
-            LogStatus.Text = $"本页 {page.Entries.Length} 条（截至 {applied.ToExclusive.ToLocalTime():HH:mm:ss}）· 选中行查看原文，支持多选复制";
-            LogNotices.Text = "本次固定范围：" + logDirectory + "\n" + string.Join("\n", page.Notices);
+            LogStatus.Text = UiText.Format("Ops.LogPageStatus", page.Entries.Length, applied.ToExclusive.ToLocalTime());
+            LogNotices.Text = UiText.Format("Ops.LogScope", logDirectory) + "\n" + string.Join("\n", page.Notices);
         }
-        catch (OperationCanceledException) { LogStatus.Text = "查询已取消，未显示本次结果。"; }
-        catch (Exception error) { LogStatus.Text = "日志读取未完成，请重新查询：" + DiagnosticText.Protect(error.Message); }
+        catch (OperationCanceledException) { LogStatus.Text = UiText.Get("Ops.LogCancelled"); }
+        catch (Exception error) { LogStatus.Text = UiText.Format("Ops.LogReadFailed", DiagnosticText.Protect(error.Message)); }
         finally { queryStop = null; CancelQuery.IsEnabled = false; QueryButton.IsEnabled = Filters.IsEnabled = LogAreas.IsEnabled = !closing; }
     }
     void LogSelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -329,7 +329,7 @@ public partial class OperationsWindow : Window
     {
         if (string.IsNullOrEmpty(LogDetail.Text)) return;
         try { Clipboard.SetText(LogDetail.Text); }
-        catch (System.Runtime.InteropServices.COMException) { LogStatus.Text = "剪贴板暂不可用，请稍后重试。"; }
+        catch (System.Runtime.InteropServices.COMException) { LogStatus.Text = UiText.Get("Work.ClipboardUnavailable"); }
     }
     async void ClosingWindow(object? sender, CancelEventArgs e)
     {
@@ -350,7 +350,7 @@ public partial class OperationsWindow : Window
         catch (Exception error)
         {
             canClose = false; closing = false; IsEnabled = true;
-            Invalidate("查看已停止", "读取资源尚未确认释放。请再次关闭窗口；生产状态未被修改。");
+            Invalidate(UiText.Get("Ops.ReadStopped"), UiText.Get("Ops.ReleaseUnconfirmed"));
             TechnicalText.Text = DiagnosticText.Protect(error.ToString());
         }
     }

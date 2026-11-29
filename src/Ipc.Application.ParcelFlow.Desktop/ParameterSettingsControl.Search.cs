@@ -3,12 +3,13 @@ using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Data;
+using Ipc.Presentation.Wpf;
 
 namespace Ipc.Application.ParcelFlow.Desktop;
 
 public sealed partial class ParameterSettingsControl
 {
-    readonly TextBox search = new() { MinHeight = 38, FontSize = UiTypography.Body, VerticalContentAlignment = VerticalAlignment.Center };
+    readonly TextBox search = new() { MinHeight = 44, FontSize = UiTypography.Body, VerticalContentAlignment = VerticalAlignment.Center };
     readonly TextBlock searchCount = Themed(new TextBlock { Margin = new(4, 8, 0, 4), FontSize = UiTypography.Label }, TextBlock.ForegroundProperty, "Muted");
     readonly ListBox searchResults = new() { Visibility = Visibility.Collapsed, BorderThickness = new(0), Background = System.Windows.Media.Brushes.Transparent, HorizontalContentAlignment = HorizontalAlignment.Stretch };
     sealed record SearchHit(string Path, string Title, string Context);
@@ -29,13 +30,19 @@ public sealed partial class ParameterSettingsControl
             IsHitTestVisible = false
         }, System.Windows.Shapes.Shape.StrokeProperty, "Muted");
         input.Children.Add(glass);
-        var hint = Text("搜索设置  Ctrl+F"); hint.IsHitTestVisible = false; hint.FontSize = UiTypography.Label; hint.Margin = new(36, 0, 8, 0); hint.VerticalAlignment = VerticalAlignment.Center; input.Children.Add(hint);
-        AutomationProperties.SetName(search, "搜索参数"); AutomationProperties.SetAutomationId(search, "ParameterSearch");
-        AutomationProperties.SetHelpText(search, "按名称或用途搜索。回车跳到第一项，按 Esc 清除。");
+        var hint = Text("");
+        WorkstationLocalizationManager.Bind(hint, TextBlock.TextProperty, "Param.SearchPlaceholder");
+        AutomationProperties.SetAutomationId(hint, "ParameterSearch.Placeholder");
+        hint.IsHitTestVisible = false; hint.FontSize = UiTypography.Label; hint.Margin = new(36, 0, 8, 0); hint.VerticalAlignment = VerticalAlignment.Center; input.Children.Add(hint);
+        WorkstationLocalizationManager.Bind(search, AutomationProperties.NameProperty, "Param.SearchName");
+        AutomationProperties.SetAutomationId(search, "ParameterSearch");
+        WorkstationLocalizationManager.Bind(search, AutomationProperties.HelpTextProperty, "Param.SearchHelp");
         searchResults.ItemTemplate = (DataTemplate)Resources["ParameterSearchTemplate"];
         ScrollViewer.SetHorizontalScrollBarVisibility(searchResults, ScrollBarVisibility.Disabled);
-        AutomationProperties.SetName(searchResults, "参数搜索结果"); AutomationProperties.SetLiveSetting(searchCount, AutomationLiveSetting.Polite);
-        var clear = new Button { Content = "清除搜索", MinHeight = 36, Visibility = Visibility.Collapsed, HorizontalAlignment = HorizontalAlignment.Left, Style = (Style)Resources["ParameterQuietAction"], Margin = new(0, 4, 0, 0) };
+        WorkstationLocalizationManager.Bind(searchResults, AutomationProperties.NameProperty, "Param.SearchResults"); AutomationProperties.SetLiveSetting(searchCount, AutomationLiveSetting.Polite);
+        var clear = new Button { MinHeight = 44, Visibility = Visibility.Collapsed, HorizontalAlignment = HorizontalAlignment.Left, Style = (Style)Resources["ParameterQuietAction"], Margin = new(0, 4, 0, 0) };
+        WorkstationLocalizationManager.Bind(clear, ContentControl.ContentProperty, "Param.SearchClear");
+        AutomationProperties.SetAutomationId(clear, "ParameterSearch.Clear");
         clear.Click += (_, _) => { search.Clear(); search.Focus(); };
         search.TextChanged += (_, _) => { hint.Visibility = search.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed; clear.Visibility = search.Text.Length == 0 ? Visibility.Collapsed : Visibility.Visible; RefreshSearch(); };
         search.KeyDown += async (_, e) =>
@@ -59,9 +66,9 @@ public sealed partial class ParameterSettingsControl
         var terms = query.Split(' ', StringSplitOptions.RemoveEmptyEntries);
         var hits = locations.Where(x => x.Value.Page.Available && (categoryScope is null || x.Value.Page.Category == categoryScope) && x.Value.Applicable?.Invoke() != false)
             .GroupBy(x => x.Value.Control).Select(g => new { First = g.First(), Keys = string.Join(" ", g.Select(x => x.Key)) })
-            .Where(x => terms.All(term => (x.First.Value.Label + " " + x.Keys + " " + x.First.Value.Page.Title + " " + ParameterOwnership.CategoryName(x.First.Value.Page.Category) + " " + x.First.Value.Help).Contains(term, StringComparison.OrdinalIgnoreCase)))
-            .Select(x => new SearchHit(x.First.Key, x.First.Value.Label, ParameterOwnership.CategoryName(x.First.Value.Page.Category) + " / " + x.First.Value.Page.Title)).ToArray();
-        searchCount.Text = hits.Length == 0 ? "没有找到，换个关键词试试。" : hits.Length + " 项匹配";
+            .Where(x => terms.All(term => (UiText.Authored(x.First.Value.Label) + " " + x.Keys + " " + x.First.Value.Page.PageHeading + " " + UiText.Authored(ParameterOwnership.CategoryName(x.First.Value.Page.Category)) + " " + UiText.Authored(x.First.Value.Help ?? "")).Contains(term, StringComparison.OrdinalIgnoreCase)))
+            .Select(x => new SearchHit(x.First.Key, UiText.Authored(x.First.Value.Label), UiText.Authored(ParameterOwnership.CategoryName(x.First.Value.Page.Category)) + " / " + x.First.Value.Page.PageHeading)).ToArray();
+        searchCount.Text = hits.Length == 0 ? UiText.Get("Param.SearchEmpty") : UiText.Format("Param.SearchCount", hits.Length);
         searchCount.TextWrapping = TextWrapping.Wrap; searchResults.ItemsSource = hits;
     }
 }

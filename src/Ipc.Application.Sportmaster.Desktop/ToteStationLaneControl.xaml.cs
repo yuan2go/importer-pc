@@ -36,7 +36,7 @@ public partial class ToteStationLaneControl : UserControl
         LaneName.Text = string.IsNullOrWhiteSpace(code) ? lane.Heading : lane.Heading + " · " + code;
         LanePaceText.Text = left ? vm.LeftPaceText : vm.RightPaceText;
         LastScanText.Text = UiText.Format("Tote.LastScan", lane.Input is null ? "—" : lane.ScanTime);
-        VehicleText.Text = UiText.Format("Tote.AgvBadge", lane.VehicleStatusText);
+        VehicleText.Text = lane.VehicleStatusText;
         var blocked = !vm.Fresh ? UiText.Get("Work.StateExpired")
             : !lane.SupplyEnabled || !lane.SupplyConfigured ? lane.SupplyNotice
             : vm.Snapshot?.Paused == true ? UiText.Get("Work.InductionPaused")

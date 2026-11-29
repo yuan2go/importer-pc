@@ -7,14 +7,19 @@
    <TextBlock x:Name="ToolTitle" Text="{DynamicResource Settings.RetainDraft}" FontSize="{x:Static type:UiTypography.Label}" Foreground="{DynamicResource Muted}" VerticalAlignment="Center" Margin="24,0,8,0" TextTrimming="CharacterEllipsis" ToolTip="{Binding ParameterConfigurationSummary}"/>
   </DockPanel>
   <local:ParameterSettingsControl x:Name="MainParameterEditor" RuntimeContext="{Binding}" Grid.Row="1" Model="{Binding ParameterEditor}" IsEnabled="{Binding CanEditFormConfiguration}"/>
+  <type:WorkstationToastHost x:Name="StationTemplateToast" Grid.RowSpan="3" Panel.ZIndex="20" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="14"/>
   <Border x:Name="ConfigurationFooter" Grid.Row="2" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0" Padding="16,4">
    <DockPanel LastChildFill="True">
     <StackPanel x:Name="ConfigurationActions" DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
      <Menu Background="Transparent" Margin="0,0,8,0" VerticalAlignment="Center" FontSize="{x:Static type:UiTypography.Body}" FontWeight="Normal">
       <MenuItem x:Name="AdvancedToggle" Header="{DynamicResource Settings.MoreTools}" MinHeight="44" Padding="12,8" Foreground="{DynamicResource Ink}" SubmenuOpened="AdvancedToggle_SubmenuOpened">
        <MenuItem x:Name="ManagementPasswordTool" Header="{DynamicResource Settings.PasswordTools}" Click="ManagementMode_Click"/>
-       <MenuItem Header="{DynamicResource Settings.ImportTemplate}" Click="ImportTemplate_Click" IsEnabled="{Binding CanStartOperation}"/>
-       <MenuItem Header="{DynamicResource Settings.ExportTemplate}" Click="ExportTemplate_Click" IsEnabled="{Binding CanStartOperation}"/>
+       <MenuItem x:Name="LegacyImportTemplate" Header="{DynamicResource Settings.ImportTemplate}" Click="ImportTemplate_Click" IsEnabled="{Binding CanStartOperation}"/>
+       <MenuItem x:Name="LegacyExportTemplate" Header="{DynamicResource Settings.ExportTemplate}" Click="ExportTemplate_Click" IsEnabled="{Binding CanStartOperation}"/>
+       <MenuItem x:Name="ImportStationTemplate" Header="{DynamicResource Field.ImportTemplate}" AutomationProperties.AutomationId="Technical.ImportTemplate"
+                 Click="ImportStationTemplate_Click" Visibility="Collapsed" MinHeight="44" IsEnabled="{Binding CanEditFormConfiguration}"/>
+       <MenuItem x:Name="ExportStationTemplate" Header="{DynamicResource Field.ExportTemplate}" AutomationProperties.AutomationId="Technical.ExportTemplate"
+                 Click="ExportStationTemplate_Click" Visibility="Collapsed" MinHeight="44" IsEnabled="{Binding CanEditFormConfiguration}"/>
        <Separator/>
        <MenuItem x:Name="StashDraftTool" Header="{DynamicResource Settings.Stash}" Click="SaveEditor_Click" IsEnabled="{Binding CanConfigure}"/>
        <MenuItem x:Name="ResumeDraftTool" Header="{DynamicResource Settings.ResumeDraft}" Click="ContinueEditor_Click" IsEnabled="{Binding CanStartOperation}"/>

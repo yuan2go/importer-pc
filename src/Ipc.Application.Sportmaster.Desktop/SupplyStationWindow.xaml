@@ -70,6 +70,13 @@
     <TextBlock x:Name="TestInstallationLabel" Text="{DynamicResource Work.TestEdition}" Margin="0,0,8,0" FontSize="{x:Static type:UiTypography.Body}" Foreground="{DynamicResource Warning}" VerticalAlignment="Center" Visibility="Collapsed"/>
     <TextBlock AutomationProperties.AutomationId="Workstation.StationClock" x:Name="StationClock" Grid.Column="2" FontSize="{x:Static type:UiTypography.Body}" Foreground="{DynamicResource Ink}" HorizontalAlignment="Right" VerticalAlignment="Center" AutomationProperties.Name="{DynamicResource Work.LocalClock}"/>
     <StackPanel Grid.Column="1" Orientation="Horizontal">
+     <Button AutomationProperties.AutomationId="Workstation.FaultGuide" Content="{DynamicResource Field.FaultGuide}"
+             Click="FaultGuide_Click" MinHeight="44" Margin="0,0,4,0">
+      <Button.Style><Style TargetType="Button" BasedOn="{StaticResource QuietButton}">
+       <Setter Property="Visibility" Value="Collapsed"/>
+       <Style.Triggers><DataTrigger Binding="{Binding SelectedPage}" Value="workstation"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
+      </Style></Button.Style>
+     </Button>
      <ToggleButton x:Name="MuteToggleButton" Width="44" Height="44" Margin="0" Padding="0"
                    Checked="MuteToggle_Changed" Unchecked="MuteToggle_Changed" PreviewGotKeyboardFocus="MuteToggle_PreviewGotKeyboardFocus"
                    FocusVisualStyle="{DynamicResource FocusRing}" AutomationProperties.AutomationId="Workstation.Mute">
@@ -184,6 +191,12 @@
           <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding IsSettingsWorkspace}" Value="True"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></TextBlock.Style>
          </TextBlock>
          <Border DockPanel.Dock="Left" Height="18" Width="1" Background="{DynamicResource Line}" Margin="0,0,12,0"/>
+         <Button DockPanel.Dock="Left" Content="{Binding ActiveFaultCode}" Click="FaultGuideForCode_Click" MinHeight="44" Margin="0,0,6,0"
+                 AutomationProperties.AutomationId="Workstation.ActiveFaultGuide" ToolTip="{DynamicResource Field.FaultGuide}">
+          <Button.Style><Style TargetType="Button" BasedOn="{StaticResource QuietButton}">
+           <Style.Triggers><DataTrigger Binding="{Binding ActiveFaultCode}" Value=""><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers>
+          </Style></Button.Style>
+         </Button>
          <TextBlock AutomationProperties.AutomationId="Workstation.ActiveBlockingReasons" x:Name="ActiveBlockingReasons" Text="{Binding OperatorNotice}" ToolTip="{Binding OperatorNotice}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" FontSize="{x:Static type:UiTypography.Label}" Foreground="{DynamicResource Muted}" VerticalAlignment="Center" AutomationProperties.Name="{DynamicResource Work.StatusDescription}"/>
         </DockPanel>
        </ScrollViewer>

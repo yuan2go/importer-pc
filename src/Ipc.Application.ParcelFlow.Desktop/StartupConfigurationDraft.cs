@@ -57,7 +57,10 @@ public sealed class StartupConfigurationDraft
         if (BusinessDesktopCatalog.For(c.ApplicationId).UsesStationCameraConfiguration) foreach (var reader in Readers) reader.UseSimpleCameraConfiguration();
     }
     public ParameterEditorModel CreateParameterEditor(Func<BarcodeFilterPolicy, string[], Task<BarcodeFilterResult>> preview, ParcelConfigurationLocations? locations = null) => new(Policy, original.ApplicationId, Readers, Capabilities, preview, original.StationId, locations)
-    { DisplayPreferences = BusinessDesktopCatalog.For(original.ApplicationId).SupportsThemePreference ? DisplayPreferences ??= new(original.ApplicationId) : null };
+    {
+        DisplayPreferences = BusinessDesktopCatalog.For(original.ApplicationId).SupportsThemePreference ? DisplayPreferences ??= new(original.ApplicationId) : null,
+        BuildStartupCandidate = Build
+    };
     public ParcelConfiguration Build()
     {
         // Missing inventory remains visible and the exact binding is preserved for application validation.

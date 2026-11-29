@@ -106,6 +106,31 @@ public sealed class ConfigurationPolicyDraft : INotifyPropertyChanged
     public string BackupDirectory { get => Get<string>(); set => Set(value); }
     public string BackupIntervalMinutes { get => Get<string>(); set => Set(value); }
     public string BackupMaximumSets { get => Get<string>(); set => Set(value); }
+
+    (string History, string Logs, bool Cleanup, bool Backup, string Directory, string Interval, string Count)? beforeStorageProtection;
+    internal bool StorageProtectionSelected => beforeStorageProtection is not null;
+    internal void SetRecommendedStorageProtection(bool enabled, string? dataRoot)
+    {
+        if (enabled == StorageProtectionSelected) return;
+        if (enabled)
+        {
+            var directory = Path.Combine(Path.GetFullPath(dataRoot!), "scheduled-backups");
+            InstallationIdentity.RequireExternalFilePath(directory);
+            beforeStorageProtection = (HistoryDays, DiagnosticLogDays, AutomaticHistoryCleanup, BackupEnabled,
+                BackupDirectory, BackupIntervalMinutes, BackupMaximumSets);
+            HistoryDays = DiagnosticLogDays = "14";
+            AutomaticHistoryCleanup = BackupEnabled = true;
+            BackupDirectory = directory;
+            BackupIntervalMinutes = "1440";
+            BackupMaximumSets = "7";
+        }
+        else if (beforeStorageProtection is { } previous)
+        {
+            beforeStorageProtection = null;
+            (HistoryDays, DiagnosticLogDays, AutomaticHistoryCleanup, BackupEnabled,
+                BackupDirectory, BackupIntervalMinutes, BackupMaximumSets) = previous;
+        }
+    }
     internal static ConfigurationPolicyDraft From(ParcelConfiguration c) => new()
     {
         StationCode = c.StationCode ?? SystemParameterDefaults.StationCode(c.StationId),

@@ -1,6 +1,10 @@
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
+using System.IO;
+using Ipc.Application.Contracts;
+using Ipc.Platform;
+using Ipc.Presentation.Wpf;
 
 namespace Ipc.Application.ParcelFlow.Desktop;
 
@@ -33,7 +37,72 @@ public sealed partial class ParameterSettingsControl
         panel.Children.Add(check);
         panel.Children.Add(Text("仅测试网络连通性，相机采图与 RCS 心跳将在启动后校验。"));
         panel.Children.Add(networkResults);
+        if (Model is { } model) panel.Children.Add(StorageProtectionCard(model));
         var card = Card(panel); card.Margin = new(0, 0, 0, 16); return card;
+    }
+
+    FrameworkElement StorageProtectionCard(ParameterEditorModel model)
+    {
+        var content = new StackPanel { Margin = new(0, 8, 0, 0) };
+        var option = new CheckBox { MinHeight = 44, VerticalContentAlignment = VerticalAlignment.Center,
+            IsChecked = model.Policy.StorageProtectionSelected };
+        option.SetResourceReference(ContentControl.ContentProperty, "Field.StorageProtection");
+        option.SetResourceReference(ToolTipProperty, "Field.StorageProtectionHelp");
+        AutomationProperties.SetAutomationId(option, "FirstConfig.RecommendedStorageProtection");
+        var summary = new TextBlock { TextWrapping = TextWrapping.Wrap };
+        summary.SetResourceReference(TextBlock.ForegroundProperty, "Muted");
+        summary.SetResourceReference(TextBlock.TextProperty, "Field.StorageProtectionHelp");
+        summary.Visibility = option.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        content.Children.Add(option); content.Children.Add(summary);
+        void Toggle()
+        {
+            try
+            {
+                var root = model.Locations?.DataDirectory;
+                if (option.IsChecked == true && string.IsNullOrWhiteSpace(root)) throw new InvalidDataException();
+                model.Policy.SetRecommendedStorageProtection(option.IsChecked == true, root);
+                summary.Visibility = option.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+                summary.SetResourceReference(TextBlock.TextProperty, "Field.StorageProtectionHelp");
+                model.ValidateFields();
+            }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException or ArgumentException)
+            {
+                option.IsChecked = false;
+                summary.Visibility = Visibility.Visible;
+                summary.SetResourceReference(TextBlock.TextProperty, "Field.StorageProtectionPath");
+            }
+        }
+        option.Checked += (_, _) => Toggle();
+        option.Unchecked += (_, _) => Toggle();
+        return content;
+    }
+
+    FrameworkElement FirstTemplateButton(ParameterEditorModel model)
+    {
+        var panel = new Grid();
+        var button = new Button { MinHeight = 44, HorizontalAlignment = HorizontalAlignment.Left, Margin = new(0, 0, 0, 8) };
+        button.SetResourceReference(ContentControl.ContentProperty, "Field.ImportTemplate");
+        AutomationProperties.SetAutomationId(button, "FirstConfig.ImportTemplate");
+        var toast = new WorkstationToastHost { HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top };
+        panel.Children.Add(button); panel.Children.Add(toast);
+        button.Click += async (_, _) =>
+        {
+            if (Window.GetWindow(this) is not { } owner || model.BuildStartupCandidate is not { } build) return;
+            var path = StationTemplateFiles.Select(owner, export: false);
+            if (path is null) return;
+            button.IsEnabled = false;
+            try
+            {
+                var template = await Task.Run(() => StationTemplateFiles.ReadAsync(path));
+                if (!ReferenceEquals(Model, model) || !IsLoaded) return;
+                model.ApplyStationTemplate(build(), template, SmParameterAudience.Complete);
+                toast.Show(UiText.Get("Field.TemplateImported"));
+            }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidOperationException or ArgumentException)
+            { toast.Show(UiText.Get("Field.TemplateImportFailed"), warning: true); }
+            finally { button.IsEnabled = true; }
+        };
+        return panel;
     }
 
     void RefreshReadiness()

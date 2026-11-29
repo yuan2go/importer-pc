@@ -1613,4 +1613,38 @@
   <sys:String x:Key="Debug.ExposureTime" xml:space="preserve">Экспозиция {0}</sys:String>
   <sys:String x:Key="Debug.CameraGain" xml:space="preserve">Усиление {0}</sys:String>
   <sys:String x:Key="Debug.TelemetryHelp" xml:space="preserve">Частота приёма рассчитана по последним кадрам. Прочерк означает, что камера не передала значение.</sys:String>
+  <sys:String x:Key="Field.ImportTemplate" xml:space="preserve">Импорт шаблона станции</sys:String>
+  <sys:String x:Key="Field.ExportTemplate" xml:space="preserve">Экспорт шаблона станции</sys:String>
+  <sys:String x:Key="Field.TemplateFilter" xml:space="preserve">Шаблоны станции (*.json)|*.json</sys:String>
+  <sys:String x:Key="Field.TemplateImported" xml:space="preserve">Шаблон внесён в черновик. Проверьте изменения перед сохранением.</sys:String>
+  <sys:String x:Key="Field.TemplateExported" xml:space="preserve">Шаблон станции экспортирован</sys:String>
+  <sys:String x:Key="Field.TemplateImportFailed" xml:space="preserve">Не удалось импортировать шаблон. Проверьте файл, приложение и папку.</sys:String>
+  <sys:String x:Key="Field.TemplateExportFailed" xml:space="preserve">Не удалось экспортировать шаблон. Проверьте состояние станции и папку назначения.</sys:String>
+  <sys:String x:Key="Field.StorageProtection" xml:space="preserve">Включить защиту хранилища (очистка через 14 дней и ежедневная копия)</sys:String>
+  <sys:String x:Key="Field.StorageProtectionHelp" xml:space="preserve">Храните завершённые записи и журналы 14 дней. Ежедневное копирование выполняется при паузе подачи, открытом доступе к управлению и отсутствии активных запросов. До 7 копий.</sys:String>
+  <sys:String x:Key="Field.StorageProtectionPath" xml:space="preserve">Папка для копий недоступна. Проверьте папку данных станции.</sys:String>
+  <sys:String x:Key="Field.FaultGuide" xml:space="preserve">Справка CP</sys:String>
+  <sys:String x:Key="Field.FaultSearch" xml:space="preserve">Поиск по коду или признаку</sys:String>
+  <sys:String x:Key="Field.FaultNoResults" xml:space="preserve">Ничего не найдено. Уточните код или признак.</sys:String>
+  <sys:String x:Key="Field.FaultEscalate" xml:space="preserve">Когда обратиться к специалисту · {0}</sys:String>
+  <sys:String x:Key="Field.Fault.UNKNOWN.Title" xml:space="preserve">Ячейка не подтверждена</sys:String>
+  <sys:String x:Key="Field.Fault.UNKNOWN.Symptom" xml:space="preserve">Ячейка для этой посылки ещё не подтверждена.</sys:String>
+  <sys:String x:Key="Field.Fault.UNKNOWN.Actions" xml:space="preserve">1 Отложите посылку.  2 Подтвердите снятие по подсказке.  3 Найдите задание в записях.</sys:String>
+  <sys:String x:Key="Field.Fault.UNKNOWN.Escalate" xml:space="preserve">Попросите техника проверить исходный запрос. Не отправляйте его повторно до подтверждения результата.</sys:String>
+  <sys:String x:Key="Field.Fault.CONFIG.Title" xml:space="preserve">Настройки требуют подтверждения</sys:String>
+  <sys:String x:Key="Field.Fault.CONFIG.Symptom" xml:space="preserve">Сохранённые настройки ожидают применения или подтверждения.</sys:String>
+  <sys:String x:Key="Field.Fault.CONFIG.Actions" xml:space="preserve">1 Откройте настройки.  2 Проверьте сохранённые изменения.  3 При сбое запуска откройте восстановление запуска.</sys:String>
+  <sys:String x:Key="Field.Fault.CONFIG.Escalate" xml:space="preserve">При сбое применения, повреждении или неизвестном результате сохраните файлы и обратитесь к технику.</sys:String>
+  <sys:String x:Key="Field.Fault.RESTORE.Title" xml:space="preserve">Передача после восстановления не завершена</sys:String>
+  <sys:String x:Key="Field.Fault.RESTORE.Symptom" xml:space="preserve">Данные восстановлены, передача станции ещё не завершена.</sys:String>
+  <sys:String x:Key="Field.Fault.RESTORE.Actions" xml:space="preserve">1 Сохраните изоляцию.  2 Проверьте комплект копии.  3 Сверьте условия передачи по руководству внедрения.</sys:String>
+  <sys:String x:Key="Field.Fault.RESTORE.Escalate" xml:space="preserve">Если нужно подтвердить вывод прежней станции или внешнюю передачу, обратитесь к руководителю внедрения.</sys:String>
+  <sys:String x:Key="Field.Fault.STORAGE.Title" xml:space="preserve">Проблема хранения или записи</sys:String>
+  <sys:String x:Key="Field.Fault.STORAGE.Symptom" xml:space="preserve">Мало места, произошёл сбой записи или недоступен ресурс выполнения.</sys:String>
+  <sys:String x:Key="Field.Fault.STORAGE.Actions" xml:space="preserve">1 Откройте диагностику подключения.  2 Проверьте диск D.  3 Проверьте активные вызовы и сохраните записи.</sys:String>
+  <sys:String x:Key="Field.Fault.STORAGE.Escalate" xml:space="preserve">Если сбой продолжается, сохраните файлы и журналы и обратитесь к технику.</sys:String>
+  <sys:String x:Key="Field.Fault.HEALTH.Title" xml:space="preserve">Устройство или служба недоступны</sys:String>
+  <sys:String x:Key="Field.Fault.HEALTH.Symptom" xml:space="preserve">Требуемое устройство или служба недоступны либо данные о соединении устарели.</sys:String>
+  <sys:String x:Key="Field.Fault.HEALTH.Actions" xml:space="preserve">1 Определите источник сбоя.  2 Проверьте питание и кабели.  3 Проверьте сетевой адаптер и адрес.</sys:String>
+  <sys:String x:Key="Field.Fault.HEALTH.Escalate" xml:space="preserve">При расхождении номера или SDK, повторных отключениях либо проблемах RCS обратитесь к специалисту внедрения.</sys:String>
 </ResourceDictionary>

@@ -436,6 +436,8 @@ public sealed partial class ParameterSettingsControl : UserControl
         remainingSteps.Visibility = FirstConfiguration ? Visibility.Visible : Visibility.Collapsed;
         BuildSystem(m); BuildBusiness(m); BuildCapabilities(m);
         if (m.DesktopProfile.UsesWorkstationSettingsFlow) ArrangeSportmasterPages();
+        if (UsesFirstReadiness && pages.FirstOrDefault(page => page.Category == FirstCategories[0]) is { } first)
+            first.Body.Children.Insert(0, FirstTemplateButton(m));
         if (!FirstConfiguration && m.DesktopProfile.UsesWorkstationSettingsFlow && Audience != SmParameterAudience.Complete)
         {
             bool ShowField(string path) => path is "AutoStart" or nameof(SmDisplayPreferenceDraft.ThemeId) or nameof(SmDisplayPreferenceDraft.Language) ? Audience == SmParameterAudience.Field : SmParameterOwnership.Show(Audience, path);

@@ -15,6 +15,33 @@ public sealed class ParameterEditorModel(ConfigurationPolicyDraft policy, string
     public string StationId { get; } = stationId;
     public bool HasValidStationCode => Policy.StationCode.Length <= 256 && !Policy.StationCode.Any(char.IsControl) && !string.IsNullOrWhiteSpace(Policy.StationCode);
     public ParcelConfigurationLocations? Locations { get; } = locations;
+    internal Func<ParcelConfiguration>? BuildStartupCandidate { get; init; }
+
+    internal void ApplyStationTemplate(ParcelConfiguration current, StationTemplate template, SmParameterAudience audience)
+    {
+        var candidate = StationTemplateCodec.ApplyToDraft(current, template, audience);
+        var source = ConfigurationPolicyDraft.From(candidate);
+        Policy.WorkstationPage = source.WorkstationPage;
+        Policy.ReadTimeoutMs = source.ReadTimeoutMs;
+        Policy.BarcodePattern = source.BarcodePattern;
+        Policy.BarcodeExclusionPattern = source.BarcodeExclusionPattern;
+        Policy.RejectMultipleCodes = source.RejectMultipleCodes;
+        Policy.MultiCodeSeparator = source.MultiCodeSeparator;
+        Policy.HistoryDays = source.HistoryDays;
+        Policy.DiagnosticLogDays = source.DiagnosticLogDays;
+        Policy.AutomaticHistoryCleanup = source.AutomaticHistoryCleanup;
+        Policy.CleanupHour = source.CleanupHour;
+        Policy.CleanupMaximumBackupSets = source.CleanupMaximumBackupSets;
+        if (audience != SmParameterAudience.Field)
+        {
+            foreach (var field in Readers.SelectMany(reader => reader.Parameters))
+                if (template.CameraSharedParameters.TryGetValue(field.Field.Key, out var value)) field.Value = value;
+            if (candidate.Wcs is { } rcs)
+                foreach (var field in Components.Where(component => component.InstanceId == rcs.InstanceId).SelectMany(component => component.Parameters))
+                    if (template.RcsSharedParameters.TryGetValue(field.Field.Key, out var value)) field.Value = value;
+        }
+        ValidateFields();
+    }
     public SmDisplayPreferenceDraft? DisplayPreferences { get; set; }
     public BusinessDesktopProfile DesktopProfile => BusinessDesktopCatalog.For(ApplicationId);
     public CapabilityDraft[] Readers { get; } = readers.Select(r => { if (BusinessDesktopCatalog.For(applicationId).UsesStationCameraConfiguration) r.UseSimpleCameraConfiguration(); return r; }).ToArray();

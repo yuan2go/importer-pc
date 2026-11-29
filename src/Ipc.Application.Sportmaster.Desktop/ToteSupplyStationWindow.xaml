@@ -33,6 +33,14 @@
              Content="{DynamicResource Work.HealthCheck}" ToolTip="{Binding RcsButtonText}" MinHeight="44" Margin="0,0,6,0"/>
      <TextBlock Text="{Binding Snapshot.CurrentOperator.DisplayName}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" MaxWidth="135" ToolTip="{Binding Snapshot.CurrentOperator.DisplayName}" VerticalAlignment="Center" Margin="5,0"/>
      <Button AutomationProperties.AutomationId="Workstation.Mute" x:Name="MuteButton" MinHeight="44" Click="Mute_Click" Margin="3,0"/>
+     <Button AutomationProperties.AutomationId="Workstation.ActiveFaultGuide" Content="{Binding ActiveFaultCode}"
+             Click="FaultGuideForCode_Click" MinHeight="44" Margin="3,0" ToolTip="{DynamicResource Field.FaultGuide}">
+      <Button.Style><Style TargetType="Button" BasedOn="{StaticResource WorkstationButton}">
+       <Style.Triggers><DataTrigger Binding="{Binding ActiveFaultCode}" Value=""><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers>
+      </Style></Button.Style>
+     </Button>
+     <Button AutomationProperties.AutomationId="Workstation.FaultGuide" Content="{DynamicResource Field.FaultGuide}"
+             Click="FaultGuide_Click" MinHeight="44" Margin="3,0"/>
      <Button AutomationProperties.AutomationId="Workstation.Settings" Content="{DynamicResource Common.Settings}" Click="Settings_Click" MinHeight="44" Margin="3,0"/>
      <Button AutomationProperties.AutomationId="Workstation.Records" Content="{DynamicResource Work.NavRecords}" Click="History_Click" MinHeight="44" Margin="3,0"/>
      <Button AutomationProperties.AutomationId="Workstation.Exit" Content="{DynamicResource Work.Exit}" Click="Exit_Click" MinHeight="44" Margin="3,0"/>

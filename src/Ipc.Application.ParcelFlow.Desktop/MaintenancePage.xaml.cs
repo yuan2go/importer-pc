@@ -76,6 +76,8 @@ public partial class MaintenancePage : UserControl
     {
         var sm = DataContext is ParcelViewModel { DesktopProfile.UsesWorkstationSettingsFlow: true };
         TechnicalToolsMenu.Visibility = sm && Audience != SmParameterAudience.Complete ? Visibility.Collapsed : Visibility.Visible;
+        LegacyImportTemplate.Visibility = LegacyExportTemplate.Visibility = sm ? Visibility.Collapsed : Visibility.Visible;
+        ImportStationTemplate.Visibility = ExportStationTemplate.Visibility = sm && Audience == SmParameterAudience.Technical ? Visibility.Visible : Visibility.Collapsed;
         foreach (var item in new FrameworkElement[] { ManagementPasswordTool, CompareTool, ModulesTool, InventoryTool, InstallationTool, BindingsTool, JsonTool, AdvancedSeparator, ConditionsTool, StashDraftTool, ResumeDraftTool })
             item.Visibility = sm ? Visibility.Collapsed : Visibility.Visible;
     }
@@ -206,6 +208,41 @@ public partial class MaintenancePage : UserControl
             if (vm.CanEditFormConfiguration && vm.ParameterEditor is { } model) { model.ValidateFields(); ShowParameterEditor(); MainParameterEditor.FocusFirstIssue(); }
         }
     }
+    async void ImportStationTemplate_Click(object sender, RoutedEventArgs args) => await TransferStationTemplateAsync(export: false);
+    async void ExportStationTemplate_Click(object sender, RoutedEventArgs args) => await TransferStationTemplateAsync(export: true);
+
+    async Task TransferStationTemplateAsync(bool export)
+    {
+        if (Audience != SmParameterAudience.Technical ||
+            DataContext is not ParcelViewModel { Busy: false, CanEditFormConfiguration: true } vm ||
+            Window.GetWindow(this) is not { } owner) return;
+        var picker = StationTemplateFiles.Select(owner, export);
+        if (picker is null) return;
+        try
+        {
+            await vm.RequireManagementModeAsync();
+            if (export)
+            {
+                if (!vm.Fresh || vm.Snapshot is not { } snapshot) throw new InvalidOperationException();
+                var bytes = StationTemplateCodec.Export(snapshot.Configuration.Effective);
+                await Task.Run(() => StationTemplateFiles.Write(picker, bytes));
+            }
+            else
+            {
+                var template = await Task.Run(() => StationTemplateFiles.ReadAsync(picker));
+                await vm.RequireManagementModeAsync();
+                if (!ReferenceEquals(DataContext, vm) || vm.Busy || vm.ParameterEditor is not { } model) return;
+                model.ApplyStationTemplate(vm.CurrentStationTemplateDraft(), template, SmParameterAudience.Technical);
+                vm.NotifyConfigurationEditorState();
+            }
+            StationTemplateToast.Show(UiText.Get(export ? "Field.TemplateExported" : "Field.TemplateImported"));
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidOperationException or ArgumentException)
+        {
+            StationTemplateToast.Show(UiText.Get(export ? "Field.TemplateExportFailed" : "Field.TemplateImportFailed"), warning: true);
+        }
+    }
+
     async void ExportTemplate_Click(object s, RoutedEventArgs e)
     {
         if (DataContext is not ParcelViewModel vm || vm.Busy || !vm.IsManagementMode) return;

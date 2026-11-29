@@ -27,6 +27,29 @@ public partial class SupplyStationWindow
                 lane.DataContext is SupplyStationPositionViewModel { SupplyEnabled: true }))?.FocusBarcodeInput();
     }
 
+    FaultQuickReferenceWindow? faultGuide;
+
+    internal void OpenFaultGuide(string code = "")
+    {
+        if (faultGuide is null)
+        {
+            var window = new FaultQuickReferenceWindow { Owner = this };
+            faultGuide = window;
+            window.Closed += (_, _) => { faultGuide = null; RestoreBarcodeFocus(); };
+            window.Find(code);
+            window.Show();
+        }
+        else
+        {
+            faultGuide.Find(code);
+            if (faultGuide.WindowState == WindowState.Minimized) faultGuide.WindowState = WindowState.Normal;
+            faultGuide.Activate();
+        }
+    }
+
+    void FaultGuide_Click(object sender, RoutedEventArgs args) => OpenFaultGuide();
+    void FaultGuideForCode_Click(object sender, RoutedEventArgs args) => OpenFaultGuide(ViewModel.ActiveFaultCode);
+
     internal void CopyChute(string chute)
     {
         if (string.IsNullOrWhiteSpace(chute)) return;

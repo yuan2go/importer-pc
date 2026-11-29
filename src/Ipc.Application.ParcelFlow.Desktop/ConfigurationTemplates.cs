@@ -3,6 +3,8 @@ namespace Ipc.Application.ParcelFlow.Desktop;
 
 public partial class ParcelViewModel
 {
+    internal ParcelConfiguration CurrentStationTemplateDraft() => BuildStructuredConfiguration();
+
     public sealed record TemplatePreview(string EditorSignature, string Description, StartupConfigurationDraft Draft);
     StartupConfigurationDraft TemplateDraft() => new(BuildStructuredConfiguration(), installedCatalog ?? throw new InvalidOperationException("先读取精确安装目录"));
     public StartupSiteTemplate ExportSiteTemplate()

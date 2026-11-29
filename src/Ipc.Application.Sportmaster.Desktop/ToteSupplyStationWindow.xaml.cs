@@ -125,6 +125,8 @@ public partial class ToteSupplyStationWindow : UserControl
     }
 
     async void CheckRcs_Click(object sender, RoutedEventArgs args) => await host.ViewModel.CheckRcsAsync();
+    void FaultGuide_Click(object sender, RoutedEventArgs args) => host.OpenFaultGuide();
+    void FaultGuideForCode_Click(object sender, RoutedEventArgs args) => host.OpenFaultGuide(host.ViewModel.ActiveFaultCode);
     void Mute_Click(object sender, RoutedEventArgs args) { host.ToggleToteMute(); Refresh(); }
     void Settings_Click(object sender, RoutedEventArgs args) => host.OpenToteSettings();
     void History_Click(object sender, RoutedEventArgs args) => host.OpenToteHistory();

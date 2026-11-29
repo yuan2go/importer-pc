@@ -1613,4 +1613,38 @@ Startup configuration · {3}</sys:String>
   <sys:String x:Key="Debug.ExposureTime" xml:space="preserve">Exposure {0}</sys:String>
   <sys:String x:Key="Debug.CameraGain" xml:space="preserve">Gain {0}</sys:String>
   <sys:String x:Key="Debug.TelemetryHelp" xml:space="preserve">Measured FPS uses recently received frames. A dash means the camera did not report the value.</sys:String>
+  <sys:String x:Key="Field.ImportTemplate" xml:space="preserve">Import Station Template</sys:String>
+  <sys:String x:Key="Field.ExportTemplate" xml:space="preserve">Export Station Template</sys:String>
+  <sys:String x:Key="Field.TemplateFilter" xml:space="preserve">Station templates (*.json)|*.json</sys:String>
+  <sys:String x:Key="Field.TemplateImported" xml:space="preserve">Template applied to the draft. Review changes before saving.</sys:String>
+  <sys:String x:Key="Field.TemplateExported" xml:space="preserve">Station template exported</sys:String>
+  <sys:String x:Key="Field.TemplateImportFailed" xml:space="preserve">Could not import the template. Check the file, application, and location.</sys:String>
+  <sys:String x:Key="Field.TemplateExportFailed" xml:space="preserve">Could not export the template. Check the station status and destination folder.</sys:String>
+  <sys:String x:Key="Field.StorageProtection" xml:space="preserve">Enable recommended storage protection (14-day cleanup + daily backup)</sys:String>
+  <sys:String x:Key="Field.StorageProtectionHelp" xml:space="preserve">Keep completed records and diagnostic logs for 14 days. Daily backups run while induction is paused, management is unlocked, and no requests are in progress. Up to 7 backups.</sys:String>
+  <sys:String x:Key="Field.StorageProtectionPath" xml:space="preserve">The backup location is unavailable. Check this station’s data folder.</sys:String>
+  <sys:String x:Key="Field.FaultGuide" xml:space="preserve">Fault Guide</sys:String>
+  <sys:String x:Key="Field.FaultSearch" xml:space="preserve">Search by code or symptom</sys:String>
+  <sys:String x:Key="Field.FaultNoResults" xml:space="preserve">No matches. Try another code or symptom.</sys:String>
+  <sys:String x:Key="Field.FaultEscalate" xml:space="preserve">When to escalate · {0}</sys:String>
+  <sys:String x:Key="Field.Fault.UNKNOWN.Title" xml:space="preserve">Chute unconfirmed</sys:String>
+  <sys:String x:Key="Field.Fault.UNKNOWN.Symptom" xml:space="preserve">The chute assignment for this parcel is unconfirmed.</sys:String>
+  <sys:String x:Key="Field.Fault.UNKNOWN.Actions" xml:space="preserve">1 Set the parcel aside.  2 Confirm removal as prompted.  3 Find this job in Records.</sys:String>
+  <sys:String x:Key="Field.Fault.UNKNOWN.Escalate" xml:space="preserve">Ask maintenance to verify the original request. Do not resend while its outcome is unconfirmed.</sys:String>
+  <sys:String x:Key="Field.Fault.CONFIG.Title" xml:space="preserve">Settings need confirmation</sys:String>
+  <sys:String x:Key="Field.Fault.CONFIG.Symptom" xml:space="preserve">Saved settings are waiting to be applied or confirmed.</sys:String>
+  <sys:String x:Key="Field.Fault.CONFIG.Actions" xml:space="preserve">1 Open Settings.  2 Review the saved changes.  3 Use Startup Repair if launch fails.</sys:String>
+  <sys:String x:Key="Field.Fault.CONFIG.Escalate" xml:space="preserve">Keep the original files and contact maintenance if settings fail to apply, appear damaged, or remain unconfirmed.</sys:String>
+  <sys:String x:Key="Field.Fault.RESTORE.Title" xml:space="preserve">Restore handover pending</sys:String>
+  <sys:String x:Key="Field.Fault.RESTORE.Symptom" xml:space="preserve">Data has been restored and the station handover is pending.</sys:String>
+  <sys:String x:Key="Field.Fault.RESTORE.Actions" xml:space="preserve">1 Keep the station isolated.  2 Check the complete backup set.  3 Follow the implementation guide for handover checks.</sys:String>
+  <sys:String x:Key="Field.Fault.RESTORE.Escalate" xml:space="preserve">Ask the implementation lead to verify retirement or external handover evidence.</sys:String>
+  <sys:String x:Key="Field.Fault.STORAGE.Title" xml:space="preserve">Storage or write issue</sys:String>
+  <sys:String x:Key="Field.Fault.STORAGE.Symptom" xml:space="preserve">Storage is low, a write failed, or an execution resource is unavailable.</sys:String>
+  <sys:String x:Key="Field.Fault.STORAGE.Actions" xml:space="preserve">1 Open connection diagnostics.  2 Check drive D.  3 Review in-flight calls and keep the records.</sys:String>
+  <sys:String x:Key="Field.Fault.STORAGE.Escalate" xml:space="preserve">If the issue persists, retain the files and logs and contact maintenance.</sys:String>
+  <sys:String x:Key="Field.Fault.HEALTH.Title" xml:space="preserve">Device or service unavailable</sys:String>
+  <sys:String x:Key="Field.Fault.HEALTH.Symptom" xml:space="preserve">A required device or service is unavailable or its status has expired.</sys:String>
+  <sys:String x:Key="Field.Fault.HEALTH.Actions" xml:space="preserve">1 Identify the source.  2 Check power and cables.  3 Verify the network adapter and address.</sys:String>
+  <sys:String x:Key="Field.Fault.HEALTH.Escalate" xml:space="preserve">Contact the implementation team for serial or SDK mismatches, repeated disconnects, or RCS setup and protocol issues.</sys:String>
 </ResourceDictionary>

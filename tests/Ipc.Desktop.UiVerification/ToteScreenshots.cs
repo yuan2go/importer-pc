@@ -109,12 +109,40 @@ static partial class Program
             lines.Add($"PASS TOTE mixed-case chute glyphs occupy equal {cellWidth:F2} DIP cells in shipped Medium, including the hyphen and digits; ellipsis leaves clipboard text unchanged");
             Apply("en-US", light);
             await Capture(window, 1366, 768, evidence, "pr7a-tote-en-light", lines);
-            var faultEntry = ById<Button>(page, "Workstation.FaultGuide");
-            var exit = ById<Button>(page, "Workstation.Exit");
-            if (faultEntry.ActualHeight < 44 || Equals(faultEntry.Content, UiText.Get("Field.FaultGuide")) == false ||
-                Math.Abs(faultEntry.TranslatePoint(new Point(), page).Y - exit.TranslatePoint(new Point(), page).Y) > 1)
-                throw new InvalidOperationException("The fault guide pushed the tote header controls onto another row.");
-            await Capture(window, 1366, 768, evidence, "pr7b-tote-fault-entry-en-light", lines);
+            var rcsStatus = ById<Button>(page, "Workstation.RcsStatus");
+            var settingsEntry = ById<Button>(page, "Workstation.Settings");
+            var recordsEntry = ById<Button>(page, "Workstation.Records");
+            var clock = ById<TextBlock>(page, "Tote.ClockText");
+            if (Visuals<Button>(page).Any(button => AutomationProperties.GetAutomationId(button) is
+                    "Workstation.CheckRcs" or "Workstation.Mute" or "Workstation.FaultGuide" or "Workstation.ActiveFaultGuide" or "Workstation.Exit") ||
+                new FrameworkElement[] { rcsStatus, settingsEntry, recordsEntry, clock }
+                    .Select(control => control.TranslatePoint(new Point(0, control.ActualHeight / 2), page).Y).DistinctBy(y => Math.Round(y)).Count() != 1 ||
+                clock.TranslatePoint(new Point(clock.ActualWidth, 0), page).X > page.ActualWidth - 4)
+                throw new InvalidOperationException("The tote top bar contains obsolete actions, wraps or clips its clock.");
+            var heartbeats = fixture.Peer.HeartbeatRequests.Count;
+            var requests = fixture.Peer.Requests.Count;
+            Press(rcsStatus);
+            var toast = ById<WorkstationToastHost>(window, "Workstation.Toast");
+            await AwaitUi(() => fixture.Peer.HeartbeatRequests.Count > heartbeats && toast.IsVisible &&
+                ById<TextBlock>(toast, "Workstation.ToastMessage").Text == UiText.Get("Work.RcsReplyReceived"));
+            if (fixture.Peer.HeartbeatRequests.Count != heartbeats + 1 || fixture.Peer.Requests.Count != requests)
+                throw new InvalidOperationException("The status button did not send exactly one heartbeat.");
+            await AwaitUi(() => !toast.IsVisible);
+
+            leftHistory.IsExpanded = true;
+            var rightHistory = ById<Expander>(rightLane, "Tote.ScanHistory");
+            rightHistory.IsExpanded = true;
+            await AwaitUi(() => Visuals<DataGrid>(leftHistory).Any(grid => grid.Items.Count == 1));
+            var table = ById<DataGrid>(leftHistory, "Tote.ScanHistoryTable");
+            var empty = ById<TextBlock>(rightHistory, "Tote.ScanHistoryEmpty");
+            if (table.Columns.Count != 4 || table.MaxHeight != 156 || !empty.IsVisible || empty.Text != UiText.Get("Tote.HistoryEmpty") ||
+                Visuals<Button>(page).Any(button => AutomationProperties.GetAutomationId(button) == "Tote.Records"))
+                throw new InvalidOperationException("Tote history is missing its bounded four-column list or empty state.");
+            leftHistory.BringIntoView();
+            rightHistory.BringIntoView();
+            await Capture(window, 1366, 768, evidence, "pr8-tote-history-en", lines);
+            leftHistory.IsExpanded = rightHistory.IsExpanded = false;
+            lines.Add("PASS PR8 Tote single-row toolbar, one manual heartbeat, populated history and empty state");
 
             fixture.Peer.Mode = "unpack";
             var right = await fixture.App.SubmitParcelBarcodeAsync(await fixture.Command("right", "6950123456826"), default);

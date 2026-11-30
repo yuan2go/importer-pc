@@ -1751,7 +1751,7 @@
   <sys:String x:Key="History.PastPosition" xml:space="preserve">历史投递位 · {0}</sys:String>
   <sys:String x:Key="History.FiltersCleared" xml:space="preserve">筛选已清除，点击“查询”刷新列表。</sys:String>
   <sys:String x:Key="History.Metrics" xml:space="preserve">共 {0} 条（格口已取得 {1} · 待核对 {2}）</sys:String>
-  <sys:String x:Key="History.MetricsDetail" xml:space="preserve">统计到第 {0} 号作业 · 作业 {1} · 取格口请求 {2} · 已取得格口 {3} · 格口未确认 {4} · 报告已落格 {5} · 发送次数 {6}。</sys:String>
+  <sys:String x:Key="History.MetricsDetail" xml:space="preserve">统计到第 {0} 号作业 · 作业 {1} · 取格口请求 {2} · 已取得格口 {3} · 格口未确认 {4} · 报告已落格 {5} · 发送次数 {6}。同一条码的每次放置分别统计。取得格口和报告已落格分别计数。</sys:String>
   <sys:String x:Key="History.MetricsPending" xml:space="preserve">查询后显示本次范围的统计。</sys:String>
   <sys:String x:Key="History.PageSummary" xml:space="preserve">{0} ｜ 范围：{1} · 第 {2} 页</sys:String>
   <sys:String x:Key="History.PageLimit" xml:space="preserve"> · 已加载 1000 条，请缩小范围</sys:String>
@@ -1764,7 +1764,7 @@
   <sys:String x:Key="History.DateFrom" xml:space="preserve">自 {0:MM-dd HH:mm} 起</sys:String>
   <sys:String x:Key="History.DateUntil" xml:space="preserve">截至 {0:MM-dd HH:mm}</sys:String>
   <sys:String x:Key="History.NoAppliedRange" xml:space="preserve">尚无固定查询范围</sys:String>
-  <sys:String x:Key="History.AppliedRange" xml:space="preserve">已应用：条码 {0} · 投递位 {1} · 状态 {2} · 原请求 {3} · 开始（含）{4} · 结束（不含）{5} · 固定序号 ≤ {6} · 第 {7} 页。</sys:String>
+  <sys:String x:Key="History.AppliedRange" xml:space="preserve">已应用：条码 {0} · 投递位 {1} · 状态 {2} · 原请求 {3} · 开始（含）{4} · 结束（不含）{5} · 固定序号 ≤ {6} · 第 {7} 页。序号上界排除新作业。状态按每次读取时为准，导出会重新读取同一范围。</sys:String>
   <sys:String x:Key="History.RangePending" xml:space="preserve">尚未查询，请选择条件后点击查询。</sys:String>
   <sys:String x:Key="History.CurrentRange" xml:space="preserve">本次查询：{0} · 第 {1} 页</sys:String>
   <sys:String x:Key="History.BarcodeFilterValue" xml:space="preserve">条码 {0}</sys:String>
@@ -1772,14 +1772,14 @@
   <sys:String x:Key="History.BadTime" xml:space="preserve">时间无效，请重新选择日期和时间。</sys:String>
   <sys:String x:Key="History.ExportRequiresQuery" xml:space="preserve">请先查询，再导出</sys:String>
   <sys:String x:Key="History.ExportInFlight" xml:space="preserve">已有导出正在执行</sys:String>
-  <sys:String x:Key="History.ExportResult" xml:space="preserve">导出 {0} · {1} 条 · {2} 字节 · SHA256 {3}。</sys:String>
+  <sys:String x:Key="History.ExportResult" xml:space="preserve">导出 {0} · {1} 条 · {2} 字节 · SHA256 {3}。CSV 保留精确条码文本，并另存 Base64 列。</sys:String>
   <sys:String x:Key="History.ExportCancelled" xml:space="preserve">导出已取消，未生成文件。</sys:String>
   <sys:String x:Key="History.StateUnavailable" xml:space="preserve">未取得</sys:String>
   <sys:String x:Key="History.InputDebug" xml:space="preserve">手动调试</sys:String>
   <sys:String x:Key="History.InputScanner" xml:space="preserve">设备读码</sys:String>
   <sys:String x:Key="History.InputKeyboard" xml:space="preserve">手动键盘</sys:String>
   <sys:String x:Key="History.InputPda" xml:space="preserve">PDA键盘</sys:String>
-  <sys:String x:Key="History.FiltersNotApplied" xml:space="preserve">筛选条件尚未应用，显示上次查询结果。</sys:String>
+  <sys:String x:Key="History.FiltersNotApplied" xml:space="preserve">筛选条件尚未应用，显示上次查询结果。翻页和导出会在重新查询后恢复。</sys:String>
   <sys:String x:Key="History.ReadingPrevious" xml:space="preserve">正在读取作业记录，仍显示上次结果…</sys:String>
   <sys:String x:Key="History.ReadFailure" xml:space="preserve">查询未完成 · {0}；之前读取的记录仅供参考</sys:String>
   <sys:String x:Key="History.NotRead" xml:space="preserve">尚未读取作业记录</sys:String>
@@ -1847,4 +1847,28 @@
   <sys:String x:Key="HistoryRounds.Cycle" xml:space="preserve">轮次</sys:String>
   <sys:String x:Key="HistoryRounds.Request" xml:space="preserve">请求号</sys:String>
   <sys:String x:Key="HistoryRounds.LoadFailure" xml:space="preserve">轮次记录读取失败，请稍后重试。</sys:String>
+  <sys:String x:Key="Tote.HistoryBarcode" xml:space="preserve">包裹条码</sys:String>
+  <sys:String x:Key="Param.InputBufferLimit" xml:space="preserve">扫码消息缓冲上限</sys:String>
+  <sys:String x:Key="Param.ExternalTimeout" xml:space="preserve">外部服务等待时间</sys:String>
+  <sys:String x:Key="Param.PendingJobsLimit" xml:space="preserve">待处理作业上限</sys:String>
+  <sys:String x:Key="Param.LoginLifetime" xml:space="preserve">登录会话时长</sys:String>
+  <sys:String x:Key="Param.MinimumParcelWeight" xml:space="preserve">包裹重量下限</sys:String>
+  <sys:String x:Key="Param.MaximumParcelWeight" xml:space="preserve">包裹重量上限</sys:String>
+  <sys:String x:Key="Param.StationDisplayName" xml:space="preserve">站点显示名称</sys:String>
+  <sys:String x:Key="Param.TargetEfficiency" xml:space="preserve">目标效率</sys:String>
+  <sys:String x:Key="Param.MeasurementMaximumAge" xml:space="preserve">测量新鲜度</sys:String>
+  <sys:String x:Key="Param.MeasurementTimeout" xml:space="preserve">测量等待期限</sys:String>
+  <sys:String x:Key="Param.WeightPrecision" xml:space="preserve">重量精度</sys:String>
+  <sys:String x:Key="Param.ParcelImageCapacity" xml:space="preserve">单件图像容量</sys:String>
+  <sys:String x:Key="Param.ImageCacheCapacity" xml:space="preserve">图像缓存容量</sys:String>
+  <sys:String x:Key="Param.PendingImagesLimit" xml:space="preserve">图像待处理数量</sys:String>
+  <sys:String x:Key="Param.WeightSource" xml:space="preserve">重量来源</sys:String>
+  <sys:String x:Key="Param.ConfiguredWeight" xml:space="preserve">配置重量</sys:String>
+  <sys:String x:Key="Param.WeightUnit" xml:space="preserve">重量单位</sys:String>
+  <sys:String x:Key="Param.WeightValidity" xml:space="preserve">重量有效期</sys:String>
+  <sys:String x:Key="Param.BackupCountLimit" xml:space="preserve">备份份数上限</sys:String>
+  <sys:String x:Key="Param.AutoCleanup" xml:space="preserve">自动清理已结记录</sys:String>
+  <sys:String x:Key="Param.PreCleanupBackupLimit" xml:space="preserve">清理前备份份数上限</sys:String>
+  <sys:String x:Key="Common.PickDate" xml:space="preserve">选择日期</sys:String>
+  <sys:String x:Key="HistoryRounds.Position" xml:space="preserve">投递位</sys:String>
 </ResourceDictionary>

@@ -5,6 +5,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Threading;
 using Ipc.Application.ParcelFlow.Desktop;
+using Ipc.Application.Contracts;
 using Ipc.Platform;
 using Ipc.Presentation.Wpf;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -35,6 +36,15 @@ public sealed class LocalizationTests
                 CollectionAssert.AreEqual(Arguments(dictionaries[0][key]), indices, key);
                 Assert.AreEqual(indices.Length == 0 ? 0 : indices[^1] + 1, CompositeFormat.Parse(value).MinimumArgumentCount, key);
             }
+        }
+
+        foreach (var dictionary in dictionaries.Skip(1))
+        {
+            foreach (var state in Enum.GetNames<ParcelState>().Append("All"))
+                Assert.IsFalse(Regex.IsMatch(dictionary["HistoryState." + state], @"[\u3400-\u9fff]"), state);
+            foreach (var key in dictionary.Keys.Where(key => key.StartsWith("HistoryRounds.", StringComparison.Ordinal) ||
+                key.StartsWith("Window.", StringComparison.Ordinal)))
+                Assert.IsFalse(Regex.IsMatch(dictionary[key], @"[\u3400-\u9fff]"), key);
         }
 
         var russian = dictionaries[Array.FindIndex(WorkstationLocalizationManager.Languages.ToArray(), language => language.Code == "ru-RU")];

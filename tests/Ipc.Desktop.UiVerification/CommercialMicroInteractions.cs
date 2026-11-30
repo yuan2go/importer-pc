@@ -78,10 +78,14 @@ static partial class Program
 
                 var before = await fixture.App.SnapshotAsync();
                 var requests = fixture.Peer.Requests.Count;
-                var entry = Visuals<Button>(window).Single(button => button.IsVisible && AutomationProperties.GetAutomationId(button) == "Workstation.FaultGuide");
+                Press(ById<Button>(window, "Workstation.Settings"));
+                await AwaitUi(() => window.OwnedWindows.OfType<StationSettingsWindow>().Any(settings => settings.IsVisible));
+                var settings = window.OwnedWindows.OfType<StationSettingsWindow>().Single();
+                await using var settingsOwner = new NativeWindowOwner(settings);
+                var entry = ById<Button>(settings, "Settings.FaultGuide");
                 Press(entry);
-                await AwaitUi(() => window.OwnedWindows.OfType<FaultQuickReferenceWindow>().Any(guide => guide.IsVisible));
-                var guide = window.OwnedWindows.OfType<FaultQuickReferenceWindow>().Single();
+                await AwaitUi(() => settings.OwnedWindows.OfType<FaultQuickReferenceWindow>().Any(guide => guide.IsVisible));
+                var guide = settings.OwnedWindows.OfType<FaultQuickReferenceWindow>().Single();
                 var cards = ById<ItemsControl>(guide, "FaultGuide.Cards");
                 var search = ById<TextBox>(guide, "FaultGuide.Search");
                 search.Text = "CP-STORAGE";
@@ -90,7 +94,7 @@ static partial class Program
                 await AwaitUi(() => cards.Items.Count == 5);
                 await Capture(guide, 1120, 710, evidence, "pr7b-fault-guide-" + file, lines);
                 var scroll = Visuals<ScrollViewer>(guide).Single(view => ReferenceEquals(view.Content, cards));
-                if (scroll.ScrollableHeight > 1 || !window.IsEnabled)
+                if (scroll.ScrollableHeight > 1 || !window.IsEnabled || !settings.IsEnabled)
                     throw new InvalidOperationException($"Fault guide extra scroll: {scroll.ScrollableHeight:F1} DIP, workstation enabled: {window.IsEnabled}.");
                 guide.Close();
                 var after = await fixture.App.SnapshotAsync();

@@ -41,7 +41,7 @@ public partial class SupplyStationWindow
         earlier.Click += async (_, _) => await ViewModel.RunAsync(() => ViewModel.LoadSupplyHistoryAsync(true), UiText.Get("HistoryRounds.ReadEarlierSupply"));
         actions.Children.Add(refresh); actions.Children.Add(earlier); DockPanel.SetDock(actions, Dock.Top); panel.Children.Add(actions);
         var table = new DataGrid { IsReadOnly = true, AutoGenerateColumns = false, CanUserAddRows = false, RowHeight = 44 };
-        foreach (var (key, path, minWidth) in new[] { ("Common.Time", "Time", 160), ("Work.Lane", "Position", 100),
+        foreach (var (key, path, minWidth) in new[] { ("Common.Time", "Time", 160), ("HistoryRounds.Position", "Position", 100),
             ("HistoryRounds.Action", "Action", 110), ("HistoryRounds.Actor", "Actor", 120), ("HistoryRounds.TaskAtChange", "Task", 145) })
             table.Columns.Add(HistoryColumn(key, path, minWidth));
         table.SetBinding(ItemsControl.ItemsSourceProperty, new Binding(nameof(ViewModel.SupplyHistory))); panel.Children.Add(table);
@@ -106,7 +106,7 @@ public partial class SupplyStationWindow
         AddChoice(side, "left", "HistoryRounds.Left");
         AddChoice(side, "right", "HistoryRounds.Right");
         side.SelectedIndex = 0;
-        WorkstationLocalizationManager.Bind(side, AutomationProperties.NameProperty, "Work.Lane");
+        WorkstationLocalizationManager.Bind(side, AutomationProperties.NameProperty, "HistoryRounds.Position");
         var from = new DatePicker { SelectedDate = DateTime.Today, MinHeight = 44, MinWidth = 140 };
         var to = new DatePicker { SelectedDate = DateTime.Today, MinHeight = 44, MinWidth = 140 };
         from.SetResourceReference(StyleProperty, "QueryDatePicker");
@@ -145,7 +145,7 @@ public partial class SupplyStationWindow
         DockPanel.SetDock(controls, Dock.Top); panel.Children.Add(controls);
         var table = roundHistoryRows = new DataGrid { IsReadOnly = true, AutoGenerateColumns = false, CanUserAddRows = false, RowHeight = 44 };
         var cell = (Style)panel.FindResource("QueryCellText");
-        foreach (var (key, path, minWidth) in new[] { ("HistoryRounds.StartedAt", "Time", 160), ("Work.Lane", "Position", 95),
+        foreach (var (key, path, minWidth) in new[] { ("HistoryRounds.StartedAt", "Time", 160), ("HistoryRounds.Position", "Position", 95),
             ("HistoryRounds.Barcode", "Barcode", 145), ("HistoryRounds.Read", "Read", 160), ("HistoryRounds.Result", "Result", 115),
             ("HistoryRounds.EndReason", "End", 160), ("HistoryRounds.Cycle", "Identity", 100), ("HistoryRounds.Request", "Request", 120) })
             table.Columns.Add(HistoryColumn(key, path, minWidth, cell));

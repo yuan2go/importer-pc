@@ -1460,19 +1460,19 @@
   <sys:String x:Key="Ops.DiagnosticsFile" xml:space="preserve">Пакет диагностики</sys:String>
   <sys:String x:Key="Ops.Exporting" xml:space="preserve">Экспорт диагностики…</sys:String>
   <sys:String x:Key="Ops.ExportHelp" xml:space="preserve">Экспорт журналов и текущего состояния устройств.</sys:String>
-  <sys:String x:Key="Ops.BackupPauseHint" xml:space="preserve">Приём новых посылок приостанавливается перед копированием.</sys:String>
+  <sys:String x:Key="Ops.BackupPauseHint" xml:space="preserve">Перед копированием приём посылок приостанавливается.</sys:String>
   <sys:String x:Key="Ops.ManageBackups" xml:space="preserve">Управление резервными копиями</sys:String>
   <sys:String x:Key="Ops.BackupHelp" xml:space="preserve">Проверка, экспорт и удаление резервных копий.</sys:String>
-  <sys:String x:Key="Ops.ResumeSupplyAction" xml:space="preserve">Проверить и возобновить подачу</sys:String>
-  <sys:String x:Key="Ops.ResumeSupplyHelp" xml:space="preserve">Перед возобновлением проверьте станцию и незавершённые задачи.</sys:String>
+  <sys:String x:Key="Ops.ResumeSupplyAction" xml:space="preserve">Возобновить подачу</sys:String>
+  <sys:String x:Key="Ops.ResumeSupplyHelp" xml:space="preserve">Проверьте станцию и открытые задания.</sys:String>
   <sys:String x:Key="Ops.ReviewWork" xml:space="preserve">Сбои и проверка задач</sys:String>
   <sys:String x:Key="Ops.ReviewLeft" xml:space="preserve">Проверить запросы левого поста</sys:String>
   <sys:String x:Key="Ops.ReviewRight" xml:space="preserve">Проверить запросы правого поста</sys:String>
-  <sys:String x:Key="Ops.ReviewRequestHelp" xml:space="preserve">Подтвердите результат просроченных или неясных запросов, чтобы снять блокировку.</sys:String>
+  <sys:String x:Key="Ops.ReviewRequestHelp" xml:space="preserve">Подтвердите результат, чтобы снять блокировку.</sys:String>
   <sys:String x:Key="Ops.ReviewRestore" xml:space="preserve">Проверить восстановление</sys:String>
   <sys:String x:Key="Ops.ReviewRestoreHelp" xml:space="preserve">Проверьте восстановление и незавершённые задачи.</sys:String>
   <sys:String x:Key="Ops.ReviewExceptions" xml:space="preserve">Проверить сбои и сканирования…</sys:String>
-  <sys:String x:Key="Ops.ReviewExceptionsHelp" xml:space="preserve">Проверьте состояние исходной операции или сканирования.</sys:String>
+  <sys:String x:Key="Ops.ReviewExceptionsHelp" xml:space="preserve">Проверьте исходную операцию или сканирование.</sys:String>
   <sys:String x:Key="Ops.TraceTask" xml:space="preserve">Найти записи по задаче</sys:String>
   <sys:String x:Key="Ops.TraceTaskHelp" xml:space="preserve">Найдите записи и журналы по номеру задачи.</sys:String>
   <sys:String x:Key="Ops.OfflineMaintenanceTitle" xml:space="preserve">Открыть автономное обслуживание</sys:String>
@@ -1742,7 +1742,7 @@
   <sys:String x:Key="HistoryState.PlcUnknown" xml:space="preserve">Ответ контроллера не подтверждён</sys:String>
   <sys:String x:Key="HistoryState.PlcRejected" xml:space="preserve">Отклонено контроллером</sys:String>
   <sys:String x:Key="HistoryState.PhysicalCompleted" xml:space="preserve">Завершение операции подтверждено</sys:String>
-  <sys:String x:Key="History.BarcodePlaceholder" xml:space="preserve">Сканируйте или введите штрихкод целиком</sys:String>
+  <sys:String x:Key="History.BarcodePlaceholder" xml:space="preserve">Считайте или введите код</sys:String>
   <sys:String x:Key="History.ShowFilters" xml:space="preserve">Ещё фильтры</sys:String>
   <sys:String x:Key="History.HideFilters" xml:space="preserve">Свернуть фильтры</sys:String>
   <sys:String x:Key="History.FilterUnknown" xml:space="preserve">Ячейки без подтверждения</sys:String>
@@ -1751,7 +1751,7 @@
   <sys:String x:Key="History.PastPosition" xml:space="preserve">Прежний пост: {0}</sys:String>
   <sys:String x:Key="History.FiltersCleared" xml:space="preserve">Фильтры сброшены. Нажмите «Найти», чтобы обновить список.</sys:String>
   <sys:String x:Key="History.Metrics" xml:space="preserve">Записей: {0} (назначено: {1} · к проверке: {2})</sys:String>
-  <sys:String x:Key="History.MetricsDetail" xml:space="preserve">По задание № {0} · Заданий: {1} · Запросов ячейки: {2} · Назначено: {3} · Без подтверждения: {4} · Отсортировано по отчётам: {5} · Отправок: {6}.</sys:String>
+  <sys:String x:Key="History.MetricsDetail" xml:space="preserve">По задание № {0} · Заданий: {1} · Запросов ячейки: {2} · Назначено: {3} · Без подтверждения: {4} · Отсортировано по отчётам: {5} · Отправок: {6}. Каждое размещение одного штрихкода учитывается отдельно. Назначение ячейки и подтверждённая сортировка подсчитываются отдельно.</sys:String>
   <sys:String x:Key="History.MetricsPending" xml:space="preserve">Выполните поиск, чтобы увидеть итоги за выбранный период.</sys:String>
   <sys:String x:Key="History.PageSummary" xml:space="preserve">{0} | Период: {1} · Стр. {2}</sys:String>
   <sys:String x:Key="History.PageLimit" xml:space="preserve"> · Загружено 1000 записей. Сузьте период.</sys:String>
@@ -1764,7 +1764,7 @@
   <sys:String x:Key="History.DateFrom" xml:space="preserve">С {0:dd.MM HH:mm}</sys:String>
   <sys:String x:Key="History.DateUntil" xml:space="preserve">До {0:dd.MM HH:mm}</sys:String>
   <sys:String x:Key="History.NoAppliedRange" xml:space="preserve">Диапазон поиска ещё не задан</sys:String>
-  <sys:String x:Key="History.AppliedRange" xml:space="preserve">Фильтры: штрихкод {0} · пост {1} · статус {2} · запрос {3} · с {4} (включительно) · по {5} (исключая) · номер ≤ {6} · стр. {7}.</sys:String>
+  <sys:String x:Key="History.AppliedRange" xml:space="preserve">Фильтры: штрихкод {0} · пост {1} · статус {2} · запрос {3} · с {4} (включительно) · по {5} (исключая) · номер ≤ {6} · стр. {7}. Верхняя граница исключает новые задания. При чтении используются текущие статусы. Экспорт повторно считывает тот же диапазон.</sys:String>
   <sys:String x:Key="History.RangePending" xml:space="preserve">Выберите фильтры и нажмите «Найти».</sys:String>
   <sys:String x:Key="History.CurrentRange" xml:space="preserve">Текущий поиск: {0} · Стр. {1}</sys:String>
   <sys:String x:Key="History.BarcodeFilterValue" xml:space="preserve">Штрихкод {0}</sys:String>
@@ -1772,14 +1772,14 @@
   <sys:String x:Key="History.BadTime" xml:space="preserve">Неверное время. Выберите дату и время заново.</sys:String>
   <sys:String x:Key="History.ExportRequiresQuery" xml:space="preserve">Перед экспортом выполните поиск</sys:String>
   <sys:String x:Key="History.ExportInFlight" xml:space="preserve">Экспорт уже выполняется</sys:String>
-  <sys:String x:Key="History.ExportResult" xml:space="preserve">Экспорт: {0} · записей: {1} · байт: {2} · SHA256 {3}.</sys:String>
+  <sys:String x:Key="History.ExportResult" xml:space="preserve">Экспорт: {0} · записей: {1} · байт: {2} · SHA256 {3}. В CSV сохраняется точный текст штрихкода и отдельный столбец Base64.</sys:String>
   <sys:String x:Key="History.ExportCancelled" xml:space="preserve">Экспорт отменён. Файл не создан.</sys:String>
   <sys:String x:Key="History.StateUnavailable" xml:space="preserve">Недоступно</sys:String>
   <sys:String x:Key="History.InputDebug" xml:space="preserve">Ручная отладка</sys:String>
   <sys:String x:Key="History.InputScanner" xml:space="preserve">Сканер</sys:String>
   <sys:String x:Key="History.InputKeyboard" xml:space="preserve">Клавиатура</sys:String>
   <sys:String x:Key="History.InputPda" xml:space="preserve">Клавиатура ТСД</sys:String>
-  <sys:String x:Key="History.FiltersNotApplied" xml:space="preserve">Показаны предыдущие результаты. Фильтры изменены.</sys:String>
+  <sys:String x:Key="History.FiltersNotApplied" xml:space="preserve">Показаны предыдущие результаты. Фильтры изменены. Повторите поиск, чтобы листать страницы и экспортировать данные.</sys:String>
   <sys:String x:Key="History.ReadingPrevious" xml:space="preserve">Чтение записей о заданиях. Показаны прежние результаты…</sys:String>
   <sys:String x:Key="History.ReadFailure" xml:space="preserve">Поиск не завершён · {0}. Показаны прежние записи.</sys:String>
   <sys:String x:Key="History.NotRead" xml:space="preserve">Записи о заданиях ещё не загружены</sys:String>
@@ -1847,4 +1847,28 @@
   <sys:String x:Key="HistoryRounds.Cycle" xml:space="preserve">Цикл</sys:String>
   <sys:String x:Key="HistoryRounds.Request" xml:space="preserve">Номер запроса</sys:String>
   <sys:String x:Key="HistoryRounds.LoadFailure" xml:space="preserve">Не удалось загрузить циклы. Повторите попытку позже.</sys:String>
+  <sys:String x:Key="Tote.HistoryBarcode" xml:space="preserve">Штрихкод посылки</sys:String>
+  <sys:String x:Key="Param.InputBufferLimit" xml:space="preserve">Лимит буфера сканирования</sys:String>
+  <sys:String x:Key="Param.ExternalTimeout" xml:space="preserve">Тайм-аут внешней службы</sys:String>
+  <sys:String x:Key="Param.PendingJobsLimit" xml:space="preserve">Лимит заданий в очереди</sys:String>
+  <sys:String x:Key="Param.LoginLifetime" xml:space="preserve">Длительность сеанса входа</sys:String>
+  <sys:String x:Key="Param.MinimumParcelWeight" xml:space="preserve">Минимальный вес посылки</sys:String>
+  <sys:String x:Key="Param.MaximumParcelWeight" xml:space="preserve">Максимальный вес посылки</sys:String>
+  <sys:String x:Key="Param.StationDisplayName" xml:space="preserve">Отображаемое название станции</sys:String>
+  <sys:String x:Key="Param.TargetEfficiency" xml:space="preserve">Целевая производительность</sys:String>
+  <sys:String x:Key="Param.MeasurementMaximumAge" xml:space="preserve">Срок действия измерения</sys:String>
+  <sys:String x:Key="Param.MeasurementTimeout" xml:space="preserve">Тайм-аут измерения</sys:String>
+  <sys:String x:Key="Param.WeightPrecision" xml:space="preserve">Точность взвешивания</sys:String>
+  <sys:String x:Key="Param.ParcelImageCapacity" xml:space="preserve">Лимит снимков на посылку</sys:String>
+  <sys:String x:Key="Param.ImageCacheCapacity" xml:space="preserve">Ёмкость кэша снимков</sys:String>
+  <sys:String x:Key="Param.PendingImagesLimit" xml:space="preserve">Лимит снимков в очереди</sys:String>
+  <sys:String x:Key="Param.WeightSource" xml:space="preserve">Источник веса</sys:String>
+  <sys:String x:Key="Param.ConfiguredWeight" xml:space="preserve">Заданный вес</sys:String>
+  <sys:String x:Key="Param.WeightUnit" xml:space="preserve">Единица веса</sys:String>
+  <sys:String x:Key="Param.WeightValidity" xml:space="preserve">Срок действия веса</sys:String>
+  <sys:String x:Key="Param.BackupCountLimit" xml:space="preserve">Лимит комплектов резервных копий</sys:String>
+  <sys:String x:Key="Param.AutoCleanup" xml:space="preserve">Автоматически удалять закрытые записи</sys:String>
+  <sys:String x:Key="Param.PreCleanupBackupLimit" xml:space="preserve">Лимит резервных копий перед очисткой</sys:String>
+  <sys:String x:Key="Common.PickDate" xml:space="preserve">Выбрать дату</sys:String>
+  <sys:String x:Key="HistoryRounds.Position" xml:space="preserve">Пост</sys:String>
 </ResourceDictionary>

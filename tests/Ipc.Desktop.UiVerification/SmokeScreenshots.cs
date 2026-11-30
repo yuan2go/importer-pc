@@ -26,6 +26,7 @@ static partial class Program
     {
         await VerifyToastLifetime(lines);
         await CaptureToteStation(root, evidence, lines);
+        await CaptureCameraCodeJump(root, evidence, lines);
         await CaptureInstaller(evidence, lines);
         await CaptureClassicCopyEvidence(root, evidence, lines);
         await CaptureWorkstation(root, evidence, lines);
@@ -50,11 +51,15 @@ static partial class Program
         using (var archive = ZipFile.Open(Path.Combine(evidence, "PR7B-operability-125dpi.zip"), ZipArchiveMode.Create))
             foreach (var name in new[]
             {
-                "pr7b-supply-chute-cells-zh-light", "pr7b-supply-chute-cells-ru-dark", "pr7b-tote-fault-entry-en-light",
+                "pr7b-supply-chute-cells-zh-light", "pr7b-supply-chute-cells-ru-dark",
                 "pr7b-fault-guide-zh-light", "pr7b-fault-guide-ru-dark", "pr7b-operations-debug-telemetry-zh",
                 "pr7b-operations-debug-telemetry-ru", "pr7b-operations-template-menu-ru", "pr7b-first-config-step4-protection"
             })
                 archive.CreateEntryFromFile(Path.Combine(evidence, name + ".png"), name + ".png", CompressionLevel.Optimal);
+
+        using (var archive = ZipFile.Open(Path.Combine(evidence, "PR8-native-screenshots.zip"), ZipArchiveMode.Create))
+            foreach (var png in Directory.EnumerateFiles(evidence, "pr8-*.png").Order(StringComparer.Ordinal))
+                archive.CreateEntryFromFile(png, Path.GetFileName(png), CompressionLevel.Optimal);
 
         if (File.Exists(Path.Combine(evidence, "pr7a-installer-step1-ru.png")))
         {
@@ -192,16 +197,9 @@ static partial class Program
 
             PresentationPreferences.SaveTheme("sportmaster", WorkstationThemeManager.IndustrialLightId);
             await AwaitUi(() => window.Background is SolidColorBrush background && background.Color == (Color)ColorConverter.ConvertFromString("#F1F4F7"));
-            var mute = Visuals<ToggleButton>(window).Single(button => AutomationProperties.GetAutomationId(button) == "Workstation.Mute");
-            if (!mute.IsVisible || mute.IsChecked != false || mute.ActualWidth != 44 || mute.ActualHeight != 44)
-                throw new InvalidOperationException("The 44 DIP cue control must start audible on a new profile.");
-            mute.IsChecked = true;
-            if (!Equals(AutomationProperties.GetName(mute), UiText.Format("Work.UnmuteVolume", 80)) ||
-                PresentationPreferences.ReadCueVolume("sportmaster") != PresentationPreferences.DefaultCueVolume ||
-                (await fixture.App.SnapshotAsync()).Paused)
-                throw new InvalidOperationException("Temporary mute changed the saved volume or paused supply.");
-            await Capture(window, 1536, 816, evidence, "work-muted", lines);
-            mute.IsChecked = false;
+            if (Visuals<ButtonBase>(window).Any(button => AutomationProperties.GetAutomationId(button) == "Workstation.Mute") ||
+                PresentationPreferences.ReadCueVolume("sportmaster") != PresentationPreferences.DefaultCueVolume)
+                throw new InvalidOperationException("The classic top bar must omit mute and keep the saved cue volume.");
 
             fixture.Peer.Mode = "reject";
             fixture.Peer.RejectionMessage = string.Concat(Enumerable.Repeat("当前包裹未取得可用格口，请保留包裹和本条记录，联系维护人员核对原结果。", 7));
@@ -282,6 +280,7 @@ static partial class Program
             Press(queryRounds);
             await AwaitUi(() => queryRounds.IsEnabled && Visuals<DataGrid>(window).Any(grid => grid.IsVisible && grid.Items.Count > 0));
             await Capture(window, 1536, 816, evidence, "records-rounds", lines);
+            await CaptureLocalizedHistory(window, evidence, lines);
 
             Press((Button)window.FindName("StationSettingsEntry"));
             await AwaitUi(() => window.OwnedWindows.OfType<StationSettingsWindow>().Any(w => w.IsVisible));
@@ -317,6 +316,15 @@ static partial class Program
                 if (!editor.NavigateToParameter(reader.InstanceId + "/device.ip"))
                     throw new InvalidOperationException("The left camera settings could not be opened from station settings.");
                 await Capture(station, 1220, 800, evidence, "settings-edit-cameras", lines);
+                if (!editor.NavigateToParameter("StationCode")) throw new InvalidOperationException("Cannot inspect the RCS settings header.");
+                var expander = Visuals<Expander>(editor).First(control => control.IsVisible && control.Header is DockPanel);
+                var heading = (DockPanel)expander.Header;
+                await AwaitUi(() => Visuals<DockPanel>(expander).Contains(heading) && heading.IsVisible);
+                if (Visuals<TextBlock>(expander).Any(text => text.Text == typeof(DockPanel).FullName))
+                    throw new InvalidOperationException("The Expander printed its UIElement header type.");
+                await Capture(station, 1220, 800, evidence, "pr8-settings-expander-zh", lines);
+                if (!editor.NavigateToParameter(reader.InstanceId + "/device.ip"))
+                    throw new InvalidOperationException("The camera editor did not return to its requested field.");
                 var cameraEditor = Visuals<ParameterSettingsControl>(station).Single(editor => editor.Model is not null);
                 await CaptureDiscovery(station, cameraEditor, evidence, lines);
                 if (!editor.NavigateToParameter("AutoStart"))
@@ -356,6 +364,8 @@ static partial class Program
                 !Equals(station.FindResource("Background"), window.FindResource("Background")))
                 throw new InvalidOperationException("The normal save must apply local theme to both windows without changing business configuration or pausing.");
             if (PresentationPreferences.ReadLanguage("sportmaster") != "ru-RU" || UiText.Language != "ru-RU" ||
+                station.Title != UiText.Get(InstallationIdentity.IsTest ? "Window.SettingsTest" : "Settings.StationTitle") ||
+                window.Title != UiText.Get(InstallationIdentity.IsTest ? "Window.WorkstationTest" : "Window.Workstation") ||
                 !Equals(station.FindResource("Common.SetupDisplay"), UiText.Get("Common.SetupDisplay")) ||
                 !Equals(window.FindResource("Common.SetupDisplay"), UiText.Get("Common.SetupDisplay")))
                 throw new InvalidOperationException("The normal settings save did not apply Russian to both open windows.");
@@ -478,7 +488,8 @@ static partial class Program
     static void AssertStatusDot(SupplyStationWindow window, SupplyStationViewModel.StationStatusTone expected, string color)
     {
         var dot = (System.Windows.Shapes.Ellipse)window.FindName("WorkStatusDot");
-        if (window.ViewModel.OperatorStatusTone != expected || dot.Fill.ToString() != color)
+        var expectedVisible = window.ViewModel.Snapshot is null || !window.ViewModel.Fresh || window.ViewModel.Snapshot.Paused;
+        if (window.ViewModel.OperatorStatusTone != expected || dot.Fill.ToString() != color || dot.IsVisible != expectedVisible)
         {
             var model = window.ViewModel;
             var reasons = string.Join(" / ", model.Snapshot?.Positions?.SelectMany(p => p.BlockingReasons) ?? []);
@@ -534,7 +545,7 @@ static partial class Program
         var protection = draftModel.Policy;
         if (protection.HistoryDays != "14" || protection.DiagnosticLogDays != "14" || !protection.AutomaticHistoryCleanup ||
             !protection.BackupEnabled || protection.BackupIntervalMinutes != "1440" ||
-            protection.BackupDirectory != Path.Combine(launch.DataRoot, "scheduled-backups"))
+            protection.BackupDirectory != Path.Combine(Path.GetFullPath(launch.DataRoot), "scheduled-backups"))
             throw new InvalidOperationException("The recommended option did not edit the existing cleanup and backup draft.");
         await Capture(wizard, 1080, 700, evidence, "pr7b-first-config-step4-protection", lines);
         var changes = ById<TextBlock>(wizard, "FirstConfig.StorageProtectionChanges");

@@ -28,9 +28,8 @@ public partial class SupplyStationWindow
 
     internal async Task CheckRcsConnectionAsync()
     {
-        if (!ViewModel.CanCheckRcs) return;
-        await ViewModel.CheckRcsAsync();
-        ToastHost.Show(ViewModel.Message);
+        if (await ViewModel.CheckRcsAsync() is { } feedback)
+            ToastHost.Show(feedback);
     }
 
     internal void CopyChute(string chute)

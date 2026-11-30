@@ -332,6 +332,32 @@ internal static partial class Program
                 tabs.SelectedIndex = 4;
                 await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
                 Capture("operations-maintenance");
+                foreach (var locale in new[] { "zh-CN", "en-US", "ru-RU" })
+                {
+                    PresentationPreferences.SaveLanguage(installation.Location.ApplicationId, locale);
+                    await Until(() => UiText.Language == locale && window.Title ==
+                        UiText.Get(InstallationIdentity.IsTest ? "Window.OperationsTest" : "Ops.Title"));
+                    await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                    var offline = FindButton("Operations.Maintenance.Offline");
+                    var view = Visuals(window).OfType<ScrollViewer>().Single(scroll =>
+                        scroll.Content is Panel group && Visuals(group).Contains(offline));
+                    var footerText = Visuals(offline).OfType<TextBlock>().ToArray();
+                    if (smoke) Capture("pr8-operations-maintenance-" + locale);
+                    Check(view.VerticalOffset == 0 && offline.ActualHeight >= 64 && footerText.Length == 2 &&
+                        footerText[0].Text == UiText.Get("Ops.OpenOfflineAction") && footerText[1].Text == UiText.Get("Ops.OfflineMaintenanceScope") &&
+                        footerText.All(text => text.TextWrapping == TextWrapping.Wrap &&
+                            text.TranslatePoint(new Point(0, text.ActualHeight), view).Y <= view.ViewportHeight - 2),
+                        $"{locale} maintenance shows the full offline title and description at 1280×760 DIP " +
+                        $"(viewport {view.ViewportHeight:F1}, button {offline.ActualHeight:F1}, bottom {offline.TranslatePoint(new Point(0, offline.ActualHeight), view).Y:F1}).");
+                }
+                var guideEntry = FindButton("Settings.FaultGuide");
+                Press(guideEntry);
+                await Until(() => window.OwnedWindows.OfType<FaultQuickReferenceWindow>().Any(guide => guide.IsVisible));
+                var faultGuide = window.OwnedWindows.OfType<FaultQuickReferenceWindow>().Single();
+                Check(window.IsEnabled, "operations fault guide is modeless");
+                faultGuide.Close();
+                PresentationPreferences.SaveLanguage(installation.Location.ApplicationId, "zh-CN");
+                await Until(() => UiText.Language == "zh-CN");
                 tabs.SelectedIndex = 1;
                 var offlineLogMode = (RadioButton)window.FindName("OfflineLogMode");
                 var onlineLogMode = (RadioButton)window.FindName("OnlineLogMode");

@@ -64,7 +64,7 @@
     </Style></DataGrid.ColumnHeaderStyle>
     <DataGrid.Columns>
     <DataGridTextColumn Header="{Binding [History.ScannedAt], Source={x:Static type:UiText.Current}}" Width="170" Binding="{Binding Operation.ObservedAt,Converter={StaticResource LocalTimestamp},StringFormat={}{0:yyyy-MM-dd HH:mm:ss}}" ElementStyle="{StaticResource QueryCellText}"/>
-    <DataGridTextColumn Header="{Binding [Work.Lane], Source={x:Static type:UiText.Current}}" Width="SizeToHeader" MinWidth="90" ElementStyle="{StaticResource QueryCellText}">
+    <DataGridTextColumn Header="{Binding [Work.Lane], Source={x:Static type:UiText.Current}}" Width="SizeToCells" MinWidth="120" ElementStyle="{StaticResource QueryCellText}">
      <DataGridTextColumn.Binding><MultiBinding Converter="{StaticResource PositionName}"><Binding Path="Operation.PositionId"/><Binding Path="CurrentLanguage" Source="{x:Static type:UiText.Current}"/></MultiBinding></DataGridTextColumn.Binding>
     </DataGridTextColumn>
     <DataGridTextColumn Header="{Binding [History.Chute], Source={x:Static type:UiText.Current}}" Binding="{Binding Operation.Slot,Mode=OneWay}" Width="SizeToCells" MinWidth="100"><DataGridTextColumn.ElementStyle><Style TargetType="TextBlock" BasedOn="{StaticResource QueryCodeText}"><Setter Property="TextTrimming" Value="None"/><Setter Property="ToolTip" Value="{Binding Operation.Slot}"/></Style></DataGridTextColumn.ElementStyle></DataGridTextColumn>

@@ -79,15 +79,15 @@ public sealed partial class SupplyStationViewModel : ParcelViewModel
     public string RcsButtonText => checkingRcs ? UiText.Get("Work.RcsChecking") : RcsPresentation.Text;
     public bool CanCheckRcs => !checkingRcs && Fresh && Application is IStationRcsHeartbeat &&
         RcsState is not (RcsConnectionState.Deferred or RcsConnectionState.Simulation);
-    internal async Task CheckRcsAsync()
+    internal async Task<string?> CheckRcsAsync()
     {
-        if (!CanCheckRcs || Application is not IStationRcsHeartbeat heartbeat) return;
+        if (!CanCheckRcs || Application is not IStationRcsHeartbeat heartbeat) return null;
         checkingRcs = true;
         Changed(nameof(CanCheckRcs)); Changed(nameof(RcsButtonText));
         try
         {
             var result = await ServiceAsync(() => heartbeat.CheckRcsHeartbeatAsync(CancellationToken.None));
-            Message = result switch
+            return result switch
             {
                 RcsHeartbeatResult.Received => UiText.Get("Work.RcsReplyReceived"),
                 RcsHeartbeatResult.Failed => UiText.Get("Work.RcsReplyMissing"),
@@ -96,7 +96,7 @@ public sealed partial class SupplyStationViewModel : ParcelViewModel
                 _ => UiText.Get("Work.RcsCheckUnavailable")
             };
         }
-        catch (Exception) { Message = UiText.Get("Work.RcsCheckIncomplete"); }
+        catch (Exception) { return UiText.Get("Work.RcsCheckIncomplete"); }
         finally { checkingRcs = false; Changed(nameof(CanCheckRcs)); Changed(nameof(RcsButtonText)); }
     }
     // Display copy only: never infer availability or remove the original blocking facts.

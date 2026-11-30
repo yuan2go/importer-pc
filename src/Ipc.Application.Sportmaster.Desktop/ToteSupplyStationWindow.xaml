@@ -38,7 +38,7 @@
      <Button AutomationProperties.AutomationId="Workstation.Settings" Content="{DynamicResource Common.Settings}" Click="Settings_Click" MinHeight="44" Margin="3,0"/>
      <Button AutomationProperties.AutomationId="Workstation.Records" Content="{DynamicResource Work.NavRecords}" Click="History_Click" MinHeight="44" Margin="3,0"/>
      <TextBlock AutomationProperties.AutomationId="Tote.ClockText" x:Name="ClockText" VerticalAlignment="Center" Foreground="{DynamicResource Muted}"
-                FontFamily="{x:Static ui:UiTypography.Code}" TextWrapping="NoWrap" TextAlignment="Right" MinWidth="76" Margin="8,0,4,0"/>
+                FontFamily="{x:Static ui:UiTypography.Code}" Typography.NumeralAlignment="Tabular" TextWrapping="NoWrap" TextAlignment="Right" MinWidth="76" Margin="8,0,4,0"/>
      <Button AutomationProperties.AutomationId="Workstation.MinimizeFullScreen" Click="MinimizeFullScreen_Click" Style="{DynamicResource FullScreenWindowAction}" Margin="6,0,0,0"
              ToolTip="{DynamicResource Common.LayoutMinimize}" AutomationProperties.Name="{DynamicResource Common.LayoutMinimize}">
       <Path Data="M 3,10 L 17,10" Stroke="{DynamicResource Ink}" StrokeThickness="1.7" Width="20" Height="20"/>

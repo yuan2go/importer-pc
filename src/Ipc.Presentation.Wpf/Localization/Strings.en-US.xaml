@@ -1720,8 +1720,8 @@ Startup configuration · {3}</sys:String>
   <sys:String x:Key="Tote.ConfigureCameraCode" xml:space="preserve">Configure</sys:String>
   <sys:String x:Key="Window.Workstation" xml:space="preserve">Cainiao Supply Station</sys:String>
   <sys:String x:Key="Window.WorkstationTest" xml:space="preserve">Cainiao Supply Station (Test)</sys:String>
-  <sys:String x:Key="Window.SettingsTest" xml:space="preserve">Station Settings (Test)</sys:String>
-  <sys:String x:Key="Window.OperationsTest" xml:space="preserve">Station Operations (Test)</sys:String>
+  <sys:String x:Key="Window.SettingsTest" xml:space="preserve">Workstation settings (Test)</sys:String>
+  <sys:String x:Key="Window.OperationsTest" xml:space="preserve">Induction Operations (Test)</sys:String>
   <sys:String x:Key="HistoryState.All" xml:space="preserve">All statuses</sys:String>
   <sys:String x:Key="HistoryState.Prepared" xml:space="preserve">Pending</sys:String>
   <sys:String x:Key="HistoryState.ResolvingWcs" xml:space="preserve">Processing</sys:String>
@@ -1751,7 +1751,7 @@ Startup configuration · {3}</sys:String>
   <sys:String x:Key="History.PastPosition" xml:space="preserve">Former position · {0}</sys:String>
   <sys:String x:Key="History.FiltersCleared" xml:space="preserve">Filters cleared. Select Find to refresh the list.</sys:String>
   <sys:String x:Key="History.Metrics" xml:space="preserve">{0} records ({1} assigned · {2} to review)</sys:String>
-  <sys:String x:Key="History.MetricsDetail" xml:space="preserve">Through job {0} · Jobs: {1} · Chute requests: {2} · Assigned: {3} · Unconfirmed: {4} · Reported sorted: {5} · Sends: {6}.</sys:String>
+  <sys:String x:Key="History.MetricsDetail" xml:space="preserve">Through job {0} · Jobs: {1} · Chute requests: {2} · Assigned: {3} · Unconfirmed: {4} · Reported sorted: {5} · Sends: {6}. Each placement of the same barcode is counted separately. Chute assignment and reported sorting are counted separately.</sys:String>
   <sys:String x:Key="History.MetricsPending" xml:space="preserve">Run a search to see totals for the selected range.</sys:String>
   <sys:String x:Key="History.PageSummary" xml:space="preserve">{0} | Range: {1} · Page {2}</sys:String>
   <sys:String x:Key="History.PageLimit" xml:space="preserve"> · 1,000 loaded. Narrow the range.</sys:String>
@@ -1764,7 +1764,7 @@ Startup configuration · {3}</sys:String>
   <sys:String x:Key="History.DateFrom" xml:space="preserve">From {0:MM-dd HH:mm}</sys:String>
   <sys:String x:Key="History.DateUntil" xml:space="preserve">Until {0:MM-dd HH:mm}</sys:String>
   <sys:String x:Key="History.NoAppliedRange" xml:space="preserve">No search range applied</sys:String>
-  <sys:String x:Key="History.AppliedRange" xml:space="preserve">Applied: Barcode {0} · Position {1} · Status {2} · Request {3} · From (inclusive) {4} · Until (exclusive) {5} · Sequence ≤ {6} · Page {7}.</sys:String>
+  <sys:String x:Key="History.AppliedRange" xml:space="preserve">Applied: Barcode {0} · Position {1} · Status {2} · Request {3} · From (inclusive) {4} · Until (exclusive) {5} · Sequence ≤ {6} · Page {7}. The upper sequence excludes new jobs. Each read uses current statuses. Export reads the same range again.</sys:String>
   <sys:String x:Key="History.RangePending" xml:space="preserve">Choose filters and select Find.</sys:String>
   <sys:String x:Key="History.CurrentRange" xml:space="preserve">Current search: {0} · Page {1}</sys:String>
   <sys:String x:Key="History.BarcodeFilterValue" xml:space="preserve">Barcode {0}</sys:String>
@@ -1772,14 +1772,14 @@ Startup configuration · {3}</sys:String>
   <sys:String x:Key="History.BadTime" xml:space="preserve">Invalid time. Select the date and time again.</sys:String>
   <sys:String x:Key="History.ExportRequiresQuery" xml:space="preserve">Run a search before exporting</sys:String>
   <sys:String x:Key="History.ExportInFlight" xml:space="preserve">An export is already running</sys:String>
-  <sys:String x:Key="History.ExportResult" xml:space="preserve">Export {0} · {1} records · {2} bytes · SHA256 {3}.</sys:String>
+  <sys:String x:Key="History.ExportResult" xml:space="preserve">Export {0} · {1} records · {2} bytes · SHA256 {3}. The CSV preserves exact barcode text and includes a separate Base64 column.</sys:String>
   <sys:String x:Key="History.ExportCancelled" xml:space="preserve">Export cancelled. No file was created.</sys:String>
   <sys:String x:Key="History.StateUnavailable" xml:space="preserve">Unavailable</sys:String>
   <sys:String x:Key="History.InputDebug" xml:space="preserve">Manual debug</sys:String>
   <sys:String x:Key="History.InputScanner" xml:space="preserve">Scanner</sys:String>
   <sys:String x:Key="History.InputKeyboard" xml:space="preserve">Keyboard</sys:String>
   <sys:String x:Key="History.InputPda" xml:space="preserve">PDA keyboard</sys:String>
-  <sys:String x:Key="History.FiltersNotApplied" xml:space="preserve">Showing the previous results. Filters have changed.</sys:String>
+  <sys:String x:Key="History.FiltersNotApplied" xml:space="preserve">Showing the previous results. Filters have changed. Search again to enable paging and export.</sys:String>
   <sys:String x:Key="History.ReadingPrevious" xml:space="preserve">Reading job records. Showing previous results…</sys:String>
   <sys:String x:Key="History.ReadFailure" xml:space="preserve">Search incomplete · {0}. Previous records are shown for reference.</sys:String>
   <sys:String x:Key="History.NotRead" xml:space="preserve">Job records have not been loaded</sys:String>
@@ -1847,4 +1847,28 @@ Startup configuration · {3}</sys:String>
   <sys:String x:Key="HistoryRounds.Cycle" xml:space="preserve">Cycle</sys:String>
   <sys:String x:Key="HistoryRounds.Request" xml:space="preserve">Request ID</sys:String>
   <sys:String x:Key="HistoryRounds.LoadFailure" xml:space="preserve">Failed to load cycles. Try again shortly.</sys:String>
+  <sys:String x:Key="Tote.HistoryBarcode" xml:space="preserve">Parcel barcode</sys:String>
+  <sys:String x:Key="Param.InputBufferLimit" xml:space="preserve">Scan input buffer limit</sys:String>
+  <sys:String x:Key="Param.ExternalTimeout" xml:space="preserve">External service timeout</sys:String>
+  <sys:String x:Key="Param.PendingJobsLimit" xml:space="preserve">Pending job limit</sys:String>
+  <sys:String x:Key="Param.LoginLifetime" xml:space="preserve">Login session length</sys:String>
+  <sys:String x:Key="Param.MinimumParcelWeight" xml:space="preserve">Minimum parcel weight</sys:String>
+  <sys:String x:Key="Param.MaximumParcelWeight" xml:space="preserve">Maximum parcel weight</sys:String>
+  <sys:String x:Key="Param.StationDisplayName" xml:space="preserve">Station display name</sys:String>
+  <sys:String x:Key="Param.TargetEfficiency" xml:space="preserve">Target throughput</sys:String>
+  <sys:String x:Key="Param.MeasurementMaximumAge" xml:space="preserve">Measurement validity period</sys:String>
+  <sys:String x:Key="Param.MeasurementTimeout" xml:space="preserve">Measurement timeout</sys:String>
+  <sys:String x:Key="Param.WeightPrecision" xml:space="preserve">Weight precision</sys:String>
+  <sys:String x:Key="Param.ParcelImageCapacity" xml:space="preserve">Image limit per parcel</sys:String>
+  <sys:String x:Key="Param.ImageCacheCapacity" xml:space="preserve">Image cache capacity</sys:String>
+  <sys:String x:Key="Param.PendingImagesLimit" xml:space="preserve">Pending image limit</sys:String>
+  <sys:String x:Key="Param.WeightSource" xml:space="preserve">Weight source</sys:String>
+  <sys:String x:Key="Param.ConfiguredWeight" xml:space="preserve">Configured weight</sys:String>
+  <sys:String x:Key="Param.WeightUnit" xml:space="preserve">Weight unit</sys:String>
+  <sys:String x:Key="Param.WeightValidity" xml:space="preserve">Weight validity period</sys:String>
+  <sys:String x:Key="Param.BackupCountLimit" xml:space="preserve">Backup set limit</sys:String>
+  <sys:String x:Key="Param.AutoCleanup" xml:space="preserve">Automatically clean up closed records</sys:String>
+  <sys:String x:Key="Param.PreCleanupBackupLimit" xml:space="preserve">Pre-cleanup backup set limit</sys:String>
+  <sys:String x:Key="Common.PickDate" xml:space="preserve">Choose date</sys:String>
+  <sys:String x:Key="HistoryRounds.Position" xml:space="preserve">Position</sys:String>
 </ResourceDictionary>

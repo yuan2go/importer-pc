@@ -22,7 +22,7 @@ public partial class ParcelViewModel
             {
                 configurationSubmissionOutcome = "Rejected";
                 configurationSubmissionDetail = ChineseInterfaceText.ParameterMessage(validation.Reason, "请修正标出的设置后再保存。");
-                NotifyConfigurationReview(); validationState = configurationSubmissionDetail; ParameterEditor?.Report(validation.Reason);
+                NotifyConfigurationReview(); validationState = configurationSubmissionDetail; ParameterEditor?.ReportBackendFailure("", validation.Reason);
                 Changed(nameof(ConfigurationEditorState)); Changed(nameof(ParameterConfigurationSummary)); Message = validationState; return new("Rejected", validation.Reason, expected, "");
             }
             var owner = draftRuntimeId ?? throw new InvalidOperationException("先读取原运行实例");

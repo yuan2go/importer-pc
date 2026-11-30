@@ -35,7 +35,7 @@ sealed class StartupRepairWindow : StartupWorkflowWindow
     int selectedParameterCategory;
     bool authorityAllowed;
     readonly ManagementModeMenu managementMenu = new() { UnauthorizedLabel = "未授权" };
-    readonly TextBlock saveState = new TextBlock() { Text = UiText.Get("First.NotSaved"), FontSize = UiTypography.Label, VerticalAlignment = VerticalAlignment.Center, Margin = new(12, 0, 12, 0) }.Themed(TextBlock.ForegroundProperty, "Muted");
+    readonly TextBlock saveState = new TextBlock() { Text = UiText.Get("First.NotSaved"), FontSize = UiTypography.Label, TextWrapping = TextWrapping.NoWrap, TextTrimming = TextTrimming.CharacterEllipsis, MaxWidth = 300, VerticalAlignment = VerticalAlignment.Center, Margin = new(12, 0, 12, 0) }.Themed(TextBlock.ForegroundProperty, "Muted");
     Button? headerImport;
     Action? refreshReview;
     internal Func<bool> ConfirmDiscardInputs { get; set; } = null!;
@@ -267,6 +267,8 @@ sealed class StartupRepairWindow : StartupWorkflowWindow
             saveDraft.ToolTip = UiText.Get("First.SaveDraftHelp");
             actionButtons[RepairAction.Exit].ToolTip = UiText.Get("First.ExitHelp");
             DockPanel.SetDock(saveState, Dock.Left); FooterHost.Children.Insert(0, saveState);
+            System.Windows.Automation.AutomationProperties.SetAutomationId(saveState, "Startup.SaveState");
+            saveState.SetBinding(ToolTipProperty, new System.Windows.Data.Binding(nameof(TextBlock.Text)) { Source = saveState });
             FooterHost.MinHeight = 64;
             Actions.VerticalAlignment = VerticalAlignment.Center;
             Actions.HorizontalAlignment = HorizontalAlignment.Right;
@@ -358,6 +360,7 @@ sealed class StartupRepairWindow : StartupWorkflowWindow
     async Task CheckCandidate()
     {
         if (startupSaveUncertain) throw new InvalidOperationException("上次保存结果未确认，请先点击“重新读取配置…”。已填写的内容保留，未重复保存。");
+        parameterEditor?.ClearIssues();
         if (parameterEditor is { } editor && !await editor.PrepareCameraIdentitiesAsync())
         { LocateFirstIssue(); throw new InvalidOperationException("未能读取相机序列号，请检查标出的相机设置后重新保存。"); }
         var candidate = RequireDraft();
@@ -365,11 +368,14 @@ sealed class StartupRepairWindow : StartupWorkflowWindow
         var report = await Task.Run(() => maintenance.CheckAsync(candidate));
         diagnosticDetails = string.Join("\n", report.Checks.Select(c => c.Layer + " · " + c.Status + " · " + c.Reason));
         checkedInput = null;
-        if (report.Checks.Any(c => c.Status == "FAIL"))
+        var failures = report.Checks.Where(c => c.Status == "FAIL").ToArray();
+        if (failures.Length != 0)
         {
-            foreach (var check in report.Checks.Where(c => c.Status == "FAIL")) parameterEditor?.Report(check.Reason);
+            foreach (var check in failures)
+                foreach (var reason in check.Layer == "结构与业务字段" ? check.Reason.Split("; ", StringSplitOptions.RemoveEmptyEntries) : [check.Reason])
+                    parameterEditor?.ReportBackendFailure(check.Layer, reason);
             LocateFirstIssue();
-            throw new InvalidOperationException("配置检查未通过：" + string.Join("；", report.Checks.Where(c => c.Status == "FAIL").Select(c => ChineseInterfaceText.ParameterMessage(c.Reason))));
+            throw new InvalidOperationException(parameterControl?.FirstIssueReason ?? failures[0].Reason);
         }
         checkedInput = Input(); checkedCandidateHash = report.CandidateHash;
         if (initialConfiguration) saveState.Text = SaveIsComplete ? "已保存，启动时检查" : report.Checks.Any(c => c.Status == "BLOCKED") ? "可以保存 · 启动条件待核对" : "检查通过 · 未保存";
@@ -404,7 +410,12 @@ sealed class StartupRepairWindow : StartupWorkflowWindow
             var actual = await Task.Run(maintenance.ReadAsync);
             if (actual.Candidate is not null && (actual.ConfigurationStatus == "PendingRestart" || initialConfiguration && actual.ConfigurationStatus == "Seed") && Ipc.Platform.Wire.Hash(Ipc.Platform.Wire.Encode(actual.Candidate)) == checkedCandidateHash)
             { ConfirmSaved(actual); Message("已读回确认业务配置保存成功；本次未重复提交，下次启动核验。" + draft?.DisplayPreferences?.SaveSummary); }
-            else if (actual.ConfigurationHash == expected) { startupSaveUncertain = false; Message("配置未变化，未保存；已填写的内容保留：" + error.Message); }
+            else if (actual.ConfigurationHash == expected)
+            {
+                startupSaveUncertain = false;
+                parameterEditor?.ReportBackendFailure("", error.Message);
+                Message("配置未变化，未保存；已填写的内容保留：" + error.Message);
+            }
             else Message("保存结果未确认，请勿重复保存。保存结果：" + error.Message + "；当前配置：" + actual.ConfigurationStatus + "。重新读取前可先保存草稿。");
         }
 
@@ -620,11 +631,16 @@ sealed class StartupRepairWindow : StartupWorkflowWindow
                 "维护服务尚未释放，原服务和窗口保留。处理原因后再次完成或关闭，将重试原服务。" + ChineseInterfaceText.ParameterMessage(error.Message));
             refreshReview?.Invoke(); return;
         }
-        saveState.Text = error is UnauthorizedAccessException ? "需要重新验证" : startupSaveUncertain ? "保存结果未确认" : lastSaveConfirmed && draft?.DisplayPreferences?.HasChanges == true ? "业务配置已保存；本机偏好待保存" : savingCandidate ? "保存未完成" : "检查未通过";
+        var firstReason = parameterControl?.FirstIssueReason ?? ChineseInterfaceText.ParameterMessage(error.Message, Ipc.Platform.DiagnosticText.Protect(error.Message));
+        if (parameterControl?.IsReviewPage == true && parameterEditor?.Issues.Count == 0 && !savingCandidate && error is not UnauthorizedAccessException && !startupSaveUncertain)
+            parameterEditor.ReportField("全部设置", "", error.Message, firstReason);
+        saveState.Text = error is UnauthorizedAccessException ? "需要重新验证" : startupSaveUncertain ? "保存结果未确认" : lastSaveConfirmed && draft?.DisplayPreferences?.HasChanges == true ? "业务配置已保存；本机偏好待保存" :
+            UiText.Format(savingCandidate ? "Settings.SaveFailedReason" : "Settings.CheckFailedReason", firstReason);
         refreshReview?.Invoke();
     }
     void LocateFirstIssue()
     {
+        if (initialConfiguration && parameterControl?.IsReviewPage == true) return;
         var issue = parameterEditor?.Issues.FirstOrDefault();
         if (issue is null) return;
         if (!initialConfiguration) SelectTask(RepairTask.Parameters);

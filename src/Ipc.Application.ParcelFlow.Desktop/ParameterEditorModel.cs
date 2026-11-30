@@ -4,7 +4,10 @@ using Ipc.Application.Contracts;
 using Ipc.Platform;
 namespace Ipc.Application.ParcelFlow.Desktop;
 
-public sealed record ParameterIssue(string Category, string Path, string Message, string? Rule = null);
+public sealed record ParameterIssue(string Category, string Path, string Message, string? Rule = null)
+{
+    internal string? DisplayMessage { get; init; }
+}
 // An editor over the existing complete draft, never a separately persisted configuration.
 public sealed class ParameterEditorModel(ConfigurationPolicyDraft policy, string applicationId,
     CapabilityDraft[] readers, CapabilityDraft[] components, Func<BarcodeFilterPolicy, string[], Task<BarcodeFilterResult>> preview, string stationId = "", ParcelConfigurationLocations? locations = null,
@@ -133,7 +136,61 @@ public sealed class ParameterEditorModel(ConfigurationPolicyDraft policy, string
         return true;
     }
     public event EventHandler? ValidationChanged;
+    public void ClearIssues()
+    {
+        if (Issues.Count == 0) return;
+        Issues.Clear();
+        ValidationChanged?.Invoke(this, EventArgs.Empty);
+    }
     static string WeightRangeField(string message) => message.Contains("WeightRange.MinimumWeight", StringComparison.Ordinal) ? "MinimumWeight" : "MaximumWeight";
+    public void ReportBackendFailure(string layer, string reason)
+    {
+        var detail = layer + " " + reason;
+        bool Mentions(string key) => detail.Contains(key, StringComparison.OrdinalIgnoreCase);
+        if (Mentions("StationCode") || Mentions("station code") || Mentions("供包台编号"))
+        {
+            ReportField("系统", nameof(Policy.StationCode), reason,
+                UiText.Get(string.IsNullOrWhiteSpace(Policy.StationCode) ? "Settings.StationCodeRequired" : "Settings.StationCodeInvalid"));
+            return;
+        }
+        if (Mentions("BackupDirectory") || Mentions("备份目录"))
+        {
+            ReportField("系统", nameof(Policy.BackupDirectory), reason, UiText.Get("Settings.BackupDirectoryInvalid"));
+            return;
+        }
+        var rcs = Components.FirstOrDefault(ParameterOwnership.IsRcs);
+        if (rcs is not null)
+        {
+            var cameraCode = Mentions("left-bcr-code") ? "left-bcr-code" : Mentions("right-bcr-code") ? "right-bcr-code" : null;
+            if (cameraCode is not null)
+            {
+                var label = UiText.Get(cameraCode == "left-bcr-code" ? "Param.CameraLeftCode" : "Param.CameraRightCode");
+                ReportField("驱动", rcs.InstanceId + "/" + cameraCode, reason, UiText.Format("Settings.CameraCodeInvalid", label));
+                return;
+            }
+            if (Mentions("/rcs/sorter/api") || Mentions("RCS 服务地址") ||
+                Mentions("target") && (Mentions(rcs.InstanceId) || Mentions("RCS") || Mentions("Wcs") ||
+                    reason.TrimStart().StartsWith("Target", StringComparison.OrdinalIgnoreCase) || layer.Equals("Target", StringComparison.OrdinalIgnoreCase)))
+            {
+                ReportField("组件", rcs.InstanceId + "/Target", reason, UiText.Get("Settings.RcsTargetInvalid"));
+                return;
+            }
+        }
+        var cameraKey = Mentions("device.serial") ? "device.serial" : Mentions("device.ip") ? "device.ip" : null;
+        if (cameraKey is not null)
+        {
+            var candidates = Readers.Where(r => r.Parameters.Any(p => p.Field.Key == cameraKey)).ToArray();
+            var matches = candidates.Where(r => Mentions(r.InstanceId) ||
+                (r.Role == "left" && Mentions("左相机")) || (r.Role == "right" && Mentions("右相机"))).ToArray();
+            var reasonText = UiText.Get(cameraKey == "device.ip" ? "Settings.CameraIpInvalid" : "Settings.CameraSerialInvalid");
+            if (matches.Length == 0 && candidates.Length == 1) matches = candidates;
+            if (matches.Length == 1) ReportField("驱动", matches[0].InstanceId + "/" + cameraKey, reason, reasonText);
+            else ReportField("驱动", "", reason, reasonText);
+            return;
+        }
+        Report(reason);
+    }
+
     public void Report(string message)
     {
         if (message.Contains("BarcodeFilter.MultiCodeSeparator", StringComparison.Ordinal)) Issues.Add(new("业务模块", "MultiCodeSeparator", message));
@@ -161,7 +218,7 @@ public sealed class ParameterEditorModel(ConfigurationPolicyDraft policy, string
     public bool ValidateFields(int? category = null, IReadOnlySet<string>? paths = null)
     {
         Issues.Clear();
-        void Issue(string category, string key, string message) => Issues.Add(new(category, key, message));
+        void Issue(string category, string key, string message, string? displayMessage = null) => Issues.Add(new(category, key, message) { DisplayMessage = displayMessage });
         void Number(string name, string value, int min, int max)
         { try { _ = ConfigurationPolicyDraft.Integer(value, name, min, max); } catch (InvalidOperationException ex) { Issue(name is "ReadTimeoutMs" or "QueueCapacity" or "TimeoutMs" or "MaximumOperations" or "SessionLifetimeMs" ? "业务模块" : "系统", name, ex.Message); } }
         if (BusinessDesktopCatalog.For(ApplicationId).UsesLegacyWeightAndQueueFields) { Number(nameof(Policy.QueueCapacity), Policy.QueueCapacity, 1, 4096); Number(nameof(Policy.TimeoutMs), Policy.TimeoutMs, 100, 30000); }
@@ -188,7 +245,10 @@ public sealed class ParameterEditorModel(ConfigurationPolicyDraft policy, string
         if (!decimal.TryParse(Policy.MinimumFreeMiB, System.Globalization.NumberStyles.AllowDecimalPoint, System.Globalization.CultureInfo.InvariantCulture, out var reserve) || reserve < 1 || reserve > 1048576)
             Issue("系统", nameof(Policy.MinimumFreeMiB), "磁盘保留须为1～1048576 MiB（二进制兆字节）");
         if (!HasValidStationCode)
-            Issue("系统", nameof(Policy.StationCode), "供包台编号须为1～256个非控制字符");
+        {
+            var reason = UiText.Get(string.IsNullOrWhiteSpace(Policy.StationCode) ? "Settings.StationCodeRequired" : "Settings.StationCodeInvalid");
+            Issue("系统", nameof(Policy.StationCode), reason, reason);
+        }
         if (Policy.BackupEnabled)
         {
             Number(nameof(Policy.BackupIntervalMinutes), Policy.BackupIntervalMinutes, 15, 10080);
@@ -240,7 +300,10 @@ public sealed class ParameterEditorModel(ConfigurationPolicyDraft policy, string
             {
                 if (!Uri.TryCreate(draft.Target, UriKind.Absolute, out var endpoint) || endpoint.Scheme is not ("http" or "https") ||
                     endpoint.AbsolutePath != "/rcs/sorter/api" || endpoint.Query.Length != 0 || endpoint.Fragment.Length != 0 || endpoint.UserInfo.Length != 0)
-                    Issue("组件", draft.InstanceId + "/Target", "调度服务地址须使用网页传输协议，接口路径为 /rcs/sorter/api，不能含凭据、查询串或片段。");
+                {
+                    var reason = UiText.Get("Settings.RcsTargetInvalid");
+                    Issue("组件", draft.InstanceId + "/Target", reason, reason);
+                }
             }
         }
         foreach (var (key, message) in new[]
@@ -279,9 +342,9 @@ public sealed class ParameterEditorModel(ConfigurationPolicyDraft policy, string
         if (result.Outcome is "InvalidPattern" or "FilterTimeout") { Report(result.Detail); return false; }
         return valid;
     }
-    public void ReportField(string category, string path, string message)
+    public void ReportField(string category, string path, string message, string? displayMessage = null)
     {
-        Issues.Add(new(category, path, message)); Deduplicate(); ValidationChanged?.Invoke(this, EventArgs.Empty);
+        Issues.Add(new(category, path, message) { DisplayMessage = displayMessage }); Deduplicate(); ValidationChanged?.Invoke(this, EventArgs.Empty);
     }
     void Deduplicate()
     {

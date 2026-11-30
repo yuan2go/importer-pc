@@ -64,7 +64,7 @@ public sealed partial class SupplyStationViewModel : ParcelViewModel
     public string RcsServiceStatus => RcsState switch
     {
         RcsConnectionState.Online => UiText.Get("Work.RcsOnlineDetail"),
-        RcsConnectionState.Offline => UiText.Get(RcsEndpointInUse ? "Work.RcsInUse" : "Work.RcsOfflineDetail"),
+        RcsConnectionState.Offline => UiText.Get("Work.RcsOfflineDetail"),
         RcsConnectionState.Simulation => UiText.Get("Work.RcsSimulationDetail"),
         RcsConnectionState.Deferred => UiText.Get("Work.RcsNotConfiguredDetail"),
         RcsConnectionState.AwaitingConfirmation => UiText.Get("Work.RcsConfirmDetail"),

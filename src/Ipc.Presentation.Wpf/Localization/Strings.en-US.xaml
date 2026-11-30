@@ -1873,4 +1873,21 @@ Startup configuration · {3}</sys:String>
   <sys:String x:Key="Param.PreCleanupBackupLimit" xml:space="preserve">Pre-cleanup backup set limit</sys:String>
   <sys:String x:Key="Common.PickDate" xml:space="preserve">Choose date</sys:String>
   <sys:String x:Key="HistoryRounds.Position" xml:space="preserve">Position</sys:String>
+  <sys:String x:Key="Settings.GoToField" xml:space="preserve">Go to field</sys:String>
+  <sys:String x:Key="Settings.ConfigurationCheck" xml:space="preserve">Configuration check</sys:String>
+  <sys:String x:Key="Settings.IssueCount" xml:space="preserve">Fields to correct: {0}</sys:String>
+  <sys:String x:Key="Settings.PeerSharedTarget" xml:space="preserve">Another instance on this PC is configured with the same address. Run only one workstation at a time.</sys:String>
+  <sys:String x:Key="Settings.CheckFailedReason" xml:space="preserve">Check failed: {0}</sys:String>
+  <sys:String x:Key="Settings.SaveFailedReason" xml:space="preserve">Save incomplete: {0}</sys:String>
+  <sys:String x:Key="Settings.StationCodeRequired" xml:space="preserve">Enter the workstation code.</sys:String>
+  <sys:String x:Key="Settings.StationCodeInvalid" xml:space="preserve">Use 1 to 256 characters in the workstation code and remove any control characters.</sys:String>
+  <sys:String x:Key="Settings.BackupDirectoryInvalid" xml:space="preserve">Select the full path to a backup folder this workstation can access.</sys:String>
+  <sys:String x:Key="Settings.RcsTargetInvalid" xml:space="preserve">The RCS service address is invalid. Enter a full HTTP or HTTPS address ending in /rcs/sorter/api.</sys:String>
+  <sys:String x:Key="Settings.CameraCodeInvalid" xml:space="preserve">Enter a valid value for {0}. Use a different code for each camera.</sys:String>
+  <sys:String x:Key="Settings.CameraIpInvalid" xml:space="preserve">Enter the camera’s full IPv4 address. Use a different address for each camera.</sys:String>
+  <sys:String x:Key="Settings.CameraSerialInvalid" xml:space="preserve">Read the camera serial number again and check the device before saving.</sys:String>
+  <sys:String x:Key="Settings.FieldValue" xml:space="preserve">this field</sys:String>
+  <sys:String x:Key="Settings.FieldRequired" xml:space="preserve">Enter a value for {0}.</sys:String>
+  <sys:String x:Key="Settings.FieldNumberRange" xml:space="preserve">Enter a whole number from {0} to {1}.</sys:String>
+  <sys:String x:Key="Settings.FieldInvalid" xml:space="preserve">Check the format, length or allowed values for {0}.</sys:String>
 </ResourceDictionary>

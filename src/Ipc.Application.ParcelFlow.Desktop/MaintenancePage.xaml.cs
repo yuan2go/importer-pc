@@ -144,7 +144,13 @@ public partial class MaintenancePage : UserControl
             await vm.RunAsync(async () => ready = await vm.PrepareConfigurationReviewAsync(), "检查要保存的设置");
             if (!ready)
             {
-                if (vm.CanEditFormConfiguration && vm.ParameterEditor?.Issues.Count > 0) { ShowParameterEditor(); MainParameterEditor.FocusFirstIssue(); }
+                if (vm.CanEditFormConfiguration && vm.ParameterEditor?.Issues.Count > 0)
+                {
+                    ShowParameterEditor(); MainParameterEditor.ShowReview();
+                    var summary = UiText.Format("Settings.CheckFailedReason", MainParameterEditor.FirstIssueReason);
+                    vm.SetConfigurationCheckSummary(summary);
+                    vm.Message = summary;
+                }
                 else if (!vm.AdvancedConfigurationReadOnly) { ShowTechnicalTool(1); AdvancedJsonEditor.Focus(); AdvancedJsonEditor.BringIntoView(); }
                 return false;
             }

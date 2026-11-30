@@ -14,6 +14,7 @@ public sealed partial class ParameterSettingsControl
 {
     readonly StackPanel readinessLines = new();
     readonly StackPanel networkResults = new() { Margin = new(0, 8, 0, 0) };
+    TextBlock? sharedTargetNotice;
     string? networkFingerprint;
     bool networkChecking, readinessHooked;
 
@@ -32,6 +33,11 @@ public sealed partial class ParameterSettingsControl
         var heading = Text("配置检查结果", true);
         heading.Margin = new(0, 10, 0, 6);
         panel.Children.Add(heading);
+        sharedTargetNotice = Text("");
+        sharedTargetNotice.Visibility = Visibility.Collapsed;
+        sharedTargetNotice.SetResourceReference(TextBlock.TextProperty, "Settings.PeerSharedTarget");
+        AutomationProperties.SetAutomationId(sharedTargetNotice, "Settings.PeerSharedTargetNotice");
+        panel.Children.Add(sharedTargetNotice);
         AutomationProperties.SetLiveSetting(readinessLines, AutomationLiveSetting.Polite);
         panel.Children.Add(readinessLines);
         var check = new Button { Content = "检查网络连接", MinHeight = 38, HorizontalAlignment = HorizontalAlignment.Left, Margin = new(0, 12, 0, 0), Style = (Style)Resources["ParameterQuietAction"] };
@@ -40,7 +46,9 @@ public sealed partial class ParameterSettingsControl
         panel.Children.Add(check);
         panel.Children.Add(Text("仅测试网络连通性，相机采图与 RCS 心跳将在启动后校验。"));
         panel.Children.Add(networkResults);
-        var card = Card(panel); card.Margin = new(0, 0, 0, 16); return card;
+        var card = Card(panel); card.Margin = new(0, 0, 0, 16);
+        AutomationProperties.SetAutomationId(card, "Settings.ReadinessCard");
+        return card;
     }
 
     FrameworkElement StorageProtectionCard(ParameterEditorModel model)
@@ -113,6 +121,7 @@ public sealed partial class ParameterSettingsControl
     {
         if (!UsesFirstReadiness) return;
         var cameras = CameraSlots(); var target = RcsTarget();
+        if (sharedTargetNotice is { } notice) _ = RefreshSharedTargetNoticeAsync(notice, cameras, target);
         var lines = FirstConfigurationReadiness.Lines(cameras, target);
         readinessLines.Children.Clear();
         foreach (var line in lines)
@@ -127,6 +136,15 @@ public sealed partial class ParameterSettingsControl
             networkFingerprint = null; networkResults.Children.Clear();
             networkResults.Children.Add(Text("地址已修改，上次网络检查结果已作废，请重新检查。"));
         }
+    }
+
+    async Task RefreshSharedTargetNoticeAsync(TextBlock notice, CameraSlot[] cameras, string target)
+    {
+        notice.Visibility = Visibility.Collapsed;
+        var fingerprint = FirstConfigurationReadiness.Fingerprint(cameras, target);
+        var shared = await Task.Run(() => InstallationResourceBoundary.TryDetectPeerSharedTargets(target, cameras.Select(camera => camera.Ip)));
+        if (ReferenceEquals(notice, sharedTargetNotice) && fingerprint == FirstConfigurationReadiness.Fingerprint(CameraSlots(), RcsTarget()))
+            notice.Visibility = shared ? Visibility.Visible : Visibility.Collapsed;
     }
 
     async Task CheckNetwork(Button button)

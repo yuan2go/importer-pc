@@ -1873,4 +1873,21 @@
   <sys:String x:Key="Param.PreCleanupBackupLimit" xml:space="preserve">清理前备份份数上限</sys:String>
   <sys:String x:Key="Common.PickDate" xml:space="preserve">选择日期</sys:String>
   <sys:String x:Key="HistoryRounds.Position" xml:space="preserve">投递位</sys:String>
+  <sys:String x:Key="Settings.GoToField" xml:space="preserve">前往修改</sys:String>
+  <sys:String x:Key="Settings.ConfigurationCheck" xml:space="preserve">配置检查</sys:String>
+  <sys:String x:Key="Settings.IssueCount" xml:space="preserve">有 {0} 项需要修改</sys:String>
+  <sys:String x:Key="Settings.PeerSharedTarget" xml:space="preserve">本机另一实例也配置了相同地址，请勿同时运行两套供包台。</sys:String>
+  <sys:String x:Key="Settings.CheckFailedReason" xml:space="preserve">检查未通过：{0}</sys:String>
+  <sys:String x:Key="Settings.SaveFailedReason" xml:space="preserve">保存未完成：{0}</sys:String>
+  <sys:String x:Key="Settings.StationCodeRequired" xml:space="preserve">请填写供包台编号。</sys:String>
+  <sys:String x:Key="Settings.StationCodeInvalid" xml:space="preserve">供包台编号须为 1～256 个字符，且不能含控制字符。</sys:String>
+  <sys:String x:Key="Settings.BackupDirectoryInvalid" xml:space="preserve">请选择本站有权限使用的完整备份目录路径。</sys:String>
+  <sys:String x:Key="Settings.RcsTargetInvalid" xml:space="preserve">RCS 服务地址格式无效。请填写带有 /rcs/sorter/api 路径的完整 HTTP 或 HTTPS 地址。</sys:String>
+  <sys:String x:Key="Settings.CameraCodeInvalid" xml:space="preserve">请输入有效的 {0}，左右相机编码须不同。</sys:String>
+  <sys:String x:Key="Settings.CameraIpInvalid" xml:space="preserve">请填写相机的完整 IPv4 地址，左右地址须不同。</sys:String>
+  <sys:String x:Key="Settings.CameraSerialInvalid" xml:space="preserve">请重新读取相机序列号，核对设备后再保存。</sys:String>
+  <sys:String x:Key="Settings.FieldValue" xml:space="preserve">此参数</sys:String>
+  <sys:String x:Key="Settings.FieldRequired" xml:space="preserve">请填写{0}。</sys:String>
+  <sys:String x:Key="Settings.FieldNumberRange" xml:space="preserve">请填写 {0}～{1} 范围内的整数。</sys:String>
+  <sys:String x:Key="Settings.FieldInvalid" xml:space="preserve">请检查{0}的格式、长度或可选值。</sys:String>
 </ResourceDictionary>

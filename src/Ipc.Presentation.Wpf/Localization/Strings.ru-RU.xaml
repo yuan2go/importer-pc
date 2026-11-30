@@ -1873,4 +1873,21 @@
   <sys:String x:Key="Param.PreCleanupBackupLimit" xml:space="preserve">Лимит резервных копий перед очисткой</sys:String>
   <sys:String x:Key="Common.PickDate" xml:space="preserve">Выбрать дату</sys:String>
   <sys:String x:Key="HistoryRounds.Position" xml:space="preserve">Пост</sys:String>
+  <sys:String x:Key="Settings.GoToField" xml:space="preserve">Перейти к полю</sys:String>
+  <sys:String x:Key="Settings.ConfigurationCheck" xml:space="preserve">Проверка настроек</sys:String>
+  <sys:String x:Key="Settings.IssueCount" xml:space="preserve">Поля для исправления: {0}</sys:String>
+  <sys:String x:Key="Settings.PeerSharedTarget" xml:space="preserve">В другом экземпляре на этом компьютере указан тот же адрес. Запускайте только одну станцию одновременно.</sys:String>
+  <sys:String x:Key="Settings.CheckFailedReason" xml:space="preserve">Проверка не пройдена: {0}</sys:String>
+  <sys:String x:Key="Settings.SaveFailedReason" xml:space="preserve">Сохранение не завершено: {0}</sys:String>
+  <sys:String x:Key="Settings.StationCodeRequired" xml:space="preserve">Введите код станции.</sys:String>
+  <sys:String x:Key="Settings.StationCodeInvalid" xml:space="preserve">Код станции должен содержать от 1 до 256 символов. Удалите управляющие символы.</sys:String>
+  <sys:String x:Key="Settings.BackupDirectoryInvalid" xml:space="preserve">Укажите полный путь к папке резервных копий, доступной этой станции.</sys:String>
+  <sys:String x:Key="Settings.RcsTargetInvalid" xml:space="preserve">Неверный адрес службы RCS. Укажите полный адрес HTTP или HTTPS с путём /rcs/sorter/api.</sys:String>
+  <sys:String x:Key="Settings.CameraCodeInvalid" xml:space="preserve">Введите допустимое значение поля «{0}». У каждой камеры должен быть свой код.</sys:String>
+  <sys:String x:Key="Settings.CameraIpInvalid" xml:space="preserve">Укажите полный IPv4-адрес камеры. У каждой камеры должен быть свой адрес.</sys:String>
+  <sys:String x:Key="Settings.CameraSerialInvalid" xml:space="preserve">Считайте серийный номер заново и проверьте камеру перед сохранением.</sys:String>
+  <sys:String x:Key="Settings.FieldValue" xml:space="preserve">это поле</sys:String>
+  <sys:String x:Key="Settings.FieldRequired" xml:space="preserve">Заполните поле «{0}».</sys:String>
+  <sys:String x:Key="Settings.FieldNumberRange" xml:space="preserve">Введите целое число от {0} до {1}.</sys:String>
+  <sys:String x:Key="Settings.FieldInvalid" xml:space="preserve">Проверьте формат, длину или допустимые значения поля «{0}».</sys:String>
 </ResourceDictionary>

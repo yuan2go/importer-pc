@@ -101,7 +101,11 @@ internal static class MultiBusinessComposition
     {
         var registry = new BuiltInCapabilityRegistry([new DemoCameraProvider(), .. BuiltInReferenceProviders.Create(null)]);
         var policy = new ProductCapabilityPolicy(flow.Id, builtInOnly: true, supportsExternalExtensions: false, supportsLiveReload: false);
-        return new(launch, flow, new ParcelCapabilityFactory(launch, registry, policy)) { RuntimeIdentityPreflight = () => { } };
+        var factory = new ParcelCapabilityFactory(launch, registry, policy)
+        {
+            ResolveDeviceLeaseRoot = _ => Path.Combine(launch.DataRoot, "device-leases")
+        };
+        return new(launch, flow, factory) { RuntimeIdentityPreflight = () => { } };
     }
 
     static async Task<ParcelSnapshot> Wait(ParcelRuntime app, Func<ParcelSnapshot, bool> matches)

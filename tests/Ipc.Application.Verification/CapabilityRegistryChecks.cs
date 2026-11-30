@@ -51,7 +51,8 @@ internal static class CapabilityRegistryChecks
         var checks = 0;
         await using var factory = new ParcelCapabilityFactory(Launch(root), registry, ParcelAssembly.CreateCapabilityPolicy())
         {
-            RequireProductionManagement = _ => checks++
+            RequireProductionManagement = _ => checks++,
+            ResolveDeviceLeaseRoot = _ => Path.Combine(root, "device-leases")
         };
         Reject<InvalidDataException>(() => registry.RequireReader("unknown-reader"), "unknown reader ID is refused");
         Reject<InvalidDataException>(() => factory.ValidateStructure(config with { Wcs = config.Wcs! with { Implementation = "unknown-wcs" } }),
@@ -119,7 +120,11 @@ internal static class CapabilityRegistryChecks
             var wcs = new WcsProvider();
             var config = Config(workspace, left, right, wcs);
             var policy = new ProductCapabilityPolicy(config.ApplicationId, builtInOnly: true, supportsExternalExtensions: false, supportsLiveReload: policyAllowsLive);
-            await using var factory = new ParcelCapabilityFactory(Launch(Path.Combine(root, policyAllowsLive.ToString())), new([left, right, wcs]), policy);
+            var launch = Launch(Path.Combine(root, policyAllowsLive.ToString()));
+            await using var factory = new ParcelCapabilityFactory(launch, new([left, right, wcs]), policy)
+            {
+                ResolveDeviceLeaseRoot = _ => Path.Combine(launch.DataRoot, "device-leases")
+            };
             var ports = factory.Create(config);
             try
             {

@@ -73,6 +73,10 @@ internal static class MvsStillFrames
 
     internal static async Task VerifyTelemetry()
     {
+        string[] opticalKeys = ["ExposureTime", "Gain", "ResultingFrameRate"];
+        IMvsApi nativePort = new MvidApi("utf-8");
+        Check(opticalKeys.All(key => nativePort.TryFloatValue(key) is null),
+            "the MVID adapter reports unsupported optical readbacks without opening its SDK");
         foreach (var (native, supported) in new[] { (false, true), (false, false), (true, false) })
         {
             var camera = new Camera(native) { Moving = false };
@@ -98,9 +102,8 @@ internal static class MvsStillFrames
             Check(supported ? sample.ExposureTimeUs == 4500 && sample.GainDb == 6 && sample.DeviceFrameRateFps == 20 :
                 sample.ExposureTimeUs is null && sample.GainDb is null && sample.DeviceFrameRateFps is null,
                 "cached optics use MVS readback or remain absent on an unsupported API");
-            Check(native ? readbacks.IsEmpty : readbacks.Take(3).Select(readback => readback.Key)
-                .SequenceEqual(new[] { "ExposureTime", "Gain", "ResultingFrameRate" }),
-                "MVS probes only the permitted optical keys and MVID never probes optics");
+            Check(readbacks.Take(opticalKeys.Length).Select(readback => readback.Key).SequenceEqual(opticalKeys),
+                "the capture worker requests only the permitted optional optical keys");
             var observerThread = Environment.CurrentManagedThreadId;
             for (var i = 0; i < 40; i++) _ = source.ReadDiagnostics();
             Check(readbacks.All(readback => readback.ThreadId != observerThread),

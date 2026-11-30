@@ -49,8 +49,6 @@ public partial class ParcelViewModel
         }
         if (smPreferences?.HasChanges == true) smPreferences.DiscardEdits();
         if (HasUnsavedWindowPreference) WindowModeDraft = savedWindowMode;
-        reviewedConfigurationSignature = null;
-        reviewedConfigurationChanges = [];
         NotifyConfigurationEditorState();
         NotifyConfigurationReview();
         Message = "";

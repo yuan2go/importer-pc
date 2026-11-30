@@ -1023,7 +1023,6 @@ Select Scan to start.</sys:String>
   <sys:String x:Key="Settings.ResumeDraft" xml:space="preserve">Resume editing the draft</sys:String>
   <sys:String x:Key="Settings.LoadAgain" xml:space="preserve">Reload settings…</sys:String>
   <sys:String x:Key="Settings.AdvancedTools" xml:space="preserve">Advanced tools</sys:String>
-  <sys:String x:Key="Settings.LastSave" xml:space="preserve">Check last save result</sys:String>
   <sys:String x:Key="Settings.ReconnectAll" xml:space="preserve">Reconnect all devices and services</sys:String>
   <sys:String x:Key="Settings.SaveUnconfirmed" xml:space="preserve">Save result unconfirmed</sys:String>
   <sys:String x:Key="Lane.PriorCall" xml:space="preserve">This round is not submitted. The previous call is still finishing.</sys:String>
@@ -1136,7 +1135,6 @@ Select Scan to start.</sys:String>
   <sys:String x:Key="Settings.CloseIncomplete" xml:space="preserve">Settings are still open. Authorization and input are kept: </sys:String>
   <sys:String x:Key="Settings.CloseRetry" xml:space="preserve">The end of authorization or the original action is unconfirmed. Try closing again.</sys:String>
   <sys:String x:Key="Settings.CloseWait" xml:space="preserve">The settings window has an active authorization or is still closing. Wait for the result.</sys:String>
-  <sys:String x:Key="Settings.CheckSave" xml:space="preserve">Check save result…</sys:String>
   <sys:String x:Key="Common.DisabledSetting" xml:space="preserve">Off</sys:String>
   <sys:String x:Key="History.SearchBarcode" xml:space="preserve">Search full barcode</sys:String>
   <sys:String x:Key="History.CopiedComplete" xml:space="preserve">Copied full task, request and RCS response data.</sys:String>
@@ -1360,8 +1358,6 @@ It may have been removed during cleanup.</sys:String>
   <sys:String x:Key="Param.SearchEmpty" xml:space="preserve">No matches. Try a different search term.</sys:String>
   <sys:String x:Key="Param.SearchCount" xml:space="preserve">Matches · {0}</sys:String>
   <sys:String x:Key="Param.SaveApply" xml:space="preserve">Save and Apply</sys:String>
-  <sys:String x:Key="Param.ApplyGuidance" xml:space="preserve">After saving, you’ll see when the changes take effect.</sys:String>
-  <sys:String x:Key="Param.RestartGuidance" xml:space="preserve">Save settings and restart to apply them.</sys:String>
   <sys:String x:Key="Param.AllApplied" xml:space="preserve">All settings applied</sys:String>
   <sys:String x:Key="Param.AppliedAfterRestart" xml:space="preserve">Saved · Applies after restart</sys:String>
   <sys:String x:Key="Param.Dirty" xml:space="preserve">Unsaved changes</sys:String>
@@ -1913,5 +1909,6 @@ Startup configuration · {3}</sys:String>
   <sys:String x:Key="Settings.ChangeBefore" xml:space="preserve">Previous value</sys:String>
   <sys:String x:Key="Settings.ChangeAfter" xml:space="preserve">New value</sys:String>
   <sys:String x:Key="Settings.ChangeActivation" xml:space="preserve">When it applies</sys:String>
-  <sys:String x:Key="Settings.NoChanges" xml:space="preserve">No settings changes</sys:String>
+  <sys:String x:Key="Management.MinutesLeft" xml:space="preserve">{0} minutes of access remaining</sys:String>
+  <sys:String x:Key="Settings.BusinessReadOnly" xml:space="preserve">Business parameters are read-only</sys:String>
 </ResourceDictionary>

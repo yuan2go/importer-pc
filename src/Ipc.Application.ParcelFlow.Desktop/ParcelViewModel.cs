@@ -232,7 +232,7 @@ public partial class ParcelViewModel(IParcelApplication application, string titl
     void SetBusy(bool value)
     {
         Busy = value;
-        foreach (var name in new[] { nameof(Busy), nameof(CanStartOperation), nameof(CanStartFreshOperation), nameof(CanReviewConfiguration), nameof(ConfigurationSaveGuidance), nameof(OperationStatus), nameof(Feedback) }) Changed(name);
+        foreach (var name in new[] { nameof(Busy), nameof(CanStartOperation), nameof(CanStartFreshOperation), nameof(OperationStatus), nameof(Feedback) }) Changed(name);
         RefreshFreshness();
     }
     public Task RunAsync(Func<Task> action, string operation = "操作") => Own(RunCoreAsync(action, operation));
@@ -358,15 +358,10 @@ public partial class ParcelViewModel(IParcelApplication application, string titl
         if (name == nameof(ParameterConfigurationSummary)) PropertyChanged?.Invoke(this, new(nameof(ParameterEditStatus)));
         if (name is nameof(ParameterConfigurationSummary) or nameof(Busy) or nameof(CanConfigure))
         {
-            PropertyChanged?.Invoke(this, new(nameof(ConfigurationSaveGuidance)));
-            PropertyChanged?.Invoke(this, new(nameof(CanSubmitReviewedConfiguration)));
             PropertyChanged?.Invoke(this, new(nameof(CanReviewConfiguration)));
             PropertyChanged?.Invoke(this, new(nameof(HasConfigurationEdits)));
             PropertyChanged?.Invoke(this, new(nameof(CanDiscardConfiguration)));
             PropertyChanged?.Invoke(this, new(nameof(ConfigurationFooterText)));
-            PropertyChanged?.Invoke(this, new(nameof(ConfigurationReviewIsCurrent)));
-            PropertyChanged?.Invoke(this, new(nameof(ConfigurationDraftStatusText)));
-            PropertyChanged?.Invoke(this, new(nameof(ConfigurationSavedStatusText)));
         }
     }
 }

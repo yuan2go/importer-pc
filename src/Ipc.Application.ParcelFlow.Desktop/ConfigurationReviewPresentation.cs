@@ -14,9 +14,7 @@ public sealed record ConfigurationChangeItem(string Category, string Object, str
 // Review reads the existing draft and revision. The submission path checks them again at save time.
 public partial class ParcelViewModel
 {
-    string? reviewedConfigurationSignature;
     ParcelConfiguration? configurationReviewBaseline;
-    ConfigurationChangeItem[] reviewedConfigurationChanges = [];
     string configurationSubmissionOutcome = "", configurationSubmissionDetail = "";
     string? configurationCheckSummary;
     internal void SetConfigurationCheckSummary(string? summary)
@@ -27,7 +25,6 @@ public partial class ParcelViewModel
     public bool HasUnconfirmedConfigurationSubmission => unconfirmedSubmission is not null;
     public string ConfigurationSubmissionOutcome => configurationSubmissionOutcome;
     public string ConfigurationSubmissionDetail => configurationSubmissionDetail;
-    public bool ConfigurationReviewIsCurrent => reviewedConfigurationSignature is not null && reviewedConfigurationSignature == CurrentReviewSignature();
     public bool HasConfigurationEdits => HasUnsavedConfiguration || HasUnsavedDisplayPreferences;
     public bool CanDiscardConfiguration => !Busy && HasConfigurationEdits && !HasUnconfirmedConfigurationSubmission &&
         smPreferences?.HasUnconfirmedWrite != true;
@@ -61,71 +58,13 @@ public partial class ParcelViewModel
         (HasUnconfirmedConfigurationSubmission || ConfigurationSubmissionOutcome == "Conflict");
     public bool CanReviewConfiguration => !Busy && !NeedsConfigurationReload && HasConfigurationEdits &&
         (IsManagementMode || !HasUnsavedConfiguration && DesktopProfile.UsesStationDisplayPreferences);
-    public bool CanSubmitReviewedConfiguration => (CanConfigure || IsManagementMode && !HasUnsavedConfiguration && HasUnsavedDisplayPreferences) && ConfigurationReviewIsCurrent && reviewedConfigurationChanges.Length > 0 && !HasUnconfirmedConfigurationSubmission && (HasUnsavedConfiguration || HasUnsavedDisplayPreferences);
-    public ConfigurationChangeItem[] ReviewedConfigurationChanges => reviewedConfigurationChanges;
-    public string ConfigurationDraftStatusText => HasUnconfirmedConfigurationSubmission ? UiText.Get("Settings.SaveUnconfirmed") : UiText.Get(HasUnsavedConfiguration || HasUnsavedDisplayPreferences ? "Param.Dirty" : "Param.AllApplied");
     public bool HasPreferenceSaveFailure => smPreferences?.LastSaveComplete == false;
-    public string ConfigurationActivationGuidance => UiText.Get(DesktopProfile.SupportsLiveConfiguration ? "Param.ApplyGuidance" : "Param.RestartGuidance");
-    public string ConfigurationSavedStatusText => HasUnconfirmedConfigurationSubmission ? "请先查看上次保存结果" : Snapshot?.Configuration.Failure is not null ? ConfigurationActivationOutcome :
-        Snapshot?.Configuration.Pending is not null ? "已保存 · 重启软件后生效" : configurationSubmissionOutcome == "Effective" ? "设置已保存并生效" : ConfigurationActivationGuidance;
-    string CurrentReviewSignature() => configurationAuthority + "\n" + (configurationAuthority == "高级JSON" ? ConfigurationDraft : ConfigurationEditSignature()) + "\n" + WindowModeDraft + "\n" + smPreferences?.Signature;
     ParcelConfiguration CurrentReviewCandidate() => configurationAuthority switch
     {
         "高级JSON" => Wire.Decode<ParcelConfiguration>(ConfigurationDraft),
         "结构化表单" => BuildStructuredConfiguration(),
         _ => throw new InvalidOperationException("先读取当前设置；输入保留。")
     };
-    public async Task<bool> PrepareConfigurationReviewAsync()
-    {
-        SetConfigurationCheckSummary(null);
-        ParameterEditor?.ClearIssues();
-        reviewedConfigurationSignature = null; NotifyConfigurationReview();
-        if (HasUnconfirmedConfigurationSubmission) { Message = "上次保存结果未确认，请先查看保存结果。已填写的内容会保留。"; return false; }
-        if (HasUnsavedDisplayPreferences && smPreferences?.Validate() is { } preferenceError)
-        { Message = preferenceError; return false; }
-        if (!HasUnsavedConfiguration && HasUnsavedDisplayPreferences && WindowPreferenceChanges().Length > 0)
-        {
-            reviewedConfigurationSignature = CurrentReviewSignature();
-            reviewedConfigurationChanges = WindowPreferenceChanges();
-            configurationSubmissionOutcome = ""; NotifyConfigurationReview(); return true;
-        }
-        if (configurationAuthority == "结构化表单" && ParameterEditor is { } identityEditor && !await identityEditor.PrepareCameraIdentitiesAsync())
-        { Message = UiText.Get("Param.NoCameraSerial"); return false; }
-        if (configurationAuthority == "结构化表单" && ParameterEditor is { } editor && !editor.ValidateFields())
-        {
-            validationState = "有设置需要修正";
-            NotifyConfigurationEditorState();
-            Message = ChineseInterfaceText.ParameterMessage(editor.Issues[0].Message, UiText.Get("Param.FixHighlighted"));
-            return false;
-        }
-        ParcelConfiguration candidate;
-        try { candidate = CurrentReviewCandidate(); }
-        catch (Exception error) when (error is InvalidOperationException or JsonException or System.IO.InvalidDataException or ArgumentException)
-        {
-            validationState = "有设置需要修正";
-            if (configurationAuthority == "结构化表单") ParameterEditor?.Report(error.Message);
-            NotifyConfigurationEditorState(); Message = UiText.Get("Param.FixHighlighted"); return false;
-        }
-        var signature = CurrentReviewSignature();
-        var validation = await ServiceAsync(() => application.ValidateConfigurationAsync(candidate));
-        if (signature != CurrentReviewSignature())
-        { validationState = "检查期间输入已改变"; NotifyConfigurationEditorState(); Message = UiText.Get("Param.ChangeDuringValidation"); return false; }
-        validationState = validation.Status == "Validated" ? "检查通过" : ChineseInterfaceText.ParameterMessage(validation.Reason, "检查未通过，请查看诊断详情并修正设置。");
-        if (validation.Status != "Validated")
-        { if (configurationAuthority == "结构化表单") ParameterEditor?.ReportBackendFailure("", validation.Reason); NotifyConfigurationEditorState(); Message = validationState; return false; }
-        // The same rules the Application applies; it may still fall back to a restart (e.g. an unconfirmed request).
-        var live = Snapshot is { } snapshot && (ConfigurationActivation.RulesOnly(snapshot.ApplicationId, snapshot.Configuration.Effective, snapshot.Configuration.Pending, candidate) ||
-            ConfigurationActivation.LiveDevices(snapshot.ApplicationId, snapshot.Configuration.Effective, snapshot.Configuration.Pending, candidate) is not null);
-        reviewedConfigurationChanges = [.. BuildConfigurationChangeItems(configurationReviewBaseline ?? structuredBase ?? Wire.Decode<ParcelConfiguration>(savedCandidate), candidate)
-            .Select(c => c with { Activation = live ? "保存后立即生效" : "重启后生效" }), .. WindowPreferenceChanges()];
-        if (reviewedConfigurationChanges.Length == 0)
-        {
-            validationState = "没有配置差异";
-            NotifyConfigurationEditorState(); NotifyConfigurationReview(); Message = "没有需要保存的修改。"; return false;
-        }
-        reviewedConfigurationSignature = signature; configurationSubmissionOutcome = "";
-        NotifyConfigurationEditorState(); NotifyConfigurationReview(); Message = "检查通过，请核对修改并填写原因。"; return true;
-    }
     public ConfigurationChangeItem[] GetConfigurationChangeItems()
     {
         var candidate = CurrentReviewCandidate();
@@ -137,7 +76,7 @@ public partial class ParcelViewModel
     }
     void NotifyConfigurationReview()
     {
-        foreach (var name in new[] { nameof(ConfigurationReviewIsCurrent), nameof(CanSubmitReviewedConfiguration), nameof(ReviewedConfigurationChanges), nameof(HasUnconfirmedConfigurationSubmission), nameof(NeedsConfigurationReload), nameof(CanReviewConfiguration), nameof(ConfigurationFooterText), nameof(ConfigurationSubmissionOutcome), nameof(ConfigurationSubmissionDetail), nameof(ConfigurationDraftStatusText), nameof(ConfigurationSavedStatusText) }) Changed(name);
+        foreach (var name in new[] { nameof(HasUnconfirmedConfigurationSubmission), nameof(NeedsConfigurationReload), nameof(CanReviewConfiguration), nameof(ConfigurationFooterText), nameof(ConfigurationSubmissionOutcome), nameof(ConfigurationSubmissionDetail) }) Changed(name);
     }
     ConfigurationChangeItem[] BuildConfigurationChangeItems(ParcelConfiguration original, ParcelConfiguration candidate)
     {

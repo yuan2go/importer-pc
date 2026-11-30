@@ -222,6 +222,11 @@ public sealed partial class OperationsWorkspaceControl : UserControl
             ? UiText.Format(authorizationLabelKey, expiry)
             : UiText.Get(authorizationLabelKey);
         authorizationNotice.Text = UiText.Get(authorizationDetailKey);
+        if (authorizationExpiry is not null && model.ManagementStatus.ExpiresAt is { } end)
+        {
+            var minutes = Math.Max(0, (int)Math.Ceiling((end - DateTimeOffset.UtcNow).TotalMinutes));
+            authorizationNotice.Text = UiText.Format("Management.MinutesLeft", minutes) + "\n" + authorizationNotice.Text;
+        }
         statusPill.ToolTip = authorizationNotice.Text;
     }
 

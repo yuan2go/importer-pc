@@ -311,8 +311,15 @@ internal sealed class CameraRoundHarness : IAsyncDisposable
         public void Expect(ParcelConfiguration next) => expected = next;
         public ParcelConfiguration Normalize(ParcelConfiguration c) => validator.Normalize(c);
         public void ValidateStructure(ParcelConfiguration c) => validator.ValidateStructure(c);
+        internal ParcelConfiguration? ExpectedLiveCandidate { get; set; }
         public void Validate(ParcelConfiguration c)
-        { if (c.Mode != RunMode.Simulation || Wire.Encode(c) != Wire.Encode(Normalize(expected))) throw new InvalidOperationException("Exact Simulation round fixture only"); validator.ValidateStructure(c); }
+        {
+            var encoded = Wire.Encode(c);
+            if (c.Mode != RunMode.Simulation || encoded != Wire.Encode(Normalize(expected)) &&
+                (ExpectedLiveCandidate is null || encoded != Wire.Encode(Normalize(ExpectedLiveCandidate))))
+                throw new InvalidOperationException("Exact Simulation round fixture only");
+            validator.ValidateStructure(c);
+        }
         public CapabilityRequirements Requirements(CapabilityBinding b) => validator.Requirements(b);
         public CapabilityCatalog Catalog() => validator.Catalog();
         public Action<string, RoundApi>? ConfigureApi { get; set; }

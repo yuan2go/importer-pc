@@ -30,7 +30,7 @@
                FontWeight="{x:Static type:UiTypography.Emphasis}" VerticalAlignment="Center"/>
     <Border Style="{DynamicResource OperatorStatusBadge}" Background="{DynamicResource Soft}" BorderBrush="{DynamicResource Line}"
             HorizontalAlignment="Left" VerticalAlignment="Center" Margin="12,0,0,0">
-     <TextBlock x:Name="AuthorizationText" Text="{DynamicResource Settings.ReadOnly}" FontSize="{x:Static type:UiTypography.Label}"
+     <TextBlock x:Name="AuthorizationText" Text="{DynamicResource Settings.BusinessReadOnly}" FontSize="{x:Static type:UiTypography.Label}"
                 Foreground="{DynamicResource Muted}" AutomationProperties.LiveSetting="Polite"/>
     </Border>
    </DockPanel>
@@ -89,7 +89,18 @@
                    IsChecked="{Binding SmPreferences.AutoStart,Mode=TwoWay}" MinHeight="44"/>
         </StackPanel>
        </UniformGrid>
-       <TextBlock Text="{Binding WindowPreferenceStatus}" Foreground="{DynamicResource Muted}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
+       <TextBlock Text="{Binding WindowPreferenceStatus}" Foreground="{DynamicResource Muted}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite">
+        <TextBlock.Style>
+         <Style TargetType="TextBlock">
+          <Setter Property="Visibility" Value="Collapsed"/>
+          <Style.Triggers>
+           <DataTrigger Binding="{Binding HasPreferenceSaveFailure}" Value="True">
+            <Setter Property="Visibility" Value="Visible"/>
+           </DataTrigger>
+          </Style.Triggers>
+         </Style>
+        </TextBlock.Style>
+       </TextBlock>
       </StackPanel>
      </Border>
      <StackPanel x:Name="EffectiveSettingsCards">

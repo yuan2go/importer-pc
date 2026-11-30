@@ -56,7 +56,8 @@ public sealed class LocalizationTests
             Assert.IsFalse(Regex.IsMatch(russian[key], @"[㐀-鿿]"), key);
         foreach (var key in new[]
         {
-            "Param.SearchPlaceholder", "Param.AllApplied", "Param.DirtyCount", "Param.ApplyGuidance",
+            "Param.SearchPlaceholder", "Param.AllApplied", "Param.DirtyCount", "Settings.SavingAndApplying",
+            "Settings.RestartRequired", "Settings.ReloadConfiguration", "Management.MinutesLeft",
             "Param.DiscardChanges", "Param.ViewChanges", "Param.SaveApply", "Param.SaveAndLeave", "Param.KeepEditing",
             "Ops.GrantExpires", "Ops.StationName", "Ops.VerifyPassword", "Advanced.RestoreReviewHelp", "Work.NotReturned"
         })

@@ -39,6 +39,7 @@ static class ConfigurationRestartPrompt
         var footer = new Border { Child = actions, Padding = new(16, 8, 16, 8) };
         footer.SetResourceReference(FrameworkElement.StyleProperty, "OperatorActionFooter");
         var body = new StackPanel();
+        body.SetResourceReference(Panel.BackgroundProperty, "Surface");
         body.Children.Add(text); body.Children.Add(footer);
         dialog.Content = body;
         return dialog.ShowDialog() == true;

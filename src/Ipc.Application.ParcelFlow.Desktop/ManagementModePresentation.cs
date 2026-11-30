@@ -48,7 +48,7 @@ public partial class ParcelViewModel
         ManagementNotice = "";
         Changed(nameof(ManagementNotice)); Changed(nameof(HasManagementNotice));
         InvalidateDetailsAuthority();
-        foreach (var name in new[] { nameof(IsManagementMode), nameof(ConfigurationSaveGuidance), nameof(ManagementStatus), nameof(ManagementModeVisibility), nameof(ManagementModeActionText), nameof(AccountDisplay), nameof(CanEditFormConfiguration), nameof(PauseVisibility), nameof(ResumeVisibility) }) Changed(name);
+        foreach (var name in new[] { nameof(IsManagementMode), nameof(ManagementStatus), nameof(ManagementModeVisibility), nameof(ManagementModeActionText), nameof(AccountDisplay), nameof(CanEditFormConfiguration), nameof(CanReviewConfiguration), nameof(PauseVisibility), nameof(ResumeVisibility) }) Changed(name);
     }
     async Task<ManagementModeStatus> ReadManagementStatusAsync()
     {

@@ -93,7 +93,6 @@ public sealed class SmDisplayPreferenceDraft : INotifyPropertyChanged
         if (savedLanguage is { } locale) Language = locale;
     }
     public bool HasChanges => WindowChanged || savedPace.HasValue && pace != savedPace || savedVolume.HasValue && volume != savedVolume || AutoStartChanged || ThemeChanged || LanguageChanged || uncertain.Count != 0;
-    public string Signature => $"{mode}/{pace}/{volume}/{autoStart}/{themeId}/{language}";
     static string UserIdentity
     {
         get
@@ -142,7 +141,7 @@ public sealed class SmDisplayPreferenceDraft : INotifyPropertyChanged
         if (startup is not null) AutoStart = bool.Parse(startup);
     }
     public PreferenceSaveItem[] LastSave { get; private set; } = [];
-    public bool LastSaveComplete => LastSave.All(x => x.State is "Saved" or "Unchanged");
+    public bool LastSaveComplete => LastSave.All(item => item.Diagnostic is null && item.State is "Saved" or "Unchanged");
     public string SaveSummary => string.Join("；", LastSave.Select(x => UiText.Format("Settings.PreferenceResult", UiText.Authored(x.Name), UiText.Authored(x.Detail))));
     public string? Validate() => !PresentationPreferences.SupportedLanguages.Contains(language, StringComparer.Ordinal) ? UiText.Get("Common.LanguageInvalid") : !profile.SupportedThemes.Any(theme => theme.Id == themeId) ? "请选择可用的界面主题。" : !Enum.IsDefined(mode) ? "请选择默认打开方式。" : volume is < 0 or > 100 ? "提示音音量须为0～100。" : null;
     public ConfigurationChangeItem[] Changes()

@@ -127,7 +127,7 @@ public partial class ParcelViewModel
         if (result.Status is "PendingRestart" or "Unchanged" or "Effective")
         {
             ConfigurationReason = "";
-            savedEditorSignature = submissionEditorSignature; savedCandidate = submissionEditorDocument; configurationReviewBaseline = submitted.Candidate; reviewedConfigurationSignature = null;
+            savedEditorSignature = submissionEditorSignature; savedCandidate = submissionEditorDocument; configurationReviewBaseline = submitted.Candidate;
             Changed(nameof(HasUnsavedConfiguration));
             draftConfigurationRevision = result.Revision; Changed(nameof(DraftRevisionState));
             // The new draft hash comes from the same Application authority, never a UI file read.

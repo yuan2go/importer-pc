@@ -137,8 +137,15 @@ internal static partial class Program
                     Press(AuthorizeButton());
                     var options = (System.Windows.Controls.Primitives.Popup)window.FindName("AuthorizationOptions");
                     await Until(() => options.IsOpen);
-                    Check(Visuals(options.Child).OfType<Button>().Any(button => AutomationProperties.GetAutomationId(button) == "Operations.RenewAuthorization"),
-                        "authorized action opens the existing renewal options");
+                    var grantBefore = model.ManagementStatus;
+                    var renew = Visuals(options.Child).OfType<Button>().Single(button => AutomationProperties.GetAutomationId(button) == "Operations.RenewAuthorization");
+                    Check(renew.IsVisible && renew.IsEnabled && grantBefore.ExpiresAt - DateTimeOffset.UtcNow > TimeSpan.FromMinutes(59),
+                        "the active 60-minute grant offers renewal immediately");
+                    Capture("pr10-operations-auth-60min-zh", (FrameworkElement)options.Child);
+                    Press(renew);
+                    await Until(() => model.ManagementStatus.ExpiresAt > grantBefore.ExpiresAt);
+                    Check(model.ManagementStatus.SessionId == grantBefore.SessionId,
+                        "early renewal through the operations UI extends the same active grant");
                     options.IsOpen = false;
                 }
                 var editor = Visuals(window).OfType<MaintenancePage>().Single();

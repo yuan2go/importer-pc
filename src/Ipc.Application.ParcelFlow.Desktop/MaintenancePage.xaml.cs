@@ -25,8 +25,13 @@ public partial class MaintenancePage : UserControl
     }
     async void ManagementMode_Click(object sender, RoutedEventArgs e)
     {
-        if (DataContext is not ParcelViewModel vm || vm.Application is not IWorkstationAdministration mode) return;
-        try { await vm.RequireManagementModeAsync(); new ManagementModeWindow(mode) { Owner = Window.GetWindow(this) }.ShowDialog(); await vm.RefreshManagementModeAsync(); }
+        if (DataContext is not ParcelViewModel vm || vm.Busy || vm.Application is not IWorkstationAdministration mode) return;
+        try
+        {
+            if (vm.RequireOwnedManagementSession) await vm.RequireManagementModeAsync();
+            new ManagementModeWindow(mode) { Owner = Window.GetWindow(this) }.ShowDialog();
+            await vm.RefreshManagementModeAsync();
+        }
         catch (Exception error) { vm.Message = error.Message; }
     }
     CapabilityDraft? selectedReader, selectedInstance;
@@ -149,7 +154,8 @@ public partial class MaintenancePage : UserControl
             return false;
         }
         if (businessChanges) await ShowSaveOutcomeAsync(owner, vm);
-        else if (!vm.HasUnsavedDisplayPreferences) StationTemplateToast.Show(UiText.Get("Settings.LocalPreferencesApplied"));
+        else if (!vm.HasUnsavedDisplayPreferences && !vm.HasPreferenceSaveFailure)
+            StationTemplateToast.Show(UiText.Get("Settings.LocalPreferencesApplied"));
         return !vm.HasConfigurationEdits && !vm.HasUnconfirmedConfigurationSubmission;
     }
 
@@ -304,11 +310,16 @@ public partial class MaintenancePage : UserControl
         if (vm.HasUnconfirmedConfigurationSubmission)
         {
             await vm.RunAsync(vm.InspectLastSaveAsync, UiText.Get("Settings.ReloadConfiguration"));
-            await ShowSaveOutcomeAsync(Window.GetWindow(this), vm);
-            return;
+            if (!vm.CanReloadAfterServiceRestart)
+            {
+                await ShowSaveOutcomeAsync(Window.GetWindow(this), vm);
+                return;
+            }
         }
-        if (ConfigurationCloseGuard.HasUnsaved(vm, this) && !await ConfigurationCloseGuard.ReviewUnsavedAsync(Window.GetWindow(this), 1, vm.SaveIncompleteEditorAsync, "重新读取")) return;
-        await vm.RunAsync(vm.LoadCapabilitiesAsync, UiText.Get("Settings.ReloadConfiguration"));
+        var afterRestart = vm.CanReloadAfterServiceRestart;
+        if (ConfigurationCloseGuard.HasUnsaved(vm, this) && !await ConfigurationCloseGuard.ReviewUnsavedAsync(
+            Window.GetWindow(this), 1, afterRestart ? null : vm.SaveIncompleteEditorAsync, UiText.Get("Settings.ReloadConfiguration"))) return;
+        await vm.RunAsync(() => vm.LoadCapabilitiesAsync(afterRestart), UiText.Get("Settings.ReloadConfiguration"));
     }
     async void SaveEditor_Click(object s, RoutedEventArgs e) { if (DataContext is ParcelViewModel vm) await vm.RunAsync(vm.SaveIncompleteEditorAsync, "暂存未完成的设置"); }
     async void ContinueEditor_Click(object s, RoutedEventArgs e)

@@ -34,25 +34,16 @@ public partial class StationSettingsWindow : Window
         InitializeLocalPreferences();
         Width = Math.Min(Width, SystemParameters.WorkArea.Width); Height = Math.Min(Height, SystemParameters.WorkArea.Height);
         model.PropertyChanged += Changed;
-        model.AppearancePreferencesApplied += ShowAppearanceConfirmation;
         Loaded += (_, _) => UpdateState();
         Closing += ClosingSettings;
         Closed += (_, _) =>
         {
             model.PropertyChanged -= Changed;
-            model.AppearancePreferencesApplied -= ShowAppearanceConfirmation;
             editor.SetStationSettingsLayout(null);
             EditorHost.Content = null;
             if (model.OwnedManagementSession == session) model.OwnedManagementSession = null;
         };
     }
-    void ShowAppearanceConfirmation(bool theme, bool language)
-    {
-        if (IsVisible && OwnsEditGrant)
-            Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.ContextIdle, new Action(() =>
-                ToastHost.Show(UiText.Get(theme && language ? "Settings.PreferencesApplied" : theme ? "Settings.ThemeApplied" : "Settings.LanguageApplied"))));
-    }
-
     void Changed(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName is null or nameof(model.Snapshot) or nameof(model.IsManagementMode) or nameof(model.ManagementStatus) or nameof(model.Fresh)) UpdateState();
@@ -73,7 +64,7 @@ public partial class StationSettingsWindow : Window
         CloseSettings.Content = granted ? UiText.Get("Settings.CloseEdit") : UiText.Get("Common.Close");
         CloseSettings.ToolTip = granted ? UiText.Get("Settings.CloseEndGrant") : UiText.Get("Settings.CloseWindow");
         AuthorizationText.Text = granted ? UiText.Format("Settings.GrantUntil", model.ManagementStatus.ExpiresAt?.ToLocalTime().ToString("HH:mm")) :
-            session is null ? UiText.Get("Settings.ReadOnly") : UiText.Get("Ops.AuthorizationPending");
+            session is null ? UiText.Get("Settings.BusinessReadOnly") : UiText.Get("Ops.AuthorizationPending");
         AuthorizationText.SetResourceReference(System.Windows.Controls.TextBlock.ForegroundProperty,
             granted && model.ManagementStatus.ExpiresAt - DateTimeOffset.UtcNow < TimeSpan.FromMinutes(5) ? "OperatorWarning" : "Muted");
         EffectiveSettingsCards.Visibility = model.Fresh && model.Snapshot is not null ? Visibility.Visible : Visibility.Collapsed;
@@ -146,7 +137,7 @@ public partial class StationSettingsWindow : Window
     {
         if (model.Busy || !model.SmPreferences.HasChanges) return;
         await model.RunAsync(model.SaveSmPreferencesAsync, UiText.Get("Settings.ApplyPreferences"));
-        if (!model.SmPreferences.HasChanges)
+        if (!model.SmPreferences.HasChanges && !model.HasPreferenceSaveFailure)
             ToastHost.Show(UiText.Get("Settings.LocalPreferencesApplied"));
     }
     async void Renew_Click(object sender, RoutedEventArgs e) =>

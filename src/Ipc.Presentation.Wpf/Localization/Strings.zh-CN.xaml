@@ -1665,4 +1665,18 @@
   <sys:String x:Key="Debug.TraySampling" xml:space="preserve">请保持空托盘和画面稳定。已采样 {0} 帧。</sys:String>
   <sys:String x:Key="Debug.TrayCheckPicture" xml:space="preserve">请确认实时画面中没有包裹，再点击校准。</sys:String>
   <sys:String x:Key="Debug.ReceivedShort" xml:space="preserve">已收到回包</sys:String>
+  <sys:String x:Key="Param.EnableCleanup" xml:space="preserve">启用自动清理已结记录</sys:String>
+  <sys:String x:Key="Param.StopForCleanup" xml:space="preserve">停止软件并清理到期记录…</sys:String>
+  <sys:String x:Key="Param.BackupCustodyAction" xml:space="preserve">完整备份核验、交付与保管…</sys:String>
+  <sys:String x:Key="Debug.PreviewWaiting" xml:space="preserve">等待相机实时画面</sys:String>
+  <sys:String x:Key="Debug.PreviewHelp" xml:space="preserve">实时预览持续显示；不改变现有作业状态或本轮锁定结果。</sys:String>
+  <sys:String x:Key="Debug.PreviewName" xml:space="preserve">所选相机实时视频，与本轮锁定照片独立</sys:String>
+  <sys:String x:Key="Debug.PreviewWaitingCurrent" xml:space="preserve">等待当前相机的新画面</sys:String>
+  <sys:String x:Key="Debug.PreviewGrantEnded" xml:space="preserve">管理模式已结束</sys:String>
+  <sys:String x:Key="Debug.PreviewStale" xml:space="preserve">画面已过期，等待新帧</sys:String>
+  <sys:String x:Key="Debug.PreviewUnsupported" xml:space="preserve">当前来源不提供实时视频</sys:String>
+  <sys:String x:Key="Debug.PreviewDeferred" xml:space="preserve">相机待配置。请填写 IP，保存时自动读取序列号。</sys:String>
+  <sys:String x:Key="Debug.PreviewInvalid" xml:space="preserve">画面身份或时间无效，等待当前连接的新帧</sys:String>
+  <sys:String x:Key="Debug.PreviewStopped" xml:space="preserve">预览已停止</sys:String>
+  <sys:String x:Key="Debug.PreviewDisconnected" xml:space="preserve">实时预览暂不可用，请检查相机连接；状态会自动更新。</sys:String>
 </ResourceDictionary>

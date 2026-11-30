@@ -30,7 +30,8 @@ public sealed partial class ParameterSettingsControl
         data.Body.Children.Add(Text("保留天数保存并重启后生效。只有明确启用自动清理并满足空闲、备份和责任保护条件时，才会后台清理。"));
         if (m.DesktopProfile.UsesScanAndBarcodePolicy)
         {
-            var cleanup = new CheckBox { Content = "启用自动清理已结记录", MinHeight = 44 };
+            var cleanup = new CheckBox { MinHeight = 44 };
+            WorkstationLocalizationManager.Bind(cleanup, ContentControl.ContentProperty, "Param.EnableCleanup");
             cleanup.SetBinding(CheckBox.IsCheckedProperty, new Binding(nameof(m.Policy.AutomaticHistoryCleanup)) { Source = m.Policy, Mode = BindingMode.TwoWay });
             Field(Form(data), "自动清理", cleanup, "默认关闭。启用后仍需空闲、完整备份及原请求责任检查；开关的保存草稿和当前执行状态分别显示。", "AutomaticHistoryCleanup", data);
             var schedule = AdvancedForm(data, "自动清理计划与执行预算");
@@ -47,7 +48,8 @@ public sealed partial class ParameterSettingsControl
         }
         if (Audience == SmParameterAudience.Complete && RuntimeContext is { } retentionContext)
         {
-            var maintain = new Button { Content = "停止软件并清理到期记录…", MinHeight = 44, HorizontalAlignment = HorizontalAlignment.Left };
+            var maintain = new Button { MinHeight = 44, HorizontalAlignment = HorizontalAlignment.Left };
+            WorkstationLocalizationManager.Bind(maintain, ContentControl.ContentProperty, "Param.StopForCleanup");
             maintain.Click += async (_, _) => { if (retentionContext.RequestRetentionAsync is { } request) await request(); else retentionContext.Message = "请先退出工作站，再从运维工具的维护中心清理到期记录。"; };
             data.Body.Children.Add(maintain);
         }
@@ -61,7 +63,8 @@ public sealed partial class ParameterSettingsControl
             actual.SetBinding(TextBox.TextProperty, new Binding(nameof(ParcelViewModel.BackupStatusText)) { Source = backupContext, Mode = BindingMode.OneWay });
             backup.Body.Children.Add(actual);
         }
-        var enabled = new CheckBox { Content = "启用自动备份", MinHeight = 38 };
+        var enabled = new CheckBox { MinHeight = 38 };
+        WorkstationLocalizationManager.Bind(enabled, ContentControl.ContentProperty, "Param.EnableBackup");
         enabled.SetBinding(CheckBox.IsCheckedProperty, new Binding("BackupEnabled") { Source = m.Policy, Mode = BindingMode.TwoWay });
         Field(Form(backup), "备份计划", enabled, null, "BackupEnabled", backup);
         form = Form(backup); form.SetBinding(IsEnabledProperty, new Binding("BackupEnabled") { Source = m.Policy });
@@ -73,14 +76,16 @@ public sealed partial class ParameterSettingsControl
         {
             backup.Body.Children.Add(Text("手动备份", true));
             backup.Body.Children.Add(Text("立即创建一份完整备份，保存到你选择的位置。"));
-            var open = new Button { Content = "创建完整备份…", MinHeight = 44, HorizontalAlignment = HorizontalAlignment.Left };
+            var open = new Button { MinHeight = 44, HorizontalAlignment = HorizontalAlignment.Left };
+            WorkstationLocalizationManager.Bind(open, ContentControl.ContentProperty, "Ops.CreateBackup");
             if (RuntimeContext is { } backupOwner) open.SetBinding(IsEnabledProperty, new Binding(nameof(ParcelViewModel.CanStartOperation)) { Source = backupOwner });
             AutomationProperties.SetAutomationId(open, "CompleteBackup.Settings");
             open.Click += (_, _) => BackupRequested?.Invoke(this, EventArgs.Empty); backup.Body.Children.Add(open);
         }
         if (Audience == SmParameterAudience.Complete && m.DesktopProfile.SupportsBackupSetsDialog && BackupSetsRequested is not null)
         {
-            var manage = new Button { Content = "完整备份核验、交付与保管…", MinHeight = 44, HorizontalAlignment = HorizontalAlignment.Left };
+            var manage = new Button { MinHeight = 44, HorizontalAlignment = HorizontalAlignment.Left };
+            WorkstationLocalizationManager.Bind(manage, ContentControl.ContentProperty, "Param.BackupCustodyAction");
             AutomationProperties.SetAutomationId(manage, "BackupSet.Settings");
             manage.Click += (_, _) => BackupSetsRequested?.Invoke(this, EventArgs.Empty); backup.Body.Children.Add(manage);
         }
@@ -260,7 +265,8 @@ public sealed partial class ParameterSettingsControl
         {
             Input(form, "匹配规则（可选）", m.Policy, "BarcodePattern", "BarcodePattern", page, "条码需完整匹配此规则（正则表达式）；留空则不筛选。", true);
             Input(form, "排除规则（可选）", m.Policy, "BarcodeExclusionPattern", "BarcodeExclusionPattern", page, "整串正则匹配要忽略的小车底码，不按二维码码制排除。只看到排除码时正式候选为空，不能证明空盘或上件；留空不排除。可用下方样例核对。", true);
-            var reject = new CheckBox { Content = "拒绝多个有效条码", MinHeight = 38 };
+            var reject = new CheckBox { MinHeight = 38 };
+            WorkstationLocalizationManager.Bind(reject, ContentControl.ContentProperty, "Param.MultipleCodes");
             reject.SetBinding(CheckBox.IsCheckedProperty, new Binding("RejectMultipleCodes") { Source = m.Policy, Mode = BindingMode.TwoWay });
             Field(form, "多码处理", reject, "默认开启：筛选后仍有多个有效条码时不发送。可调整标签，同件连续在位可靠时继续识读，也可原位PDA补录或取下。关闭后按读取顺序拼接有效条码，作为一份请求发给 RCS。", "RejectMultipleCodes", page);
             Input(form, "多条码分隔符", m.Policy, "MultiCodeSeparator", "MultiCodeSeparator", page, "1–16 个字符。拼接后最长 512 字符，超出则不发送。");

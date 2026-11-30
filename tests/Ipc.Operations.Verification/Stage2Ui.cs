@@ -288,6 +288,19 @@ internal static partial class Program
                     await Until(() => UiText.Language == "ru-RU" && Visuals(telemetry).OfType<TextBlock>().Any(text =>
                         text.Text.StartsWith(UiText.Format("Debug.MeasuredFps", ""), StringComparison.Ordinal) &&
                         text.Text.EndsWith(" FPS", StringComparison.Ordinal)));
+                    var culture = System.Globalization.CultureInfo.CurrentCulture;
+                    var opticLabels = new[]
+                    {
+                        UiText.Format("Debug.DeviceFps", 20d.ToString("N1", culture) + " FPS"),
+                        UiText.Format("Debug.ExposureTime", 4500d.ToString("N0", culture) + " μs"),
+                        UiText.Format("Debug.CameraGain", 6d.ToString("N1", culture) + " dB")
+                    };
+                    var visibleMetrics = Visuals(telemetry).OfType<TextBlock>().Select(text => text.Text).ToArray();
+                    Check(opticLabels.All(label => visibleMetrics.Contains(label, StringComparer.Ordinal)),
+                        "Russian telemetry retains the exact simulated camera values");
+                    var calibration = (Button)debugView.FindName("calibrate");
+                    Check(calibration.IsVisible && calibration.TranslatePoint(new Point(0, calibration.ActualHeight), surface).Y <= surface.ActualHeight - 36,
+                        "Russian calibration stays above the workspace footer");
                     await Until(() => model.Fresh);
                     Check(!Visuals(telemetry).OfType<TextBlock>().Any(text => text.Text.Any(c => c is >= '\u3400' and <= '\u9fff')) &&
                         telemetry.TranslatePoint(new Point(0, telemetry.ActualHeight), surface).Y <= surface.ActualHeight - 36,

@@ -3,6 +3,7 @@ using Ipc.Application.Contracts;
 using Ipc.Application.Sportmaster.Desktop;
 using Ipc.Operations;
 using Ipc.Platform;
+using Ipc.Presentation.Wpf;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 namespace Ipc.Core.Tests;
@@ -37,6 +38,7 @@ public sealed class FieldOperabilityTests : CoreRegression
         Assert.AreEqual(other.StationCode, technical.StationCode);
         Assert.AreEqual(other.Wcs!.Target, technical.Wcs.Target);
         Assert.AreEqual(other.BackupSchedule, technical.BackupSchedule);
+        CollectionAssert.AreEqual(other.OperationsPolicy!.Shifts, technical.OperationsPolicy!.Shifts);
         foreach (var key in new[] { "left-bcr-code", "right-bcr-code" })
             Assert.AreEqual(other.Wcs.Parameters[key], technical.Wcs.Parameters[key]);
         foreach (var (oldReader, newReader) in other.Topology!.Readers.Zip(technical.Topology!.Readers))
@@ -53,6 +55,7 @@ public sealed class FieldOperabilityTests : CoreRegression
         var current = Site("original");
         var json = Encoding.UTF8.GetString(StationTemplateCodec.Export(current));
         Assert.ThrowsExactly<InvalidDataException>(() => StationTemplateCodec.Decode(new byte[StationTemplateCodec.MaximumBytes + 1]));
+        Assert.ThrowsExactly<InvalidDataException>(() => StationTemplateCodec.Decode("{"u8));
         Assert.ThrowsExactly<InvalidDataException>(() => StationTemplateCodec.Decode(Encoding.UTF8.GetBytes(json.Replace("{", "{\"StationId\":\"forged\",", StringComparison.Ordinal))));
         Assert.ThrowsExactly<InvalidDataException>(() => StationTemplateCodec.Decode(Encoding.UTF8.GetBytes(json.Replace("\"SchemaVersion\": 1", "\"SchemaVersion\": 1, \"SchemaVersion\": 1", StringComparison.Ordinal))));
         Assert.ThrowsExactly<InvalidDataException>(() => StationTemplateCodec.Decode(Encoding.UTF8.GetBytes(json.Replace("\"SchemaVersion\": 1", "\"SchemaVersion\": 2", StringComparison.Ordinal))));
@@ -73,6 +76,9 @@ public sealed class FieldOperabilityTests : CoreRegression
             .Select(match => match.Groups[1].Value).ToArray();
         Assert.HasCount(5, codes);
         CollectionAssert.AreEquivalent(codes, FaultQuickReference.Codes.ToArray());
+        foreach (var code in codes)
+            foreach (var section in new[] { "Title", "Symptom", "Actions", "Escalate" })
+                Assert.IsFalse(string.IsNullOrWhiteSpace(UiText.Get("Field.Fault." + code[3..] + "." + section)), code + "." + section);
     }
 
     static ParcelConfiguration Site(string site)

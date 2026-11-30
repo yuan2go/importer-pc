@@ -98,6 +98,7 @@ static class ParameterGuidanceStartup
             foreach (var p in vm.ReaderDrafts[0].Capability.Parameters.Where(p => p.Field.Key is "device.ip" or "device.serial")) p.Value = "";
             Check(vm.BuildStructuredConfiguration().DeferredConnections?.Length == 3, "the daily editor preserves the same complete deferred candidate");
             vm.StructuredPolicy!.ResidentHistory = "65"; vm.ConfigurationReason = "synthetic deferred revision";
+            await CameraRoundHarness.Until(async () => { await vm.RefreshAsync(); return vm.Fresh; });
             await vm.SaveStructuredConfigurationAsync();
             var pending = await app.SnapshotAsync();
             Check(pending.Configuration.Pending?.DeferredConnections?.Length == 3 && pending.Configuration.Effective.QueueCapacity == c.QueueCapacity &&

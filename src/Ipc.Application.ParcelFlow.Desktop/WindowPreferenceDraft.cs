@@ -78,13 +78,13 @@ public partial class ParcelViewModel
         }
         WindowPreferenceChanged();
     }
-    public async Task SaveSmPreferencesAsync()
+    public Task SaveSmPreferencesAsync()
     {
-        await RequireManagementModeAsync();
         SaveDisplayPreferences();
         WindowPreferenceStatus = SmPreferences.SaveSummary;
         Message = UiText.Get("Settings.SavedSeparately") + WindowPreferenceStatus;
         WindowPreferenceChanged();
+        return Task.CompletedTask;
     }
     void SaveDisplayPreferences()
     {

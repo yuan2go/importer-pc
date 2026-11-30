@@ -4,12 +4,12 @@ using System.Text.Json.Nodes;
 
 namespace Ipc.Platform;
 
-// The peer registration is read-only evidence, never this instance's authority.
-// Reserve both Effective and Pending so a saved replacement cannot be borrowed
-// by the other client while its owner is stopped.
+// Disk ownership checks use the strict registration reader. Runtime lease discovery
+// and configuration notices use only optional peer evidence.
 public static class InstallationResourceBoundary
 {
     internal static Func<DeploymentLocation?>? OtherInstallationForVerification { get; set; }
+    internal static Func<string[]?>? LeaseRootsForVerification { get; set; }
     public static DeploymentLocation? OtherInstallation()
     {
         try { return ReadOtherInstallation(); }
@@ -32,6 +32,64 @@ public static class InstallationResourceBoundary
         if (location.ApplicationId != application) throw new InvalidDataException("另一实例的安装身份无法核验。");
         return location;
     }
+
+    static DeploymentLocation? TryReadOtherInstallation()
+    {
+        try { return OtherInstallation(); }
+        catch (Exception error)
+        {
+            TracePeerReadFailure(error);
+            return null;
+        }
+    }
+
+    public static string[] ResolveSharedLeaseRoots()
+    {
+        var roots = LeaseRootsForVerification?.Invoke() ?? [MachineRuntimePolicy.ResolveLeaseRoot(null)];
+        if (OperatingSystem.IsWindows() && TryReadOtherInstallation() is { LifecycleState: "Installed" })
+        {
+            try
+            {
+                var anchor = WindowsStoragePaths.ProtectedAnchorFor(!InstallationIdentity.IsTest);
+                var file = Path.Combine(anchor, "Machine", "runtime-policy.json");
+                MachineRuntimePolicy.RequireProtectedEvidenceAt(file, anchor);
+                if (new FileInfo(file).Length > 1024 * 1024)
+                    throw new InvalidDataException("Peer runtime policy exceeds the read limit.");
+                var policy = Wire.Decode<MachineRuntimePolicy>(File.ReadAllText(file));
+                var expected = Path.Combine(anchor, "Machine", "leases");
+                if (policy.SchemaVersion != 1 || string.IsNullOrWhiteSpace(policy.RuntimeAccountSid) ||
+                    !Path.GetFullPath(policy.LeaseRoot).Equals(expected, StringComparison.OrdinalIgnoreCase))
+                    throw new InvalidDataException("Peer runtime lease directory does not match its policy.");
+                DeploymentPaths.RequireOrdinaryAncestors(expected);
+                MachineRuntimePolicy.RejectLinks(expected);
+                MachineRuntimePolicy.RequireProtectedAcl(new DirectoryInfo(expected), policy.RuntimeAccountSid);
+                using var entries = Directory.EnumerateFileSystemEntries(expected).GetEnumerator();
+                _ = entries.MoveNext();
+                roots = [.. roots, expected];
+            }
+            catch (Exception error) { TracePeerReadFailure(error); }
+        }
+        return roots.Distinct(StringComparer.OrdinalIgnoreCase).Order(StringComparer.OrdinalIgnoreCase).ToArray();
+    }
+
+    public static bool TryDetectPeerSharedTargets(string? rcsTarget, IEnumerable<string> cameraIps)
+    {
+        try
+        {
+            var targets = ReadReservationsCore(TryReadOtherInstallation());
+            return cameraIps.Any(ip => targets.Ips.Contains(ip, StringComparer.Ordinal)) ||
+                Uri.TryCreate(rcsTarget, UriKind.Absolute, out var endpoint) && endpoint.Scheme is "http" or "https" &&
+                targets.Rcs.Any(peer => peer.Port == endpoint.Port && peer.IdnHost.Equals(endpoint.IdnHost, StringComparison.OrdinalIgnoreCase));
+        }
+        catch (Exception error)
+        {
+            TracePeerReadFailure(error);
+            return false;
+        }
+    }
+
+    static void TracePeerReadFailure(Exception error) =>
+        System.Diagnostics.Trace.TraceWarning("Optional peer installation evidence unavailable: {0}", error);
 
     internal sealed record Reservations(string[] Ips, string[] Serials, Uri[] Rcs);
     internal static Reservations ReadReservations(DeploymentLocation? location)

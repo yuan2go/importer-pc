@@ -89,22 +89,33 @@ public sealed class ResourceLease : IDisposable
 {
     readonly List<FileStream> locks = [];
     readonly string[] resources;
-    public string[] Resources => locks.Count == resources.Length ? resources.ToArray() : [];
+    readonly int expectedLocks;
+    public string[] Resources => locks.Count == expectedLocks ? resources.ToArray() : [];
     public ResourceLease(string root, IEnumerable<string> resources) : this(root, resources, createDirectory: true) { }
     public static ResourceLease Existing(string root, IEnumerable<string> resources) => new(root, resources, createDirectory: false);
     internal ResourceLease(string root, IEnumerable<string> resources, bool createDirectory, bool removeOnClose = false)
+        : this([root], resources, createDirectory, removeOnClose) { }
+    internal static ResourceLease AcrossRoots(IEnumerable<string> roots, IEnumerable<string> resources) =>
+        new(roots.Distinct(StringComparer.OrdinalIgnoreCase).Order(StringComparer.OrdinalIgnoreCase).ToArray(), resources, createDirectory: true);
+    internal static bool IsSharingConflict(IOException error) => (error.HResult & 0xffff) is 32 or 33;
+
+    ResourceLease(string[] roots, IEnumerable<string> resources, bool createDirectory, bool removeOnClose = false)
     {
         this.resources = resources.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToArray();
-        if (createDirectory) Directory.CreateDirectory(root);
+        expectedLocks = roots.Length * this.resources.Length;
         try
         {
-            foreach (var resource in this.resources)
+            foreach (var root in roots)
             {
-                var stream = new FileStream(Path.Combine(root, Wire.Hash(resource) + ".lease"), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None,
-                    4096, removeOnClose ? FileOptions.DeleteOnClose : FileOptions.None);
-                locks.Add(stream);
-                stream.SetLength(0); using var writer = new StreamWriter(stream, leaveOpen: true);
-                writer.Write($"pid={Environment.ProcessId}; resource={resource}"); writer.Flush(); stream.Flush(true);
+                if (createDirectory) Directory.CreateDirectory(root);
+                foreach (var resource in this.resources)
+                {
+                    var stream = new FileStream(Path.Combine(root, Wire.Hash(resource) + ".lease"), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None,
+                        4096, removeOnClose ? FileOptions.DeleteOnClose : FileOptions.None);
+                    locks.Add(stream);
+                    stream.SetLength(0); using var writer = new StreamWriter(stream, leaveOpen: true);
+                    writer.Write($"pid={Environment.ProcessId}; resource={resource}"); writer.Flush(); stream.Flush(true);
+                }
             }
         }
         catch (Exception acquisition)

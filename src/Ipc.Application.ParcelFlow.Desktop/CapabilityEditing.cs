@@ -228,6 +228,7 @@ public partial class ParcelViewModel
     public async Task LoadCapabilitiesAsync()
     {
         await RequireManagementModeAsync();
+        if (HasUnconfirmedConfigurationSubmission) throw new InvalidOperationException(UiText.Get("Settings.RecoverSave"));
         var administration = (IWorkstationAdministration)application;
         var authority = await ServiceAsync(administration.ManagementModeStatusAsync);
         if (!authority.Authorized || string.IsNullOrWhiteSpace(authority.SessionId)) throw new UnauthorizedAccessException("请先进入管理模式；未保存输入保留。");
@@ -239,13 +240,17 @@ public partial class ParcelViewModel
         var catalog = await ServiceAsync(() => application.CapabilitiesAsync());
         var baseline = await ReadEditorBaseline(loaded.Configuration.Revision);
         var currentAuthority = await ServiceAsync(administration.ManagementModeStatusAsync);
-        if (!currentAuthority.Authorized || currentAuthority != authority) throw new UnauthorizedAccessException("管理授权已变化，请重新读取参数；现有输入保留。");
+        if (!currentAuthority.Authorized || currentAuthority.SessionId != authority.SessionId)
+            throw new UnauthorizedAccessException("管理授权已变化，请重新读取参数；现有输入保留。");
         if (c.SchemaVersion != 3 || c.Topology is null || c.MaintenanceLogin is not null)
             throw new InvalidOperationException("配置格式不受支持，原文件已保留。请使用当前版本的配置。");
         SetConfigurationDraft(c, loaded.Configuration.Revision, loaded.RuntimeId);
         ApplyInstalledCatalog(catalog);
         CapabilityDrafts.Clear();
         LoadStructuredConfiguration(c, catalog);
+        configurationSubmissionOutcome = configurationSubmissionDetail = "";
+        SetConfigurationCheckSummary(null);
+        NotifyConfigurationReview();
         editorConfigurationHash = baseline.Hash; availableEditorDraft = baseline.Draft; savedEditorHash = baseline.Draft?.DraftHash;
         SetPresentationMessage(DesktopProfile.UsesWorkstationSettingsFlow ? OperatorCopy.SmConfigurationLoaded : OperatorCopy.ConfigurationLoaded, PresentationFeedbackKind.ConfigurationRead);
     }

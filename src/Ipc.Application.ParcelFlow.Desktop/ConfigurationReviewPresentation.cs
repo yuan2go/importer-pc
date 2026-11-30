@@ -35,8 +35,9 @@ public partial class ParcelViewModel
     {
         get
         {
-            if (HasUnconfirmedConfigurationSubmission || smPreferences?.HasUnconfirmedWrite == true)
-                return UiText.Get("Settings.SaveUnconfirmed");
+            if (savingEditedConfiguration) return UiText.Get("Settings.SavingAndApplying");
+            if (NeedsConfigurationReload) return configurationSubmissionDetail;
+            if (smPreferences?.HasUnconfirmedWrite == true) return UiText.Get("Settings.SaveUnconfirmed");
             if (configurationCheckSummary is { } summary) return summary;
             if (HasConfigurationEdits)
             {
@@ -56,8 +57,10 @@ public partial class ParcelViewModel
             return UiText.Get(HasLoadedConfiguration ? "Param.AllApplied" : "Common.Pending");
         }
     }
-    public bool CanReviewConfiguration => !Busy && (HasUnconfirmedConfigurationSubmission || HasUnsavedConfiguration || HasUnsavedDisplayPreferences);
-    public string ConfigurationSaveActionText => UiText.Get(HasUnconfirmedConfigurationSubmission ? "Settings.CheckSave" : "Param.SaveApply");
+    public bool NeedsConfigurationReload => !savingEditedConfiguration && !submittingConfiguration &&
+        (HasUnconfirmedConfigurationSubmission || ConfigurationSubmissionOutcome == "Conflict");
+    public bool CanReviewConfiguration => !Busy && !NeedsConfigurationReload && HasConfigurationEdits &&
+        (IsManagementMode || !HasUnsavedConfiguration && DesktopProfile.UsesStationDisplayPreferences);
     public bool CanSubmitReviewedConfiguration => (CanConfigure || IsManagementMode && !HasUnsavedConfiguration && HasUnsavedDisplayPreferences) && ConfigurationReviewIsCurrent && reviewedConfigurationChanges.Length > 0 && !HasUnconfirmedConfigurationSubmission && (HasUnsavedConfiguration || HasUnsavedDisplayPreferences);
     public ConfigurationChangeItem[] ReviewedConfigurationChanges => reviewedConfigurationChanges;
     public string ConfigurationDraftStatusText => HasUnconfirmedConfigurationSubmission ? UiText.Get("Settings.SaveUnconfirmed") : UiText.Get(HasUnsavedConfiguration || HasUnsavedDisplayPreferences ? "Param.Dirty" : "Param.AllApplied");
@@ -134,7 +137,7 @@ public partial class ParcelViewModel
     }
     void NotifyConfigurationReview()
     {
-        foreach (var name in new[] { nameof(ConfigurationReviewIsCurrent), nameof(CanSubmitReviewedConfiguration), nameof(ReviewedConfigurationChanges), nameof(HasUnconfirmedConfigurationSubmission), nameof(ConfigurationSubmissionOutcome), nameof(ConfigurationSubmissionDetail), nameof(ConfigurationDraftStatusText), nameof(ConfigurationSavedStatusText) }) Changed(name);
+        foreach (var name in new[] { nameof(ConfigurationReviewIsCurrent), nameof(CanSubmitReviewedConfiguration), nameof(ReviewedConfigurationChanges), nameof(HasUnconfirmedConfigurationSubmission), nameof(NeedsConfigurationReload), nameof(CanReviewConfiguration), nameof(ConfigurationFooterText), nameof(ConfigurationSubmissionOutcome), nameof(ConfigurationSubmissionDetail), nameof(ConfigurationDraftStatusText), nameof(ConfigurationSavedStatusText) }) Changed(name);
     }
     ConfigurationChangeItem[] BuildConfigurationChangeItems(ParcelConfiguration original, ParcelConfiguration candidate)
     {

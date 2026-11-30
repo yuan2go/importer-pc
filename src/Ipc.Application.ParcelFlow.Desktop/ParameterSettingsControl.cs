@@ -210,6 +210,11 @@ public sealed partial class ParameterSettingsControl : UserControl
         if (errors.Children.OfType<DockPanel>().SelectMany(row => row.Children.OfType<Button>()).FirstOrDefault() is { } first) return first.Focus();
         return false;
     }
+    internal void FocusFirstErrorAction()
+    {
+        if (errors.Children.OfType<DockPanel>().SelectMany(row => row.Children.OfType<Button>()).FirstOrDefault() is { } first)
+            first.Focus();
+    }
     public bool NavigateTo(string path)
     {
         if (!locations.TryGetValue(path, out var location) || !location.Page.Available || location.Applicable?.Invoke() == false) return false;

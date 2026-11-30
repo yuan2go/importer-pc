@@ -1899,4 +1899,19 @@
   <sys:String x:Key="Management.PasswordHint" xml:space="preserve">输入管理密码以继续配置。授权有效期为 {0} 分钟。</sys:String>
   <sys:String x:Key="Settings.ApplyPreferences" xml:space="preserve">应用偏好</sys:String>
   <sys:String x:Key="Settings.LocalPreferencesApplied" xml:space="preserve">本机偏好已保存并生效</sys:String>
+  <sys:String x:Key="Settings.SavingAndApplying" xml:space="preserve">正在保存并应用…</sys:String>
+  <sys:String x:Key="Settings.BusinessSaved" xml:space="preserve">设置已保存并生效</sys:String>
+  <sys:String x:Key="Settings.RecoverSave" xml:space="preserve">请选择「重新读取配置」核对本次保存。输入已保留。</sys:String>
+  <sys:String x:Key="Settings.SaveServiceUnavailable" xml:space="preserve">无法连接本地服务，请稍后重试。恢复后请选择「重新读取配置」，输入已保留。</sys:String>
+  <sys:String x:Key="Settings.SaveRevisionChanged" xml:space="preserve">配置版本已变更，请重新读取配置后再保存。</sys:String>
+  <sys:String x:Key="Settings.ReloadConfiguration" xml:space="preserve">重新读取配置</sys:String>
+  <sys:String x:Key="Settings.RestartTitle" xml:space="preserve">重启供包台</sys:String>
+  <sys:String x:Key="Settings.RestartRequired" xml:space="preserve">设置已保存，需重启供包台后生效。</sys:String>
+  <sys:String x:Key="Settings.RestartNow" xml:space="preserve">立即重启</sys:String>
+  <sys:String x:Key="Settings.RestartLater" xml:space="preserve">稍后手动重启</sys:String>
+  <sys:String x:Key="Settings.ChangePage" xml:space="preserve">所在页面</sys:String>
+  <sys:String x:Key="Settings.ChangeBefore" xml:space="preserve">原值</sys:String>
+  <sys:String x:Key="Settings.ChangeAfter" xml:space="preserve">更改后</sys:String>
+  <sys:String x:Key="Settings.ChangeActivation" xml:space="preserve">生效方式</sys:String>
+  <sys:String x:Key="Settings.NoChanges" xml:space="preserve">没有设置差异</sys:String>
 </ResourceDictionary>

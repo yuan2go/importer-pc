@@ -1899,4 +1899,19 @@ Startup configuration · {3}</sys:String>
   <sys:String x:Key="Management.PasswordHint" xml:space="preserve">Enter the management password to continue. Access lasts {0} minutes.</sys:String>
   <sys:String x:Key="Settings.ApplyPreferences" xml:space="preserve">Apply preferences</sys:String>
   <sys:String x:Key="Settings.LocalPreferencesApplied" xml:space="preserve">Local preferences saved and applied</sys:String>
+  <sys:String x:Key="Settings.SavingAndApplying" xml:space="preserve">Saving and applying…</sys:String>
+  <sys:String x:Key="Settings.BusinessSaved" xml:space="preserve">Settings saved and applied</sys:String>
+  <sys:String x:Key="Settings.RecoverSave" xml:space="preserve">Select Reload configuration to check this save. Your edits have been kept.</sys:String>
+  <sys:String x:Key="Settings.SaveServiceUnavailable" xml:space="preserve">Cannot connect to the local service. Try again later, then select Reload configuration. Your edits have been kept.</sys:String>
+  <sys:String x:Key="Settings.SaveRevisionChanged" xml:space="preserve">The configuration revision has changed. Reload the configuration before saving.</sys:String>
+  <sys:String x:Key="Settings.ReloadConfiguration" xml:space="preserve">Reload configuration</sys:String>
+  <sys:String x:Key="Settings.RestartTitle" xml:space="preserve">Restart the workstation</sys:String>
+  <sys:String x:Key="Settings.RestartRequired" xml:space="preserve">Settings have been saved. Restart the workstation to apply them.</sys:String>
+  <sys:String x:Key="Settings.RestartNow" xml:space="preserve">Restart now</sys:String>
+  <sys:String x:Key="Settings.RestartLater" xml:space="preserve">Restart manually later</sys:String>
+  <sys:String x:Key="Settings.ChangePage" xml:space="preserve">Page</sys:String>
+  <sys:String x:Key="Settings.ChangeBefore" xml:space="preserve">Previous value</sys:String>
+  <sys:String x:Key="Settings.ChangeAfter" xml:space="preserve">New value</sys:String>
+  <sys:String x:Key="Settings.ChangeActivation" xml:space="preserve">When it applies</sys:String>
+  <sys:String x:Key="Settings.NoChanges" xml:space="preserve">No settings changes</sys:String>
 </ResourceDictionary>

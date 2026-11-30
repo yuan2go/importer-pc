@@ -1899,4 +1899,19 @@
   <sys:String x:Key="Management.PasswordHint" xml:space="preserve">Введите пароль управления. Доступ действует {0} мин.</sys:String>
   <sys:String x:Key="Settings.ApplyPreferences" xml:space="preserve">Применить настройки</sys:String>
   <sys:String x:Key="Settings.LocalPreferencesApplied" xml:space="preserve">Локальные настройки сохранены и применены</sys:String>
+  <sys:String x:Key="Settings.SavingAndApplying" xml:space="preserve">Сохранение и применение…</sys:String>
+  <sys:String x:Key="Settings.BusinessSaved" xml:space="preserve">Настройки сохранены и применены</sys:String>
+  <sys:String x:Key="Settings.RecoverSave" xml:space="preserve">Нажмите «Перечитать конфигурацию», чтобы проверить сохранение. Ваши изменения сохранены в форме.</sys:String>
+  <sys:String x:Key="Settings.SaveServiceUnavailable" xml:space="preserve">Не удалось подключиться к локальной службе. Повторите попытку позже и нажмите «Перечитать конфигурацию». Ваши изменения сохранены в форме.</sys:String>
+  <sys:String x:Key="Settings.SaveRevisionChanged" xml:space="preserve">Версия конфигурации изменилась. Перед сохранением перечитайте конфигурацию.</sys:String>
+  <sys:String x:Key="Settings.ReloadConfiguration" xml:space="preserve">Перечитать конфигурацию</sys:String>
+  <sys:String x:Key="Settings.RestartTitle" xml:space="preserve">Перезапуск станции</sys:String>
+  <sys:String x:Key="Settings.RestartRequired" xml:space="preserve">Настройки сохранены. Перезапустите станцию, чтобы применить их.</sys:String>
+  <sys:String x:Key="Settings.RestartNow" xml:space="preserve">Перезапустить сейчас</sys:String>
+  <sys:String x:Key="Settings.RestartLater" xml:space="preserve">Перезапустить вручную позже</sys:String>
+  <sys:String x:Key="Settings.ChangePage" xml:space="preserve">Страница</sys:String>
+  <sys:String x:Key="Settings.ChangeBefore" xml:space="preserve">Прежнее значение</sys:String>
+  <sys:String x:Key="Settings.ChangeAfter" xml:space="preserve">Новое значение</sys:String>
+  <sys:String x:Key="Settings.ChangeActivation" xml:space="preserve">Когда применяется</sys:String>
+  <sys:String x:Key="Settings.NoChanges" xml:space="preserve">Настройки не изменились</sys:String>
 </ResourceDictionary>

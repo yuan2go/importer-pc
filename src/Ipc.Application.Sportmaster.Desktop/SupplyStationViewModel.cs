@@ -79,15 +79,15 @@ public sealed partial class SupplyStationViewModel : ParcelViewModel
     public string RcsButtonText => checkingRcs ? UiText.Get("Work.RcsChecking") : RcsPresentation.Text;
     public bool CanCheckRcs => !checkingRcs && Fresh && Application is IStationRcsHeartbeat &&
         RcsState is not (RcsConnectionState.Deferred or RcsConnectionState.Simulation);
-    internal async Task CheckRcsAsync()
+    internal async Task<string?> CheckRcsAsync()
     {
-        if (!CanCheckRcs || Application is not IStationRcsHeartbeat heartbeat) return;
+        if (!CanCheckRcs || Application is not IStationRcsHeartbeat heartbeat) return null;
         checkingRcs = true;
         Changed(nameof(CanCheckRcs)); Changed(nameof(RcsButtonText));
         try
         {
             var result = await ServiceAsync(() => heartbeat.CheckRcsHeartbeatAsync(CancellationToken.None));
-            Message = result switch
+            return result switch
             {
                 RcsHeartbeatResult.Received => UiText.Get("Work.RcsReplyReceived"),
                 RcsHeartbeatResult.Failed => UiText.Get("Work.RcsReplyMissing"),
@@ -96,19 +96,11 @@ public sealed partial class SupplyStationViewModel : ParcelViewModel
                 _ => UiText.Get("Work.RcsCheckUnavailable")
             };
         }
-        catch (Exception) { Message = UiText.Get("Work.RcsCheckIncomplete"); }
+        catch (Exception) { return UiText.Get("Work.RcsCheckIncomplete"); }
         finally { checkingRcs = false; Changed(nameof(CanCheckRcs)); Changed(nameof(RcsButtonText)); }
     }
     // Display copy only: never infer availability or remove the original blocking facts.
     public string WorkNotice => BlockingReasons;
-    public string ActiveFaultCode
-    {
-        get
-        {
-            var action = NextAction;
-            return action.StartsWith("CP-", StringComparison.Ordinal) ? action.Split(' ', 2)[0] : "";
-        }
-    }
     public bool IsInternalWorkspace => SelectedPage != "workstation";
     public bool IsSettingsNavigation => SelectedPage == "maintenance";
     public bool IsSettingsWorkspace => SelectedPage is "maintenance" or "logs";
@@ -141,6 +133,7 @@ public sealed partial class SupplyStationViewModel : ParcelViewModel
     internal void RefreshLanguage()
     {
         SnapshotValidityChanged(DateTimeOffset.UtcNow);
+        SupplyHistory = SupplyHistory.Select(row => row with { }).ToArray();
         Changed(null);
         Left.RefreshLanguage();
         Right.RefreshLanguage();
@@ -150,7 +143,6 @@ public sealed partial class SupplyStationViewModel : ParcelViewModel
     {
         Left.Update(Snapshot, now, Fresh, ViewportReady); Right.Update(Snapshot, now, Fresh, ViewportReady);
         NotifyOperatorWorkspace();
-        Changed(nameof(ActiveFaultCode));
         foreach (var name in new[] { nameof(Station), nameof(WorkNotice), nameof(WorkspaceStatusBackground), nameof(SettingsRunMode), nameof(RcsState), nameof(RcsServiceStatus), nameof(RcsPresentation), nameof(RcsButtonText), nameof(RcsStatusLabel), nameof(CanCheckRcs) }) Changed(name);
     }
     public Task RefreshDisplayAsync() => RefreshAsync();

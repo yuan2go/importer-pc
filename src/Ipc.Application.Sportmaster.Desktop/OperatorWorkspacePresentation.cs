@@ -1,3 +1,4 @@
+using System.Windows;
 using Ipc.Presentation.Wpf;
 using Ipc.Application.Contracts;
 using Ipc.Application.ParcelFlow.Desktop;
@@ -29,26 +30,26 @@ public sealed partial class SupplyStationViewModel
         (StationStatusTone.Blocked, UiText.Get("Header.StatusInterrupted"), OperatorCopy.StaleStep);
     public StationStatusTone OperatorStatusTone => operatorHeader.Tone;
     public string OperatorStatus => UiText.Authored(operatorHeader.Title);
+    public Visibility StationAlertVisibility => !Fresh || Snapshot is null || Snapshot.Paused || IsDeviceDebugPaused
+        ? Visibility.Visible : Visibility.Collapsed;
+    bool IsDeviceDebugPaused => Snapshot?.Positions?.Any(position => position.BlockingReasons.Any(reason =>
+        reason.StartsWith("运维设备调试已进入，", StringComparison.Ordinal))) == true;
     public string OperatorNotice => UiText.Authored(operatorHeader.Notice);
 
     (StationStatusTone, string, string) DescribeOperatorHeader()
     {
         if (!Fresh || Snapshot is not { } snapshot)
             return (StationStatusTone.Blocked, UiText.Get("Header.StatusInterrupted"), OperatorCopy.StaleStep);
-        if (RcsState == RcsConnectionState.Offline)
-            return (StationStatusTone.Blocked, UiText.Get("Header.Hold"), UiText.Get("Header.RcsOffline"));
         if (snapshot.Paused)
             return (StationStatusTone.Blocked, "供包已暂停", CanResumeInViewport
                 ? UiText.Get("Header.ResumeInstruction")
                 : Left.PauseReason + " · " + Left.PauseInstruction);
-        if (snapshot.Positions?.Any(position => position.BlockingReasons.Any(reason =>
-            reason.StartsWith("运维设备调试已进入，", StringComparison.Ordinal))) == true)
+        if (IsDeviceDebugPaused)
             return (StationStatusTone.Blocked, "供包已暂停", UiText.Get("Header.DebugActive"));
+        if (RcsState == RcsConnectionState.Offline)
+            return (StationStatusTone.Blocked, UiText.Get("Header.Hold"), UiText.Get("Header.RcsOffline"));
         if ((!Left.SupplyEnabled || !Left.SupplyConfigured) && (!Right.SupplyEnabled || !Right.SupplyConfigured))
-            return (StationStatusTone.Blocked, Left.SupplyDisabling || Right.SupplyDisabling ? "停用中" : "已停用",
-                Left.SupplyDisabling || Right.SupplyDisabling
-                    ? UiText.Get("Header.WaitCalls")
-                    : UiText.Get("Header.BothDisabled"));
+            return (StationStatusTone.Blocked, "", "");
         if (RcsState == RcsConnectionState.Deferred)
             return (StationStatusTone.Blocked, UiText.Get("Header.Hold"), UiText.Get("Header.ConfigureRcs"));
         if (RcsState is RcsConnectionState.Unknown or RcsConnectionState.AwaitingConfirmation)
@@ -191,7 +192,7 @@ public sealed partial class SupplyStationViewModel
     {
         operatorHeader = DescribeOperatorHeader();
         foreach (var name in new[] { nameof(OperatorStatusTone), nameof(ShowSetupGuidance), nameof(SetupHeading), nameof(SetupItems), nameof(SetupInstruction),
-            nameof(OperatorStatus), nameof(OperatorNotice), nameof(ShowSupplyControlNotice), nameof(CanReconnectConfigured), nameof(ReconnectHint),
+            nameof(OperatorStatus), nameof(StationAlertVisibility), nameof(OperatorNotice), nameof(ShowSupplyControlNotice), nameof(CanReconnectConfigured), nameof(ReconnectHint),
             nameof(LeftConnectionDiagnosis), nameof(RightConnectionDiagnosis), nameof(RcsConnectionDiagnosis),
             nameof(LeftConnectionTime), nameof(RightConnectionTime), nameof(RcsConnectionTime), nameof(HasConfigurationActivationFailure), nameof(ConfigurationActivationActionText), nameof(ConfigurationActivationCompactText), nameof(CanOpenConfigurationActivation), nameof(DiagnosticConfiguration), nameof(DiagnosticCapacity), nameof(DiagnosticBlockers) }) Changed(name);
     }

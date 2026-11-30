@@ -39,6 +39,7 @@ public partial class ToteStationLaneControl : UserControl
                 ? lane.DisplayAttentionReason : "";
         BlockedBanner.Visibility = blocked.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
         BlockedReason.Text = blocked;
+        ConfigureCameraCode.Visibility = vm.Fresh && !lane.SupplyConfigured ? Visibility.Visible : Visibility.Collapsed;
 
         // Bind the current round's actual response, even when NEED_UNPACK is
         // represented as a business rejection in the original operation.
@@ -67,6 +68,7 @@ public partial class ToteStationLaneControl : UserControl
         {
             shownHistory = history;
             ScanHistory.Header = UiText.Format("Tote.ScanHistoryCount", history.Count);
+            EmptyHistory.Visibility = history.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
             HistoryRows.ItemsSource = history.Select(row => new
             {
                 Time = row.At.ToLocalTime().ToString("HH:mm:ss"), row.Barcode, Slot = row.Slot ?? "—",
@@ -77,7 +79,7 @@ public partial class ToteStationLaneControl : UserControl
                     ParcelState.UnpackRequired => "Tote.Unpack",
                     _ => "Tote.RecordRejected"
                 }),
-                Tone = row.State == ParcelState.SlotResolved ? "Success" : row.State == ParcelState.WcsRejected ? "Danger" : "Warning"
+                Tone = row.State == ParcelState.SlotResolved ? "OperatorSuccess" : row.State == ParcelState.WcsRejected ? "OperatorDanger" : "OperatorWarning"
             }).ToArray();
         }
         shownLanguage = UiText.Language;
@@ -96,5 +98,5 @@ public partial class ToteStationLaneControl : UserControl
         if (lane.ShowConfirmedTask) host.CopyChute(lane.DisplaySlot);
         host.FocusToteLane();
     }
-    void History_Click(object sender, RoutedEventArgs args) => host.OpenToteHistory();
+    void ConfigureCameraCode_Click(object sender, RoutedEventArgs args) => host.OpenStationSettings(lane.PositionId);
 }

@@ -32,7 +32,16 @@ public partial class FaultQuickReferenceWindow : Window
         Filter();
     }
 
-    internal void Find(string code) => SearchBox.Text = code;
+    internal static void Open(Window owner)
+    {
+        var existing = owner.OwnedWindows.OfType<FaultQuickReferenceWindow>().FirstOrDefault();
+        if (existing is null) new FaultQuickReferenceWindow { Owner = owner }.Show();
+        else
+        {
+            if (existing.WindowState == WindowState.Minimized) existing.WindowState = WindowState.Normal;
+            existing.Activate();
+        }
+    }
     void LanguageChanged(object? sender, PropertyChangedEventArgs args) => Filter();
     void Filter()
     {

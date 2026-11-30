@@ -15,11 +15,12 @@ public partial class StationSettingsWindow : Window
     readonly MaintenancePage editor;
     readonly IWorkstationAdministration authority;
     sealed record DisplayField(string Label, string Value, string AutomationId);
-    string? session;
+    string? session, cameraCodePosition;
     bool authenticating, closing, closeReady;
     public StationSettingsWindow(SupplyStationViewModel model, MaintenancePage editor)
     {
         InitializeComponent(); UiTypography.Apply(this);
+        SetResourceReference(TitleProperty, InstallationIdentity.IsTest ? "Window.SettingsTest" : "Settings.StationTitle");
         editor.SetStationSettingsLayout(EditActions);
         this.model = model; this.editor = editor; authority = (IWorkstationAdministration)model.Application;
         DataContext = model;
@@ -150,6 +151,7 @@ public partial class StationSettingsWindow : Window
             await model.RunAsync(model.EnsureMaintenanceLoadedAsync, UiText.Get("Settings.LoadDraft"));
             if (!model.HasLoadedConfiguration) throw new InvalidOperationException(UiText.Get("Settings.LoadFailed"));
             EditorHost.Content = editor; UpdateState();
+            FocusCameraCode();
         }
         catch (Exception error) { model.Message = ChineseInterfaceText.ParameterMessage(error.Message, UiText.Get("Settings.EditNotOpened")); }
         finally { authenticating = false; EditSettings.IsEnabled = true; }
@@ -187,6 +189,25 @@ public partial class StationSettingsWindow : Window
         await model.RefreshManagementModeAsync();
         closeReady = true; Close();
     }
+    internal void ShowCameraCode(string position)
+    {
+        cameraCodePosition = position;
+        Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Input, new Action(FocusCameraCode));
+    }
+    void FocusCameraCode()
+    {
+        if (cameraCodePosition is not { } position || !IsVisible || closing || closeReady) return;
+        if (EditorHost.Visibility != Visibility.Visible || !EditorHost.IsEnabled)
+        {
+            EditSettings.Focus();
+            return;
+        }
+        var rcs = model.ParameterEditor?.Components.SingleOrDefault(ParameterOwnership.IsRcs);
+        if (rcs is not null && editor.NavigateToParameter(rcs.InstanceId + "/" + position + "-bcr-code"))
+            cameraCodePosition = null;
+    }
+    void FaultGuide_Click(object sender, RoutedEventArgs e) => FaultQuickReferenceWindow.Open(this);
+
     void Close_Click(object sender, RoutedEventArgs e) => Close();
     void Return_Click(object sender, RoutedEventArgs e) => (Owner as SupplyStationWindow)?.ReturnToWorkstation();
 }

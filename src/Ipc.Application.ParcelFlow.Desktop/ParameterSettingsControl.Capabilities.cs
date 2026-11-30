@@ -207,48 +207,19 @@ public sealed partial class ParameterSettingsControl
             }
         }
     }
-    static string ParameterLabel(CapabilityParameter p) => p.Field.Key switch
+    static string ParameterLabel(CapabilityParameter p) => ChineseInterfaceText.ParameterName(p.Field.Key, p.EditorLabel);
+
+    static string? ParameterHint(CapabilityParameter p) => p.Field.Key switch
     {
-        "zone-id" => "仓 ID",
-        "project-id" => "生产线 ID",
-        "device.ip" => "IP 地址",
-        "device.port" or "port" => "端口",
-        "left-bcr-code" => "左相机编码",
-        "right-bcr-code" => "右相机编码",
-        "heartbeat-interval-ms" => "心跳间隔",
-        "request-timeout-ms" => "取格口请求超时",
-        "no-dest-to-exp" => "无可用格口时",
-        "source" => "协议来源",
-        "locale" => "协议语言",
-        "reply-mode" => "模拟返回方式",
-        "decision" => "模拟业务结果",
-        "complete-on-query" => "查询时报告完成",
-        "endpoint" => "服务地址",
-        _ => ChineseInterfaceText.ParameterName(p.Field.Key, p.EditorLabel)
-    };
-    static string ParameterHint(CapabilityParameter p) => p.Field.Key switch
-    {
-        "subjects" => "模拟认证允许的账号；不会创建 Windows 账号。现场使用实际安装的认证服务。",
-        "decision" or "reply-mode" or "complete-on-query" => "仅用于模拟服务调试，不代表真实业务结果。",
-        "zone-id" => "RCS 分配的仓库编号。",
-        "project-id" => "RCS 分配的产线编号。",
-        "left-bcr-code" => "左投递位取格口与心跳共用的相机编码；留空时本位停用，填写后可启用。",
-        "right-bcr-code" => "右投递位取格口与心跳共用的相机编码；留空时本位停用，填写后可启用。",
-        "device.ip" => "相机的 IP 地址（软件不会修改相机设置）。",
-        "device.serial" => "根据 IP 自动读取并随设置保存；已有设备身份保持不变。更换同一 IP 的相机后，可点击“重新读取”。",
-        "code.encoding" => "与相机输出条码报文的字符编码一致；编码不匹配会导致条码无法正确解码。",
-        "entity.mode" => "仅观察不创建作业。触发关联要求设备已开启触发，并已确认一触发一个包裹、同触发多帧及重连后的原包裹处置；本选项不会修改相机触发设置。",
-        "queue.capacity" => "排队等待处理的条码最多多少条。排满后停止接收，需要检查后手动重连。",
-        "queue.maximum-code-bytes" => "条码排队占用的内存上限，默认 16 MiB，可填 1–64 MiB。超出后本位停止供包，需要检查后恢复。",
-        "device.port" or "port" => "填写相机提供条码报文的TCP端口；与相机网络设置一致，范围1～65535。",
-        "heartbeat-interval-ms" => "多久向 RCS 报告一次在线状态，默认 500 毫秒，可按客户 RCS 允许频率在 100～3600000 毫秒内调整。",
-        "code.formats" => "只勾选面单实际使用的条码种类：勾得越少识别越快，也越不容易读到包装上的其他条码（如商品码）而整帧拒收。没勾的种类不会被识别。",
-        "code.try-invert" => "识别白底黑条以外的浅色条码配深色背景。面单都是白底黑条时可关闭以提速；关闭前请用真实面单确认。",
-        "motion.still-ms" => "画面放稳后再触发读码，默认 150 毫秒，可减少放包晃动导致的误读；设为 0 则每帧直接识别。",
-        "request-timeout-ms" => "连接、发送和完整响应共用一次期限，默认1000毫秒，可填100～30000毫秒。只影响新请求；超时结果未确认，请核对原请求并按本位提示处理包裹，不会自动重发。",
-        "source" => "RCS 接口约定的来源标记，按接口文档填写。",
-        "locale" => "RCS 接口约定的语言标记，按接口文档填写（不影响本软件界面语言）。",
-        _ => p.EditorHelp
+        "zone-id" or "project-id" or "device.ip" or "no-dest-to-exp" => null,
+        "left-bcr-code" or "right-bcr-code" => UiText.Get("Param.CameraCodeHint"),
+        "device.serial" => UiText.Get("Param.CameraSerialHelp"),
+        "heartbeat-interval-ms" => UiText.Get("Param.HeartbeatHint"),
+        "request-timeout-ms" => UiText.Get("Param.RequestTimeoutHint"),
+        "motion.still-ms" => UiText.Get("Param.StillHint"),
+        "code.formats" => UiText.Get("Param.CodeFormatsHint"),
+        "code.try-invert" => UiText.Get("Param.InvertHint"),
+        _ => null
     };
     sealed record BooleanChoice(string Value, string Label);
     void Parameter(Panel form, ObjectPage page, CapabilityDraft draft, CapabilityParameter p)
@@ -258,12 +229,11 @@ public sealed partial class ParameterSettingsControl
         var chuteMode = ParameterOwnership.IsRcs(draft) && p.Field.Key == RcsRequestPolicy.DestinationChuteCode
             ? draft.Parameters.Single(x => x.Field.Key == RcsRequestPolicy.DestinationMode) : null;
         var required = p.Field.Required || chuteMode is not null;
-        var label = (draft.Provider?.Implementation is "hikrobot-idmvs" or "hikrobot-mvs-reader" && p.Field.Key == "entity.mode" ? "读码结果处理" : draft.Provider?.Implementation == "tcp-line" && p.Field.Key == "entity.mode" ? "包裹关联方式" : ParameterLabel(p)) + (SectionLayout || string.IsNullOrEmpty(p.Field.Unit) || p.Field.Key is "heartbeat-interval-ms" or "request-timeout-ms" ? "" : "（" + p.Field.Unit + "）") + (required ? " *" : "");
-        var help = draft.Provider?.Implementation is "hikrobot-mvs" or "hikrobot-idmvs" or "hikrobot-mvs-reader" && p.Field.Key == "entity.mode" ? p.Field.Description : draft.Provider?.Implementation == "tcp-line" && p.Field.Key == "entity.mode"
-            ? "仅观察不创建作业；每行一个包裹须先确认完整报文与包裹一一对应。" : draft.Provider?.Implementation == "extension:hikrobot.mvs-acquisition/mvs-acquisition" ? p.EditorHelp : ParameterHint(p);
+        var label = (draft.Provider?.Implementation is "hikrobot-idmvs" or "hikrobot-mvs-reader" && p.Field.Key == "entity.mode" ? UiText.Get("Param.ReadoutMode") : ParameterLabel(p)) + (SectionLayout || string.IsNullOrEmpty(p.Field.Unit) || p.Field.Key is "heartbeat-interval-ms" or "request-timeout-ms" ? "" : "（" + p.Field.Unit + "）") + (required ? " *" : "");
+        var help = ParameterHint(p);
         if (draft.IsSimpleCamera && p.Field.Key == "device.serial")
         {
-            var read = new Button { Content = "重新读取", MinHeight = 44, Margin = new(12, 0, 0, 0) };
+            var read = new Button { Content = UiText.Get("Param.ReadSerialAgain"), MinHeight = 44, Margin = new(12, 0, 0, 0) };
             AutomationProperties.SetAutomationId(read, draft.InstanceId + "/ReadCameraSerial");
             DockPanel.SetDock(read, Dock.Right);
             var value = new TextBox { IsReadOnly = true, MinHeight = 40, TextWrapping = TextWrapping.Wrap };
@@ -292,9 +262,9 @@ public sealed partial class ParameterSettingsControl
         {
             BooleanChoice[] values = (ParameterOwnership.IsRcs(draft), p.Field.Key) switch
             {
-                (true, "no-dest-to-exp") => [new("true", "送往异常口（默认）"), new("false", "留在原位，人工处理")],
-                (true, RcsRequestPolicy.DestinationMode) => [new("false", "由 RCS 分配（默认）"), new("true", "指定格口")],
-                _ => [new("false", "关闭"), new("true", "启用")]
+                (true, "no-dest-to-exp") => [new("true", UiText.Get("Param.SendToException")), new("false", UiText.Get("Param.KeepAtPosition"))],
+                (true, RcsRequestPolicy.DestinationMode) => [new("false", UiText.Get("Param.RcsAssignsChute")), new("true", UiText.Get("Param.SpecifyChute"))],
+                _ => [new("false", UiText.Get("Common.DisabledSetting")), new("true", UiText.Get("Work.Enable"))]
             };
             var choice = new ComboBox { ItemsSource = values, DisplayMemberPath = "Label", SelectedValuePath = "Value", MinHeight = 44 };
             choice.SetBinding(ComboBox.SelectedValueProperty, new Binding("Value") { Source = p, Mode = BindingMode.TwoWay, UpdateSourceTrigger = UpdateSourceTrigger.PropertyChanged });
@@ -308,7 +278,7 @@ public sealed partial class ParameterSettingsControl
         }
         var requirements = ChineseInterfaceText.ParameterMessage(p.EditorHelp, help ?? "请按字段说明填写。");
         locations[path] = locations[path] with { Help = requirements + " " + help };
-        var accessibleHelp = help == requirements ? help : help + "\n填写要求：" + requirements;
+        var accessibleHelp = string.IsNullOrEmpty(help) || help == requirements ? requirements : help + "\n" + requirements;
         AutomationProperties.SetHelpText(locations[path].Control, accessibleHelp);
         locations[path].Control.ToolTip = accessibleHelp;
         locations[path].Control.IsEnabled = !p.Field.ReadOnly;

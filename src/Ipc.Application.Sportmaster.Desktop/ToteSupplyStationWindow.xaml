@@ -23,28 +23,30 @@
      </StackPanel>
     </StackPanel>
     <WrapPanel Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center">
-     <TextBlock Text="{Binding OperatorStatus}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" MaxWidth="180"
+     <TextBlock Text="{Binding OperatorStatus}" Visibility="{Binding StationAlertVisibility}" TextWrapping="NoWrap"
+                TextTrimming="CharacterEllipsis" MaxWidth="185" Foreground="{DynamicResource OperatorDanger}"
                 ToolTip="{Binding OperatorStatus}" VerticalAlignment="Center" Margin="4,0,9,0"/>
-     <Border Style="{DynamicResource RcsStatusPill}" Margin="0,0,6,0" ToolTip="{Binding RcsServiceStatus}"
-             AutomationProperties.AutomationId="Workstation.RcsStatus">
-      <TextBlock Text="{Binding RcsStatusLabel}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
-     </Border>
-     <Button AutomationProperties.AutomationId="Workstation.CheckRcs" Click="CheckRcs_Click" IsEnabled="{Binding CanCheckRcs}"
-             Content="{DynamicResource Work.HealthCheck}" ToolTip="{Binding RcsButtonText}" MinHeight="44" Margin="0,0,6,0"/>
-     <TextBlock Text="{Binding Snapshot.CurrentOperator.DisplayName}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" MaxWidth="135" ToolTip="{Binding Snapshot.CurrentOperator.DisplayName}" VerticalAlignment="Center" Margin="5,0"/>
-     <Button AutomationProperties.AutomationId="Workstation.Mute" x:Name="MuteButton" MinHeight="44" Click="Mute_Click" Margin="3,0"/>
-     <Button AutomationProperties.AutomationId="Workstation.ActiveFaultGuide" Content="{Binding ActiveFaultCode}"
-             Click="FaultGuideForCode_Click" MinHeight="44" Margin="3,0" ToolTip="{DynamicResource Field.FaultGuide}">
-      <Button.Style><Style TargetType="Button" BasedOn="{StaticResource WorkstationButton}">
-       <Style.Triggers><DataTrigger Binding="{Binding ActiveFaultCode}" Value=""><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers>
-      </Style></Button.Style>
-     </Button>
-     <Button AutomationProperties.AutomationId="Workstation.FaultGuide" Content="{DynamicResource Field.FaultGuide}"
-             Click="FaultGuide_Click" MinHeight="44" Margin="3,0"/>
+     <TextBlock Text="{Binding Snapshot.CurrentOperator.DisplayName}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" MaxWidth="135"
+                ToolTip="{Binding Snapshot.CurrentOperator.DisplayName}" VerticalAlignment="Center" Margin="0,0,6,0">
+      <TextBlock.Style><Style TargetType="TextBlock"><Style.Triggers>
+       <DataTrigger Binding="{Binding Snapshot.CurrentOperator.DisplayName, TargetNullValue='', FallbackValue=''}" Value=""><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+      </Style.Triggers></Style></TextBlock.Style>
+     </TextBlock>
+     <Button AutomationProperties.AutomationId="Workstation.RcsStatus" Click="CheckRcs_Click" IsEnabled="{Binding CanCheckRcs}"
+             Content="{Binding RcsButtonText}" Style="{DynamicResource RcsStatusPill}" ToolTip="{DynamicResource Work.CheckRcsHelp}"
+             ToolTipService.ShowOnDisabled="True" AutomationProperties.HelpText="{DynamicResource Work.CheckRcsHelp}"/>
      <Button AutomationProperties.AutomationId="Workstation.Settings" Content="{DynamicResource Common.Settings}" Click="Settings_Click" MinHeight="44" Margin="3,0"/>
      <Button AutomationProperties.AutomationId="Workstation.Records" Content="{DynamicResource Work.NavRecords}" Click="History_Click" MinHeight="44" Margin="3,0"/>
-     <Button AutomationProperties.AutomationId="Workstation.Exit" Content="{DynamicResource Work.Exit}" Click="Exit_Click" MinHeight="44" Margin="3,0"/>
-     <TextBlock AutomationProperties.AutomationId="Tote.ClockText" x:Name="ClockText" VerticalAlignment="Center" Foreground="{DynamicResource Muted}" Margin="5,0"/>
+     <TextBlock AutomationProperties.AutomationId="Tote.ClockText" x:Name="ClockText" VerticalAlignment="Center" Foreground="{DynamicResource Muted}"
+                FontFamily="{x:Static ui:UiTypography.Code}" Typography.NumeralAlignment="Tabular" TextWrapping="NoWrap" TextAlignment="Right" MinWidth="76" Margin="8,0,4,0"/>
+     <Button AutomationProperties.AutomationId="Workstation.MinimizeFullScreen" Click="MinimizeFullScreen_Click" Style="{DynamicResource FullScreenWindowAction}" Margin="6,0,0,0"
+             ToolTip="{DynamicResource Common.LayoutMinimize}" AutomationProperties.Name="{DynamicResource Common.LayoutMinimize}">
+      <Path Data="M 3,10 L 17,10" Stroke="{DynamicResource Ink}" StrokeThickness="1.7" Width="20" Height="20"/>
+     </Button>
+     <Button AutomationProperties.AutomationId="Workstation.ExitFullScreen" Click="ExitFullScreen_Click" Style="{DynamicResource FullScreenWindowAction}" Margin="2,0,0,0"
+             ToolTip="{DynamicResource Work.Exit}" AutomationProperties.Name="{DynamicResource Work.Exit}">
+      <Path Data="M 4,4 L 16,16 M 16,4 L 4,16" Stroke="{DynamicResource Ink}" StrokeThickness="1.7" Width="20" Height="20"/>
+     </Button>
     </WrapPanel>
    </Grid>
   </Border>

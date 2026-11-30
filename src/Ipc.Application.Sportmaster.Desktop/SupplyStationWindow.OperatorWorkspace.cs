@@ -84,8 +84,7 @@ public partial class SupplyStationWindow
             if (ViewModel.SelectedPage != "workstation") return;
             for (var source = args.OriginalSource as DependencyObject; source is not null;
                 source = source is System.Windows.Media.Visual or System.Windows.Media.Media3D.Visual3D ? System.Windows.Media.VisualTreeHelper.GetParent(source) : LogicalTreeHelper.GetParent(source))
-                if (source is SupplyStationPosition || source == MuteToggleButton ||
-                    System.Windows.Automation.AutomationProperties.GetAutomationId(source) is "Workstation.FaultGuide" or "Workstation.ActiveFaultGuide") return;
+                if (source is SupplyStationPosition) return;
             CancelBarcodeSelection();
         };
         ViewModel.PropertyChanged += (_, args) =>

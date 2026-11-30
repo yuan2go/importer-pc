@@ -23,8 +23,8 @@ public sealed class ParameterMessageTextConverter : IValueConverter
     public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) => Binding.DoNothing;
 }
 
-public sealed class PositionNameTextConverter : IValueConverter
+public sealed class PositionNameTextConverter : IMultiValueConverter
 {
-    public object Convert(object value, Type targetType, object parameter, CultureInfo culture) => ParcelViewModel.PositionName(value as string ?? "main");
-    public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) => Binding.DoNothing;
+    public object Convert(object[] values, Type targetType, object parameter, CultureInfo culture) => ParcelViewModel.PositionName(values[0] as string ?? "main");
+    public object[] ConvertBack(object value, Type[] targetTypes, object parameter, CultureInfo culture) => throw new NotSupportedException();
 }

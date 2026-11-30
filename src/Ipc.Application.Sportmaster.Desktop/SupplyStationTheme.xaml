@@ -1,4 +1,5 @@
-<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:type="clr-namespace:Ipc.Presentation.Wpf;assembly=Ipc.Presentation.Wpf" xmlns:pf="clr-namespace:Ipc.Application.ParcelFlow.Desktop;assembly=Ipc.Application.ParcelFlow.Desktop">
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ xmlns:parameters="clr-namespace:Ipc.Application.ParcelFlow.Desktop;assembly=Ipc.Application.ParcelFlow.Desktop" xmlns:type="clr-namespace:Ipc.Presentation.Wpf;assembly=Ipc.Presentation.Wpf" xmlns:pf="clr-namespace:Ipc.Application.ParcelFlow.Desktop;assembly=Ipc.Application.ParcelFlow.Desktop">
  <pf:ParcelStateTextConverter x:Key="ParcelStateText"/>
  <Style x:Key="StationCard" TargetType="Border" BasedOn="{StaticResource WorkstationCard}"/>
  <Style x:Key="StationLabel" TargetType="TextBlock">
@@ -185,17 +186,37 @@
    </DataTrigger>
   </Style.Triggers>
  </Style>
- <Style x:Key="RcsStatusPill" TargetType="Border" BasedOn="{StaticResource StatusPillNeutral}">
+ <Style x:Key="FullScreenWindowAction" TargetType="Button" BasedOn="{StaticResource StationNavigation}">
+  <Setter Property="MinHeight" Value="44"/><Setter Property="MinWidth" Value="44"/>
+  <Setter Property="Background" Value="Transparent"/><Setter Property="Padding" Value="0"/><Setter Property="Visibility" Value="Collapsed"/>
+  <Style.Triggers><DataTrigger Binding="{Binding Path=(parameters:WindowOpeningPreference.IsFullScreen), RelativeSource={RelativeSource AncestorType=Window}}" Value="True"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
+ </Style>
+ <Style x:Key="RcsStatusPill" TargetType="Button" BasedOn="{StaticResource WorkstationButton}">
+  <Setter Property="MinHeight" Value="44"/><Setter Property="Margin" Value="0,0,6,0"/>
+  <Setter Property="Padding" Value="9,4"/><Setter Property="VerticalAlignment" Value="Center"/>
+  <Setter Property="Background" Value="{DynamicResource Soft}"/><Setter Property="Foreground" Value="{DynamicResource Muted}"/>
+  <Setter Property="FontSize" Value="{x:Static type:UiTypography.Label}"/>
+  <Setter Property="FontWeight" Value="{x:Static type:UiTypography.Emphasis}"/>
+  <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
+   <Border x:Name="Pill" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+           BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{DynamicResource RadiusBadge}" Padding="{TemplateBinding Padding}">
+    <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+   </Border>
+   <ControlTemplate.Triggers>
+    <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Pill" Property="BorderBrush" Value="{DynamicResource Accent}"/></Trigger>
+    <Trigger Property="IsPressed" Value="True"><Setter TargetName="Pill" Property="BorderBrush" Value="{DynamicResource Ink}"/></Trigger>
+   </ControlTemplate.Triggers>
+  </ControlTemplate></Setter.Value></Setter>
   <Style.Triggers>
    <DataTrigger Binding="{Binding RcsState}" Value="Online">
     <Setter Property="Background" Value="{DynamicResource SuccessBackground}"/>
     <Setter Property="BorderBrush" Value="{DynamicResource SuccessBorder}"/>
-    <Setter Property="TextElement.Foreground" Value="{DynamicResource OperatorSuccess}"/>
+    <Setter Property="Foreground" Value="{DynamicResource OperatorSuccess}"/>
    </DataTrigger>
    <DataTrigger Binding="{Binding RcsState}" Value="Offline">
     <Setter Property="Background" Value="{DynamicResource DangerBackground}"/>
     <Setter Property="BorderBrush" Value="{DynamicResource DangerBorder}"/>
-    <Setter Property="TextElement.Foreground" Value="{DynamicResource OperatorDanger}"/>
+    <Setter Property="Foreground" Value="{DynamicResource OperatorDanger}"/>
    </DataTrigger>
   </Style.Triggers>
  </Style>

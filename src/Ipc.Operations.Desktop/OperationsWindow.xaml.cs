@@ -38,6 +38,7 @@ public partial class OperationsWindow : Window
     public OperationsWindow(OperationsInstallation installation)
     {
         InitializeComponent(); UiTypography.Apply(this);
+        SetResourceReference(TitleProperty, InstallationIdentity.IsTest ? "Window.OperationsTest" : "Ops.Title");
         this.installation = installation; client = new(installation);
         control = new(installation);
         workspace = new(new OperationsRemoteApplication(control, new(installation.Location.ConfigurationDirectory, installation.Location.DataRoot)),
@@ -77,7 +78,7 @@ public partial class OperationsWindow : Window
                 if (current is not null && (Stopwatch.GetElapsedTime(observedTicks) > OperationsProtocol.Freshness ||
                     DateTimeOffset.UtcNow - current.CapturedAt > OperationsProtocol.Freshness ||
                     current.Devices.Any(d => d.Ready && d.ValidUntil <= DateTimeOffset.UtcNow)))
-                    Invalidate(UiText.Get("Ops.StatusExpired"), UiText.Get("Ops.Reconnecting"));
+                    Invalidate("Ops.StatusExpired", "Ops.Reconnecting");
             };
             freshness.Start();
             discovery = DiscoverLogs();
@@ -165,7 +166,7 @@ public partial class OperationsWindow : Window
                 catch (OperationCanceledException) when (lifetime.IsCancellationRequested) { return; }
                 catch (Exception error)
                 {
-                    Invalidate(UiText.Get("Ops.NotConnected"), UiText.Get("Ops.OfflineExplanation"));
+                    Invalidate("Ops.NotConnected", "Ops.OfflineExplanation");
                     TechnicalText.Text = UiText.Get("Ops.LocalDiagnostic") + DiagnosticText.Protect(error.ToString());
                 }
             } while (await timer.WaitForNextTickAsync(lifetime.Token));
@@ -180,19 +181,23 @@ public partial class OperationsWindow : Window
         ConnectionPill.SetResourceReference(Border.BackgroundProperty, verified ? "SuccessBackground" : "WarningBackground");
     }
 
-    void Invalidate(string label, string reason)
+    void Invalidate(string labelKey, string reasonKey)
     {
         current = null;
-        SetConnectionStatus(label, reason, verified: false);
-        StationText.Text = UiText.Get("Ops.VerifyStation");
+        SetConnectionStatus(UiText.Get(labelKey), UiText.Get(reasonKey), verified: false);
+        WorkstationLocalizationManager.Bind(ConnectionText, TextBlock.TextProperty, labelKey);
+        WorkstationLocalizationManager.Bind(ConnectionText, ToolTipProperty, reasonKey);
+        WorkstationLocalizationManager.Bind(ConnectionDetails, TextBlock.TextProperty, reasonKey);
+        WorkstationLocalizationManager.Bind(StationText, TextBlock.TextProperty, "Ops.VerifyStation");
         StationText.ClearValue(ToolTipProperty);
-        OverviewStatus.Text = UiText.Get("Ops.StatusUnavailable");
+        WorkstationLocalizationManager.Bind(OverviewStatus, TextBlock.TextProperty, "Ops.StatusUnavailable");
         OverviewStatus.SetResourceReference(TextBlock.ForegroundProperty, "Muted");
-        VisibleOperationsText.Text = UnconfirmedOperationsText.Text = PendingOverviewText.Text = UiText.Get("Common.Pending");
+        foreach (var field in new[] { VisibleOperationsText, UnconfirmedOperationsText, PendingOverviewText })
+            WorkstationLocalizationManager.Bind(field, TextBlock.TextProperty, "Common.Pending");
         ExecutingRequestsText.Text = "";
         PositionCards.ItemsSource = null;
         ShowDeviceCards(null, DateTimeOffset.UtcNow);
-        TechnicalText.Text = reason;
+        WorkstationLocalizationManager.Bind(TechnicalText, TextBox.TextProperty, reasonKey);
     }
 
     void ShowOverview(OperationsOverview value)
@@ -354,7 +359,7 @@ public partial class OperationsWindow : Window
         catch (Exception error)
         {
             canClose = false; closing = false; IsEnabled = true;
-            Invalidate(UiText.Get("Ops.ReadStopped"), UiText.Get("Ops.ReleaseUnconfirmed"));
+            Invalidate("Ops.ReadStopped", "Ops.ReleaseUnconfirmed");
             TechnicalText.Text = DiagnosticText.Protect(error.ToString());
         }
     }

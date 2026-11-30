@@ -1,4 +1,4 @@
-<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:type="clr-namespace:Ipc.Presentation.Wpf;assembly=Ipc.Presentation.Wpf" xmlns:parameters="clr-namespace:Ipc.Application.ParcelFlow.Desktop;assembly=Ipc.Application.ParcelFlow.Desktop" xmlns:local="clr-namespace:Ipc.Application.Sportmaster.Desktop" x:Class="Ipc.Application.Sportmaster.Desktop.SupplyStationWindow" Title="{DynamicResource Startup.Product}" Width="1600" Height="900" MinWidth="640" MinHeight="420" Background="{DynamicResource Background}" UseLayoutRounding="True">
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:type="clr-namespace:Ipc.Presentation.Wpf;assembly=Ipc.Presentation.Wpf" xmlns:parameters="clr-namespace:Ipc.Application.ParcelFlow.Desktop;assembly=Ipc.Application.ParcelFlow.Desktop" xmlns:local="clr-namespace:Ipc.Application.Sportmaster.Desktop" x:Class="Ipc.Application.Sportmaster.Desktop.SupplyStationWindow" Title="{DynamicResource Window.Workstation}" Width="1600" Height="900" MinWidth="640" MinHeight="420" Background="{DynamicResource Background}" UseLayoutRounding="True">
  <Window.Resources>
   <ResourceDictionary>
    <ResourceDictionary.MergedDictionaries>
@@ -12,15 +12,11 @@
    <ColumnDefinition Width="*"/>
   </Grid.ColumnDefinitions>
   <Grid.Resources>
-   <Style x:Key="FullScreenWindowAction" TargetType="Button" BasedOn="{StaticResource StationNavigation}">
-    <Setter Property="Background" Value="Transparent"/><Setter Property="Padding" Value="0"/><Setter Property="Visibility" Value="Collapsed"/>
-    <Style.Triggers><DataTrigger Binding="{Binding Path=(parameters:WindowOpeningPreference.IsFullScreen), RelativeSource={RelativeSource AncestorType=Window}}" Value="True"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
-   </Style>
    <Style x:Key="StationIconNavigation" TargetType="Button" BasedOn="{StaticResource StationNavigation}">
     <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
      <Grid>
       <Border Background="{TemplateBinding Background}" CornerRadius="{DynamicResource RadiusControl}" Padding="{TemplateBinding Padding}">
-       <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" RecognizesAccessKey="True"/>
+       <ContentPresenter HorizontalAlignment="Stretch" VerticalAlignment="Center" RecognizesAccessKey="True"/>
       </Border>
       <Border x:Name="SelectionMark" Width="3" HorizontalAlignment="Left" Margin="0,6,0,6" CornerRadius="1.5"
               Background="{DynamicResource Accent}" Visibility="Collapsed"/>
@@ -36,9 +32,9 @@
     <Setter Property="ContentTemplate">
      <Setter.Value>
       <DataTemplate>
-       <StackPanel Orientation="Vertical" HorizontalAlignment="Center">
+       <StackPanel Orientation="Vertical" HorizontalAlignment="Stretch">
         <Path Data="{Binding Tag, RelativeSource={RelativeSource AncestorType=Button}}" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.7" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Stretch="Uniform" HorizontalAlignment="Center" IsHitTestVisible="False"><Path.Style><Style TargetType="Path"><Setter Property="Width" Value="24"/><Setter Property="Height" Value="24"/><Style.Triggers><DataTrigger Binding="{Binding IsNavigationCollapsed, RelativeSource={RelativeSource AncestorType=Window}}" Value="True"><Setter Property="Width" Value="18"/><Setter Property="Height" Value="18"/></DataTrigger></Style.Triggers></Style></Path.Style></Path>
-        <TextBlock Text="{Binding}" Margin="0,6,0,0" HorizontalAlignment="Center"><TextBlock.Style><Style TargetType="TextBlock"><Style.Triggers><DataTrigger Binding="{Binding IsNavigationCollapsed, RelativeSource={RelativeSource AncestorType=Window}}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers></Style></TextBlock.Style></TextBlock>
+        <TextBlock Text="{Binding}" Margin="0,6,0,0" TextAlignment="Center" TextWrapping="Wrap"><TextBlock.Style><Style TargetType="TextBlock"><Style.Triggers><DataTrigger Binding="{Binding IsNavigationCollapsed, RelativeSource={RelativeSource AncestorType=Window}}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers></Style></TextBlock.Style></TextBlock>
        </StackPanel>
       </DataTemplate>
      </Setter.Value>
@@ -70,37 +66,6 @@
     <TextBlock x:Name="TestInstallationLabel" Text="{DynamicResource Work.TestEdition}" Margin="0,0,8,0" FontSize="{x:Static type:UiTypography.Body}" Foreground="{DynamicResource Warning}" VerticalAlignment="Center" Visibility="Collapsed"/>
     <TextBlock AutomationProperties.AutomationId="Workstation.StationClock" x:Name="StationClock" Grid.Column="2" FontSize="{x:Static type:UiTypography.Body}" Foreground="{DynamicResource Ink}" HorizontalAlignment="Right" VerticalAlignment="Center" AutomationProperties.Name="{DynamicResource Work.LocalClock}"/>
     <StackPanel Grid.Column="1" Orientation="Horizontal">
-     <Button AutomationProperties.AutomationId="Workstation.FaultGuide" Content="{DynamicResource Field.FaultGuide}"
-             Click="FaultGuide_Click" MinHeight="44" Margin="0,0,4,0">
-      <Button.Style><Style TargetType="Button" BasedOn="{StaticResource QuietButton}">
-       <Setter Property="Visibility" Value="Collapsed"/>
-       <Style.Triggers><DataTrigger Binding="{Binding SelectedPage}" Value="workstation"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
-      </Style></Button.Style>
-     </Button>
-     <ToggleButton x:Name="MuteToggleButton" Width="44" Height="44" Margin="0" Padding="0"
-                   Checked="MuteToggle_Changed" Unchecked="MuteToggle_Changed" PreviewGotKeyboardFocus="MuteToggle_PreviewGotKeyboardFocus"
-                   FocusVisualStyle="{DynamicResource FocusRing}" AutomationProperties.AutomationId="Workstation.Mute">
-      <ToggleButton.Style>
-       <Style TargetType="ToggleButton" BasedOn="{StaticResource {x:Type ToggleButton}}">
-        <Setter Property="Background" Value="Transparent"/><Setter Property="BorderBrush" Value="Transparent"/>
-        <Setter Property="Visibility" Value="Collapsed"/>
-        <Style.Triggers>
-         <DataTrigger Binding="{Binding SelectedPage}" Value="workstation"><Setter Property="Visibility" Value="Visible"/></DataTrigger>
-         <Trigger Property="IsMouseOver" Value="True"><Setter Property="Background" Value="{DynamicResource SurfaceHover}"/></Trigger>
-         <Trigger Property="IsChecked" Value="True"><Setter Property="Foreground" Value="{DynamicResource Accent}"/><Setter Property="Background" Value="{DynamicResource AccentBackground}"/></Trigger>
-        </Style.Triggers>
-       </Style>
-      </ToggleButton.Style>
-      <Path Width="22" Height="22" Stretch="Uniform" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ToggleButton}}"
-            StrokeThickness="1.7" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" IsHitTestVisible="False">
-       <Path.Style><Style TargetType="Path">
-        <Setter Property="Data" Value="M 2,8 L 6,8 11,4 11,20 6,16 2,16 Z M 15,8 Q 19,12 15,16 M 18,5 Q 25,12 18,19"/>
-        <Style.Triggers><DataTrigger Binding="{Binding IsChecked, RelativeSource={RelativeSource AncestorType=ToggleButton}}" Value="True">
-         <Setter Property="Data" Value="M 2,8 L 6,8 11,4 11,20 6,16 2,16 Z M 15,9 L 21,15 M 21,9 L 15,15"/>
-        </DataTrigger></Style.Triggers>
-       </Style></Path.Style>
-      </Path>
-     </ToggleButton>
      <Grid Margin="0,0,8,0">
      <ToggleButton AutomationProperties.AutomationId="Workstation.PreferenceNoticeButton" x:Name="PreferenceNoticeButton" Width="44" Height="44" Margin="0" Padding="0" ToolTip="{DynamicResource Work.Notice}" AutomationProperties.Name="{DynamicResource Work.Notice}">
       <Grid><Path Data="M 3,14 L 5,11 V 7 A 4,4 0 0 1 13,7 V 11 L 15,14 Z M 7,16 A 2,2 0 0 0 11,16" Stroke="{DynamicResource Ink}" StrokeThickness="1.5" StrokeLineJoin="Round" Width="18" Height="18"/>
@@ -171,13 +136,13 @@
        <Button AutomationProperties.AutomationId="Workstation.ResumeSupply" x:Name="ResumeSupply" Grid.Column="4" Content="{DynamicResource Work.Resume}" Click="ResumeSupply_Click" Visibility="{Binding ResumeVisibility}" IsEnabled="{Binding CanResumeInViewport}" MinHeight="44" Margin="12,0,0,0" VerticalAlignment="Center" Style="{StaticResource StationButton}" ToolTip="{DynamicResource Work.ResumeHelp}"/>
        <ScrollViewer x:Name="StatusDiagnostics" VerticalScrollBarVisibility="Disabled" HorizontalScrollBarVisibility="Disabled" MaxHeight="40" VerticalAlignment="Center">
         <DockPanel LastChildFill="True">
-         <Ellipse x:Name="WorkStatusDot" DockPanel.Dock="Left" Width="9" Height="9" Margin="0,0,8,0" VerticalAlignment="Center">
+         <Ellipse x:Name="WorkStatusDot" Visibility="{Binding StationAlertVisibility}" DockPanel.Dock="Left" Width="9" Height="9" Margin="0,0,8,0" VerticalAlignment="Center">
           <Ellipse.Style><Style TargetType="Ellipse"><Setter Property="Fill" Value="{DynamicResource Warning}"/><Style.Triggers>
            <DataTrigger Binding="{Binding OperatorStatusTone}" Value="Ready"><Setter Property="Fill" Value="{DynamicResource Success}"/></DataTrigger>
            <DataTrigger Binding="{Binding OperatorStatusTone}" Value="Blocked"><Setter Property="Fill" Value="{DynamicResource Danger}"/></DataTrigger>
           </Style.Triggers></Style></Ellipse.Style>
          </Ellipse>
-         <TextBlock x:Name="WorkStatus" DockPanel.Dock="Left" Text="{Binding OperatorStatus}" ToolTip="{Binding OperatorStatus}" Margin="0,0,16,0" FontWeight="{x:Static type:UiTypography.Emphasis}" Foreground="{DynamicResource Ink}" VerticalAlignment="Center">
+         <TextBlock x:Name="WorkStatus" Visibility="{Binding StationAlertVisibility}" DockPanel.Dock="Left" Text="{Binding OperatorStatus}" ToolTip="{Binding OperatorStatus}" Margin="0,0,16,0" FontWeight="{x:Static type:UiTypography.Emphasis}" Foreground="{DynamicResource Ink}" VerticalAlignment="Center">
           <TextBlock.Style><Style TargetType="TextBlock">
            <Setter Property="FontSize" Value="{x:Static type:UiTypography.Body}"/>
            <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
@@ -190,13 +155,7 @@
          <TextBlock x:Name="SettingsRunMode" DockPanel.Dock="Left" Text="{Binding SettingsRunMode}" FontSize="{x:Static type:UiTypography.Label}" Margin="0,0,16,0" Foreground="{DynamicResource Muted}" VerticalAlignment="Center">
           <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding IsSettingsWorkspace}" Value="True"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></TextBlock.Style>
          </TextBlock>
-         <Border DockPanel.Dock="Left" Height="18" Width="1" Background="{DynamicResource Line}" Margin="0,0,12,0"/>
-         <Button DockPanel.Dock="Left" Content="{Binding ActiveFaultCode}" Click="FaultGuideForCode_Click" MinHeight="44" Margin="0,0,6,0"
-                 AutomationProperties.AutomationId="Workstation.ActiveFaultGuide" ToolTip="{DynamicResource Field.FaultGuide}">
-          <Button.Style><Style TargetType="Button" BasedOn="{StaticResource QuietButton}">
-           <Style.Triggers><DataTrigger Binding="{Binding ActiveFaultCode}" Value=""><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers>
-          </Style></Button.Style>
-         </Button>
+         <Border DockPanel.Dock="Left" Visibility="{Binding StationAlertVisibility}" Height="18" Width="1" Background="{DynamicResource Line}" Margin="0,0,12,0"/>
          <TextBlock AutomationProperties.AutomationId="Workstation.ActiveBlockingReasons" x:Name="ActiveBlockingReasons" Text="{Binding OperatorNotice}" ToolTip="{Binding OperatorNotice}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" FontSize="{x:Static type:UiTypography.Label}" Foreground="{DynamicResource Muted}" VerticalAlignment="Center" AutomationProperties.Name="{DynamicResource Work.StatusDescription}"/>
         </DockPanel>
        </ScrollViewer>
@@ -208,24 +167,16 @@
          <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Text" Value="{Binding PaceText}"/><Style.Triggers><DataTrigger Binding="{Binding IsCompact}" Value="True"><Setter Property="Text" Value="{Binding PaceCompact}"/></DataTrigger></Style.Triggers></Style></TextBlock.Style>
         </TextBlock>
        </Border>
-       <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center" Margin="8,0,0,0">
-        <Border Style="{DynamicResource RcsStatusPill}" ToolTip="{Binding RcsServiceStatus}"
-                AutomationProperties.AutomationId="Workstation.RcsStatus">
-         <TextBlock Text="{Binding RcsStatusLabel}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
-        </Border>
-        <Button x:Name="RcsConnection" AutomationProperties.AutomationId="Workstation.CheckRcs" Margin="4,0,0,0"
-                Content="{DynamicResource Work.HealthCheck}" Click="RcsConnection_Click" IsEnabled="{Binding CanCheckRcs}"
-                Style="{StaticResource StationButton}" FontSize="{x:Static type:UiTypography.Label}" Padding="8,0"
-                AutomationProperties.Name="{DynamicResource Work.CheckRcs}" AutomationProperties.ItemStatus="{Binding RcsButtonText}"
-                ToolTip="{DynamicResource Work.CheckRcsHelp}"/>
-       </StackPanel>
+       <Button x:Name="RcsConnection" Grid.Column="3" Margin="8,0,0,0" AutomationProperties.AutomationId="Workstation.RcsStatus" Click="CheckRcs_Click" IsEnabled="{Binding CanCheckRcs}"
+             Content="{Binding RcsButtonText}" Style="{DynamicResource RcsStatusPill}" ToolTip="{DynamicResource Work.CheckRcsHelp}"
+             ToolTipService.ShowOnDisabled="True" AutomationProperties.HelpText="{DynamicResource Work.CheckRcsHelp}"/>
       </Grid>
      </Grid>
     </Border>
    </DockPanel>
   </Border>
   <Border x:Name="DailyNavigation" Grid.RowSpan="4" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Line}" BorderThickness="0,0,1,0">
-   <Border.Style><Style TargetType="Border"><Setter Property="Width" Value="112"/><Style.Triggers><DataTrigger Binding="{Binding IsNavigationCollapsed, RelativeSource={RelativeSource AncestorType=Window}}" Value="True"><Setter Property="Width" Value="56"/></DataTrigger></Style.Triggers></Style></Border.Style>
+   <Border.Style><Style TargetType="Border"><Setter Property="MinWidth" Value="132"/><Style.Triggers><DataTrigger Binding="{Binding IsNavigationCollapsed, RelativeSource={RelativeSource AncestorType=Window}}" Value="True"><Setter Property="MinWidth" Value="0"/><Setter Property="Width" Value="56"/></DataTrigger></Style.Triggers></Style></Border.Style>
    <Grid>
     <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
     <Grid.Style><Style TargetType="Grid"><Setter Property="Margin" Value="8,12,8,8"/><Style.Triggers><DataTrigger Binding="{Binding IsNavigationCollapsed, RelativeSource={RelativeSource AncestorType=Window}}" Value="True"><Setter Property="Margin" Value="4,8,4,4"/></DataTrigger></Style.Triggers></Style></Grid.Style>

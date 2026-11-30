@@ -53,7 +53,6 @@ public partial class ToteSupplyStationWindow : UserControl
         var now = DateTimeOffset.Now;
         ClockText.Text = now.ToString("HH:mm:ss", CultureInfo.InvariantCulture);
         ClockText.ToolTip = now.ToString("yyyy-MM-dd HH:mm:ss zzz", CultureInfo.InvariantCulture);
-        MuteButton.Content = UiText.Get(host.ToteMuted ? "Tote.SoundOn" : "Tote.Mute");
         var assigned = tote.DispatchedCount;
         var plan = tote.PlannedCount;
         CountText.Text = plan is { } target ? UiText.Format("Tote.Progress", assigned, target) : UiText.Format("Tote.AssignedCount", assigned);
@@ -124,11 +123,9 @@ public partial class ToteSupplyStationWindow : UserControl
         host.FocusToteLane();
     }
 
-    async void CheckRcs_Click(object sender, RoutedEventArgs args) => await host.ViewModel.CheckRcsAsync();
-    void FaultGuide_Click(object sender, RoutedEventArgs args) => host.OpenFaultGuide();
-    void FaultGuideForCode_Click(object sender, RoutedEventArgs args) => host.OpenFaultGuide(host.ViewModel.ActiveFaultCode);
-    void Mute_Click(object sender, RoutedEventArgs args) { host.ToggleToteMute(); Refresh(); }
-    void Settings_Click(object sender, RoutedEventArgs args) => host.OpenToteSettings();
+    async void CheckRcs_Click(object sender, RoutedEventArgs args) => await host.CheckRcsConnectionAsync();
+    void Settings_Click(object sender, RoutedEventArgs args) => host.OpenStationSettings();
+    void MinimizeFullScreen_Click(object sender, RoutedEventArgs args) => host.WindowState = WindowState.Minimized;
+    void ExitFullScreen_Click(object sender, RoutedEventArgs args) => host.Close();
     void History_Click(object sender, RoutedEventArgs args) => host.OpenToteHistory();
-    void Exit_Click(object sender, RoutedEventArgs args) => host.Close();
 }

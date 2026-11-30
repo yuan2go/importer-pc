@@ -2,9 +2,9 @@
  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
  xmlns:type="clr-namespace:Ipc.Presentation.Wpf;assembly=Ipc.Presentation.Wpf">
   <Style x:Key="OperationsMaintenanceAction" TargetType="Button">
-   <Setter Property="Margin" Value="4"/>
-   <Setter Property="Padding" Value="12,9"/>
-   <Setter Property="MinHeight" Value="68"/>
+   <Setter Property="Margin" Value="3,2"/>
+   <Setter Property="Padding" Value="12,6"/>
+   <Setter Property="MinHeight" Value="64"/>
    <Setter Property="Background" Value="{DynamicResource Soft}"/>
    <Setter Property="BorderBrush" Value="{DynamicResource Line}"/>
    <Setter Property="Foreground" Value="{DynamicResource Ink}"/>
@@ -17,7 +17,7 @@
        <StackPanel VerticalAlignment="Center">
         <TextBlock Text="{Binding Content, RelativeSource={RelativeSource TemplatedParent}}" TextWrapping="Wrap"
                    FontWeight="{x:Static type:UiTypography.Emphasis}"/>
-        <TextBlock Text="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" Style="{DynamicResource FieldLabel}" Margin="0,3,0,0"/>
+        <TextBlock Text="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" Style="{DynamicResource FieldLabel}" TextWrapping="Wrap" Margin="0,2,0,0"/>
        </StackPanel>
       </Border>
      </ControlTemplate>

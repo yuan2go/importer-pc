@@ -20,15 +20,22 @@ public partial class SupplyStationWindow
         System.Windows.Automation.AutomationProperties.SetName(NavigationToggle, (string)NavigationToggle.Content);
     }
     void NavigationToggle_Click(object sender, RoutedEventArgs e) { navigationCollapsed = !IsNavigationCollapsed; ApplyNavigation(); }
-    void StationSettings_Click(object sender, RoutedEventArgs e)
+    void StationSettings_Click(object sender, RoutedEventArgs e) => OpenStationSettings();
+
+    internal void OpenStationSettings(string? position = null)
     {
-        if (ActivateSettingsWindow()) return;
+        if (ActivateSettingsWindow())
+        {
+            if (position is not null) settingsWindow?.ShowCameraCode(position);
+            return;
+        }
         try
         {
             var settings = new StationSettingsWindow(ViewModel, maintenance) { Owner = this };
             settingsWindow = settings;
             settings.Closed += (_, _) => { if (settingsWindow == settings) settingsWindow = null; EnforceManagementModeView(); };
             settings.Show();
+            if (position is not null) settings.ShowCameraCode(position);
         }
         catch (Exception error) { ViewModel.Message = ChineseInterfaceText.ParameterMessage(error.Message, "设置窗口未能打开，原输入保留。"); }
     }

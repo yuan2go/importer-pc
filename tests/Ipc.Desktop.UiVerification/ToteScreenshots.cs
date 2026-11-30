@@ -16,6 +16,7 @@ static partial class Program
     static async Task CaptureToteStation(string root, string evidence, List<string> lines)
     {
         const string chuteCode = "Wi-08";
+        const string historyBarcode = "6950123456833";
         await using var fixture = new ManualSupplyHarness(root, Path.Combine(evidence, "tote"), deferred: false);
         fixture.Peer.HeartbeatTransform = body => body.Replace("\"TASKING\"", "\"IDLE\"", StringComparison.Ordinal);
         fixture.Peer.ReplyWaveNo = "WAVE-001";
@@ -64,7 +65,7 @@ static partial class Program
         plan.Text = "3";
         container.Focus();
         plan.Focus();
-        var left = await fixture.App.SubmitParcelBarcodeAsync(await fixture.Command("left", "6950123456833"), default);
+        var left = await fixture.App.SubmitParcelBarcodeAsync(await fixture.Command("left", historyBarcode), default);
         if (left.OperationId is null) throw new InvalidOperationException(left.Detail);
         await AwaitUi(() => model.Left.ShowConfirmedTask &&
             ((TextBlock)page.FindName("CountText")).Text == UiText.Format("Tote.Progress", 1, 3));
@@ -145,6 +146,13 @@ static partial class Program
             leftHistory.BringIntoView();
             rightHistory.BringIntoView();
             await Capture(window, 1366, 768, evidence, "pr8-tote-history-en", lines);
+            var barcodeColumn = table.Columns.Single(column => Equals(column.Header, UiText.Get("Tote.HistoryBarcode")));
+            var barcodeCell = barcodeColumn.GetCellContent(table.Items[0]);
+            if (barcodeCell is null || Visuals<ChuteCodeCells>(barcodeCell).Any() ||
+                Visuals<TextBlock>(barcodeCell).SingleOrDefault(text => text.Text == historyBarcode) is not { IsVisible: true } barcodeText ||
+                !Equals(barcodeText.ToolTip, historyBarcode) || !FitsOneLine(barcodeText, historyBarcode, barcodeText.ActualWidth))
+                throw new InvalidOperationException("The 13-digit barcode must fit in the scan history cell and remain fully available in its tooltip.");
+            lines.Add("PASS TOTE the complete 13-digit barcode fits on one line in scan history");
             leftHistory.IsExpanded = rightHistory.IsExpanded = false;
             lines.Add("PASS PR8 Tote single-row toolbar, one manual heartbeat, populated history and empty state");
 

@@ -1,3 +1,4 @@
+using Ipc.Presentation.Wpf;
 using Ipc.Application.Contracts;
 using Ipc.Platform;
 
@@ -26,7 +27,7 @@ public partial class ParcelViewModel
         var current = snapshot.Configuration;
         var effective = current.Effective;
         if (ParcelConnectionSetup.IsDeferred(effective, target.DeviceId ?? target.InstanceId))
-            return new("连接待配置", "", "当前运行配置尚未启用此连接。", "填写连接参数并保存，按保存回执确认已生效或待重启。", "warning");
+            return new(UiText.Get("Param.ConnectionPending"), "", "", UiText.Get("Param.ConnectionSaveHint"), "warning");
         var now = DateTimeOffset.UtcNow;
         string identity, address, status, evidence = "", notice = ""; bool ready;
         if (target.DeviceId is { } device)
@@ -83,7 +84,7 @@ public partial class ParcelViewModel
         // Effective fingerprint, never the edited candidate or Pending identity.
         var fingerprint = Wire.Hash(Wire.Encode(effective))[..12];
         var confirmation = current.Status == "ActivationFailed" || current.Confirmation is not { Required: false } ? " · 启动检查未完成" : "";
-        if (current.Pending is not null) notice += (notice.Length == 0 ? "" : "\n") + "另有已保存设置待生效；当前连接仍使用以上运行配置。请按保存回执处理当前责任或重启。";
+        if (current.Pending is not null) notice += (notice.Length == 0 ? "" : "\n") + UiText.Get("Param.ConnectionPendingHint");
         return new($"运行连接：{status}{confirmation}", address, $"运行版本：{identity} · 配置标识 {fingerprint}" + evidence,
             notice, !ready || confirmation.Length > 0 ? "warning" : "ready");
     }

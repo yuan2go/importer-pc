@@ -917,10 +917,10 @@
   <sys:String x:Key="Param.StationHeader" xml:space="preserve">供包台标识</sys:String>
   <sys:String x:Key="Param.StationHint" xml:space="preserve">填写 RCS 分配的仓、生产线和供包台编号。</sys:String>
   <sys:String x:Key="Param.StationCode" xml:space="preserve">供包台编码 *</sys:String>
-  <sys:String x:Key="Param.StationCodeHint" xml:space="preserve">RCS 分配给整台供包台的编码，左右取格口和心跳共用。</sys:String>
+  <sys:String x:Key="Param.StationCodeHint" xml:space="preserve">左右工位共用的供包台编号。</sys:String>
   <sys:String x:Key="Param.RcsService" xml:space="preserve">RCS 服务</sys:String>
   <sys:String x:Key="Param.RcsProtocol" xml:space="preserve">协议与心跳</sys:String>
-  <sys:String x:Key="Param.RcsBoth" xml:space="preserve">两个工位共用此 RCS 地址。保存后按提示重连或重启。</sys:String>
+  <sys:String x:Key="Param.RcsBoth" xml:space="preserve">左右工位共用此地址。</sys:String>
   <sys:String x:Key="Param.TargetRequired" xml:space="preserve">服务地址 *</sys:String>
   <sys:String x:Key="Param.Target" xml:space="preserve">服务地址</sys:String>
   <sys:String x:Key="Param.AddressHelp" xml:space="preserve">HTTP(S) 地址，路径为 /rcs/sorter/api。</sys:String>
@@ -936,7 +936,7 @@
   <sys:String x:Key="Param.CameraIp" xml:space="preserve">相机网络地址</sys:String>
   <sys:String x:Key="Param.CameraIpHelp" xml:space="preserve">相机的 IP 地址（软件不会修改相机设置）。</sys:String>
   <sys:String x:Key="Param.CameraSerial" xml:space="preserve">相机序列号</sys:String>
-  <sys:String x:Key="Param.CameraSerialHelp" xml:space="preserve">根据 IP 自动读取并随设置保存；已有设备身份保持不变。更换同一 IP 的相机后，可点击“重新读取”。</sys:String>
+  <sys:String x:Key="Param.CameraSerialHelp" xml:space="preserve">按 IP 自动读取。</sys:String>
   <sys:String x:Key="Param.CameraChoice" xml:space="preserve">识码方式</sys:String>
   <sys:String x:Key="Param.CameraIpLabel" xml:space="preserve">IP 地址</sys:String>
   <sys:String x:Key="Param.CameraConnection" xml:space="preserve">相机连接方式</sys:String>
@@ -1679,4 +1679,40 @@
   <sys:String x:Key="Debug.PreviewInvalid" xml:space="preserve">画面身份或时间无效，等待当前连接的新帧</sys:String>
   <sys:String x:Key="Debug.PreviewStopped" xml:space="preserve">预览已停止</sys:String>
   <sys:String x:Key="Debug.PreviewDisconnected" xml:space="preserve">实时预览暂不可用，请检查相机连接；状态会自动更新。</sys:String>
+  <sys:String x:Key="Param.ConnectionPending" xml:space="preserve">连接待配置</sys:String>
+  <sys:String x:Key="Param.ConnectionSaveHint" xml:space="preserve">填写并保存连接设置。</sys:String>
+  <sys:String x:Key="Param.ConnectionPendingHint" xml:space="preserve">另有已保存更改等待生效。</sys:String>
+  <sys:String x:Key="Param.CameraCodeHint" xml:space="preserve">留空时停用本工位。</sys:String>
+  <sys:String x:Key="Param.HeartbeatHint" xml:space="preserve">默认 1000 ms。</sys:String>
+  <sys:String x:Key="Param.RequestTimeoutHint" xml:space="preserve">连接、发送和接收共用时限。</sys:String>
+  <sys:String x:Key="Param.StillHint" xml:space="preserve">0 表示识别每帧。</sys:String>
+  <sys:String x:Key="Param.CodeFormatsHint" xml:space="preserve">只选择面单使用的码制。</sys:String>
+  <sys:String x:Key="Param.InvertHint" xml:space="preserve">识别深底浅色条码。</sys:String>
+  <sys:String x:Key="Param.ReadSerialAgain" xml:space="preserve">重新读取</sys:String>
+  <sys:String x:Key="Param.SendToException" xml:space="preserve">送往异常口（默认）</sys:String>
+  <sys:String x:Key="Param.KeepAtPosition" xml:space="preserve">留在原位，人工处理</sys:String>
+  <sys:String x:Key="Param.RcsAssignsChute" xml:space="preserve">由 RCS 分配（默认）</sys:String>
+  <sys:String x:Key="Param.OtherSettings" xml:space="preserve">其他设置</sys:String>
+  <sys:String x:Key="Param.Port" xml:space="preserve">端口</sys:String>
+  <sys:String x:Key="Param.ProtocolSource" xml:space="preserve">协议来源</sys:String>
+  <sys:String x:Key="Param.ProtocolLanguage" xml:space="preserve">协议语言</sys:String>
+  <sys:String x:Key="Param.MockReply" xml:space="preserve">模拟返回方式</sys:String>
+  <sys:String x:Key="Param.MockDecision" xml:space="preserve">模拟业务结果</sys:String>
+  <sys:String x:Key="Param.MockDone" xml:space="preserve">查询时报告完成</sys:String>
+  <sys:String x:Key="Param.CodeEncoding" xml:space="preserve">条码字符编码</sys:String>
+  <sys:String x:Key="Param.CodeFormats" xml:space="preserve">条码种类</sys:String>
+  <sys:String x:Key="Param.InvertCodes" xml:space="preserve">识别反色条码</sys:String>
+  <sys:String x:Key="Param.EntityMode" xml:space="preserve">包裹关联方式</sys:String>
+  <sys:String x:Key="Param.ReadoutMode" xml:space="preserve">读码结果处理</sys:String>
+  <sys:String x:Key="Param.DriverQueue" xml:space="preserve">驱动队列容量</sys:String>
+  <sys:String x:Key="Param.DriverQueueBytes" xml:space="preserve">驱动队列内存上限</sys:String>
+  <sys:String x:Key="Param.Still" xml:space="preserve">放稳后再识别</sys:String>
+  <sys:String x:Key="Param.Quantity" xml:space="preserve">请求数量</sys:String>
+  <sys:String x:Key="Param.ChuteMode" xml:space="preserve">格口分配方式</sys:String>
+  <sys:String x:Key="Param.ChuteCode" xml:space="preserve">格口编码</sys:String>
+  <sys:String x:Key="Param.SpecifyChute" xml:space="preserve">指定格口</sys:String>
+  <sys:String x:Key="Param.RequestIdStart" xml:space="preserve">请求编号起点</sys:String>
+  <sys:String x:Key="Param.RequestIdCount" xml:space="preserve">请求编号数量</sys:String>
+  <sys:String x:Key="Param.AllowedAccounts" xml:space="preserve">允许登录的账号</sys:String>
+  <sys:String x:Key="Param.AccountRoles" xml:space="preserve">账号权限</sys:String>
 </ResourceDictionary>

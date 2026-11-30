@@ -917,10 +917,10 @@ Select Scan to start.</sys:String>
   <sys:String x:Key="Param.StationHeader" xml:space="preserve">Workstation identity</sys:String>
   <sys:String x:Key="Param.StationHint" xml:space="preserve">Enter the warehouse, line and workstation codes assigned by RCS.</sys:String>
   <sys:String x:Key="Param.StationCode" xml:space="preserve">Workstation code *</sys:String>
-  <sys:String x:Key="Param.StationCodeHint" xml:space="preserve">RCS code for this whole workstation, shared by both lanes for chute requests and heartbeats.</sys:String>
+  <sys:String x:Key="Param.StationCodeHint" xml:space="preserve">One station code for both positions.</sys:String>
   <sys:String x:Key="Param.RcsService" xml:space="preserve">RCS service</sys:String>
   <sys:String x:Key="Param.RcsProtocol" xml:space="preserve">Protocol and heartbeat</sys:String>
-  <sys:String x:Key="Param.RcsBoth" xml:space="preserve">Both stations use this RCS address. Follow the prompt to reconnect or restart after saving.</sys:String>
+  <sys:String x:Key="Param.RcsBoth" xml:space="preserve">Both positions use this address.</sys:String>
   <sys:String x:Key="Param.TargetRequired" xml:space="preserve">Service address *</sys:String>
   <sys:String x:Key="Param.Target" xml:space="preserve">Service address</sys:String>
   <sys:String x:Key="Param.AddressHelp" xml:space="preserve">HTTP(S) address with the path /rcs/sorter/api.</sys:String>
@@ -936,7 +936,7 @@ Select Scan to start.</sys:String>
   <sys:String x:Key="Param.CameraIp" xml:space="preserve">Camera IP address</sys:String>
   <sys:String x:Key="Param.CameraIpHelp" xml:space="preserve">IP address of the camera. This does not change the camera's settings.</sys:String>
   <sys:String x:Key="Param.CameraSerial" xml:space="preserve">Camera serial number</sys:String>
-  <sys:String x:Key="Param.CameraSerialHelp" xml:space="preserve">The serial number is read by IP and saved with settings. The existing device identity is retained. After replacing a camera at the same IP, select Read again.</sys:String>
+  <sys:String x:Key="Param.CameraSerialHelp" xml:space="preserve">Read automatically from the IP address.</sys:String>
   <sys:String x:Key="Param.CameraChoice" xml:space="preserve">Reading method</sys:String>
   <sys:String x:Key="Param.CameraIpLabel" xml:space="preserve">IP address</sys:String>
   <sys:String x:Key="Param.CameraConnection" xml:space="preserve">Camera connection</sys:String>
@@ -1679,4 +1679,40 @@ Startup configuration · {3}</sys:String>
   <sys:String x:Key="Debug.PreviewInvalid" xml:space="preserve">The frame identity or timestamp was invalid. Waiting for a new frame.</sys:String>
   <sys:String x:Key="Debug.PreviewStopped" xml:space="preserve">Preview stopped</sys:String>
   <sys:String x:Key="Debug.PreviewDisconnected" xml:space="preserve">Live preview is temporarily unavailable. Check the camera connection. The status will update automatically.</sys:String>
+  <sys:String x:Key="Param.ConnectionPending" xml:space="preserve">Connection not configured</sys:String>
+  <sys:String x:Key="Param.ConnectionSaveHint" xml:space="preserve">Enter and save the connection settings.</sys:String>
+  <sys:String x:Key="Param.ConnectionPendingHint" xml:space="preserve">Other saved changes are pending.</sys:String>
+  <sys:String x:Key="Param.CameraCodeHint" xml:space="preserve">Leave blank to disable this position.</sys:String>
+  <sys:String x:Key="Param.HeartbeatHint" xml:space="preserve">Default 1000 ms.</sys:String>
+  <sys:String x:Key="Param.RequestTimeoutHint" xml:space="preserve">One limit for connecting, sending and receiving.</sys:String>
+  <sys:String x:Key="Param.StillHint" xml:space="preserve">Use 0 to scan every frame.</sys:String>
+  <sys:String x:Key="Param.CodeFormatsHint" xml:space="preserve">Select the formats used on your labels.</sys:String>
+  <sys:String x:Key="Param.InvertHint" xml:space="preserve">Read light barcodes on dark backgrounds.</sys:String>
+  <sys:String x:Key="Param.ReadSerialAgain" xml:space="preserve">Read again</sys:String>
+  <sys:String x:Key="Param.SendToException" xml:space="preserve">Send to exception chute (default)</sys:String>
+  <sys:String x:Key="Param.KeepAtPosition" xml:space="preserve">Keep at position for manual handling</sys:String>
+  <sys:String x:Key="Param.RcsAssignsChute" xml:space="preserve">Assigned by RCS (default)</sys:String>
+  <sys:String x:Key="Param.OtherSettings" xml:space="preserve">Other settings</sys:String>
+  <sys:String x:Key="Param.Port" xml:space="preserve">Port</sys:String>
+  <sys:String x:Key="Param.ProtocolSource" xml:space="preserve">Protocol source</sys:String>
+  <sys:String x:Key="Param.ProtocolLanguage" xml:space="preserve">Protocol language</sys:String>
+  <sys:String x:Key="Param.MockReply" xml:space="preserve">Simulated reply mode</sys:String>
+  <sys:String x:Key="Param.MockDecision" xml:space="preserve">Simulated outcome</sys:String>
+  <sys:String x:Key="Param.MockDone" xml:space="preserve">Report completion on query</sys:String>
+  <sys:String x:Key="Param.CodeEncoding" xml:space="preserve">Barcode character encoding</sys:String>
+  <sys:String x:Key="Param.CodeFormats" xml:space="preserve">Barcode formats</sys:String>
+  <sys:String x:Key="Param.InvertCodes" xml:space="preserve">Read inverted barcodes</sys:String>
+  <sys:String x:Key="Param.EntityMode" xml:space="preserve">Parcel association</sys:String>
+  <sys:String x:Key="Param.ReadoutMode" xml:space="preserve">Barcode result handling</sys:String>
+  <sys:String x:Key="Param.DriverQueue" xml:space="preserve">Driver queue capacity</sys:String>
+  <sys:String x:Key="Param.DriverQueueBytes" xml:space="preserve">Driver queue memory limit</sys:String>
+  <sys:String x:Key="Param.Still" xml:space="preserve">Scan after settling</sys:String>
+  <sys:String x:Key="Param.Quantity" xml:space="preserve">Requested quantity</sys:String>
+  <sys:String x:Key="Param.ChuteMode" xml:space="preserve">Chute assignment</sys:String>
+  <sys:String x:Key="Param.ChuteCode" xml:space="preserve">Chute code</sys:String>
+  <sys:String x:Key="Param.SpecifyChute" xml:space="preserve">Specify chute</sys:String>
+  <sys:String x:Key="Param.RequestIdStart" xml:space="preserve">Starting request ID</sys:String>
+  <sys:String x:Key="Param.RequestIdCount" xml:space="preserve">Request ID count</sys:String>
+  <sys:String x:Key="Param.AllowedAccounts" xml:space="preserve">Allowed accounts</sys:String>
+  <sys:String x:Key="Param.AccountRoles" xml:space="preserve">Account permissions</sys:String>
 </ResourceDictionary>

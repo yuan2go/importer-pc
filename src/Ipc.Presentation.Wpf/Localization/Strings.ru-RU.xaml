@@ -917,10 +917,10 @@
   <sys:String x:Key="Param.StationHeader" xml:space="preserve">Идентификация станции</sys:String>
   <sys:String x:Key="Param.StationHint" xml:space="preserve">Укажите коды склада, линии и станции, назначенные в RCS.</sys:String>
   <sys:String x:Key="Param.StationCode" xml:space="preserve">Код станции *</sys:String>
-  <sys:String x:Key="Param.StationCodeHint" xml:space="preserve">Код всей станции в RCS. Оба поста используют его для запросов ячеек и проверки связи.</sys:String>
+  <sys:String x:Key="Param.StationCodeHint" xml:space="preserve">Общий код станции для обоих постов.</sys:String>
   <sys:String x:Key="Param.RcsService" xml:space="preserve">Служба RCS</sys:String>
   <sys:String x:Key="Param.RcsProtocol" xml:space="preserve">Протокол и проверка связи</sys:String>
-  <sys:String x:Key="Param.RcsBoth" xml:space="preserve">Оба поста используют этот адрес RCS. После сохранения переподключитесь или перезапустите программу по подсказке.</sys:String>
+  <sys:String x:Key="Param.RcsBoth" xml:space="preserve">Оба поста используют этот адрес.</sys:String>
   <sys:String x:Key="Param.TargetRequired" xml:space="preserve">Адрес службы *</sys:String>
   <sys:String x:Key="Param.Target" xml:space="preserve">Адрес службы</sys:String>
   <sys:String x:Key="Param.AddressHelp" xml:space="preserve">Адрес HTTP(S) с путём /rcs/sorter/api.</sys:String>
@@ -936,7 +936,7 @@
   <sys:String x:Key="Param.CameraIp" xml:space="preserve">IP-адрес камеры</sys:String>
   <sys:String x:Key="Param.CameraIpHelp" xml:space="preserve">IP-адрес камеры. Настройки камеры не изменяются.</sys:String>
   <sys:String x:Key="Param.CameraSerial" xml:space="preserve">Серийный номер камеры</sys:String>
-  <sys:String x:Key="Param.CameraSerialHelp" xml:space="preserve">Номер считывается по IP и сохраняется с настройками. Существующий идентификатор сохраняется. После замены камеры с тем же IP выберите «Считать снова».</sys:String>
+  <sys:String x:Key="Param.CameraSerialHelp" xml:space="preserve">Считывается автоматически по IP-адресу.</sys:String>
   <sys:String x:Key="Param.CameraChoice" xml:space="preserve">Способ считывания</sys:String>
   <sys:String x:Key="Param.CameraIpLabel" xml:space="preserve">IP-адрес</sys:String>
   <sys:String x:Key="Param.CameraConnection" xml:space="preserve">Подключение камеры</sys:String>
@@ -1679,4 +1679,40 @@
   <sys:String x:Key="Debug.PreviewInvalid" xml:space="preserve">Идентификатор или время кадра недействительны. Ожидание нового кадра.</sys:String>
   <sys:String x:Key="Debug.PreviewStopped" xml:space="preserve">Просмотр остановлен</sys:String>
   <sys:String x:Key="Debug.PreviewDisconnected" xml:space="preserve">Видео временно недоступно. Проверьте подключение камеры. Статус обновится автоматически.</sys:String>
+  <sys:String x:Key="Param.ConnectionPending" xml:space="preserve">Подключение не настроено</sys:String>
+  <sys:String x:Key="Param.ConnectionSaveHint" xml:space="preserve">Введите и сохраните настройки подключения.</sys:String>
+  <sys:String x:Key="Param.ConnectionPendingHint" xml:space="preserve">Другие сохранённые изменения ожидают применения.</sys:String>
+  <sys:String x:Key="Param.CameraCodeHint" xml:space="preserve">Оставьте пустым, чтобы отключить пост.</sys:String>
+  <sys:String x:Key="Param.HeartbeatHint" xml:space="preserve">По умолчанию 1000 мс.</sys:String>
+  <sys:String x:Key="Param.RequestTimeoutHint" xml:space="preserve">Общий лимит подключения, отправки и ответа.</sys:String>
+  <sys:String x:Key="Param.StillHint" xml:space="preserve">0 — распознавать каждый кадр.</sys:String>
+  <sys:String x:Key="Param.CodeFormatsHint" xml:space="preserve">Выберите форматы кодов на этикетках.</sys:String>
+  <sys:String x:Key="Param.InvertHint" xml:space="preserve">Распознавать светлые коды на тёмном фоне.</sys:String>
+  <sys:String x:Key="Param.ReadSerialAgain" xml:space="preserve">Считать заново</sys:String>
+  <sys:String x:Key="Param.SendToException" xml:space="preserve">В отвод исключений (по умолчанию)</sys:String>
+  <sys:String x:Key="Param.KeepAtPosition" xml:space="preserve">Оставить на посту для ручной обработки</sys:String>
+  <sys:String x:Key="Param.RcsAssignsChute" xml:space="preserve">Назначает RCS (по умолчанию)</sys:String>
+  <sys:String x:Key="Param.OtherSettings" xml:space="preserve">Другие настройки</sys:String>
+  <sys:String x:Key="Param.Port" xml:space="preserve">Порт</sys:String>
+  <sys:String x:Key="Param.ProtocolSource" xml:space="preserve">Источник протокола</sys:String>
+  <sys:String x:Key="Param.ProtocolLanguage" xml:space="preserve">Язык протокола</sys:String>
+  <sys:String x:Key="Param.MockReply" xml:space="preserve">Режим ответа симулятора</sys:String>
+  <sys:String x:Key="Param.MockDecision" xml:space="preserve">Результат симуляции</sys:String>
+  <sys:String x:Key="Param.MockDone" xml:space="preserve">Сообщать о завершении по запросу</sys:String>
+  <sys:String x:Key="Param.CodeEncoding" xml:space="preserve">Кодировка символов штрихкода</sys:String>
+  <sys:String x:Key="Param.CodeFormats" xml:space="preserve">Форматы штрихкодов</sys:String>
+  <sys:String x:Key="Param.InvertCodes" xml:space="preserve">Читать инверсные штрихкоды</sys:String>
+  <sys:String x:Key="Param.EntityMode" xml:space="preserve">Привязка посылки</sys:String>
+  <sys:String x:Key="Param.ReadoutMode" xml:space="preserve">Обработка результатов считывания</sys:String>
+  <sys:String x:Key="Param.DriverQueue" xml:space="preserve">Ёмкость очереди драйвера</sys:String>
+  <sys:String x:Key="Param.DriverQueueBytes" xml:space="preserve">Лимит памяти очереди драйвера</sys:String>
+  <sys:String x:Key="Param.Still" xml:space="preserve">Распознавать после остановки</sys:String>
+  <sys:String x:Key="Param.Quantity" xml:space="preserve">Количество в запросе</sys:String>
+  <sys:String x:Key="Param.ChuteMode" xml:space="preserve">Назначение ячейки</sys:String>
+  <sys:String x:Key="Param.ChuteCode" xml:space="preserve">Код ячейки</sys:String>
+  <sys:String x:Key="Param.SpecifyChute" xml:space="preserve">Указать ячейку</sys:String>
+  <sys:String x:Key="Param.RequestIdStart" xml:space="preserve">Начальный номер запроса</sys:String>
+  <sys:String x:Key="Param.RequestIdCount" xml:space="preserve">Количество номеров запросов</sys:String>
+  <sys:String x:Key="Param.AllowedAccounts" xml:space="preserve">Разрешённые учётные записи</sys:String>
+  <sys:String x:Key="Param.AccountRoles" xml:space="preserve">Права учётных записей</sys:String>
 </ResourceDictionary>

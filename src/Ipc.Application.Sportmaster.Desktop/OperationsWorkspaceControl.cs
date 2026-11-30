@@ -459,7 +459,7 @@ public sealed partial class OperationsWorkspaceControl : UserControl
     }
     FrameworkElement Maintenance()
     {
-        var body = new StackPanel { Margin = new(24, 10, 24, 4) };
+        var body = new StackPanel { Margin = new(24, 8, 24, 16) };
 
         StackPanel Group(string title, string id, bool danger = false)
         {
@@ -468,12 +468,12 @@ public sealed partial class OperationsWorkspaceControl : UserControl
             heading.FontSize = UiTypography.Position;
             heading.FontWeight = UiTypography.Emphasis;
             if (danger) heading.SetResourceReference(TextBlock.ForegroundProperty, "Danger");
-            var divider = new Border { Child = heading, BorderThickness = new(0, 0, 0, 1), Padding = new(0, 0, 0, 6),
-                Margin = new(4, 0, 4, 6) };
+            var divider = new Border { Child = heading, BorderThickness = new(0, 0, 0, 1), Padding = new(0, 0, 0, 4),
+                Margin = new(4, 0, 4, 4) };
             divider.SetResourceReference(Border.BorderBrushProperty, "Line");
             content.Children.Add(divider);
 
-            var card = new Border { Child = content, Padding = new(14, 8, 14, 8), Margin = new(0, 0, 0, 10) };
+            var card = new Border { Child = content, Padding = new(12, 6, 12, 6), Margin = new(0, 0, 0, 6) };
             card.SetResourceReference(StyleProperty, danger ? "OperationsDangerCard" : "WorkstationCard");
             AutomationProperties.SetAutomationId(card, id);
             body.Children.Add(card);
@@ -482,7 +482,8 @@ public sealed partial class OperationsWorkspaceControl : UserControl
 
         void AddTile(UniformGrid grid, Button action, string detail)
         {
-            action.Margin = new(4);
+            action.ClearValue(MinHeightProperty);
+            action.ClearValue(MarginProperty);
             action.Tag = detail;
             AutomationProperties.SetHelpText(action, detail);
             action.SetResourceReference(StyleProperty, "OperationsMaintenanceAction");
@@ -569,7 +570,8 @@ public sealed partial class OperationsWorkspaceControl : UserControl
         danger.Children.Add(offlineNotice);
         var openOffline = Action("Maintenance.Offline", UiText.Get("Ops.OpenOfflineAction"), offline);
         openOffline.HorizontalAlignment = HorizontalAlignment.Left;
-        openOffline.Margin = new(4);
+        openOffline.ClearValue(MinHeightProperty);
+        openOffline.ClearValue(MarginProperty);
         var offlineScope = UiText.Get("Ops.OfflineMaintenanceScope");
         openOffline.Tag = offlineScope;
         AutomationProperties.SetHelpText(openOffline, offlineScope);

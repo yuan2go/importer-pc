@@ -6,6 +6,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using Ipc.Application.Contracts;
 using Ipc.Platform;
+using Ipc.Presentation.Wpf;
 
 namespace Ipc.Application.ParcelFlow.Desktop;
 
@@ -85,7 +86,7 @@ public sealed class ManagementModeWindow : Window
             var grantedView = current.Authorized && entryName is null;
             if (previous.Authorized && !current.Authorized || previous.Configured != current.Configured || !current.Available) ClearSecrets();
             Title = heading.Text = !current.Available ? "管理模式不可用" : grantedView ? "管理模式" : current.Configured ? entryName is null ? "验证管理密码" : "进入" + entryName : "设置管理密码";
-            state.Text = current.HasUnsupportedCredentials ? "管理密码文件缺失或无法识别，请联系部署负责人处理。" : !current.Available ? "管理模式服务不可用，请用原安装包修复软件。" : grantedView ? "管理模式已开启 · " + current.ExpiresAt?.ToLocalTime().ToString("HH:mm") + " 自动退出\n进入或退出管理模式不影响正在进行的作业。" : current.Configured ? "输入管理密码以继续配置。管理模式 15 分钟后自动退出。" : "用于保护参数设置，请妥善保管。";
+            state.Text = current.HasUnsupportedCredentials ? "管理密码文件缺失或无法识别，请联系部署负责人处理。" : !current.Available ? "管理模式服务不可用，请用原安装包修复软件。" : grantedView ? "管理模式已开启 · " + current.ExpiresAt?.ToLocalTime().ToString("HH:mm") + " 自动退出\n进入或退出管理模式不影响正在进行的作业。" : current.Configured ? UiText.Format("Management.PasswordHint", (int)LocalManagementMode.DefaultSessionLifetime.TotalMinutes) : "用于保护参数设置，请妥善保管。";
             var preferredHeight = grantedView ? changeTools.IsExpanded ? 640 : 340 : current.Configured ? 400 : 540;
             if (lastPreferredHeight != preferredHeight) { Height = Math.Min(preferredHeight, MaxHeight); lastPreferredHeight = preferredHeight; }
             body.IsEnabled = true; leave.IsEnabled = current.Available;

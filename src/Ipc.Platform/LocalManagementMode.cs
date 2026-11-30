@@ -18,6 +18,7 @@ public sealed record ManagementModeDelegation(string Token, string SessionId, st
 // A station mode grant, never an operator or a hidden administrator account.
 public sealed partial class LocalManagementMode
 {
+    public static readonly TimeSpan DefaultSessionLifetime = TimeSpan.FromMinutes(60);
     public const int CredentialSchemaVersion = 2;
     static readonly System.Collections.Concurrent.ConcurrentDictionary<string, LocalManagementMode> stores = new(StringComparer.OrdinalIgnoreCase);
     public static LocalManagementMode ForRoot(string root) => stores.GetOrAdd(Path.GetFullPath(root), r => new(r));
@@ -224,8 +225,8 @@ public sealed partial class LocalManagementMode
             using var held = LockStore(); var s = Read(); var now = Now; CheckLock(s, now);
             if (!verified || s.Credential != credential) { Failed(s, "ManagementModeEnterFailed"); return null; }
             var secret = Convert.ToHexString(RandomNumberGenerator.GetBytes(32)); var id = Guid.NewGuid().ToString("N");
-            Save(s with { Failures = 0, LockedUntil = default, SessionHash = ProofHash(secret), SessionId = id, SessionExpires = now.AddMinutes(15), SessionEnteredAt = now, Delegations = [] }, "ManagementModeEntered");
-            Revoke(); revoked = new(); active = true; credentialHash = credential.Hash; sessionId = id; sessionSecret = secret; enteredAt = now; expires = now.AddMinutes(15); revoked.CancelAfter(TimeSpan.FromMinutes(15));
+            Save(s with { Failures = 0, LockedUntil = default, SessionHash = ProofHash(secret), SessionId = id, SessionExpires = now + DefaultSessionLifetime, SessionEnteredAt = now, Delegations = [] }, "ManagementModeEntered");
+            Revoke(); revoked = new(); active = true; credentialHash = credential.Hash; sessionId = id; sessionSecret = secret; enteredAt = now; expires = now + DefaultSessionLifetime; revoked.CancelAfter(DefaultSessionLifetime);
             return new(true, true, expires) { SessionId = id };
         }
     }
@@ -265,9 +266,12 @@ public sealed partial class LocalManagementMode
             lock (sync)
             {
                 // A late renewal reply must never revive an expired/replaced local session.
-                if (!active || revoked.IsCancellationRequested || Now >= expires || grant.SessionId != sessionId || grant.Token != sessionSecret || grant.ExpiresAt <= Now || grant.ExpiresAt > Now.AddMinutes(16))
+                var now = Now;
+                if (!active || revoked.IsCancellationRequested || now >= expires || grant.SessionId != sessionId || grant.Token != sessionSecret ||
+                    grant.ExpiresAt <= now || grant.ExpiresAt > now + DefaultSessionLifetime + TimeSpan.FromMinutes(1))
                     throw new UnauthorizedAccessException("原管理会话已到期或已更换，请重新验证管理密码。");
-                expires = grant.ExpiresAt; revoked.CancelAfter(expires - Now);
+                if (grant.ExpiresAt > expires) expires = grant.ExpiresAt;
+                revoked.CancelAfter(expires - now);
             }
             return InspectStatus();
         }
@@ -276,12 +280,12 @@ public sealed partial class LocalManagementMode
             using var held = LockStore(); var s = Read();
             if (expectedCommandSession.Value is { } expected && sessionId != expected)
                 throw new UnauthorizedAccessException("原管理会话已更换，不能续期其他窗口授权。");
-            if (!ValidSession(s) || s.SessionId != sessionId || s.SessionExpires <= Now)
+            var now = Now;
+            if (!ValidSession(s) || s.SessionId != sessionId || s.SessionExpires <= now)
                 throw new UnauthorizedAccessException("原管理会话已到期或已撤销，请重新验证管理密码。");
-            if (expires - Now > TimeSpan.FromMinutes(2)) throw new InvalidOperationException("管理模式剩余时间超过两分钟，暂不需要续期。");
-            var until = Now.AddMinutes(15);
+            var until = now + DefaultSessionLifetime;
             Save(s with { SessionExpires = until }, "ManagementModeRenewed");
-            expires = until; revoked.CancelAfter(TimeSpan.FromMinutes(15));
+            expires = until; revoked.CancelAfter(DefaultSessionLifetime);
             return new(true, true, until) { SessionId = sessionId };
         }
     }

@@ -1890,4 +1890,11 @@
   <sys:String x:Key="Settings.FieldRequired" xml:space="preserve">请填写{0}。</sys:String>
   <sys:String x:Key="Settings.FieldNumberRange" xml:space="preserve">请填写 {0}～{1} 范围内的整数。</sys:String>
   <sys:String x:Key="Settings.FieldInvalid" xml:space="preserve">请检查{0}的格式、长度或可选值。</sys:String>
+  <sys:String x:Key="Management.Menu" xml:space="preserve">管理授权</sys:String>
+  <sys:String x:Key="Management.Unavailable" xml:space="preserve">管理授权不可用</sys:String>
+  <sys:String x:Key="Management.Remaining" xml:space="preserve">已授权 · 剩 {0}:{1:00}</sys:String>
+  <sys:String x:Key="Management.ExpirySoon" xml:space="preserve">授权将在五分钟内到期。可延长授权，未保存的输入会保留。</sys:String>
+  <sys:String x:Key="Management.Exit" xml:space="preserve">退出管理模式</sys:String>
+  <sys:String x:Key="Management.SetPassword" xml:space="preserve">设置管理密码</sys:String>
+  <sys:String x:Key="Management.PasswordHint" xml:space="preserve">输入管理密码以继续配置。授权有效期为 {0} 分钟。</sys:String>
 </ResourceDictionary>

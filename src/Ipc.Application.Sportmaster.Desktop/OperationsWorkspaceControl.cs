@@ -79,6 +79,9 @@ public sealed partial class OperationsWorkspaceControl : UserControl
         model = new(application) { ParameterAudience = SmParameterAudience.Technical, RequireOwnedManagementSession = true }; authority = (IWorkstationAdministration)application;
         this.connect = connect; this.connected = connected; this.offline = offline;
         DataContext = model; parameters.DataContext = model;
+        var renewal = new ManagementEditRenewal(model, authority, () => IsVisible && !closing && HasConfirmedGrant);
+        renewal.Observe(parameters);
+        renewal.Observe(debugHost);
         model.PropertyChanged += (_, change) =>
         {
             if ((change.PropertyName is nameof(model.IsManagementMode) or nameof(model.Fresh)) && (!model.IsManagementMode || !model.Fresh)) Lock();
@@ -124,7 +127,9 @@ public sealed partial class OperationsWorkspaceControl : UserControl
         details.Children.Add(authorizationNotice);
         var actions = new WrapPanel();
         details.Children.Add(actions);
-        actions.Children.Add(Action("RenewAuthorization", UiText.Get("Ops.RenewAccess"), async () => { await authority.RenewManagementModeAsync(); await model.RefreshManagementModeAsync(); }));
+        var renew = Action("RenewAuthorization", UiText.Get("Ops.RenewAccess"), renewal.RenewAsync);
+        renew.SetResourceReference(ContentControl.ContentProperty, "Ops.RenewAccess");
+        actions.Children.Add(renew);
         actions.Children.Add(Action("ManagePassword", UiText.Get("Ops.ManagePassword"), async () =>
         {
             var dialog = new ManagementModeWindow(authority, bindSession: true) { Owner = Window.GetWindow(this) };
@@ -312,7 +317,9 @@ public sealed partial class OperationsWorkspaceControl : UserControl
             else
             {
                 var expiry = model.ManagementStatus.ExpiresAt?.ToLocalTime().ToString("HH:mm");
-                SetAuthorizationStatus(expiry is null ? "Ops.Authorized" : "Ops.GrantExpires", "Ops.ViewEdit", "Success", expiry);
+                var expiring = model.ManagementStatus.ExpiresAt - DateTimeOffset.UtcNow < TimeSpan.FromMinutes(5);
+                SetAuthorizationStatus(expiry is null ? "Ops.Authorized" : "Ops.GrantExpires",
+                    expiring ? "Management.ExpirySoon" : "Ops.ViewEdit", expiring ? "Warning" : "Success", expiry);
             }
             if (ReferenceEquals(page.Content, authorizationGuide)) ShowPage(selected);
             parameters.IsEnabled = model.Fresh;

@@ -1890,4 +1890,11 @@ Startup configuration · {3}</sys:String>
   <sys:String x:Key="Settings.FieldRequired" xml:space="preserve">Enter a value for {0}.</sys:String>
   <sys:String x:Key="Settings.FieldNumberRange" xml:space="preserve">Enter a whole number from {0} to {1}.</sys:String>
   <sys:String x:Key="Settings.FieldInvalid" xml:space="preserve">Check the format, length or allowed values for {0}.</sys:String>
+  <sys:String x:Key="Management.Menu" xml:space="preserve">Management access</sys:String>
+  <sys:String x:Key="Management.Unavailable" xml:space="preserve">Management access is unavailable</sys:String>
+  <sys:String x:Key="Management.Remaining" xml:space="preserve">Authorized · {0}:{1:00} left</sys:String>
+  <sys:String x:Key="Management.ExpirySoon" xml:space="preserve">Access expires in less than five minutes. You can extend it. Unsaved edits are kept.</sys:String>
+  <sys:String x:Key="Management.Exit" xml:space="preserve">End management access</sys:String>
+  <sys:String x:Key="Management.SetPassword" xml:space="preserve">Set management password</sys:String>
+  <sys:String x:Key="Management.PasswordHint" xml:space="preserve">Enter the management password to continue. Access lasts {0} minutes.</sys:String>
 </ResourceDictionary>

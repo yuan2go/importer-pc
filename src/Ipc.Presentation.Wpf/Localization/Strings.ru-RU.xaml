@@ -1890,4 +1890,11 @@
   <sys:String x:Key="Settings.FieldRequired" xml:space="preserve">Заполните поле «{0}».</sys:String>
   <sys:String x:Key="Settings.FieldNumberRange" xml:space="preserve">Введите целое число от {0} до {1}.</sys:String>
   <sys:String x:Key="Settings.FieldInvalid" xml:space="preserve">Проверьте формат, длину или допустимые значения поля «{0}».</sys:String>
+  <sys:String x:Key="Management.Menu" xml:space="preserve">Доступ к управлению</sys:String>
+  <sys:String x:Key="Management.Unavailable" xml:space="preserve">Доступ к управлению недоступен</sys:String>
+  <sys:String x:Key="Management.Remaining" xml:space="preserve">Доступ открыт · осталось {0}:{1:00}</sys:String>
+  <sys:String x:Key="Management.ExpirySoon" xml:space="preserve">Доступ истекает менее чем через пять минут. Его можно продлить. Несохранённые изменения сохранятся в форме.</sys:String>
+  <sys:String x:Key="Management.Exit" xml:space="preserve">Завершить сеанс управления</sys:String>
+  <sys:String x:Key="Management.SetPassword" xml:space="preserve">Задать пароль управления</sys:String>
+  <sys:String x:Key="Management.PasswordHint" xml:space="preserve">Введите пароль управления. Доступ действует {0} мин.</sys:String>
 </ResourceDictionary>

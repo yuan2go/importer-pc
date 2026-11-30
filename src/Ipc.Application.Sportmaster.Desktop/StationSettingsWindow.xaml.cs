@@ -14,6 +14,7 @@ public partial class StationSettingsWindow : Window
     readonly SupplyStationViewModel model;
     readonly MaintenancePage editor;
     readonly IWorkstationAdministration authority;
+    readonly ManagementEditRenewal renewal;
     sealed record DisplayField(string Label, string Value, string AutomationId);
     string? session, cameraCodePosition;
     bool authenticating, closing, closeReady;
@@ -23,6 +24,9 @@ public partial class StationSettingsWindow : Window
         SetResourceReference(TitleProperty, InstallationIdentity.IsTest ? "Window.SettingsTest" : "Settings.StationTitle");
         editor.SetStationSettingsLayout(EditActions);
         this.model = model; this.editor = editor; authority = (IWorkstationAdministration)model.Application;
+        renewal = new(model, authority, () => IsVisible && !closing && OwnsEditGrant);
+        renewal.Observe(EditorHost);
+        renewal.Observe(EditActions);
         DataContext = model;
         Width = Math.Min(Width, SystemParameters.WorkArea.Width); Height = Math.Min(Height, SystemParameters.WorkArea.Height);
         model.PropertyChanged += Changed;
@@ -51,13 +55,16 @@ public partial class StationSettingsWindow : Window
         if (e.PropertyName is null) RefreshSavedPreferences();
         if (e.PropertyName is null or nameof(model.Snapshot) or nameof(model.IsManagementMode) or nameof(model.ManagementStatus) or nameof(model.Fresh)) UpdateState();
     }
+    bool OwnsEditGrant => ReferenceEquals(EditorHost.Content, editor) && session is not null && model.IsManagementMode && model.ManagementStatus.SessionId == session;
+
     void UpdateState()
     {
-        var granted = ReferenceEquals(EditorHost.Content, editor) && session is not null && model.IsManagementMode && model.ManagementStatus.SessionId == session;
+        var granted = OwnsEditGrant;
         EditorHost.IsEnabled = granted && model.Fresh;
         EditorHost.Visibility = granted ? Visibility.Visible : Visibility.Collapsed;
         ReadOnlyBody.Visibility = granted ? Visibility.Collapsed : Visibility.Visible;
         EditSettings.Visibility = granted ? Visibility.Collapsed : Visibility.Visible;
+        RenewAuthorization.Visibility = granted ? Visibility.Visible : Visibility.Collapsed;
         EditActions.Visibility = SettingsDraft.Visibility = granted ? Visibility.Visible : Visibility.Collapsed;
         ReturnToWorkstation.Content = granted ? UiText.Get("Settings.DisplayWork") : UiText.Get("Settings.ReturnWork");
         ReturnToWorkstation.ToolTip = granted ? UiText.Get("Settings.HideDraft") : UiText.Get("Settings.HideAndReturn");
@@ -65,6 +72,8 @@ public partial class StationSettingsWindow : Window
         CloseSettings.ToolTip = granted ? UiText.Get("Settings.CloseEndGrant") : UiText.Get("Settings.CloseWindow");
         AuthorizationText.Text = granted ? UiText.Format("Settings.GrantUntil", model.ManagementStatus.ExpiresAt?.ToLocalTime().ToString("HH:mm")) :
             session is null ? UiText.Get("Settings.ReadOnly") : UiText.Get("Ops.AuthorizationPending");
+        AuthorizationText.SetResourceReference(System.Windows.Controls.TextBlock.ForegroundProperty,
+            granted && model.ManagementStatus.ExpiresAt - DateTimeOffset.UtcNow < TimeSpan.FromMinutes(5) ? "OperatorWarning" : "Muted");
         EffectiveSettingsCards.Visibility = model.Fresh && model.Snapshot is not null ? Visibility.Visible : Visibility.Collapsed;
         if (!model.Fresh || model.Snapshot is not { } snapshot)
         {
@@ -132,6 +141,9 @@ public partial class StationSettingsWindow : Window
             return saved.CanEdit(path) ? value : UiText.Get("Settings.Unreadable");
         }
     }
+    async void Renew_Click(object sender, RoutedEventArgs e) =>
+        await model.RunAsync(renewal.RenewAsync, UiText.Get("Ops.RenewAccess"));
+
     async void Edit_Click(object sender, RoutedEventArgs e)
     {
         if (authenticating || closing) return;

@@ -64,7 +64,7 @@ public sealed partial class ParcelRuntime : IWorkstationAdministration, ISoftwar
         await gate.WaitAsync(token).ConfigureAwait(false);
         try { repository?.Commit(null, "ManagementModeRenewed", Wire.Encode(new { status.SessionId, status.ExpiresAt, Operator = currentOperator })); }
         finally { gate.Release(); }
-        InvalidatePresentation(); Diagnostic("管理模式", "管理模式已续期十五分钟"); return status;
+        InvalidatePresentation(); Diagnostic("管理模式", "管理模式已续期"); return status;
     });
     public Task ResetManagementPasswordAsync(string newPassword) => OwnedAdministration(async _ =>
     {

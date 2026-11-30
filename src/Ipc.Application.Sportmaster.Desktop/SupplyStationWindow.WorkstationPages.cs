@@ -16,9 +16,6 @@ public partial class SupplyStationWindow
     };
 
     bool ShowingTote => ActiveWorkstationPage == WorkstationPages.ToteStation && ViewModel.SelectedPage == "workstation";
-    internal bool ToteMuted => cueVolume == 0;
-    internal void ToggleToteMute() => ApplyCueVolume(ToteMuted ? resumeCueVolume : 0);
-    internal void OpenToteSettings() => StationSettings_Click(this, new RoutedEventArgs());
     internal void OpenToteHistory() => History_Click(this, new RoutedEventArgs());
     internal void FocusToteLane()
     {
@@ -27,28 +24,14 @@ public partial class SupplyStationWindow
                 lane.DataContext is SupplyStationPositionViewModel { SupplyEnabled: true }))?.FocusBarcodeInput();
     }
 
-    FaultQuickReferenceWindow? faultGuide;
+    async void CheckRcs_Click(object sender, RoutedEventArgs e) => await CheckRcsConnectionAsync();
 
-    internal void OpenFaultGuide(string code = "")
+    internal async Task CheckRcsConnectionAsync()
     {
-        if (faultGuide is null)
-        {
-            var window = new FaultQuickReferenceWindow { Owner = this };
-            faultGuide = window;
-            window.Closed += (_, _) => { faultGuide = null; RestoreBarcodeFocus(); };
-            window.Find(code);
-            window.Show();
-        }
-        else
-        {
-            faultGuide.Find(code);
-            if (faultGuide.WindowState == WindowState.Minimized) faultGuide.WindowState = WindowState.Normal;
-            faultGuide.Activate();
-        }
+        if (!ViewModel.CanCheckRcs) return;
+        await ViewModel.CheckRcsAsync();
+        ToastHost.Show(ViewModel.Message);
     }
-
-    void FaultGuide_Click(object sender, RoutedEventArgs args) => OpenFaultGuide();
-    void FaultGuideForCode_Click(object sender, RoutedEventArgs args) => OpenFaultGuide(ViewModel.ActiveFaultCode);
 
     internal void CopyChute(string chute)
     {

@@ -131,7 +131,6 @@ public partial class SupplyStationWindow : Window
     {
         if (ViewModel.CanResumeInViewport) await ViewModel.RunAsync(() => ViewModel.CommandAsync("Resume"), UiText.Get("Work.Resume"));
     }
-    async void RcsConnection_Click(object sender, RoutedEventArgs e) => await ViewModel.CheckRcsAsync();
     void Workstation_Click(object sender, RoutedEventArgs e) => SetPage("workstation");
     async void History_Click(object sender, RoutedEventArgs e) { SetPage("history"); if (!ViewModel.HistoryLoaded) await ViewModel.RunAsync(() => ViewModel.OpenHistoryAsync(), UiText.Get("History.Title")); }
     void Layout_Click(object sender, RoutedEventArgs e)

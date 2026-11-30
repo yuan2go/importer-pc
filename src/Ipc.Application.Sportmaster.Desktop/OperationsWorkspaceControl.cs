@@ -461,14 +461,27 @@ public sealed partial class OperationsWorkspaceControl : UserControl
     {
         var body = new StackPanel { Margin = new(24, 8, 24, 16) };
 
-        StackPanel Group(string title, string id, bool danger = false)
+        StackPanel Group(string title, string id, bool danger = false, bool showFaultGuide = false)
         {
             var content = new StackPanel();
             var heading = Text(title);
             heading.FontSize = UiTypography.Position;
             heading.FontWeight = UiTypography.Emphasis;
             if (danger) heading.SetResourceReference(TextBlock.ForegroundProperty, "Danger");
-            var divider = new Border { Child = heading, BorderThickness = new(0, 0, 0, 1), Padding = new(0, 0, 0, 4),
+            FrameworkElement header = heading;
+            if (showFaultGuide)
+            {
+                var faultGuide = new Button { MinHeight = 44, Margin = new(0), VerticalAlignment = VerticalAlignment.Center };
+                WorkstationLocalizationManager.Bind(faultGuide, ContentControl.ContentProperty, "Field.FaultGuide");
+                AutomationProperties.SetAutomationId(faultGuide, "Settings.FaultGuide");
+                faultGuide.Click += (_, _) => { if (Window.GetWindow(this) is { } owner) FaultQuickReferenceWindow.Open(owner); };
+                var headerRow = new DockPanel();
+                DockPanel.SetDock(faultGuide, Dock.Right);
+                headerRow.Children.Add(faultGuide);
+                headerRow.Children.Add(heading);
+                header = headerRow;
+            }
+            var divider = new Border { Child = header, BorderThickness = new(0, 0, 0, 1), Padding = new(0, 0, 0, 4),
                 Margin = new(4, 0, 4, 4) };
             divider.SetResourceReference(Border.BorderBrushProperty, "Line");
             content.Children.Add(divider);
@@ -490,7 +503,7 @@ public sealed partial class OperationsWorkspaceControl : UserControl
             grid.Children.Add(action);
         }
 
-        var daily = Group(UiText.Get("Ops.RoutineMaintenance"), "Operations.Maintenance.Daily");
+        var daily = Group(UiText.Get("Ops.RoutineMaintenance"), "Operations.Maintenance.Daily", showFaultGuide: true);
         var dailyActions = new UniformGrid { Columns = 4 };
         dailyActions.SizeChanged += (_, args) => dailyActions.Columns = args.NewSize.Width < 760 ? 2 : 4;
         daily.Children.Add(dailyActions);

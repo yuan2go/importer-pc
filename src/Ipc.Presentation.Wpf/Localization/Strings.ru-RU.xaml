@@ -311,7 +311,7 @@
   <sys:String x:Key="Work.ResumeHelp" xml:space="preserve">Проверьте станцию перед возобновлением. Неподтверждённые запросы нужно проверить: они не отправляются повторно.</sys:String>
   <sys:String x:Key="Work.StatusDescription" xml:space="preserve">Сведения о состоянии станции</sys:String>
   <sys:String x:Key="Work.CheckRcs" xml:space="preserve">Проверить связь с RCS</sys:String>
-  <sys:String x:Key="Work.CheckRcsHelp" xml:space="preserve">Отправить один запрос связи с RCS. Используйте ячейку, назначенную текущей посылке.</sys:String>
+  <sys:String x:Key="Work.CheckRcsHelp" xml:space="preserve">Проверить подключение к RCS</sys:String>
   <sys:String x:Key="Work.NavWork" xml:space="preserve">Подача</sys:String>
   <sys:String x:Key="Work.NavRecords" xml:space="preserve">Записи</sys:String>
   <sys:String x:Key="Work.SettingsHelp" xml:space="preserve">Просмотр настроек без паузы. Для изменений нужен пароль.</sys:String>
@@ -1715,4 +1715,7 @@
   <sys:String x:Key="Param.RequestIdCount" xml:space="preserve">Количество номеров запросов</sys:String>
   <sys:String x:Key="Param.AllowedAccounts" xml:space="preserve">Разрешённые учётные записи</sys:String>
   <sys:String x:Key="Param.AccountRoles" xml:space="preserve">Права учётных записей</sys:String>
+  <sys:String x:Key="Tote.HistoryChute" xml:space="preserve">Ячейка</sys:String>
+  <sys:String x:Key="Tote.HistoryEmpty" xml:space="preserve">Нет записей сканирования</sys:String>
+  <sys:String x:Key="Tote.ConfigureCameraCode" xml:space="preserve">Настроить</sys:String>
 </ResourceDictionary>

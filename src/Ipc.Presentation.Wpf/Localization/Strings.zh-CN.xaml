@@ -311,7 +311,7 @@
   <sys:String x:Key="Work.ResumeHelp" xml:space="preserve">核对当前供包条件后恢复；未确认的原请求仍须核对，不会重新发送。</sys:String>
   <sys:String x:Key="Work.StatusDescription" xml:space="preserve">工作站状态说明</sys:String>
   <sys:String x:Key="Work.CheckRcs" xml:space="preserve">检查 RCS 心跳</sys:String>
-  <sys:String x:Key="Work.CheckRcsHelp" xml:space="preserve">点击发送一次 RCS 心跳。每件包裹以本件返回的格口为准。</sys:String>
+  <sys:String x:Key="Work.CheckRcsHelp" xml:space="preserve">点击检查 RCS 连接</sys:String>
   <sys:String x:Key="Work.NavWork" xml:space="preserve">作业</sys:String>
   <sys:String x:Key="Work.NavRecords" xml:space="preserve">记录</sys:String>
   <sys:String x:Key="Work.SettingsHelp" xml:space="preserve">设置（查看不暂停，修改需验证密码）</sys:String>
@@ -1715,4 +1715,7 @@
   <sys:String x:Key="Param.RequestIdCount" xml:space="preserve">请求编号数量</sys:String>
   <sys:String x:Key="Param.AllowedAccounts" xml:space="preserve">允许登录的账号</sys:String>
   <sys:String x:Key="Param.AccountRoles" xml:space="preserve">账号权限</sys:String>
+  <sys:String x:Key="Tote.HistoryChute" xml:space="preserve">目标格口</sys:String>
+  <sys:String x:Key="Tote.HistoryEmpty" xml:space="preserve">暂无扫码记录</sys:String>
+  <sys:String x:Key="Tote.ConfigureCameraCode" xml:space="preserve">去配置</sys:String>
 </ResourceDictionary>

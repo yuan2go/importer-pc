@@ -101,14 +101,6 @@ public sealed partial class SupplyStationViewModel : ParcelViewModel
     }
     // Display copy only: never infer availability or remove the original blocking facts.
     public string WorkNotice => BlockingReasons;
-    public string ActiveFaultCode
-    {
-        get
-        {
-            var action = NextAction;
-            return action.StartsWith("CP-", StringComparison.Ordinal) ? action.Split(' ', 2)[0] : "";
-        }
-    }
     public bool IsInternalWorkspace => SelectedPage != "workstation";
     public bool IsSettingsNavigation => SelectedPage == "maintenance";
     public bool IsSettingsWorkspace => SelectedPage is "maintenance" or "logs";
@@ -150,7 +142,6 @@ public sealed partial class SupplyStationViewModel : ParcelViewModel
     {
         Left.Update(Snapshot, now, Fresh, ViewportReady); Right.Update(Snapshot, now, Fresh, ViewportReady);
         NotifyOperatorWorkspace();
-        Changed(nameof(ActiveFaultCode));
         foreach (var name in new[] { nameof(Station), nameof(WorkNotice), nameof(WorkspaceStatusBackground), nameof(SettingsRunMode), nameof(RcsState), nameof(RcsServiceStatus), nameof(RcsPresentation), nameof(RcsButtonText), nameof(RcsStatusLabel), nameof(CanCheckRcs) }) Changed(name);
     }
     public Task RefreshDisplayAsync() => RefreshAsync();

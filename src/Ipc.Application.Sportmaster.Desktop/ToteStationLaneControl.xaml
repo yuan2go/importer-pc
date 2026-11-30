@@ -53,7 +53,11 @@
      </DockPanel>
      <Border x:Name="BlockedBanner" Background="{DynamicResource WarningBackground}" BorderBrush="{DynamicResource WarningBorder}"
       BorderThickness="1" CornerRadius="{DynamicResource RadiusControl}" Padding="8,4" Margin="0,0,0,5" Visibility="Collapsed">
-      <TextBlock AutomationProperties.AutomationId="Tote.BlockedReason" x:Name="BlockedReason" Foreground="{DynamicResource Warning}" TextWrapping="Wrap"/>
+      <DockPanel>
+       <Button x:Name="ConfigureCameraCode" AutomationProperties.AutomationId="Tote.ConfigureCameraCode" DockPanel.Dock="Right"
+               Content="{DynamicResource Tote.ConfigureCameraCode}" MinHeight="44" Margin="8,0,0,0" Click="ConfigureCameraCode_Click" Visibility="Collapsed"/>
+       <TextBlock AutomationProperties.AutomationId="Tote.BlockedReason" x:Name="BlockedReason" Foreground="{DynamicResource Warning}" TextWrapping="Wrap"/>
+      </DockPanel>
      </Border>
      <Border Style="{StaticResource ToteCard}">
       <StackPanel>
@@ -157,20 +161,43 @@
      <ContentControl x:Name="UnknownGuide"/>
      <Expander AutomationProperties.AutomationId="Tote.ScanHistory" x:Name="ScanHistory" IsExpanded="False" Margin="0,0,0,4" AutomationProperties.Name="{DynamicResource Tote.ScanHistory}">
       <StackPanel Margin="6">
-       <ItemsControl x:Name="HistoryRows">
-        <ItemsControl.ItemTemplate><DataTemplate>
-         <Grid Margin="0,2">
-          <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-          <TextBlock Text="{Binding Time}" Foreground="{DynamicResource Muted}" Margin="0,0,6,0"/>
-          <TextBlock Grid.Column="1" Text="{Binding Barcode}" TextWrapping="Wrap" Margin="0,0,6,0"/>
-          <TextBlock Grid.Column="2" Text="{Binding Slot}" Foreground="{DynamicResource Accent}" TextWrapping="Wrap" Margin="0,0,6,0"/>
-          <Border Grid.Column="3" CornerRadius="{DynamicResource RadiusControl}" Background="{DynamicResource Soft}" Padding="4,0">
-           <TextBlock Text="{Binding Status}" ui:PaletteBrush.ForegroundKey="{Binding Tone}" TextWrapping="Wrap" MaxWidth="105"/>
-          </Border>
-         </Grid>
-        </DataTemplate></ItemsControl.ItemTemplate>
-       </ItemsControl>
-       <Button AutomationProperties.AutomationId="Tote.Records" Content="{DynamicResource Work.NavRecords}" Click="History_Click" MinHeight="44" HorizontalAlignment="Left" Margin="0,3,0,0"/>
+       <DataGrid x:Name="HistoryRows" AutomationProperties.AutomationId="Tote.ScanHistoryTable" MaxHeight="156" RowHeight="38"
+                 CanUserSortColumns="False" CanUserReorderColumns="False" CanUserResizeRows="False" SelectionMode="Single"
+                 ScrollViewer.VerticalScrollBarVisibility="Auto" ScrollViewer.HorizontalScrollBarVisibility="Auto">
+        <DataGrid.Columns>
+         <DataGridTextColumn Header="{Binding [Common.Time], Source={x:Static ui:UiText.Current}}" Binding="{Binding Time}" Width="SizeToCells" MinWidth="70"/>
+         <DataGridTemplateColumn Header="{Binding [Tote.Barcode], Source={x:Static ui:UiText.Current}}" Width="2*" MinWidth="110">
+          <DataGridTemplateColumn.CellTemplate><DataTemplate>
+           <TextBlock Text="{Binding Barcode}" ToolTip="{Binding Barcode}" FontFamily="{x:Static ui:UiTypography.Code}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" Margin="6,0"/>
+          </DataTemplate></DataGridTemplateColumn.CellTemplate>
+         </DataGridTemplateColumn>
+         <DataGridTemplateColumn Header="{Binding [Tote.HistoryChute], Source={x:Static ui:UiText.Current}}" Width="*" MinWidth="80">
+          <DataGridTemplateColumn.CellTemplate><DataTemplate>
+           <TextBlock Text="{Binding Slot}" ToolTip="{Binding Slot}" Foreground="{DynamicResource Accent}" FontWeight="{x:Static ui:UiTypography.Emphasis}"
+                      TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" Margin="6,0"/>
+          </DataTemplate></DataGridTemplateColumn.CellTemplate>
+         </DataGridTemplateColumn>
+         <DataGridTemplateColumn Header="{Binding [Common.Status], Source={x:Static ui:UiText.Current}}" Width="SizeToCells" MinWidth="80">
+          <DataGridTemplateColumn.CellTemplate><DataTemplate>
+           <Border Margin="4,0" Padding="6,2">
+            <Border.Style>
+             <Style TargetType="Border" BasedOn="{StaticResource StatusPillNeutral}">
+              <Setter Property="Background" Value="{DynamicResource WarningBackground}"/>
+              <Setter Property="BorderBrush" Value="{DynamicResource WarningBorder}"/>
+              <Style.Triggers>
+               <DataTrigger Binding="{Binding Tone}" Value="OperatorSuccess"><Setter Property="Background" Value="{DynamicResource SuccessBackground}"/><Setter Property="BorderBrush" Value="{DynamicResource SuccessBorder}"/></DataTrigger>
+               <DataTrigger Binding="{Binding Tone}" Value="OperatorDanger"><Setter Property="Background" Value="{DynamicResource DangerBackground}"/><Setter Property="BorderBrush" Value="{DynamicResource DangerBorder}"/></DataTrigger>
+              </Style.Triggers>
+             </Style>
+            </Border.Style>
+            <TextBlock Text="{Binding Status}" TextWrapping="NoWrap" ui:PaletteBrush.ForegroundKey="{Binding Tone}"/>
+           </Border>
+          </DataTemplate></DataGridTemplateColumn.CellTemplate>
+         </DataGridTemplateColumn>
+        </DataGrid.Columns>
+       </DataGrid>
+       <TextBlock x:Name="EmptyHistory" AutomationProperties.AutomationId="Tote.ScanHistoryEmpty" Text="{DynamicResource Tote.HistoryEmpty}"
+                  Foreground="{DynamicResource Muted}" HorizontalAlignment="Center" Margin="6,10"/>
       </StackPanel>
      </Expander>
     </StackPanel>

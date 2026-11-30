@@ -311,7 +311,7 @@ Check the original receipt and current state before retrying. A failure does not
   <sys:String x:Key="Work.ResumeHelp" xml:space="preserve">Check the workstation before resuming. Unconfirmed requests still need review and are not resent.</sys:String>
   <sys:String x:Key="Work.StatusDescription" xml:space="preserve">Workstation status details</sys:String>
   <sys:String x:Key="Work.CheckRcs" xml:space="preserve">Check RCS heartbeat</sys:String>
-  <sys:String x:Key="Work.CheckRcsHelp" xml:space="preserve">Send one RCS heartbeat. Use the chute assigned to the current parcel.</sys:String>
+  <sys:String x:Key="Work.CheckRcsHelp" xml:space="preserve">Check the RCS connection</sys:String>
   <sys:String x:Key="Work.NavWork" xml:space="preserve">Work</sys:String>
   <sys:String x:Key="Work.NavRecords" xml:space="preserve">Records</sys:String>
   <sys:String x:Key="Work.SettingsHelp" xml:space="preserve">View settings without pausing. Editing requires a password.</sys:String>
@@ -1715,4 +1715,7 @@ Startup configuration · {3}</sys:String>
   <sys:String x:Key="Param.RequestIdCount" xml:space="preserve">Request ID count</sys:String>
   <sys:String x:Key="Param.AllowedAccounts" xml:space="preserve">Allowed accounts</sys:String>
   <sys:String x:Key="Param.AccountRoles" xml:space="preserve">Account permissions</sys:String>
+  <sys:String x:Key="Tote.HistoryChute" xml:space="preserve">Target chute</sys:String>
+  <sys:String x:Key="Tote.HistoryEmpty" xml:space="preserve">No scan records yet</sys:String>
+  <sys:String x:Key="Tote.ConfigureCameraCode" xml:space="preserve">Configure</sys:String>
 </ResourceDictionary>

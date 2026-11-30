@@ -9,9 +9,9 @@ static partial class Program
     [STAThread]
     static int Main(string[] args)
     {
-        if (args is not ["--typography" or "--smoke-screenshots"])
+        if (args is not ["--typography" or "--smoke-screenshots" or "--pr9-screenshots"])
         {
-            Console.Error.WriteLine("Usage: Ipc.Desktop.UiVerification --typography | --smoke-screenshots");
+            Console.Error.WriteLine("Usage: Ipc.Desktop.UiVerification --typography | --smoke-screenshots | --pr9-screenshots");
             return 2;
         }
 
@@ -21,6 +21,7 @@ static partial class Program
         var evidenceRoot = Environment.GetEnvironmentVariable("IPC_UI_EVIDENCE") ?? Path.Combine(root.FullName, ".artifacts", "window-native");
         var evidence = Path.Combine(evidenceRoot, args[0][2..] + "-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(evidence);
+        InstallationResourceBoundary.LeaseRootsForVerification = () => [Path.Combine(evidence, "device-leases")];
         WindowsStoragePaths.UserRootForVerification = () => Path.Combine(evidence, "isolated-user-root");
         typeof(PresentationPreferences).GetField("UserRootForVerification", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)!
             .SetValue(null, (Func<string>)(() => Path.Combine(evidence, "user-preferences")));
@@ -34,6 +35,11 @@ static partial class Program
             try
             {
                 if (args[0] == "--typography") await VerifyTypography(evidence, lines);
+                else if (args[0] == "--pr9-screenshots")
+                {
+                    await VerifyFirstConfigErrorVisibility(evidence, lines);
+                    await CaptureRcsLeaseConflict(root.FullName, evidence, lines);
+                }
                 else await SmokeScreenshots(root.FullName, evidence, lines);
             }
             catch (Exception error)

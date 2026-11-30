@@ -20,6 +20,7 @@ if (args.FirstOrDefault() == "--sm-presence-replay")
     PresenceSampleReplay.Run(args[1], args[2]); return;
 }
 if (args.FirstOrDefault() == "--ordinary-start-child") { OrdinaryRuntimeStartup.Child(args); return; }
+if (args is ["--hold-installation-leases", var endpoint, var leaseRoot]) { SportmasterRcs.HoldInstallationLeases(endpoint, leaseRoot); return; }
 if (args.FirstOrDefault() == "--installation-storage-helper") { await InstallerStorageMatrix.Helper(args); return; }
 if (args.FirstOrDefault() == "--installation-storage-ordinary-child") { InstallerStorageMatrix.OrdinaryChild(args); return; }
 if (args.FirstOrDefault() == "--maintenance-authority-probe") { await MaintenanceAuthorizationStartup.Probe(args); return; }
@@ -34,6 +35,7 @@ try { VerificationArguments.Require(args); }
 catch (ArgumentException error) { Console.Error.WriteLine(error.Message); Environment.ExitCode = 2; return; }
 var workspace = Path.GetFullPath(args.FirstOrDefault() ?? ".");
 var root = args.Contains("--management-mode") ? Path.Combine(workspace, ".artifacts", "operator-admin-" + Wire.Id()) : Path.Combine(Path.GetTempPath(), "ipc17-verification-" + Wire.Id());
+InstallationResourceBoundary.LeaseRootsForVerification = () => [Path.Combine(root, "device-leases")];
 if (Environment.GetEnvironmentVariable("IPC_VERIFICATION_WITHOUT_VENDOR_RUNTIME") == "1")
     WindowsStoragePaths.UserRootForVerification = () => Path.Combine(root, "synthetic-windows-user");
 if (args.Contains("--platform-custody-isolation"))

@@ -168,8 +168,9 @@
          <DataGridTextColumn Header="{Binding [Common.Time], Source={x:Static ui:UiText.Current}}" Binding="{Binding Time}" Width="SizeToCells" MinWidth="70"/>
          <DataGridTemplateColumn Header="{Binding [Tote.HistoryBarcode], Source={x:Static ui:UiText.Current}}" Width="2*" MinWidth="110">
           <DataGridTemplateColumn.CellTemplate><DataTemplate>
-           <local:ChuteCodeCells Text="{Binding Barcode}" ToolTip="{Binding Barcode}" FontSize="{x:Static ui:UiTypography.Label}"
-                                 FontWeight="{x:Static ui:UiTypography.Regular}" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="6,0"/>
+           <TextBlock Text="{Binding Barcode}" ToolTip="{Binding Barcode}"
+                      FontFamily="{x:Static ui:UiTypography.Code}" FontSize="{x:Static ui:UiTypography.Label}"
+                      TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="6,0"/>
           </DataTemplate></DataGridTemplateColumn.CellTemplate>
          </DataGridTemplateColumn>
          <DataGridTemplateColumn Header="{Binding [Tote.HistoryChute], Source={x:Static ui:UiText.Current}}" Width="*" MinWidth="80">

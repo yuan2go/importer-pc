@@ -113,12 +113,16 @@ static partial class Program
             var settingsEntry = ById<Button>(page, "Workstation.Settings");
             var recordsEntry = ById<Button>(page, "Workstation.Records");
             var clock = ById<TextBlock>(page, "Tote.ClockText");
+            var toolbar = new FrameworkElement[] { rcsStatus, settingsEntry, recordsEntry, clock };
+            var centers = toolbar.Select(control => control.TranslatePoint(new Point(0, control.ActualHeight / 2), page).Y).ToArray();
+            var clockRight = clock.TranslatePoint(new Point(clock.ActualWidth, 0), page).X;
+            // Layout rounding can place the shorter clock up to a pixel from the button centers.
+            var onePixel = 1 / VisualTreeHelper.GetDpi(page).DpiScaleY;
             if (Visuals<Button>(page).Any(button => AutomationProperties.GetAutomationId(button) is
                     "Workstation.CheckRcs" or "Workstation.Mute" or "Workstation.FaultGuide" or "Workstation.ActiveFaultGuide" or "Workstation.Exit") ||
-                new FrameworkElement[] { rcsStatus, settingsEntry, recordsEntry, clock }
-                    .Select(control => control.TranslatePoint(new Point(0, control.ActualHeight / 2), page).Y).DistinctBy(y => Math.Round(y)).Count() != 1 ||
-                clock.TranslatePoint(new Point(clock.ActualWidth, 0), page).X > page.ActualWidth - 4)
-                throw new InvalidOperationException("The tote top bar contains obsolete actions, wraps or clips its clock.");
+                toolbar.Any(control => !control.IsVisible) || centers.Max() - centers.Min() > onePixel ||
+                clockRight > page.ActualWidth - 4)
+                throw new InvalidOperationException($"The tote top bar contains obsolete actions, wraps or clips its clock. Centers: {string.Join(", ", centers)}. Clock right: {clockRight:F1} / {page.ActualWidth:F1}.");
             var heartbeats = fixture.Peer.HeartbeatRequests.Count;
             var requests = fixture.Peer.Requests.Count;
             Press(rcsStatus);

@@ -1,3 +1,4 @@
+using Ipc.Presentation.Wpf;
 using Ipc.Application.Contracts;
 using Ipc.Platform;
 namespace Ipc.Application.ParcelFlow.Desktop;
@@ -81,8 +82,13 @@ public partial class ParcelViewModel
     bool AppendHistory => DesktopProfile.UsesCompactHistoryLayout;
     public bool UsesHistoryPaging => !AppendHistory;
     public bool HasPreviousHistory => !AppendHistory && !historyLoading && !HistoryFiltersChanged && historyPageIndex > 0;
-    public string HistoryStatus => (HistoryFiltersChanged ? "筛选条件已修改，尚未应用；列表仍是上次查询的结果，翻页和导出已暂停。\n" : "") +
-        (historyLoading ? "正在读取作业记录，原结果仍属于上次范围…" : historyFailure is { } failure ? "查询未完成 · " + failure + "；之前读取的记录仅供参考" : !historyLoaded ? "尚未读取作业记录" : HistoryItems.Length == 0 ? "此页没有作业记录" : "已读取 " + HistoryItems.Length + " 条作业" + (AppendHistory && HistoryItems.Length >= 1000 ? "（本窗已达1000条，请缩小查询范围）" : "") + " · 查询完成 " + historyReadAt?.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss"));
+    public string HistoryStatus => (HistoryFiltersChanged ? UiText.Get("History.FiltersNotApplied") + "\n" : "") +
+        (historyLoading ? UiText.Get("History.ReadingPrevious") :
+            historyFailure is { } failure ? UiText.Format("History.ReadFailure", failure) :
+            !historyLoaded ? UiText.Get("History.NotRead") :
+            HistoryItems.Length == 0 ? UiText.Get("History.EmptyPage") :
+            UiText.Format("History.ReadCount", HistoryItems.Length, historyReadAt?.ToLocalTime()) +
+                (AppendHistory && HistoryItems.Length >= 1000 ? UiText.Get("History.PageLimit") : ""));
     public Task PreviousHistoryAsync() => LoadHistoryPageAsync(historyPageIndex - 1, false);
     public Task FirstHistoryAsync() => LoadHistoryPageAsync(0, false);
     public async Task LoadHistoryAsync(bool next = false)
@@ -119,9 +125,8 @@ public partial class ParcelViewModel
                 }
                 cancellation.Token.ThrowIfCancellationRequested();
                 if (generation != Volatile.Read(ref historyGeneration) || signature != HistoryFilterSignature()) return;
-                HistoryMetricsSummary = HistoryMetricsText(metrics);
-                HistoryMetricsDetail = $"统计到查询时的第 {selection.UpperSequence} 号作业 · 作业 {metrics.Operations} · 取格口请求 {metrics.WcsRequests} · 已取得格口 {metrics.WcsAccepted} · 格口未确认 {metrics.Unknown} · 报告已落格 {metrics.PhysicalCompleted} · 发送次数 {metrics.SendAttempts}。同一条码的每次放置分别统计；取得格口不代表已落格。";
-                Changed(nameof(HistoryMetricsSummary)); Changed(nameof(HistoryMetricsDetail)); appliedHistorySignature = signature; historySelection = selection;
+                historyMetrics = metrics; appliedHistorySignature = signature; historySelection = selection;
+                Changed(nameof(HistoryMetricsSummary)); Changed(nameof(HistoryMetricsDetail));
                 foreach (var id in positionIds) historicalPositions.Add(id);
             }
             else throw new NotSupportedException("当前组件缺少可取消的历史查询契约；请使用完整的同版组件。");
@@ -145,7 +150,7 @@ public partial class ParcelViewModel
             historyReadAt = DateTimeOffset.Now;
             Changed(nameof(HistorySelectionState));
         }
-        catch (OperationCanceledException) { if (generation == Volatile.Read(ref historyGeneration)) historyFailure = "查询已取消或输入已改变，原结果及范围保留"; }
+        catch (OperationCanceledException) { if (generation == Volatile.Read(ref historyGeneration)) historyFailure = UiText.Get("History.ReadCancelled"); }
         catch (Exception error)
         { if (generation == Volatile.Read(ref historyGeneration)) historyFailure = error.Message; throw; }
         finally
@@ -156,7 +161,7 @@ public partial class ParcelViewModel
         Interlocked.Increment(ref historyGeneration); historyLoading = false; historyFailure = null; historyLoaded = false; historyReadAt = null;
         CancelHistoryRead();
         HistoryItems = []; nextHistory = null; selectedHistory = null;
-        HistoryMetricsSummary = HistoryMetricsDetail = "";
+        historyMetrics = null;
         historySelection = null; appliedHistorySignature = null; CancelHistoryExport();
         historyCursors.Clear(); historyPageIndex = 0; historicalPositions.Clear();
         Changed(nameof(HistoryItems)); Changed(nameof(SelectedHistory)); Changed(nameof(HistoryMetricsSummary)); Changed(nameof(HistoryMetricsDetail)); Changed(nameof(HistoryLoaded)); NotifyHistory();

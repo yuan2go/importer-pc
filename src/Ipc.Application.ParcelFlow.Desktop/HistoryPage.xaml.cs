@@ -94,7 +94,8 @@ public partial class HistoryPage : UserControl
         HistoryHeading.FontSize = UiTypography.Body;
         HistoryHeading.Visibility = DataContext is ParcelViewModel { DesktopProfile.UsesCompactHistoryLayout: true } || shortPage ? Visibility.Collapsed : Visibility.Visible;
         PlaceHistoryTimePresets(shortPage);
-        var header = double.IsFinite(HistoryRows.ColumnHeaderHeight) ? HistoryRows.ColumnHeaderHeight : 36;
+        var header = HistoryRows.Template?.FindName("PART_ColumnHeadersPresenter", HistoryRows) is FrameworkElement headers
+            ? Math.Max(38, headers.ActualHeight) : 38;
         var row = double.IsFinite(HistoryRows.RowHeight) ? HistoryRows.RowHeight : 44;
         var filterHeader = AllHistoryFilters.IsVisible &&
             AllHistoryFilters.Template?.FindName("HeaderSite", AllHistoryFilters) is FrameworkElement headerSite ? headerSite.ActualHeight : 0;
@@ -159,20 +160,20 @@ public partial class HistoryPage : UserControl
     {
         if (DataContext is not ParcelViewModel vm) return;
         try { await vm.RequireManagementModeAsync(); Clipboard.SetText(await vm.FullDetailsAsync()); vm.Message = UiText.Get("History.CopiedComplete"); }
-        catch (Exception error) { vm.Message = "复制失败，可选择详情文本复制：" + error.Message; }
+        catch (Exception error) { vm.Message = UiText.Format("History.CopyFailure", ChineseInterfaceText.Notice(error.Message)); }
     }
     async void Refresh_Click(object s, RoutedEventArgs e) { if (DataContext is ParcelViewModel vm) await vm.RunAsync(() => vm.LoadHistoryAsync(), UiText.Get("History.LastFifty")); }
     async void First_Click(object s, RoutedEventArgs e) { if (DataContext is ParcelViewModel vm) await vm.RunAsync(vm.FirstHistoryAsync, UiText.Get("History.FirstPageSameScope")); }
-    async void Previous_Click(object s, RoutedEventArgs e) { if (DataContext is ParcelViewModel vm) await vm.RunAsync(vm.PreviousHistoryAsync, "上一页"); }
-    async void Next_Click(object s, RoutedEventArgs e) { if (DataContext is ParcelViewModel vm) await vm.RunAsync(() => vm.LoadHistoryAsync(true), "下一页"); }
+    async void Previous_Click(object s, RoutedEventArgs e) { if (DataContext is ParcelViewModel vm) await vm.RunAsync(vm.PreviousHistoryAsync, UiText.Get("History.PreviousPage")); }
+    async void Next_Click(object s, RoutedEventArgs e) { if (DataContext is ParcelViewModel vm) await vm.RunAsync(() => vm.LoadHistoryAsync(true), UiText.Get("History.NextPage")); }
     async void Export_Click(object s, RoutedEventArgs e)
     {
         if (DataContext is not ParcelViewModel vm) return;
-        var picker = new Microsoft.Win32.SaveFileDialog { FileName = "operation-history.csv", Filter = "CSV 表格|*.csv" };
+        var picker = new Microsoft.Win32.SaveFileDialog { FileName = "operation-history.csv", Filter = UiText.Get("History.CsvFile") + "|*.csv" };
         if (picker.ShowDialog(Window.GetWindow(this)) == true) await vm.RunAsync(() => vm.ExportHistoryAsync(picker.FileName), UiText.Get("History.ExportFiltered"));
     }
     void CancelExport_Click(object s, RoutedEventArgs e) { if (DataContext is ParcelViewModel vm) vm.CancelHistoryExport(); }
     void CancelQuery_Click(object s, RoutedEventArgs e) { if (DataContext is ParcelViewModel vm) vm.CancelHistoryRead(); }
-    async void Query_Click(object s, RoutedEventArgs e) { if (DataContext is ParcelViewModel vm) await vm.RunAsync(vm.QuerySelectedAsync, "查询所选作业的结果"); }
-    async void Continue_Click(object s, RoutedEventArgs e) { if (DataContext is ParcelViewModel vm) await vm.RunAsync(vm.ContinueSelectedAsync, "继续处理所选作业"); }
+    async void Query_Click(object s, RoutedEventArgs e) { if (DataContext is ParcelViewModel vm) await vm.RunAsync(vm.QuerySelectedAsync, UiText.Get("History.QueryTask")); }
+    async void Continue_Click(object s, RoutedEventArgs e) { if (DataContext is ParcelViewModel vm) await vm.RunAsync(vm.ContinueSelectedAsync, UiText.Get("History.ContinueTask")); }
 }

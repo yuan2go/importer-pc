@@ -133,6 +133,7 @@ public sealed partial class SupplyStationViewModel : ParcelViewModel
     internal void RefreshLanguage()
     {
         SnapshotValidityChanged(DateTimeOffset.UtcNow);
+        SupplyHistory = SupplyHistory.Select(row => row with { }).ToArray();
         Changed(null);
         Left.RefreshLanguage();
         Right.RefreshLanguage();

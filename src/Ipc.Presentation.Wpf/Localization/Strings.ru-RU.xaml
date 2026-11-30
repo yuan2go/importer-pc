@@ -1718,4 +1718,133 @@
   <sys:String x:Key="Tote.HistoryChute" xml:space="preserve">Ячейка</sys:String>
   <sys:String x:Key="Tote.HistoryEmpty" xml:space="preserve">Нет записей сканирования</sys:String>
   <sys:String x:Key="Tote.ConfigureCameraCode" xml:space="preserve">Настроить</sys:String>
+  <sys:String x:Key="Window.Workstation" xml:space="preserve">Станция подачи Cainiao</sys:String>
+  <sys:String x:Key="Window.WorkstationTest" xml:space="preserve">Станция подачи Cainiao (Тест)</sys:String>
+  <sys:String x:Key="Window.SettingsTest" xml:space="preserve">Настройки станции (Тест)</sys:String>
+  <sys:String x:Key="Window.OperationsTest" xml:space="preserve">Обслуживание станции (Тест)</sys:String>
+  <sys:String x:Key="HistoryState.All" xml:space="preserve">Все статусы</sys:String>
+  <sys:String x:Key="HistoryState.Prepared" xml:space="preserve">Ожидает обработки</sys:String>
+  <sys:String x:Key="HistoryState.ResolvingWcs" xml:space="preserve">В обработке</sys:String>
+  <sys:String x:Key="HistoryState.SlotResolved" xml:space="preserve">Ячейка назначена</sys:String>
+  <sys:String x:Key="HistoryState.WcsUnknown" xml:space="preserve">Результат неизвестен</sys:String>
+  <sys:String x:Key="HistoryState.WcsRejected" xml:space="preserve">Отклонено RCS</sys:String>
+  <sys:String x:Key="HistoryState.Blocked" xml:space="preserve">Заблокировано</sys:String>
+  <sys:String x:Key="HistoryState.UnpackRequired" xml:space="preserve">Требуется распаковка</sys:String>
+  <sys:String x:Key="HistoryState.Abandoned" xml:space="preserve">Отменено до отправки</sys:String>
+  <sys:String x:Key="HistoryState.WaitingWeight" xml:space="preserve">Ожидание допустимого веса</sys:String>
+  <sys:String x:Key="HistoryState.WeightTimedOut" xml:space="preserve">Время взвешивания истекло</sys:String>
+  <sys:String x:Key="HistoryState.CapturingImage" xml:space="preserve">Съёмка изображения</sys:String>
+  <sys:String x:Key="HistoryState.UploadingImage" xml:space="preserve">Загрузка исходного снимка</sys:String>
+  <sys:String x:Key="HistoryState.ImageUnknown" xml:space="preserve">Загрузка снимка не подтверждена</sys:String>
+  <sys:String x:Key="HistoryState.ImageRejected" xml:space="preserve">Снимок отклонён</sys:String>
+  <sys:String x:Key="HistoryState.SubmittingPlc" xml:space="preserve">Запрос к контроллеру обрабатывается</sys:String>
+  <sys:String x:Key="HistoryState.PlcAccepted" xml:space="preserve">Принято контроллером</sys:String>
+  <sys:String x:Key="HistoryState.PlcUnknown" xml:space="preserve">Ответ контроллера не подтверждён</sys:String>
+  <sys:String x:Key="HistoryState.PlcRejected" xml:space="preserve">Отклонено контроллером</sys:String>
+  <sys:String x:Key="HistoryState.PhysicalCompleted" xml:space="preserve">Завершение операции подтверждено</sys:String>
+  <sys:String x:Key="History.BarcodePlaceholder" xml:space="preserve">Сканируйте или введите штрихкод целиком</sys:String>
+  <sys:String x:Key="History.ShowFilters" xml:space="preserve">Ещё фильтры</sys:String>
+  <sys:String x:Key="History.HideFilters" xml:space="preserve">Свернуть фильтры</sys:String>
+  <sys:String x:Key="History.FilterUnknown" xml:space="preserve">Ячейки без подтверждения</sys:String>
+  <sys:String x:Key="History.QueryUnknown" xml:space="preserve">Поиск заданий без подтверждённой ячейки</sys:String>
+  <sys:String x:Key="History.AllPositions" xml:space="preserve">Все посты</sys:String>
+  <sys:String x:Key="History.PastPosition" xml:space="preserve">Прежний пост: {0}</sys:String>
+  <sys:String x:Key="History.FiltersCleared" xml:space="preserve">Фильтры сброшены. Нажмите «Найти», чтобы обновить список.</sys:String>
+  <sys:String x:Key="History.Metrics" xml:space="preserve">Записей: {0} (назначено: {1} · к проверке: {2})</sys:String>
+  <sys:String x:Key="History.MetricsDetail" xml:space="preserve">По задание № {0} · Заданий: {1} · Запросов ячейки: {2} · Назначено: {3} · Без подтверждения: {4} · Отсортировано по отчётам: {5} · Отправок: {6}.</sys:String>
+  <sys:String x:Key="History.MetricsPending" xml:space="preserve">Выполните поиск, чтобы увидеть итоги за выбранный период.</sys:String>
+  <sys:String x:Key="History.PageSummary" xml:space="preserve">{0} | Период: {1} · Стр. {2}</sys:String>
+  <sys:String x:Key="History.PageLimit" xml:space="preserve"> · Загружено 1000 записей. Сузьте период.</sys:String>
+  <sys:String x:Key="History.QueryingPrevious" xml:space="preserve">Выполняется поиск. Показаны прежние результаты.</sys:String>
+  <sys:String x:Key="History.Querying" xml:space="preserve">Поиск записей о заданиях…</sys:String>
+  <sys:String x:Key="History.QueryIncomplete" xml:space="preserve">Поиск не завершён. Повторите попытку.</sys:String>
+  <sys:String x:Key="History.FiltersChanged" xml:space="preserve">Фильтры изменены. Нажмите «Найти», чтобы обновить результаты.</sys:String>
+  <sys:String x:Key="History.ChooseFilters" xml:space="preserve">Выберите фильтры и начните поиск</sys:String>
+  <sys:String x:Key="History.DateSpan" xml:space="preserve">С {0:dd.MM HH:mm} по {1:dd.MM HH:mm}</sys:String>
+  <sys:String x:Key="History.DateFrom" xml:space="preserve">С {0:dd.MM HH:mm}</sys:String>
+  <sys:String x:Key="History.DateUntil" xml:space="preserve">До {0:dd.MM HH:mm}</sys:String>
+  <sys:String x:Key="History.NoAppliedRange" xml:space="preserve">Диапазон поиска ещё не задан</sys:String>
+  <sys:String x:Key="History.AppliedRange" xml:space="preserve">Фильтры: штрихкод {0} · пост {1} · статус {2} · запрос {3} · с {4} (включительно) · по {5} (исключая) · номер ≤ {6} · стр. {7}.</sys:String>
+  <sys:String x:Key="History.RangePending" xml:space="preserve">Выберите фильтры и нажмите «Найти».</sys:String>
+  <sys:String x:Key="History.CurrentRange" xml:space="preserve">Текущий поиск: {0} · Стр. {1}</sys:String>
+  <sys:String x:Key="History.BarcodeFilterValue" xml:space="preserve">Штрихкод {0}</sys:String>
+  <sys:String x:Key="History.RequestFilterValue" xml:space="preserve">Запрос {0}</sys:String>
+  <sys:String x:Key="History.BadTime" xml:space="preserve">Неверное время. Выберите дату и время заново.</sys:String>
+  <sys:String x:Key="History.ExportRequiresQuery" xml:space="preserve">Перед экспортом выполните поиск</sys:String>
+  <sys:String x:Key="History.ExportInFlight" xml:space="preserve">Экспорт уже выполняется</sys:String>
+  <sys:String x:Key="History.ExportResult" xml:space="preserve">Экспорт: {0} · записей: {1} · байт: {2} · SHA256 {3}.</sys:String>
+  <sys:String x:Key="History.ExportCancelled" xml:space="preserve">Экспорт отменён. Файл не создан.</sys:String>
+  <sys:String x:Key="History.StateUnavailable" xml:space="preserve">Недоступно</sys:String>
+  <sys:String x:Key="History.InputDebug" xml:space="preserve">Ручная отладка</sys:String>
+  <sys:String x:Key="History.InputScanner" xml:space="preserve">Сканер</sys:String>
+  <sys:String x:Key="History.InputKeyboard" xml:space="preserve">Клавиатура</sys:String>
+  <sys:String x:Key="History.InputPda" xml:space="preserve">Клавиатура ТСД</sys:String>
+  <sys:String x:Key="History.FiltersNotApplied" xml:space="preserve">Показаны предыдущие результаты. Фильтры изменены.</sys:String>
+  <sys:String x:Key="History.ReadingPrevious" xml:space="preserve">Чтение записей о заданиях. Показаны прежние результаты…</sys:String>
+  <sys:String x:Key="History.ReadFailure" xml:space="preserve">Поиск не завершён · {0}. Показаны прежние записи.</sys:String>
+  <sys:String x:Key="History.NotRead" xml:space="preserve">Записи о заданиях ещё не загружены</sys:String>
+  <sys:String x:Key="History.EmptyPage" xml:space="preserve">На этой странице нет записей</sys:String>
+  <sys:String x:Key="History.ReadCount" xml:space="preserve">Загружено заданий: {0} · Поиск завершён {1:dd.MM.yyyy HH:mm:ss}</sys:String>
+  <sys:String x:Key="History.ReadCancelled" xml:space="preserve">Поиск отменён или изменены фильтры. Прежние результаты и диапазон сохранены.</sys:String>
+  <sys:String x:Key="History.CopyFailure" xml:space="preserve">Копирование не удалось. Выделите и скопируйте текст: {0}</sys:String>
+  <sys:String x:Key="History.NextPage" xml:space="preserve">Следующая страница</sys:String>
+  <sys:String x:Key="History.PreviousPage" xml:space="preserve">Предыдущая страница</sys:String>
+  <sys:String x:Key="History.CsvFile" xml:space="preserve">Файл CSV</sys:String>
+  <sys:String x:Key="History.QueryTask" xml:space="preserve">Проверить результат выбранного задания</sys:String>
+  <sys:String x:Key="History.ContinueTask" xml:space="preserve">Продолжить выбранное задание</sys:String>
+  <sys:String x:Key="HistoryRounds.Jobs" xml:space="preserve">Задания</sys:String>
+  <sys:String x:Key="HistoryRounds.Rounds" xml:space="preserve">Циклы посылок</sys:String>
+  <sys:String x:Key="HistoryRounds.RoundsHelp" xml:space="preserve">Включая посылки без штрихкода или запроса</sys:String>
+  <sys:String x:Key="HistoryRounds.Supply" xml:space="preserve">Включение и отключение постов</sys:String>
+  <sys:String x:Key="HistoryRounds.Recent" xml:space="preserve">Недавние записи</sys:String>
+  <sys:String x:Key="HistoryRounds.ReadSupply" xml:space="preserve">Загрузить журнал постов</sys:String>
+  <sys:String x:Key="HistoryRounds.ReadEarlierSupply" xml:space="preserve">Загрузить более ранние записи журнала</sys:String>
+  <sys:String x:Key="HistoryRounds.Left" xml:space="preserve">Левый пост</sys:String>
+  <sys:String x:Key="HistoryRounds.Right" xml:space="preserve">Правый пост</sys:String>
+  <sys:String x:Key="HistoryRounds.Action" xml:space="preserve">Действие</sys:String>
+  <sys:String x:Key="HistoryRounds.Actor" xml:space="preserve">Кто изменил</sys:String>
+  <sys:String x:Key="HistoryRounds.TaskAtChange" xml:space="preserve">Задание при изменении</sys:String>
+  <sys:String x:Key="HistoryRounds.Automatic" xml:space="preserve">Автоматически</sys:String>
+  <sys:String x:Key="HistoryRounds.Operator" xml:space="preserve">Оператор</sys:String>
+  <sys:String x:Key="HistoryRounds.AllResults" xml:space="preserve">Все результаты</sys:String>
+  <sys:String x:Key="HistoryRounds.Prepared" xml:space="preserve">Подготовлено</sys:String>
+  <sys:String x:Key="HistoryRounds.NotSubmitted" xml:space="preserve">Не отправлено</sys:String>
+  <sys:String x:Key="HistoryRounds.NoBarcode" xml:space="preserve">Нет штрихкода</sys:String>
+  <sys:String x:Key="HistoryRounds.TrustedRemoval" xml:space="preserve">Снятие обнаружено</sys:String>
+  <sys:String x:Key="HistoryRounds.OperatorConfirmedRemoval" xml:space="preserve">Снятие подтверждено оператором</sys:String>
+  <sys:String x:Key="HistoryRounds.SuccessDisplayElapsed" xml:space="preserve">Показ результата завершён</sys:String>
+  <sys:String x:Key="HistoryRounds.InterruptedOnRestart" xml:space="preserve">Прервано перезапуском</sys:String>
+  <sys:String x:Key="HistoryRounds.InterruptedNotResent" xml:space="preserve">Прервано перезапуском, повторной отправки не было</sys:String>
+  <sys:String x:Key="HistoryRounds.ReadWindowExpired" xml:space="preserve">Время автосканирования истекло</sys:String>
+  <sys:String x:Key="HistoryRounds.ExpiredNotSubmitted" xml:space="preserve">Время автосканирования истекло, запрос не отправлен</sys:String>
+  <sys:String x:Key="HistoryRounds.ExpiredSubmitted" xml:space="preserve">Отправлено после истечения времени быстрого сканирования</sys:String>
+  <sys:String x:Key="HistoryRounds.AmbiguousCodes" xml:space="preserve">Несколько допустимых штрихкодов</sys:String>
+  <sys:String x:Key="HistoryRounds.NoMatchingCode" xml:space="preserve">Нет допустимого штрихкода</sys:String>
+  <sys:String x:Key="HistoryRounds.ExcludedCodes" xml:space="preserve">Только исключённые штрихкоды</sys:String>
+  <sys:String x:Key="HistoryRounds.NoCode" xml:space="preserve">Штрихкод не считан</sys:String>
+  <sys:String x:Key="HistoryRounds.IncompleteCandidates" xml:space="preserve">Неполный список кандидатов</sys:String>
+  <sys:String x:Key="HistoryRounds.FilterTimeout" xml:space="preserve">Время фильтрации истекло</sys:String>
+  <sys:String x:Key="HistoryRounds.InvalidPattern" xml:space="preserve">Недопустимое правило штрихкода</sys:String>
+  <sys:String x:Key="HistoryRounds.JoinedCodeTooLong" xml:space="preserve">Объединённый штрихкод слишком длинный</sys:String>
+  <sys:String x:Key="HistoryRounds.ExecutionCapacityBlocked" xml:space="preserve">Достигнут лимит обработки на посту</sys:String>
+  <sys:String x:Key="HistoryRounds.ReadSuccess" xml:space="preserve">Штрихкод считан</sys:String>
+  <sys:String x:Key="HistoryRounds.ReadUnavailable" xml:space="preserve">Нет результата сканирования</sys:String>
+  <sys:String x:Key="HistoryRounds.Ongoing" xml:space="preserve">Выполняется</sys:String>
+  <sys:String x:Key="HistoryRounds.Ended" xml:space="preserve">Завершено</sys:String>
+  <sys:String x:Key="HistoryRounds.SearchHelp" xml:space="preserve">Введите точный штрихкод, номер цикла или запроса. Результат, считывание и причину завершения можно выбрать в списке.</sys:String>
+  <sys:String x:Key="HistoryRounds.SearchField" xml:space="preserve">Штрихкод или номер для поиска цикла</sys:String>
+  <sys:String x:Key="HistoryRounds.SearchPlaceholder" xml:space="preserve">Штрихкод, номер цикла или запроса</sys:String>
+  <sys:String x:Key="HistoryRounds.ReasonField" xml:space="preserve">Результат, причина завершения или считывание</sys:String>
+  <sys:String x:Key="HistoryRounds.From" xml:space="preserve">Дата начала цикла</sys:String>
+  <sys:String x:Key="HistoryRounds.To" xml:space="preserve">Дата окончания цикла</sys:String>
+  <sys:String x:Key="HistoryRounds.Query" xml:space="preserve">Найти циклы</sys:String>
+  <sys:String x:Key="HistoryRounds.Picture" xml:space="preserve">Открыть исходный снимок</sys:String>
+  <sys:String x:Key="HistoryRounds.StartedAt" xml:space="preserve">Время начала</sys:String>
+  <sys:String x:Key="HistoryRounds.Barcode" xml:space="preserve">Считанный штрихкод</sys:String>
+  <sys:String x:Key="HistoryRounds.Read" xml:space="preserve">Результат считывания</sys:String>
+  <sys:String x:Key="HistoryRounds.Result" xml:space="preserve">Результат</sys:String>
+  <sys:String x:Key="HistoryRounds.EndReason" xml:space="preserve">Причина завершения</sys:String>
+  <sys:String x:Key="HistoryRounds.Cycle" xml:space="preserve">Цикл</sys:String>
+  <sys:String x:Key="HistoryRounds.Request" xml:space="preserve">Номер запроса</sys:String>
+  <sys:String x:Key="HistoryRounds.LoadFailure" xml:space="preserve">Не удалось загрузить циклы. Повторите попытку позже.</sys:String>
 </ResourceDictionary>

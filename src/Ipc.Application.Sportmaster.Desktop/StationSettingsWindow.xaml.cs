@@ -20,6 +20,7 @@ public partial class StationSettingsWindow : Window
     public StationSettingsWindow(SupplyStationViewModel model, MaintenancePage editor)
     {
         InitializeComponent(); UiTypography.Apply(this);
+        SetResourceReference(TitleProperty, InstallationIdentity.IsTest ? "Window.SettingsTest" : "Settings.StationTitle");
         editor.SetStationSettingsLayout(EditActions);
         this.model = model; this.editor = editor; authority = (IWorkstationAdministration)model.Application;
         DataContext = model;

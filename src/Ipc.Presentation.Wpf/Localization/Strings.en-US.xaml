@@ -1718,4 +1718,133 @@ Startup configuration · {3}</sys:String>
   <sys:String x:Key="Tote.HistoryChute" xml:space="preserve">Target chute</sys:String>
   <sys:String x:Key="Tote.HistoryEmpty" xml:space="preserve">No scan records yet</sys:String>
   <sys:String x:Key="Tote.ConfigureCameraCode" xml:space="preserve">Configure</sys:String>
+  <sys:String x:Key="Window.Workstation" xml:space="preserve">Cainiao Supply Station</sys:String>
+  <sys:String x:Key="Window.WorkstationTest" xml:space="preserve">Cainiao Supply Station (Test)</sys:String>
+  <sys:String x:Key="Window.SettingsTest" xml:space="preserve">Station Settings (Test)</sys:String>
+  <sys:String x:Key="Window.OperationsTest" xml:space="preserve">Station Operations (Test)</sys:String>
+  <sys:String x:Key="HistoryState.All" xml:space="preserve">All statuses</sys:String>
+  <sys:String x:Key="HistoryState.Prepared" xml:space="preserve">Pending</sys:String>
+  <sys:String x:Key="HistoryState.ResolvingWcs" xml:space="preserve">Processing</sys:String>
+  <sys:String x:Key="HistoryState.SlotResolved" xml:space="preserve">Chute assigned</sys:String>
+  <sys:String x:Key="HistoryState.WcsUnknown" xml:space="preserve">Outcome unknown</sys:String>
+  <sys:String x:Key="HistoryState.WcsRejected" xml:space="preserve">Rejected by RCS</sys:String>
+  <sys:String x:Key="HistoryState.Blocked" xml:space="preserve">Blocked</sys:String>
+  <sys:String x:Key="HistoryState.UnpackRequired" xml:space="preserve">Unpack for inspection</sys:String>
+  <sys:String x:Key="HistoryState.Abandoned" xml:space="preserve">Cancelled before sending</sys:String>
+  <sys:String x:Key="HistoryState.WaitingWeight" xml:space="preserve">Waiting for valid weight</sys:String>
+  <sys:String x:Key="HistoryState.WeightTimedOut" xml:space="preserve">Weighing timed out</sys:String>
+  <sys:String x:Key="HistoryState.CapturingImage" xml:space="preserve">Capturing image</sys:String>
+  <sys:String x:Key="HistoryState.UploadingImage" xml:space="preserve">Uploading original image</sys:String>
+  <sys:String x:Key="HistoryState.ImageUnknown" xml:space="preserve">Image upload unconfirmed</sys:String>
+  <sys:String x:Key="HistoryState.ImageRejected" xml:space="preserve">Image rejected</sys:String>
+  <sys:String x:Key="HistoryState.SubmittingPlc" xml:space="preserve">Controller request in progress</sys:String>
+  <sys:String x:Key="HistoryState.PlcAccepted" xml:space="preserve">Accepted by controller</sys:String>
+  <sys:String x:Key="HistoryState.PlcUnknown" xml:space="preserve">Controller outcome unconfirmed</sys:String>
+  <sys:String x:Key="HistoryState.PlcRejected" xml:space="preserve">Rejected by controller</sys:String>
+  <sys:String x:Key="HistoryState.PhysicalCompleted" xml:space="preserve">Physical completion reported</sys:String>
+  <sys:String x:Key="History.BarcodePlaceholder" xml:space="preserve">Scan or enter the full barcode</sys:String>
+  <sys:String x:Key="History.ShowFilters" xml:space="preserve">More filters</sys:String>
+  <sys:String x:Key="History.HideFilters" xml:space="preserve">Fewer filters</sys:String>
+  <sys:String x:Key="History.FilterUnknown" xml:space="preserve">Filter unconfirmed chutes</sys:String>
+  <sys:String x:Key="History.QueryUnknown" xml:space="preserve">Find jobs with unconfirmed chutes</sys:String>
+  <sys:String x:Key="History.AllPositions" xml:space="preserve">All positions</sys:String>
+  <sys:String x:Key="History.PastPosition" xml:space="preserve">Former position · {0}</sys:String>
+  <sys:String x:Key="History.FiltersCleared" xml:space="preserve">Filters cleared. Select Find to refresh the list.</sys:String>
+  <sys:String x:Key="History.Metrics" xml:space="preserve">{0} records ({1} assigned · {2} to review)</sys:String>
+  <sys:String x:Key="History.MetricsDetail" xml:space="preserve">Through job {0} · Jobs: {1} · Chute requests: {2} · Assigned: {3} · Unconfirmed: {4} · Reported sorted: {5} · Sends: {6}.</sys:String>
+  <sys:String x:Key="History.MetricsPending" xml:space="preserve">Run a search to see totals for the selected range.</sys:String>
+  <sys:String x:Key="History.PageSummary" xml:space="preserve">{0} | Range: {1} · Page {2}</sys:String>
+  <sys:String x:Key="History.PageLimit" xml:space="preserve"> · 1,000 loaded. Narrow the range.</sys:String>
+  <sys:String x:Key="History.QueryingPrevious" xml:space="preserve">Searching. Showing previous results.</sys:String>
+  <sys:String x:Key="History.Querying" xml:space="preserve">Searching job records…</sys:String>
+  <sys:String x:Key="History.QueryIncomplete" xml:space="preserve">Search incomplete. Try again.</sys:String>
+  <sys:String x:Key="History.FiltersChanged" xml:space="preserve">Filters changed. Select Find to update results.</sys:String>
+  <sys:String x:Key="History.ChooseFilters" xml:space="preserve">Choose filters and run the search</sys:String>
+  <sys:String x:Key="History.DateSpan" xml:space="preserve">{0:MM-dd HH:mm} to {1:MM-dd HH:mm}</sys:String>
+  <sys:String x:Key="History.DateFrom" xml:space="preserve">From {0:MM-dd HH:mm}</sys:String>
+  <sys:String x:Key="History.DateUntil" xml:space="preserve">Until {0:MM-dd HH:mm}</sys:String>
+  <sys:String x:Key="History.NoAppliedRange" xml:space="preserve">No search range applied</sys:String>
+  <sys:String x:Key="History.AppliedRange" xml:space="preserve">Applied: Barcode {0} · Position {1} · Status {2} · Request {3} · From (inclusive) {4} · Until (exclusive) {5} · Sequence ≤ {6} · Page {7}.</sys:String>
+  <sys:String x:Key="History.RangePending" xml:space="preserve">Choose filters and select Find.</sys:String>
+  <sys:String x:Key="History.CurrentRange" xml:space="preserve">Current search: {0} · Page {1}</sys:String>
+  <sys:String x:Key="History.BarcodeFilterValue" xml:space="preserve">Barcode {0}</sys:String>
+  <sys:String x:Key="History.RequestFilterValue" xml:space="preserve">Request {0}</sys:String>
+  <sys:String x:Key="History.BadTime" xml:space="preserve">Invalid time. Select the date and time again.</sys:String>
+  <sys:String x:Key="History.ExportRequiresQuery" xml:space="preserve">Run a search before exporting</sys:String>
+  <sys:String x:Key="History.ExportInFlight" xml:space="preserve">An export is already running</sys:String>
+  <sys:String x:Key="History.ExportResult" xml:space="preserve">Export {0} · {1} records · {2} bytes · SHA256 {3}.</sys:String>
+  <sys:String x:Key="History.ExportCancelled" xml:space="preserve">Export cancelled. No file was created.</sys:String>
+  <sys:String x:Key="History.StateUnavailable" xml:space="preserve">Unavailable</sys:String>
+  <sys:String x:Key="History.InputDebug" xml:space="preserve">Manual debug</sys:String>
+  <sys:String x:Key="History.InputScanner" xml:space="preserve">Scanner</sys:String>
+  <sys:String x:Key="History.InputKeyboard" xml:space="preserve">Keyboard</sys:String>
+  <sys:String x:Key="History.InputPda" xml:space="preserve">PDA keyboard</sys:String>
+  <sys:String x:Key="History.FiltersNotApplied" xml:space="preserve">Showing the previous results. Filters have changed.</sys:String>
+  <sys:String x:Key="History.ReadingPrevious" xml:space="preserve">Reading job records. Showing previous results…</sys:String>
+  <sys:String x:Key="History.ReadFailure" xml:space="preserve">Search incomplete · {0}. Previous records are shown for reference.</sys:String>
+  <sys:String x:Key="History.NotRead" xml:space="preserve">Job records have not been loaded</sys:String>
+  <sys:String x:Key="History.EmptyPage" xml:space="preserve">No job records on this page</sys:String>
+  <sys:String x:Key="History.ReadCount" xml:space="preserve">{0} jobs loaded · Completed {1:yyyy-MM-dd HH:mm:ss}</sys:String>
+  <sys:String x:Key="History.ReadCancelled" xml:space="preserve">Search cancelled or filters changed. The previous results and range are kept.</sys:String>
+  <sys:String x:Key="History.CopyFailure" xml:space="preserve">Copy failed. Select and copy the detail text: {0}</sys:String>
+  <sys:String x:Key="History.NextPage" xml:space="preserve">Next page</sys:String>
+  <sys:String x:Key="History.PreviousPage" xml:space="preserve">Previous page</sys:String>
+  <sys:String x:Key="History.CsvFile" xml:space="preserve">CSV file</sys:String>
+  <sys:String x:Key="History.QueryTask" xml:space="preserve">Check selected job outcome</sys:String>
+  <sys:String x:Key="History.ContinueTask" xml:space="preserve">Continue selected job</sys:String>
+  <sys:String x:Key="HistoryRounds.Jobs" xml:space="preserve">Job records</sys:String>
+  <sys:String x:Key="HistoryRounds.Rounds" xml:space="preserve">Parcel cycles</sys:String>
+  <sys:String x:Key="HistoryRounds.RoundsHelp" xml:space="preserve">Includes parcels without a barcode or request</sys:String>
+  <sys:String x:Key="HistoryRounds.Supply" xml:space="preserve">Position activity</sys:String>
+  <sys:String x:Key="HistoryRounds.Recent" xml:space="preserve">Recent records</sys:String>
+  <sys:String x:Key="HistoryRounds.ReadSupply" xml:space="preserve">Load position activity</sys:String>
+  <sys:String x:Key="HistoryRounds.ReadEarlierSupply" xml:space="preserve">Load earlier position activity</sys:String>
+  <sys:String x:Key="HistoryRounds.Left" xml:space="preserve">Left position</sys:String>
+  <sys:String x:Key="HistoryRounds.Right" xml:space="preserve">Right position</sys:String>
+  <sys:String x:Key="HistoryRounds.Action" xml:space="preserve">Action</sys:String>
+  <sys:String x:Key="HistoryRounds.Actor" xml:space="preserve">Changed by</sys:String>
+  <sys:String x:Key="HistoryRounds.TaskAtChange" xml:space="preserve">Task at change</sys:String>
+  <sys:String x:Key="HistoryRounds.Automatic" xml:space="preserve">Automatic</sys:String>
+  <sys:String x:Key="HistoryRounds.Operator" xml:space="preserve">Operator</sys:String>
+  <sys:String x:Key="HistoryRounds.AllResults" xml:space="preserve">All results</sys:String>
+  <sys:String x:Key="HistoryRounds.Prepared" xml:space="preserve">Prepared</sys:String>
+  <sys:String x:Key="HistoryRounds.NotSubmitted" xml:space="preserve">Not submitted</sys:String>
+  <sys:String x:Key="HistoryRounds.NoBarcode" xml:space="preserve">No barcode</sys:String>
+  <sys:String x:Key="HistoryRounds.TrustedRemoval" xml:space="preserve">Removal detected</sys:String>
+  <sys:String x:Key="HistoryRounds.OperatorConfirmedRemoval" xml:space="preserve">Removal confirmed by operator</sys:String>
+  <sys:String x:Key="HistoryRounds.SuccessDisplayElapsed" xml:space="preserve">Result display ended</sys:String>
+  <sys:String x:Key="HistoryRounds.InterruptedOnRestart" xml:space="preserve">Interrupted by restart</sys:String>
+  <sys:String x:Key="HistoryRounds.InterruptedNotResent" xml:space="preserve">Interrupted by restart, no resend</sys:String>
+  <sys:String x:Key="HistoryRounds.ReadWindowExpired" xml:space="preserve">Automatic scan timed out</sys:String>
+  <sys:String x:Key="HistoryRounds.ExpiredNotSubmitted" xml:space="preserve">Automatic scan timed out, no request</sys:String>
+  <sys:String x:Key="HistoryRounds.ExpiredSubmitted" xml:space="preserve">Submitted after fast-scan timeout</sys:String>
+  <sys:String x:Key="HistoryRounds.AmbiguousCodes" xml:space="preserve">Multiple valid barcodes</sys:String>
+  <sys:String x:Key="HistoryRounds.NoMatchingCode" xml:space="preserve">No valid barcode</sys:String>
+  <sys:String x:Key="HistoryRounds.ExcludedCodes" xml:space="preserve">Excluded barcodes only</sys:String>
+  <sys:String x:Key="HistoryRounds.NoCode" xml:space="preserve">No barcode read</sys:String>
+  <sys:String x:Key="HistoryRounds.IncompleteCandidates" xml:space="preserve">Incomplete candidates</sys:String>
+  <sys:String x:Key="HistoryRounds.FilterTimeout" xml:space="preserve">Barcode filter timed out</sys:String>
+  <sys:String x:Key="HistoryRounds.InvalidPattern" xml:space="preserve">Invalid barcode rule</sys:String>
+  <sys:String x:Key="HistoryRounds.JoinedCodeTooLong" xml:space="preserve">Combined barcode too long</sys:String>
+  <sys:String x:Key="HistoryRounds.ExecutionCapacityBlocked" xml:space="preserve">Position is at capacity</sys:String>
+  <sys:String x:Key="HistoryRounds.ReadSuccess" xml:space="preserve">Barcode read</sys:String>
+  <sys:String x:Key="HistoryRounds.ReadUnavailable" xml:space="preserve">No scan result</sys:String>
+  <sys:String x:Key="HistoryRounds.Ongoing" xml:space="preserve">In progress</sys:String>
+  <sys:String x:Key="HistoryRounds.Ended" xml:space="preserve">Ended</sys:String>
+  <sys:String x:Key="HistoryRounds.SearchHelp" xml:space="preserve">Find an exact barcode, cycle or request ID. Use the list to filter by result, scan or end reason.</sys:String>
+  <sys:String x:Key="HistoryRounds.SearchField" xml:space="preserve">Barcode or ID for cycle search</sys:String>
+  <sys:String x:Key="HistoryRounds.SearchPlaceholder" xml:space="preserve">Enter a barcode, cycle or request ID</sys:String>
+  <sys:String x:Key="HistoryRounds.ReasonField" xml:space="preserve">Result, end reason or scan outcome</sys:String>
+  <sys:String x:Key="HistoryRounds.From" xml:space="preserve">Cycle start date</sys:String>
+  <sys:String x:Key="HistoryRounds.To" xml:space="preserve">Cycle end date</sys:String>
+  <sys:String x:Key="HistoryRounds.Query" xml:space="preserve">Find cycles</sys:String>
+  <sys:String x:Key="HistoryRounds.Picture" xml:space="preserve">View original image</sys:String>
+  <sys:String x:Key="HistoryRounds.StartedAt" xml:space="preserve">Start time</sys:String>
+  <sys:String x:Key="HistoryRounds.Barcode" xml:space="preserve">Read barcode</sys:String>
+  <sys:String x:Key="HistoryRounds.Read" xml:space="preserve">Scan outcome</sys:String>
+  <sys:String x:Key="HistoryRounds.Result" xml:space="preserve">Result</sys:String>
+  <sys:String x:Key="HistoryRounds.EndReason" xml:space="preserve">End reason</sys:String>
+  <sys:String x:Key="HistoryRounds.Cycle" xml:space="preserve">Cycle</sys:String>
+  <sys:String x:Key="HistoryRounds.Request" xml:space="preserve">Request ID</sys:String>
+  <sys:String x:Key="HistoryRounds.LoadFailure" xml:space="preserve">Failed to load cycles. Try again shortly.</sys:String>
 </ResourceDictionary>

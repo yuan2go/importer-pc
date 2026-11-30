@@ -9,16 +9,31 @@ public sealed partial class SupplyStationViewModel
     public bool ShowSupplyControlNotice => !Left.SupplyEnabled || !Right.SupplyEnabled;
     internal void ReportSupplyReceipt(Ipc.Platform.BusinessReceipt receipt) => SetPresentationMessage(ChineseInterfaceText.Notice(receipt.Reason),
         receipt.Status == "Accepted" ? PresentationFeedbackKind.ResultMirrored : PresentationFeedbackKind.General);
-    public sealed record SupplyHistoryRow(string Time, string Position, string Action, string Actor, string Task);
+    public sealed record SupplyHistoryRow(StationPositionState State)
+    {
+        public string Time => State.ChangedAt?.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss") ?? "";
+        public string Position => UiText.Get(State.PositionId == "left" ? "HistoryRounds.Left" : "HistoryRounds.Right");
+        public string Action => UiText.Get(State.Mode switch
+        {
+            StationPositionMode.Enabled => "Work.Enable",
+            StationPositionMode.Disabling => "Work.DisablingShort",
+            _ => "Work.Disabled"
+        });
+        public string Actor => State.ChangedBy switch
+        {
+            "application" => UiText.Get("HistoryRounds.Automatic"),
+            "local-workstation" => UiText.Get("HistoryRounds.Operator"),
+            _ => State.ChangedBy ?? ""
+        };
+        public string Task => State.TaskId ?? "—";
+    }
     public SupplyHistoryRow[] SupplyHistory { get; private set; } = [];
     long supplyHistoryCursor = long.MaxValue;
     public async Task LoadSupplyHistoryAsync(bool earlier = false)
     {
         if (Application is not IStationPositionControl control) return;
         var records = await ServiceAsync(() => control.ReadPositionControlHistoryAsync(earlier ? supplyHistoryCursor : long.MaxValue, 100, CancellationToken.None));
-        SupplyHistory = records.Select(r => new SupplyHistoryRow(r.State.ChangedAt?.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss") ?? "", r.State.PositionId == "left" ? "左投递位" : "右投递位",
-            r.State.Mode switch { StationPositionMode.Enabled => "启用", StationPositionMode.Disabling => "停用中", _ => "已停用" },
-            r.State.ChangedBy switch { "application" => "自动完成", "local-workstation" => "操作员", _ => r.State.ChangedBy ?? "" }, r.State.TaskId ?? "—")).ToArray();
+        SupplyHistory = records.Select(r => new SupplyHistoryRow(r.State)).ToArray();
         if (records.Length > 0) supplyHistoryCursor = records[^1].Sequence;
         Changed(nameof(SupplyHistory));
     }

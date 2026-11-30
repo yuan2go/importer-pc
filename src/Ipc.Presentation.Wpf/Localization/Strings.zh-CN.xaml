@@ -1718,4 +1718,133 @@
   <sys:String x:Key="Tote.HistoryChute" xml:space="preserve">目标格口</sys:String>
   <sys:String x:Key="Tote.HistoryEmpty" xml:space="preserve">暂无扫码记录</sys:String>
   <sys:String x:Key="Tote.ConfigureCameraCode" xml:space="preserve">去配置</sys:String>
+  <sys:String x:Key="Window.Workstation" xml:space="preserve">菜鸟供包台</sys:String>
+  <sys:String x:Key="Window.WorkstationTest" xml:space="preserve">菜鸟供包台（测试）</sys:String>
+  <sys:String x:Key="Window.SettingsTest" xml:space="preserve">供包台设置（测试）</sys:String>
+  <sys:String x:Key="Window.OperationsTest" xml:space="preserve">供包运维工具（测试）</sys:String>
+  <sys:String x:Key="HistoryState.All" xml:space="preserve">全部状态</sys:String>
+  <sys:String x:Key="HistoryState.Prepared" xml:space="preserve">待处理</sys:String>
+  <sys:String x:Key="HistoryState.ResolvingWcs" xml:space="preserve">处理中</sys:String>
+  <sys:String x:Key="HistoryState.SlotResolved" xml:space="preserve">格口已取得</sys:String>
+  <sys:String x:Key="HistoryState.WcsUnknown" xml:space="preserve">结果未知</sys:String>
+  <sys:String x:Key="HistoryState.WcsRejected" xml:space="preserve">RCS 拒绝</sys:String>
+  <sys:String x:Key="HistoryState.Blocked" xml:space="preserve">已受阻</sys:String>
+  <sys:String x:Key="HistoryState.UnpackRequired" xml:space="preserve">需拆包检查</sys:String>
+  <sys:String x:Key="HistoryState.Abandoned" xml:space="preserve">未发送 · 已撤销</sys:String>
+  <sys:String x:Key="HistoryState.WaitingWeight" xml:space="preserve">等待有效重量</sys:String>
+  <sys:String x:Key="HistoryState.WeightTimedOut" xml:space="preserve">称重超时</sys:String>
+  <sys:String x:Key="HistoryState.CapturingImage" xml:space="preserve">正在采集图像</sys:String>
+  <sys:String x:Key="HistoryState.UploadingImage" xml:space="preserve">正在上传原图</sys:String>
+  <sys:String x:Key="HistoryState.ImageUnknown" xml:space="preserve">图片上传未确认</sys:String>
+  <sys:String x:Key="HistoryState.ImageRejected" xml:space="preserve">图像阶段拒绝</sys:String>
+  <sys:String x:Key="HistoryState.SubmittingPlc" xml:space="preserve">控制器请求处理中</sys:String>
+  <sys:String x:Key="HistoryState.PlcAccepted" xml:space="preserve">控制器已接受</sys:String>
+  <sys:String x:Key="HistoryState.PlcUnknown" xml:space="preserve">控制器结果未确认</sys:String>
+  <sys:String x:Key="HistoryState.PlcRejected" xml:space="preserve">控制器明确拒绝</sys:String>
+  <sys:String x:Key="HistoryState.PhysicalCompleted" xml:space="preserve">已报告物理完成</sys:String>
+  <sys:String x:Key="History.BarcodePlaceholder" xml:space="preserve">扫码或输入完整条码</sys:String>
+  <sys:String x:Key="History.ShowFilters" xml:space="preserve">更多筛选</sys:String>
+  <sys:String x:Key="History.HideFilters" xml:space="preserve">收起筛选</sys:String>
+  <sys:String x:Key="History.FilterUnknown" xml:space="preserve">筛选格口未确认</sys:String>
+  <sys:String x:Key="History.QueryUnknown" xml:space="preserve">查询格口未确认作业</sys:String>
+  <sys:String x:Key="History.AllPositions" xml:space="preserve">全部投递位</sys:String>
+  <sys:String x:Key="History.PastPosition" xml:space="preserve">历史投递位 · {0}</sys:String>
+  <sys:String x:Key="History.FiltersCleared" xml:space="preserve">筛选已清除，点击“查询”刷新列表。</sys:String>
+  <sys:String x:Key="History.Metrics" xml:space="preserve">共 {0} 条（格口已取得 {1} · 待核对 {2}）</sys:String>
+  <sys:String x:Key="History.MetricsDetail" xml:space="preserve">统计到第 {0} 号作业 · 作业 {1} · 取格口请求 {2} · 已取得格口 {3} · 格口未确认 {4} · 报告已落格 {5} · 发送次数 {6}。</sys:String>
+  <sys:String x:Key="History.MetricsPending" xml:space="preserve">查询后显示本次范围的统计。</sys:String>
+  <sys:String x:Key="History.PageSummary" xml:space="preserve">{0} ｜ 范围：{1} · 第 {2} 页</sys:String>
+  <sys:String x:Key="History.PageLimit" xml:space="preserve"> · 已加载 1000 条，请缩小范围</sys:String>
+  <sys:String x:Key="History.QueryingPrevious" xml:space="preserve">正在查询，仍显示上次结果</sys:String>
+  <sys:String x:Key="History.Querying" xml:space="preserve">正在查询作业记录…</sys:String>
+  <sys:String x:Key="History.QueryIncomplete" xml:space="preserve">查询未完成，请重试</sys:String>
+  <sys:String x:Key="History.FiltersChanged" xml:space="preserve">筛选已修改，点击“查询”更新结果</sys:String>
+  <sys:String x:Key="History.ChooseFilters" xml:space="preserve">请选择条件后查询</sys:String>
+  <sys:String x:Key="History.DateSpan" xml:space="preserve">{0:MM-dd HH:mm} 至 {1:MM-dd HH:mm}</sys:String>
+  <sys:String x:Key="History.DateFrom" xml:space="preserve">自 {0:MM-dd HH:mm} 起</sys:String>
+  <sys:String x:Key="History.DateUntil" xml:space="preserve">截至 {0:MM-dd HH:mm}</sys:String>
+  <sys:String x:Key="History.NoAppliedRange" xml:space="preserve">尚无固定查询范围</sys:String>
+  <sys:String x:Key="History.AppliedRange" xml:space="preserve">已应用：条码 {0} · 投递位 {1} · 状态 {2} · 原请求 {3} · 开始（含）{4} · 结束（不含）{5} · 固定序号 ≤ {6} · 第 {7} 页。</sys:String>
+  <sys:String x:Key="History.RangePending" xml:space="preserve">尚未查询，请选择条件后点击查询。</sys:String>
+  <sys:String x:Key="History.CurrentRange" xml:space="preserve">本次查询：{0} · 第 {1} 页</sys:String>
+  <sys:String x:Key="History.BarcodeFilterValue" xml:space="preserve">条码 {0}</sys:String>
+  <sys:String x:Key="History.RequestFilterValue" xml:space="preserve">请求 {0}</sys:String>
+  <sys:String x:Key="History.BadTime" xml:space="preserve">时间无效，请重新选择日期和时间。</sys:String>
+  <sys:String x:Key="History.ExportRequiresQuery" xml:space="preserve">请先查询，再导出</sys:String>
+  <sys:String x:Key="History.ExportInFlight" xml:space="preserve">已有导出正在执行</sys:String>
+  <sys:String x:Key="History.ExportResult" xml:space="preserve">导出 {0} · {1} 条 · {2} 字节 · SHA256 {3}。</sys:String>
+  <sys:String x:Key="History.ExportCancelled" xml:space="preserve">导出已取消，未生成文件。</sys:String>
+  <sys:String x:Key="History.StateUnavailable" xml:space="preserve">未取得</sys:String>
+  <sys:String x:Key="History.InputDebug" xml:space="preserve">手动调试</sys:String>
+  <sys:String x:Key="History.InputScanner" xml:space="preserve">设备读码</sys:String>
+  <sys:String x:Key="History.InputKeyboard" xml:space="preserve">手动键盘</sys:String>
+  <sys:String x:Key="History.InputPda" xml:space="preserve">PDA键盘</sys:String>
+  <sys:String x:Key="History.FiltersNotApplied" xml:space="preserve">筛选条件尚未应用，显示上次查询结果。</sys:String>
+  <sys:String x:Key="History.ReadingPrevious" xml:space="preserve">正在读取作业记录，仍显示上次结果…</sys:String>
+  <sys:String x:Key="History.ReadFailure" xml:space="preserve">查询未完成 · {0}；之前读取的记录仅供参考</sys:String>
+  <sys:String x:Key="History.NotRead" xml:space="preserve">尚未读取作业记录</sys:String>
+  <sys:String x:Key="History.EmptyPage" xml:space="preserve">此页没有作业记录</sys:String>
+  <sys:String x:Key="History.ReadCount" xml:space="preserve">已读取 {0} 条作业 · 查询完成 {1:yyyy-MM-dd HH:mm:ss}</sys:String>
+  <sys:String x:Key="History.ReadCancelled" xml:space="preserve">查询已取消或输入已改变，原结果及范围保留</sys:String>
+  <sys:String x:Key="History.CopyFailure" xml:space="preserve">复制失败，可选择详情文本复制：{0}</sys:String>
+  <sys:String x:Key="History.NextPage" xml:space="preserve">下一页</sys:String>
+  <sys:String x:Key="History.PreviousPage" xml:space="preserve">上一页</sys:String>
+  <sys:String x:Key="History.CsvFile" xml:space="preserve">CSV 表格</sys:String>
+  <sys:String x:Key="History.QueryTask" xml:space="preserve">查询所选作业的结果</sys:String>
+  <sys:String x:Key="History.ContinueTask" xml:space="preserve">继续处理所选作业</sys:String>
+  <sys:String x:Key="HistoryRounds.Jobs" xml:space="preserve">作业记录</sys:String>
+  <sys:String x:Key="HistoryRounds.Rounds" xml:space="preserve">包裹轮次</sys:String>
+  <sys:String x:Key="HistoryRounds.RoundsHelp" xml:space="preserve">含无码与未提交</sys:String>
+  <sys:String x:Key="HistoryRounds.Supply" xml:space="preserve">投递位启停记录</sys:String>
+  <sys:String x:Key="HistoryRounds.Recent" xml:space="preserve">最近记录</sys:String>
+  <sys:String x:Key="HistoryRounds.ReadSupply" xml:space="preserve">读取启停记录</sys:String>
+  <sys:String x:Key="HistoryRounds.ReadEarlierSupply" xml:space="preserve">读取更早启停记录</sys:String>
+  <sys:String x:Key="HistoryRounds.Left" xml:space="preserve">左投递位</sys:String>
+  <sys:String x:Key="HistoryRounds.Right" xml:space="preserve">右投递位</sys:String>
+  <sys:String x:Key="HistoryRounds.Action" xml:space="preserve">操作</sys:String>
+  <sys:String x:Key="HistoryRounds.Actor" xml:space="preserve">操作人</sys:String>
+  <sys:String x:Key="HistoryRounds.TaskAtChange" xml:space="preserve">当时任务号</sys:String>
+  <sys:String x:Key="HistoryRounds.Automatic" xml:space="preserve">自动完成</sys:String>
+  <sys:String x:Key="HistoryRounds.Operator" xml:space="preserve">操作员</sys:String>
+  <sys:String x:Key="HistoryRounds.AllResults" xml:space="preserve">全部结果</sys:String>
+  <sys:String x:Key="HistoryRounds.Prepared" xml:space="preserve">已准备</sys:String>
+  <sys:String x:Key="HistoryRounds.NotSubmitted" xml:space="preserve">未提交</sys:String>
+  <sys:String x:Key="HistoryRounds.NoBarcode" xml:space="preserve">无条码</sys:String>
+  <sys:String x:Key="HistoryRounds.TrustedRemoval" xml:space="preserve">自动确认取下</sys:String>
+  <sys:String x:Key="HistoryRounds.OperatorConfirmedRemoval" xml:space="preserve">人工确认取下</sys:String>
+  <sys:String x:Key="HistoryRounds.SuccessDisplayElapsed" xml:space="preserve">展示结束</sys:String>
+  <sys:String x:Key="HistoryRounds.InterruptedOnRestart" xml:space="preserve">重启中断</sys:String>
+  <sys:String x:Key="HistoryRounds.InterruptedNotResent" xml:space="preserve">重启中断，未重发</sys:String>
+  <sys:String x:Key="HistoryRounds.ReadWindowExpired" xml:space="preserve">自动识读超时</sys:String>
+  <sys:String x:Key="HistoryRounds.ExpiredNotSubmitted" xml:space="preserve">自动识读超时，未提交</sys:String>
+  <sys:String x:Key="HistoryRounds.ExpiredSubmitted" xml:space="preserve">快速识读超时后提交</sys:String>
+  <sys:String x:Key="HistoryRounds.AmbiguousCodes" xml:space="preserve">多个有效条码</sys:String>
+  <sys:String x:Key="HistoryRounds.NoMatchingCode" xml:space="preserve">无合法条码</sys:String>
+  <sys:String x:Key="HistoryRounds.ExcludedCodes" xml:space="preserve">仅有排除码</sys:String>
+  <sys:String x:Key="HistoryRounds.NoCode" xml:space="preserve">未读到条码</sys:String>
+  <sys:String x:Key="HistoryRounds.IncompleteCandidates" xml:space="preserve">候选不完整</sys:String>
+  <sys:String x:Key="HistoryRounds.FilterTimeout" xml:space="preserve">条码筛选超时</sys:String>
+  <sys:String x:Key="HistoryRounds.InvalidPattern" xml:space="preserve">条码规则无效</sys:String>
+  <sys:String x:Key="HistoryRounds.JoinedCodeTooLong" xml:space="preserve">拼接条码过长</sys:String>
+  <sys:String x:Key="HistoryRounds.ExecutionCapacityBlocked" xml:space="preserve">本位在途资源已满</sys:String>
+  <sys:String x:Key="HistoryRounds.ReadSuccess" xml:space="preserve">读码成功</sys:String>
+  <sys:String x:Key="HistoryRounds.ReadUnavailable" xml:space="preserve">未取得识读结果</sys:String>
+  <sys:String x:Key="HistoryRounds.Ongoing" xml:space="preserve">进行中</sys:String>
+  <sys:String x:Key="HistoryRounds.Ended" xml:space="preserve">已结束</sys:String>
+  <sys:String x:Key="HistoryRounds.SearchHelp" xml:space="preserve">精确查询条码、轮次或请求号；结果、结束原因和识读情况可从右侧选择</sys:String>
+  <sys:String x:Key="HistoryRounds.SearchField" xml:space="preserve">轮次查询条码或编号</sys:String>
+  <sys:String x:Key="HistoryRounds.SearchPlaceholder" xml:space="preserve">输入条码、轮次或请求号</sys:String>
+  <sys:String x:Key="HistoryRounds.ReasonField" xml:space="preserve">轮次结果、结束原因或识读情况</sys:String>
+  <sys:String x:Key="HistoryRounds.From" xml:space="preserve">轮次开始日期</sys:String>
+  <sys:String x:Key="HistoryRounds.To" xml:space="preserve">轮次结束日期</sys:String>
+  <sys:String x:Key="HistoryRounds.Query" xml:space="preserve">查询轮次</sys:String>
+  <sys:String x:Key="HistoryRounds.Picture" xml:space="preserve">查看本轮原图</sys:String>
+  <sys:String x:Key="HistoryRounds.StartedAt" xml:space="preserve">开始时间</sys:String>
+  <sys:String x:Key="HistoryRounds.Barcode" xml:space="preserve">识别条码</sys:String>
+  <sys:String x:Key="HistoryRounds.Read" xml:space="preserve">识读情况</sys:String>
+  <sys:String x:Key="HistoryRounds.Result" xml:space="preserve">结果</sys:String>
+  <sys:String x:Key="HistoryRounds.EndReason" xml:space="preserve">结束原因</sys:String>
+  <sys:String x:Key="HistoryRounds.Cycle" xml:space="preserve">轮次</sys:String>
+  <sys:String x:Key="HistoryRounds.Request" xml:space="preserve">请求号</sys:String>
+  <sys:String x:Key="HistoryRounds.LoadFailure" xml:space="preserve">轮次记录读取失败，请稍后重试。</sys:String>
 </ResourceDictionary>

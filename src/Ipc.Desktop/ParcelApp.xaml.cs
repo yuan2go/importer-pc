@@ -42,7 +42,7 @@ public partial class App : System.Windows.Application
                 var deployment = await Task.Run(() => Ipc.Operations.OperationsInstallation.Load(AppContext.BaseDirectory, ApplicationId));
                 var lease = new Ipc.Operations.OperationsToolLease(deployment);
                 Exit += (_, _) => lease.Dispose();
-                MainWindow = new Ipc.Operations.Desktop.OperationsWindow(deployment) { Title = InstallationIdentity.OperationsDisplayName };
+                MainWindow = new Ipc.Operations.Desktop.OperationsWindow(deployment);
                 ShutdownMode = ShutdownMode.OnMainWindowClose;
                 MainWindow.Show();
             }
@@ -267,8 +267,9 @@ public partial class App : System.Windows.Application
                         Summary = summary, RcsReported = false });
                 if (languageNotice is not null) station.ViewModel.SetLanguagePreferenceNotice(languageNotice);
             }
-#endif
+#else
             if (InstallationIdentity.IsTest) window.Title = InstallationIdentity.DisplayName;
+#endif
             MainWindow = window; window.Show(); startup.AllowClose = true; startup.Close(); ShutdownMode = ShutdownMode.OnMainWindowClose;
         }
         catch (Exception ex) { await Failed(ex); }

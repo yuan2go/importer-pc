@@ -38,6 +38,7 @@ public partial class OperationsWindow : Window
     public OperationsWindow(OperationsInstallation installation)
     {
         InitializeComponent(); UiTypography.Apply(this);
+        SetResourceReference(TitleProperty, InstallationIdentity.IsTest ? "Window.OperationsTest" : "Ops.Title");
         this.installation = installation; client = new(installation);
         control = new(installation);
         workspace = new(new OperationsRemoteApplication(control, new(installation.Location.ConfigurationDirectory, installation.Location.DataRoot)),

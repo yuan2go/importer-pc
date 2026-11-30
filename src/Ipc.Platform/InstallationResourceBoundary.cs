@@ -1,15 +1,13 @@
-using System.Net;
-using System.Net.Sockets;
 using System.Text.Json.Nodes;
 
 namespace Ipc.Platform;
 
-// The peer registration is read-only evidence, never this instance's authority.
-// Reserve both Effective and Pending so a saved replacement cannot be borrowed
-// by the other client while its owner is stopped.
+// Disk ownership checks use the strict registration reader. Runtime lease discovery
+// and configuration notices use only optional peer evidence.
 public static class InstallationResourceBoundary
 {
     internal static Func<DeploymentLocation?>? OtherInstallationForVerification { get; set; }
+    internal static Func<string[]?>? LeaseRootsForVerification { get; set; }
     public static DeploymentLocation? OtherInstallation()
     {
         try { return ReadOtherInstallation(); }
@@ -33,16 +31,69 @@ public static class InstallationResourceBoundary
         return location;
     }
 
-    internal sealed record Reservations(string[] Ips, string[] Serials, Uri[] Rcs);
-    internal static Reservations ReadReservations(DeploymentLocation? location)
+    static DeploymentLocation? TryReadOtherInstallation()
     {
-        try { return ReadReservationsCore(location); }
-        catch (Exception error) when (error is System.Text.Json.JsonException or InvalidOperationException or FormatException or UnauthorizedAccessException)
-        { throw new InvalidDataException("另一实例的配置无法核验，外部连接保持停用，请先修复原配置。", error); }
+        try { return OtherInstallation(); }
+        catch (Exception error)
+        {
+            TracePeerReadFailure(error);
+            return null;
+        }
     }
-    static Reservations ReadReservationsCore(DeploymentLocation? location)
+
+    public static string[] ResolveSharedLeaseRoots()
     {
-        if (location is null || location.LifecycleState == "Purged") return new([], [], []);
+        if (LeaseRootsForVerification?.Invoke() is { } fixtures)
+            return fixtures.Distinct(StringComparer.OrdinalIgnoreCase).Order(StringComparer.OrdinalIgnoreCase).ToArray();
+        var roots = new List<string> { MachineRuntimePolicy.ResolveLeaseRoot(null) };
+        if (OperatingSystem.IsWindows() && TryReadOtherInstallation() is { LifecycleState: "Installed" })
+        {
+            try
+            {
+                var anchor = WindowsStoragePaths.ProtectedAnchorFor(!InstallationIdentity.IsTest);
+                var file = Path.Combine(anchor, "Machine", "runtime-policy.json");
+                MachineRuntimePolicy.RequireProtectedEvidenceAt(file, anchor);
+                if (new FileInfo(file).Length > 1024 * 1024)
+                    throw new InvalidDataException("Peer runtime policy exceeds the read limit.");
+                var policy = Wire.Decode<MachineRuntimePolicy>(File.ReadAllText(file));
+                var expected = Path.Combine(anchor, "Machine", "leases");
+                if (policy.SchemaVersion != 1 || string.IsNullOrWhiteSpace(policy.RuntimeAccountSid) ||
+                    !Path.GetFullPath(policy.LeaseRoot).Equals(expected, StringComparison.OrdinalIgnoreCase))
+                    throw new InvalidDataException("Peer runtime lease directory does not match its policy.");
+                DeploymentPaths.RequireOrdinaryAncestors(expected);
+                MachineRuntimePolicy.RejectLinks(expected);
+                MachineRuntimePolicy.RequireProtectedAcl(new DirectoryInfo(expected), policy.RuntimeAccountSid);
+                using var entries = Directory.EnumerateFileSystemEntries(expected).GetEnumerator();
+                _ = entries.MoveNext();
+                roots.Add(expected);
+            }
+            catch (Exception error) { TracePeerReadFailure(error); }
+        }
+        return roots.Distinct(StringComparer.OrdinalIgnoreCase).Order(StringComparer.OrdinalIgnoreCase).ToArray();
+    }
+
+    public static bool TryDetectPeerSharedTargets(string? rcsTarget, IEnumerable<string> cameraIps)
+    {
+        try
+        {
+            var targets = ReadPeerTargets(TryReadOtherInstallation());
+            return cameraIps.Any(targets.Ips.Contains) ||
+                Uri.TryCreate(rcsTarget, UriKind.Absolute, out var endpoint) && endpoint.Scheme is "http" or "https" &&
+                targets.Rcs.Any(peer => peer.Port == endpoint.Port && peer.IdnHost.Equals(endpoint.IdnHost, StringComparison.OrdinalIgnoreCase));
+        }
+        catch (Exception error)
+        {
+            TracePeerReadFailure(error);
+            return false;
+        }
+    }
+
+    static void TracePeerReadFailure(Exception error) =>
+        System.Diagnostics.Trace.TraceWarning("Optional peer installation evidence unavailable: {0}", error);
+
+    static (HashSet<string> Ips, List<Uri> Rcs) ReadPeerTargets(DeploymentLocation? location)
+    {
+        if (location is null || location.LifecycleState == "Purged") return ([], []);
         var application = ProductDeploymentCatalog.IsolatedWorkstation.ApplicationId;
         if (location.ApplicationId != application) throw new InvalidDataException("另一实例的安装身份无法核验。");
         var configurations = new List<JsonObject>();
@@ -70,7 +121,7 @@ public static class InstallationResourceBoundary
             }
         }
         if (configurations.Count == 0) throw new InvalidDataException("另一实例的配置不可读，先修复原配置再连接测试设备。");
-        var ips = new HashSet<string>(StringComparer.Ordinal); var serials = new HashSet<string>(StringComparer.Ordinal);
+        var ips = new HashSet<string>(StringComparer.Ordinal);
         var rcs = new List<Uri>();
         foreach (var config in configurations)
         {
@@ -87,7 +138,6 @@ public static class InstallationResourceBoundary
                     continue;
                 }
                 if ((string?)parameters["device.ip"] is { Length: > 0 } ip) ips.Add(ip);
-                if ((string?)parameters["device.serial"] is { Length: > 0 } serial) serials.Add(serial);
             }
             var integration = config["Wcs"]?.AsObject() ?? throw new InvalidDataException("另一实例的 RCS 配置无法核验。");
             if ((string?)integration["Target"] is { Length: > 0 } target)
@@ -97,7 +147,7 @@ public static class InstallationResourceBoundary
                 rcs.Add(endpoint);
             }
         }
-        return new(ips.ToArray(), serials.ToArray(), rcs.DistinctBy(endpoint => (endpoint.IdnHost.ToLowerInvariant(), endpoint.Port)).ToArray());
+        return (ips, rcs);
     }
     static bool Exists(string path)
     {
@@ -111,45 +161,5 @@ public static class InstallationResourceBoundary
         var length = new FileInfo(file).Length; bytes = checked(bytes + length);
         if (length > 4 * 1024 * 1024 || bytes > 16 * 1024 * 1024) throw new InvalidDataException("另一实例的配置超过读取范围。");
         return JsonNode.Parse(File.ReadAllText(file))?.AsObject() ?? throw new InvalidDataException("另一实例的配置无法核验。");
-    }
-    public static void RequireCamera(string ip, string? serial = null)
-    {
-        var reserved = ReadReservations(OtherInstallation());
-        if (reserved.Ips.Contains(ip, StringComparer.Ordinal) || serial is { Length: > 0 } && reserved.Serials.Contains(serial, StringComparer.Ordinal))
-            throw new InvalidDataException("此相机已属于另一实例，请选择专属测试设备。");
-    }
-    public static void RequireRcsEndpoint(Uri endpoint)
-    {
-        var reserved = ReadReservations(OtherInstallation());
-        if (reserved.Rcs.Any(peer => peer.Port == endpoint.Port && peer.IdnHost.Equals(endpoint.IdnHost, StringComparison.OrdinalIgnoreCase)))
-            throw new InvalidDataException("此 RCS 地址已属于另一实例，请选择独立的测试 RCS。");
-    }
-    internal static void RequireDistinctRcsAddresses(int port, IPAddress[] addresses, IEnumerable<(int Port, IPAddress[] Addresses)> peers)
-    {
-        if (peers.Any(peer => peer.Port == port && peer.Addresses.Any(ip => addresses.Any(target => target.MapToIPv6().Equals(ip.MapToIPv6())))))
-            throw new InvalidDataException("此 RCS 与另一实例解析到同一地址，请选择独立的测试 RCS。");
-    }
-    public static async Task RequireRcsEndpointAsync(Uri endpoint, CancellationToken token)
-    {
-        var peers = ReadReservations(OtherInstallation()).Rcs.Where(peer => peer.Port == endpoint.Port).ToArray();
-        if (peers.Length == 0) return;
-        var addresses = await Dns.GetHostAddressesAsync(endpoint.IdnHost, token).ConfigureAwait(false);
-        var resolved = new List<(int, IPAddress[])>();
-        foreach (var peer in peers) resolved.Add((peer.Port, await Dns.GetHostAddressesAsync(peer.IdnHost, token).ConfigureAwait(false)));
-        RequireDistinctRcsAddresses(endpoint.Port, addresses, resolved);
-    }
-    public static async ValueTask<Stream> ConnectRcsAsync(SocketsHttpConnectionContext context, CancellationToken token)
-    {
-        var target = context.InitialRequestMessage.RequestUri!;
-        var addresses = await Dns.GetHostAddressesAsync(context.DnsEndPoint.Host, token).ConfigureAwait(false);
-        var resolved = new List<(int, IPAddress[])>();
-        foreach (var peer in ReadReservations(OtherInstallation()).Rcs.Where(peer => peer.Port == target.Port))
-            resolved.Add((peer.Port, await Dns.GetHostAddressesAsync(peer.IdnHost, token).ConfigureAwait(false)));
-        RequireDistinctRcsAddresses(target.Port, addresses, resolved);
-        // Connect to the exact addresses just checked; do not resolve the name a
-        // second time in the HTTP handler and accidentally cross the boundary.
-        var socket = new Socket(SocketType.Stream, ProtocolType.Tcp) { NoDelay = true };
-        try { await socket.ConnectAsync(addresses, context.DnsEndPoint.Port, token).ConfigureAwait(false); return new NetworkStream(socket, ownsSocket: true); }
-        catch { socket.Dispose(); throw; }
     }
 }

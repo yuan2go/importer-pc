@@ -288,7 +288,7 @@ public partial class ParcelViewModel
             return "编辑来源：" + configurationAuthority + " · " + state + " · " + validationState + "\n" + DraftRevisionState + "\n当前应用：" + (Snapshot?.Configuration.Status ?? "未读取") + " · 运行中与待重启内容见运行输入页；生效结果以当前配置状态为准。";
         }
     }
-    void EditorChanged() { validationState = "修改后需重新校验"; Changed(nameof(ConfigurationEditorState)); Changed(nameof(ParameterConfigurationSummary)); Changed(nameof(HasUnsavedConfiguration)); }
+    void EditorChanged() { SetConfigurationCheckSummary(null); validationState = "修改后需重新校验"; Changed(nameof(ConfigurationEditorState)); Changed(nameof(ParameterConfigurationSummary)); Changed(nameof(HasUnsavedConfiguration)); }
     void ApplyInstalledCatalog(CapabilityCatalog catalog)
     {
         installedCatalog = catalog;

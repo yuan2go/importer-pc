@@ -23,12 +23,16 @@ public sealed partial class SportmasterRcsTaskService : IWcsPort, IWcsRequestPre
     internal TimeProvider RequestTimeForVerification { get; set; } = TimeProvider.System;
     internal Action<string, int>? ResponseBodyProgressForVerification { get; set; }
     readonly RcsTaskOptions options;
-    readonly HttpClient client;
-    readonly HttpClient heartbeatClient;
+    readonly Func<SocketsHttpConnectionContext, CancellationToken, ValueTask<Stream>> connect;
+    HttpClient? client, heartbeatClient;
+    IDisposable? rcsLease;
+    IPAddress[]? leasedAddresses;
+    bool endpointInUse;
     readonly object lifecycle = new();
     bool running, disposed;
     int active;
     TaskCompletionSource? drained;
+    Task? stopping;
     public string InstanceId => options.Binding.InstanceId;
 
     public SportmasterRcsTaskService(CapabilityBinding binding) : this(binding, null) { }
@@ -36,7 +40,9 @@ public sealed partial class SportmasterRcsTaskService : IWcsPort, IWcsRequestPre
         Func<SocketsHttpConnectionContext, CancellationToken, ValueTask<Stream>>? connect)
     {
         options = new(binding);
-        HttpClient CreateClient(int maximum) => new(new SocketsHttpHandler
+        this.connect = connect ?? ConnectLeasedEndpointAsync;
+    }
+    HttpClient CreateClient(int maximum) => new(new SocketsHttpHandler
         {
             AllowAutoRedirect = false,
             UseCookies = false,
@@ -45,13 +51,10 @@ public sealed partial class SportmasterRcsTaskService : IWcsPort, IWcsRequestPre
             MaxConnectionsPerServer = maximum,
             // Destination and heartbeat each supply one finite cancellation budget, including connect.
             ConnectTimeout = Timeout.InfiniteTimeSpan,
-            ConnectCallback = connect ?? InstallationResourceBoundary.ConnectRcsAsync,
+            ConnectCallback = connect,
             PooledConnectionLifetime = InstallationIdentity.IsTest ? TimeSpan.Zero : TimeSpan.FromMinutes(5)
         })
         { Timeout = Timeout.InfiniteTimeSpan };
-        client = CreateClient(MaximumDestinationSends);
-        heartbeatClient = CreateClient(1);
-    }
     public Task StartAsync(CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
@@ -59,19 +62,78 @@ public sealed partial class SportmasterRcsTaskService : IWcsPort, IWcsRequestPre
         {
             ObjectDisposedException.ThrowIf(disposed, this);
             if (running) return Task.CompletedTask;
-            if (active != 0 || heartbeatTask is { IsCompleted: false }) throw new InvalidOperationException("RCS stop is still draining");
+            if (stopping is { IsCompleted: false } || rcsLease is not null || active != 0 || heartbeatTask is { IsCompleted: false })
+                throw new InvalidOperationException("RCS stop is still draining or holding the endpoint");
             if (heartbeatStations is null) throw new InvalidDataException("RCS requires the effective station/reader configuration before start");
             heartbeatStop?.Dispose(); heartbeatStop = new();
+            var stop = heartbeatStop.Token;
+            stopping = null;
+            client = CreateClient(MaximumDestinationSends);
+            heartbeatClient = CreateClient(1);
+            endpointInUse = false;
             heartbeatFailure = null; heartbeatResponseReceived = false; stationVehicles = [];
             heartbeatReceivedAt = default; heartbeatValidUntil = default;
-            heartbeatEvidence = heartbeatStations.Length == 0
-                ? "Camera heartbeat suspended: no configured camera codes; manual request client ready; upstream acceptance unconfirmed"
-                : "Heartbeat waiting for first scheduled send; upstream acceptance unconfirmed";
+            heartbeatEvidence = "Heartbeat waiting for endpoint ownership and first scheduled send; upstream acceptance unconfirmed";
             running = true;
-            heartbeatTask = Task.Run(() => HeartbeatLoopAsync(heartbeatStop.Token), CancellationToken.None);
+            var initialized = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            heartbeatTask = Task.Run(() => RunHeartbeatSessionAsync(stop, initialized), CancellationToken.None);
+            return initialized.Task.WaitAsync(token);
+        }
+    }
+    async Task RunHeartbeatSessionAsync(CancellationToken stop, TaskCompletionSource initialized)
+    {
+        try
+        {
+            using var budget = CancellationTokenSource.CreateLinkedTokenSource(stop);
+            budget.CancelAfter(TimeSpan.FromMilliseconds(3000));
+            await RequireRcsLeaseAsync(budget.Token).ConfigureAwait(false);
             RefreshHeartbeat();
         }
-        return Task.CompletedTask;
+        catch (OperationCanceledException) when (stop.IsCancellationRequested) { }
+        catch (Exception error) { HeartbeatOwnerFailed(error); }
+        finally { initialized.TrySetResult(); }
+        await HeartbeatLoopAsync(stop).ConfigureAwait(false);
+    }
+
+    async Task RequireRcsLeaseAsync(CancellationToken token)
+    {
+        lock (lifecycle)
+        {
+            token.ThrowIfCancellationRequested();
+            if (!running || disposed) throw new IOException("RCS client is stopped");
+            if (rcsLease is not null) return;
+        }
+        var addresses = await Dns.GetHostAddressesAsync(options.Endpoint.IdnHost, token).ConfigureAwait(false);
+        lock (lifecycle)
+        {
+            token.ThrowIfCancellationRequested();
+            if (!running || disposed) throw new IOException("RCS client is stopped");
+            if (rcsLease is not null) return;
+            try { rcsLease = RcsEndpointOwnership.Acquire(options.Endpoint, addresses); }
+            catch (RcsEndpointInUseException error)
+            {
+                endpointInUse = true;
+                heartbeatFailure = error.Message;
+                throw;
+            }
+            leasedAddresses = addresses;
+            endpointInUse = false;
+        }
+    }
+
+    async ValueTask<Stream> ConnectLeasedEndpointAsync(SocketsHttpConnectionContext context, CancellationToken token)
+    {
+        IPAddress[] addresses;
+        lock (lifecycle)
+            addresses = leasedAddresses ?? throw new IOException("RCS requires endpoint ownership before connecting");
+        // The session retains these exact address leases through HTTP drain and pool disposal.
+        var socket = new Socket(SocketType.Stream, ProtocolType.Tcp) { NoDelay = true };
+        try
+        {
+            await socket.ConnectAsync(addresses, context.DnsEndPoint.Port, token).ConfigureAwait(false);
+            return new NetworkStream(socket, ownsSocket: true);
+        }
+        catch { socket.Dispose(); throw; }
     }
     public Task<CapabilityHealth> HealthAsync(CancellationToken token)
     {
@@ -81,9 +143,10 @@ public sealed partial class SportmasterRcsTaskService : IWcsPort, IWcsRequestPre
             var confirmed = running && !disposed && heartbeatResponseReceived && heartbeatFailure is null && heartbeatReceivedAt <= now && heartbeatValidUntil > now;
             // Local client readiness also serves manual input without a heartbeat identity.
             // Remote timestamps belong to actual responses, never to this health read.
-            return Task.FromResult(new CapabilityHealth(InstanceId, running && !disposed && heartbeatStations is not null && heartbeatFailure is null,
+            return Task.FromResult(new CapabilityHealth(InstanceId, running && !disposed && rcsLease is not null && heartbeatFailure is null,
                 now, now.AddSeconds(3), "RCS client local lifecycle/configuration readiness only; " + (heartbeatFailure ?? heartbeatEvidence))
             {
+                ResourceInUse = running && endpointInUse,
                 RemoteConfirmation = confirmed ? RemoteConnectionConfirmation.ResponseReceived : RemoteConnectionConfirmation.Unconfirmed,
                 RemoteConfirmedAt = heartbeatResponseReceived ? heartbeatReceivedAt : null,
                 RemoteValidUntil = heartbeatResponseReceived ? heartbeatValidUntil : null,
@@ -122,10 +185,9 @@ public sealed partial class SportmasterRcsTaskService : IWcsPort, IWcsRequestPre
     async Task<StageReply> SendDestinationAsync(FrozenRequest request, string body, CancellationToken token)
     {
         var frozen = request.IntegrationRequest!;
-        lock (lifecycle) if (!running || disposed) throw new IOException("RCS client is stopped");
+        lock (lifecycle) if (!running || disposed || rcsLease is null) throw new IOException("RCS client is stopped or has no endpoint lease");
             using var expiry = new CancellationTokenSource(TimeSpan.FromMilliseconds(options.RequestTimeoutMs), RequestTimeForVerification);
             using var deadline = CancellationTokenSource.CreateLinkedTokenSource(token, expiry.Token);
-            await InstallationResourceBoundary.RequireRcsEndpointAsync(options.Endpoint, deadline.Token).ConfigureAwait(false);
             using var content = new TrackedRequestContent(Encoding.UTF8.GetBytes(body));
             using var message = new HttpRequestMessage(HttpMethod.Post, options.Endpoint)
             {
@@ -135,7 +197,7 @@ public sealed partial class SportmasterRcsTaskService : IWcsPort, IWcsRequestPre
             };
             message.Content.Headers.ContentType = new MediaTypeHeaderValue("application/json");
             HttpResponseMessage response;
-            try { response = await client.SendAsync(message, HttpCompletionOption.ResponseHeadersRead, deadline.Token).ConfigureAwait(false); }
+            try { response = await client!.SendAsync(message, HttpCompletionOption.ResponseHeadersRead, deadline.Token).ConfigureAwait(false); }
             catch (OperationCanceledException e) when (!token.IsCancellationRequested)
             { throw new TimeoutException("RCS请求超时，原请求结果未确认；请核对原请求。", e); }
             catch (HttpRequestException e) when (e.HttpRequestError == HttpRequestError.ConnectionError && !content.BodyStarted && ConnectionRefused(e))
@@ -209,17 +271,36 @@ public sealed partial class SportmasterRcsTaskService : IWcsPort, IWcsRequestPre
     }
     public async Task StopAsync(CancellationToken token)
     {
-        Task wait; lock (lifecycle)
+        Task wait;
+        lock (lifecycle)
         {
-            running = false; stationVehicles = []; ClearFastProbes(); heartbeatStop?.Cancel();
-            wait = Task.WhenAll(heartbeatTask ?? Task.CompletedTask, active == 0 ? Task.CompletedTask : drained!.Task);
+            if (stopping is null || stopping.IsFaulted)
+            {
+                running = false; stationVehicles = []; ClearFastProbes(); heartbeatStop?.Cancel();
+                stopping = FinishStopAsync(Task.WhenAll(heartbeatTask ?? Task.CompletedTask, active == 0 ? Task.CompletedTask : drained!.Task));
+            }
+            wait = stopping;
         }
         await wait.WaitAsync(token).ConfigureAwait(false);
+    }
+    async Task FinishStopAsync(Task drain)
+    {
+        try { await drain.ConfigureAwait(false); }
+        finally
+        {
+            lock (lifecycle)
+            {
+                client?.Dispose(); client = null;
+                heartbeatClient?.Dispose(); heartbeatClient = null;
+                rcsLease?.Dispose(); rcsLease = null;
+                leasedAddresses = null;
+            }
+        }
     }
     public async ValueTask DisposeAsync()
     {
         lock (lifecycle) disposed = true;
         try { await StopAsync(CancellationToken.None).ConfigureAwait(false); }
-        finally { lock (lifecycle) { heartbeatStop?.Dispose(); heartbeatStop = null; client.Dispose(); heartbeatClient.Dispose(); } }
+        finally { lock (lifecycle) { heartbeatStop?.Dispose(); heartbeatStop = null; } }
     }
 }

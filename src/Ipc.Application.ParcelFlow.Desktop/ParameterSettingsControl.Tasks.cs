@@ -140,7 +140,8 @@ public sealed partial class ParameterSettingsControl
             }
             var maintenance = new Expander { Content = optional, Margin = new(0, 16, 0, 8) };
             WorkstationLocalizationManager.Bind(maintenance, HeaderedContentControl.HeaderProperty, "Param.ExpandMaintenance");
-            reviewPage!.Body.Children.Insert(2, maintenance);
+            var body = reviewPage!.Body.Children;
+            body.Insert(body.Count - 1, maintenance);
         }
         if (StationSettingsOnly)
         {

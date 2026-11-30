@@ -5,6 +5,7 @@ public enum DeviceHealth { Connecting, Ready, Disconnected, Reconnecting, Faulte
 public sealed record DeviceState(string DeviceId, string Epoch, long Sequence, DeviceHealth Health, DateTimeOffset UpdatedAt,
     DateTimeOffset? ConfirmedAt = null, DateTimeOffset? ValidUntil = null, string Source = "unconfirmed", string? Invalidity = null)
 {
+    public bool ResourceInUse { get; init; }
     public string? ValidityReason(DateTimeOffset now)
     {
         if (!string.IsNullOrWhiteSpace(Invalidity)) return Invalidity;
@@ -18,7 +19,10 @@ public sealed record DeviceState(string DeviceId, string Epoch, long Sequence, D
 // ConfirmedAt is the source's reliable confirmation time, not queue delivery/read time.
 // Unknown real validity remains null and cannot open a business guard.
 public sealed record DeviceHealthConfirmation(string DeviceId, string Epoch, DeviceHealth Health,
-    DateTimeOffset ConfirmedAt, DateTimeOffset? ValidUntil, string Source);
+    DateTimeOffset ConfirmedAt, DateTimeOffset? ValidUntil, string Source)
+{
+    public bool ResourceInUse { get; init; }
+}
 public sealed record Observation(string Id, string DeviceId, string Epoch, string SourceEventId, long Sequence,
     string AdmissionId, string Kind, string[] Codes, int? PackageQuantity, DateTimeOffset ObservedAt,
     [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] string? CandidateIssue = null)

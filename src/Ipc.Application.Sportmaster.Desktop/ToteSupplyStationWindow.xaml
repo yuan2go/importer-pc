@@ -11,6 +11,7 @@
   </Grid.RowDefinitions>
   <Border Style="{DynamicResource WorkstationCard}" Padding="8,4" Margin="0,0,0,6">
    <Grid>
+    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
     <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
     <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="2,0,12,0">
      <Border Background="{DynamicResource AccentBackground}" CornerRadius="{DynamicResource RadiusControl}" Padding="8" Margin="0,0,8,0">
@@ -33,8 +34,8 @@
       </Style.Triggers></Style></TextBlock.Style>
      </TextBlock>
      <Button AutomationProperties.AutomationId="Workstation.RcsStatus" Click="CheckRcs_Click" IsEnabled="{Binding CanCheckRcs}"
-             Content="{Binding RcsButtonText}" Style="{DynamicResource RcsStatusPill}" ToolTip="{DynamicResource Work.CheckRcsHelp}"
-             ToolTipService.ShowOnDisabled="True" AutomationProperties.HelpText="{DynamicResource Work.CheckRcsHelp}"/>
+             Content="{Binding RcsButtonText}" Style="{DynamicResource RcsStatusPill}" ToolTip="{Binding RcsStatusHelp}"
+             ToolTipService.ShowOnDisabled="True" AutomationProperties.HelpText="{Binding RcsStatusHelp}"/>
      <Button AutomationProperties.AutomationId="Workstation.Settings" Content="{DynamicResource Common.Settings}" Click="Settings_Click" MinHeight="44" Margin="3,0"/>
      <Button AutomationProperties.AutomationId="Workstation.Records" Content="{DynamicResource Work.NavRecords}" Click="History_Click" MinHeight="44" Margin="3,0"/>
      <TextBlock AutomationProperties.AutomationId="Tote.ClockText" x:Name="ClockText" VerticalAlignment="Center" Foreground="{DynamicResource Muted}"
@@ -48,6 +49,9 @@
       <Path Data="M 4,4 L 16,16 M 16,4 L 4,16" Stroke="{DynamicResource Ink}" StrokeThickness="1.7" Width="20" Height="20"/>
      </Button>
     </WrapPanel>
+    <TextBlock Grid.Row="1" Grid.ColumnSpan="2" AutomationProperties.AutomationId="Workstation.RcsInUseNotice"
+               Text="{Binding RcsStatusHelp}" Visibility="{Binding RcsEndpointInUseVisibility}" TextWrapping="Wrap"
+               FontSize="{x:Static ui:UiTypography.Label}" Foreground="{DynamicResource OperatorDanger}" Margin="2,4,0,2"/>
    </Grid>
   </Border>
   <Border Grid.Row="1" Style="{DynamicResource WorkstationCard}" Padding="12,6" Margin="0,0,0,8">

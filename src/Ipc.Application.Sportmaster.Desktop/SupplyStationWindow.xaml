@@ -168,8 +168,8 @@
         </TextBlock>
        </Border>
        <Button x:Name="RcsConnection" Grid.Column="3" Margin="8,0,0,0" AutomationProperties.AutomationId="Workstation.RcsStatus" Click="CheckRcs_Click" IsEnabled="{Binding CanCheckRcs}"
-             Content="{Binding RcsButtonText}" Style="{DynamicResource RcsStatusPill}" ToolTip="{DynamicResource Work.CheckRcsHelp}"
-             ToolTipService.ShowOnDisabled="True" AutomationProperties.HelpText="{DynamicResource Work.CheckRcsHelp}"/>
+             Content="{Binding RcsButtonText}" Style="{DynamicResource RcsStatusPill}" ToolTip="{Binding RcsStatusHelp}"
+             ToolTipService.ShowOnDisabled="True" AutomationProperties.HelpText="{Binding RcsStatusHelp}"/>
       </Grid>
      </Grid>
     </Border>

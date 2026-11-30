@@ -31,6 +31,8 @@ static partial class Program
         await CaptureClassicCopyEvidence(root, evidence, lines);
         await CaptureWorkstation(root, evidence, lines);
         await CaptureFirstConfiguration(evidence, lines);
+        await VerifyFirstConfigErrorVisibility(evidence, lines);
+        await CaptureRcsLeaseConflict(root, evidence, lines);
         await CaptureUncalibrated(root, evidence, lines);
 
         var build = typeof(Program).Assembly.GetCustomAttribute<AssemblyConfigurationAttribute>()!.Configuration;

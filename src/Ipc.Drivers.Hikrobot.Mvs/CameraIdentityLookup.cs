@@ -15,20 +15,19 @@ public sealed class CameraIdentityLookup : IAsyncDisposable
     {
         if (!System.Net.IPAddress.TryParse(ip, out var address) || address.AddressFamily != System.Net.Sockets.AddressFamily.InterNetwork ||
             address.ToString() != ip || ip is "0.0.0.0" or "255.255.255.255") throw new InvalidDataException("请填写具体相机的完整 IPv4 地址。");
-        return Enumerate(readerEngine, () => Ipc.Platform.InstallationResourceBoundary.RequireCamera(ip), devices =>
+        return Enumerate(readerEngine, devices =>
         {
             var matches = devices.Where(device => device.Ip == ip).ToArray();
             if (matches.Length == 0) throw new InvalidDataException("未找到此 IP 的相机，请检查地址、网络和相机供电后重新保存。");
             if (matches.Length != 1) throw new InvalidDataException("此 IP 对应多台相机，请先处理地址冲突后重新保存。");
             var serial = matches[0].Serial;
             if (!ValidSerial(serial)) throw new InvalidDataException("相机未返回有效序列号，请检查设备后重新保存。");
-            Ipc.Platform.InstallationResourceBoundary.RequireCamera(ip, serial);
             return serial;
         });
     }
 
     public (string Ip, string Serial, string Model, string Firmware, bool HasIpConflict)[] Discover(string readerEngine) =>
-        Enumerate(readerEngine, null, devices => devices
+        Enumerate(readerEngine, devices => devices
             .Select(device => (Device: device, Order: AddressOrder(device.Ip)))
             .Where(entry => entry.Order.HasValue)
             .GroupBy(entry => entry.Order!.Value)
@@ -52,7 +51,7 @@ public sealed class CameraIdentityLookup : IAsyncDisposable
         return System.Buffers.Binary.BinaryPrimitives.ReadUInt32BigEndian(octets);
     }
 
-    T Enumerate<T>(string readerEngine, Action? preflight, Func<MvsDevice[], T> project)
+    T Enumerate<T>(string readerEngine, Func<MvsDevice[], T> project)
     {
         if (readerEngine is not ("mvid-native" or "zxing-cpp")) throw new InvalidDataException("识码方式无效，请重新选择。");
         lock (gate)
@@ -60,7 +59,6 @@ public sealed class CameraIdentityLookup : IAsyncDisposable
             ObjectDisposedException.ThrowIf(Volatile.Read(ref disposing) != 0, this);
             // Retry the same owner before acquiring another SDK reference.
             ReleaseOwner();
-            preflight?.Invoke();
             owner = createApi(readerEngine);
             T result;
             try

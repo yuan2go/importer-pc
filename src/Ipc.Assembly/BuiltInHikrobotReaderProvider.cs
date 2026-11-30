@@ -19,7 +19,6 @@ internal sealed class BuiltInHikrobotReaderProvider(CameraIdentityLookup? lookup
         var issues = ExtensionSchema.Validate(Descriptor.Parameters, parameters);
         if (issues.Length != 0) throw new InvalidDataException("驱动/" + binding.DeviceId + ": " + string.Join("; ", issues));
         BundledMvs.ValidateReaderParameters(parameters);
-        InstallationResourceBoundary.RequireCamera(parameters.GetValueOrDefault("device.ip", ""), parameters.GetValueOrDefault("device.serial"));
     }
 
     public void ValidateGroup(ParcelConfiguration config, IReadOnlyList<DeviceBinding> activeBindings) => HikrobotReaderBindings.Validate(config);

@@ -18,6 +18,12 @@ public partial class ParcelViewModel
     ParcelConfiguration? configurationReviewBaseline;
     ConfigurationChangeItem[] reviewedConfigurationChanges = [];
     string configurationSubmissionOutcome = "", configurationSubmissionDetail = "";
+    string? configurationCheckSummary;
+    internal void SetConfigurationCheckSummary(string? summary)
+    {
+        configurationCheckSummary = summary;
+        Changed(nameof(ConfigurationFooterText));
+    }
     public bool HasUnconfirmedConfigurationSubmission => unconfirmedSubmission is not null;
     public string ConfigurationSubmissionOutcome => configurationSubmissionOutcome;
     public string ConfigurationSubmissionDetail => configurationSubmissionDetail;
@@ -31,6 +37,7 @@ public partial class ParcelViewModel
         {
             if (HasUnconfirmedConfigurationSubmission || smPreferences?.HasUnconfirmedWrite == true)
                 return UiText.Get("Settings.SaveUnconfirmed");
+            if (configurationCheckSummary is { } summary) return summary;
             if (HasConfigurationEdits)
             {
                 try
@@ -67,6 +74,8 @@ public partial class ParcelViewModel
     };
     public async Task<bool> PrepareConfigurationReviewAsync()
     {
+        SetConfigurationCheckSummary(null);
+        ParameterEditor?.ClearIssues();
         reviewedConfigurationSignature = null; NotifyConfigurationReview();
         if (HasUnconfirmedConfigurationSubmission) { Message = "上次保存结果未确认，请先查看保存结果。已填写的内容会保留。"; return false; }
         if (HasUnsavedDisplayPreferences && smPreferences?.Validate() is { } preferenceError)
@@ -100,7 +109,7 @@ public partial class ParcelViewModel
         { validationState = "检查期间输入已改变"; NotifyConfigurationEditorState(); Message = UiText.Get("Param.ChangeDuringValidation"); return false; }
         validationState = validation.Status == "Validated" ? "检查通过" : ChineseInterfaceText.ParameterMessage(validation.Reason, "检查未通过，请查看诊断详情并修正设置。");
         if (validation.Status != "Validated")
-        { if (configurationAuthority == "结构化表单") ParameterEditor?.Report(validation.Reason); NotifyConfigurationEditorState(); Message = validationState; return false; }
+        { if (configurationAuthority == "结构化表单") ParameterEditor?.ReportBackendFailure("", validation.Reason); NotifyConfigurationEditorState(); Message = validationState; return false; }
         // The same rules the Application applies; it may still fall back to a restart (e.g. an unconfirmed request).
         var live = Snapshot is { } snapshot && (ConfigurationActivation.RulesOnly(snapshot.ApplicationId, snapshot.Configuration.Effective, snapshot.Configuration.Pending, candidate) ||
             ConfigurationActivation.LiveDevices(snapshot.ApplicationId, snapshot.Configuration.Effective, snapshot.Configuration.Pending, candidate) is not null);

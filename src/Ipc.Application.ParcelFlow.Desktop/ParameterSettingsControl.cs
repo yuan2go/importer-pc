@@ -32,6 +32,7 @@ public sealed partial class ParameterSettingsControl : UserControl
     Grid? settingsRoot;
     Border? directoryRail;
     readonly StackPanel errors = new();
+    Border? errorSummaryCard;
     readonly Dictionary<string, Location> locations = [];
     readonly Dictionary<UIElement, Border> reconnectBadges = [];
     readonly List<Action> groupActivationLabels = [];
@@ -148,20 +149,27 @@ public sealed partial class ParameterSettingsControl : UserControl
         reviewContent = content;
         EnsureReviewPage(); reviewPage!.Body.Children.Add(content);
     }
-    public void ShowReview() { EnsureReviewPage(); SelectCategory(4); }
+    public void ShowReview() { EnsureReviewPage(); SelectCategory(4); if (errors.Children.Count > 0) reviewPage!.Scroll.ScrollToTop(); }
     void EnsureReviewPage()
     {
         if (reviewPage is not null) return;
         reviewPage = Page(4, FirstConfiguration ? "检查与完成" : "检查结果", FirstConfiguration
             ? "请核对以下配置摘要；未填写的相机和 RCS 可在进入工作站后随时补配。"
             : "核对配置与检查结果后保存。");
-        if (errors.Parent is Panel old) old.Children.Remove(errors);
+        if (errorSummaryCard is not null) errorSummaryCard.Child = null;
+        errorSummaryCard = Card(errors);
+        errorSummaryCard.Margin = new(0, 0, 0, 12);
+        errorSummaryCard.Visibility = Visibility.Collapsed;
+        errorSummaryCard.SetResourceReference(Border.BackgroundProperty, "DangerBackground");
+        errorSummaryCard.SetResourceReference(Border.BorderBrushProperty, "Danger");
+        AutomationProperties.SetAutomationId(errorSummaryCard, "Settings.ErrorSummaryCard");
+        AutomationProperties.SetLiveSetting(errorSummaryCard, AutomationLiveSetting.Polite);
+        reviewPage.Body.Children.Add(errorSummaryCard);
         if (UsesFirstReadiness)
         {
             reviewPage.Body.Children.Add(ReadinessCard());
             if (!readinessHooked) { readinessHooked = true; SelectedPageChanged += (_, _) => { if (currentPage?.Category == 4) RefreshReadiness(); }; }
         }
-        reviewPage.Body.Children.Add(errors);
         reviewPage.Technical.Children.Add(reviewPage.Diagnostic);
         reviewPage.Body.Children.Add(new Expander { Header = "诊断详情", Content = reviewPage.Technical, Margin = new(0, 16, 0, 0) });
         var priorSelecting = selectingPage; selectingPage = true;
@@ -199,7 +207,7 @@ public sealed partial class ParameterSettingsControl : UserControl
     public bool FocusFirstIssue()
     {
         foreach (var issue in Model?.Issues ?? []) if (NavigateTo(issue.Path)) return true;
-        if (errors.Children.OfType<Button>().FirstOrDefault() is { } first) return first.Focus();
+        if (errors.Children.OfType<DockPanel>().SelectMany(row => row.Children.OfType<Button>()).FirstOrDefault() is { } first) return first.Focus();
         return false;
     }
     public bool NavigateTo(string path)
@@ -513,44 +521,62 @@ public sealed partial class ParameterSettingsControl : UserControl
         foreach (var page in pages) { page.Summary.Text = ""; page.Summary.Visibility = Visibility.Collapsed; page.Diagnostic.Text = ""; }
         foreach (var issue in Model?.Issues ?? [])
         {
-            var found = locations.TryGetValue(issue.Path, out var location);
+            locations.TryGetValue(issue.Path, out var location);
+            var found = location is not null && location.Page.Available && location.Applicable?.Invoke() != false;
             var message = IssueMessage(issue, location);
-            var context = found ? issue.Category + " / " + location!.Page.Title + " / " + location.Label.TrimEnd(' ', '*') : issue.Category;
-            var button = new Button { Content = new TextBlock { Text = context + "\n" + message + (found ? "  定位字段" : ""), TextWrapping = TextWrapping.Wrap }, Style = (Style)Resources["ParameterResultAction"], Margin = new(0, 2, 0, 2), MinHeight = 44 };
-            button.SetResourceReference(ForegroundProperty, "Danger");
+            var group = pages.FirstOrDefault(p => p.Available && p.Category < 4 && ParameterOwnership.CategoryName(p.Category) == issue.Category);
+            var context = found ? location!.Page.PageHeading + " / " + UiText.Authored(location.Label.TrimEnd(' ', '*')) : group?.PageHeading ?? UiText.Get("Settings.ConfigurationCheck");
+            var row = new DockPanel { Margin = new(0, 2, 0, 2), LastChildFill = true };
+            if (found || group is not null)
+            {
+                var button = new Button { MinHeight = 44, Margin = new(12, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
+                button.SetResourceReference(ContentControl.ContentProperty, "Settings.GoToField");
+                AutomationProperties.SetAutomationId(button, "Settings.Fix." + (found ? issue.Path : group!.Category.ToString()));
+                AutomationProperties.SetHelpText(button, context);
+                button.Click += (_, _) => { if (found) NavigateTo(issue.Path); else ShowPage(group!.Category, group.Title); };
+                DockPanel.SetDock(button, Dock.Right); row.Children.Add(button);
+            }
+            var description = new StackPanel();
+            description.Children.Add(Themed(new TextBlock { Text = context, FontWeight = UiTypography.Emphasis, TextWrapping = TextWrapping.Wrap }, TextBlock.ForegroundProperty, "Ink"));
+            description.Children.Add(Themed(new TextBlock { Text = message, TextWrapping = TextWrapping.Wrap, Margin = new(0, 4, 0, 0) }, TextBlock.ForegroundProperty, "OperatorDanger"));
+            row.Children.Add(description);
+            errors.Children.Add(row);
             if (found)
             {
                 location!.Control.SetResourceReference(Control.BorderBrushProperty, "Danger"); location.Error.Text += (location.Error.Text.Length > 0 ? "\n" : "") + message; location.Error.Visibility = Visibility.Visible;
                 location.Page.Diagnostic.Text += location.Label.TrimEnd(' ', '*') + "：" + message + "\n";
-                button.Click += (_, _) => NavigateTo(issue.Path);
             }
             else if (reviewPage is not null) reviewPage.Diagnostic.Text += message + "\n";
-            errors.Children.Add(found ? button : Text(context + "\n" + message));
         }
+        if (errorSummaryCard is not null) errorSummaryCard.Visibility = errors.Children.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        if (errors.Children.Count > 0) reviewPage?.Scroll.ScrollToTop();
         RefreshStepBar();
         foreach (var page in pages)
         {
             var count = (Model?.Issues ?? []).Count(i => locations.TryGetValue(i.Path, out var entry) && ReferenceEquals(entry.Page, page));
             page.SetIssueCount(count);
-            page.Summary.Text = page.Category == 4 ? errors.Children.Count == 0 ? "当前页没有错误。" : "有 " + errors.Children.Count + " 项需要修改" : "有 " + count + " 项需要修改";
-            page.Summary.Visibility = count > 0 || page.Category == 4 && errors.Children.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+            page.Summary.Text = UiText.Format("Settings.IssueCount", count);
+            page.Summary.Visibility = count > 0 && page.Category != 4 ? Visibility.Visible : Visibility.Collapsed;
             if (page.Category != 4 && count > 0)
             {
                 var first = (Model?.Issues ?? []).First(i => locations.TryGetValue(i.Path, out var entry) && ReferenceEquals(entry.Page, page));
                 var label = locations[first.Path].Label.TrimEnd(' ', '*');
-                var locate = new Hyperlink(new Run("前往修改：" + label)); locate.Click += (_, _) => NavigateTo(first.Path);
+                var locate = new Hyperlink(new Run(UiText.Get("Settings.GoToField") + " · " + UiText.Authored(label))); locate.Click += (_, _) => NavigateTo(first.Path);
                 page.Summary.Inlines.Add(new Run("    ")); page.Summary.Inlines.Add(locate);
             }
         }
     }
+    public string? FirstIssueReason => Model?.Issues.FirstOrDefault() is { } issue ? IssueMessage(issue, locations.GetValueOrDefault(issue.Path)) : null;
+
     string IssueMessage(ParameterIssue issue, Location? location)
     {
-        var label = location?.Label.TrimEnd(' ', '*') ?? "此参数";
-        if (issue.Message.EndsWith(": required", StringComparison.Ordinal)) return "请填写" + label + "。";
+        if (issue.DisplayMessage is { } display) return display;
+        var label = location is null ? UiText.Get("Settings.FieldValue") : UiText.Authored(location.Label.TrimEnd(' ', '*'));
+        if (issue.Message.EndsWith(": required", StringComparison.Ordinal)) return UiText.Format("Settings.FieldRequired", label);
         if (issue.Message.Contains(": invalid value", StringComparison.Ordinal))
         {
             var parameter = Model?.Readers.Concat(Model.Components).SelectMany(d => d.Parameters.Select(p => (Path: d.InstanceId + "/" + p.Field.Key, Parameter: p))).FirstOrDefault(x => x.Path == issue.Path).Parameter;
-            return parameter?.Field.Type == "integer" ? "请填写 " + parameter.Field.Minimum + "～" + parameter.Field.Maximum + " 范围内的整数。" : "请检查" + label + "的格式、长度或可选值。";
+            return parameter?.Field.Type == "integer" ? UiText.Format("Settings.FieldNumberRange", parameter.Field.Minimum, parameter.Field.Maximum) : UiText.Format("Settings.FieldInvalid", label);
         }
         var original = issue.Message;
         if (location is not null)
@@ -560,8 +586,7 @@ public sealed partial class ParameterSettingsControl : UserControl
             foreach (var draft in (Model?.Readers ?? []).Concat(Model?.Components ?? []))
                 if (original.StartsWith(draft.Role + " · ", StringComparison.Ordinal)) original = original[(draft.Role.Length + 3)..];
         }
-        var text = ChineseInterfaceText.ParameterMessage(original);
-        return text.Any(c => c is >= '\u4e00' and <= '\u9fff') ? text : "设置检查未通过，请按标出的字段修正。";
+        return ChineseInterfaceText.ParameterMessage(original, Ipc.Platform.DiagnosticText.Protect(original));
     }
 }
 

@@ -11,6 +11,7 @@ public sealed class InstallationResourceIsolation
     string root = null!;
     DeploymentLocation peer = null!;
     Func<DeploymentLocation?>? originalReader;
+    Func<string[]?>? originalRoots;
     [TestInitialize]
     public void Prepare()
     {
@@ -18,10 +19,15 @@ public sealed class InstallationResourceIsolation
         peer = new("sportmaster", new string('a', 40), Path.Combine(root, "release"), Path.Combine(root, "config"), Path.Combine(root, "data"), "S-1-5-32-545");
         Directory.CreateDirectory(peer.ConfigurationDirectory);
         originalReader = InstallationResourceBoundary.OtherInstallationForVerification;
+        originalRoots = InstallationResourceBoundary.LeaseRootsForVerification;
         InstallationResourceBoundary.OtherInstallationForVerification = () => peer;
     }
     [TestCleanup]
-    public void Restore() => InstallationResourceBoundary.OtherInstallationForVerification = originalReader;
+    public void Restore()
+    {
+        InstallationResourceBoundary.OtherInstallationForVerification = originalReader;
+        InstallationResourceBoundary.LeaseRootsForVerification = originalRoots;
+    }
 
     [TestMethod]
     public void FormalPathsRejectEveryTestAreaAndItsParents()
@@ -73,48 +79,80 @@ public sealed class InstallationResourceIsolation
         InstallationIdentity.RequireOutsideOtherInstallation(Path.Combine(root, "independent"), peer);
     }
     [TestMethod]
-    public void EffectivePendingAndRetainedSeedReserveCameraAndRcsResources()
+    public void SeedEffectiveAndPendingReportSharedAddressesWithoutOwningResources()
     {
+        var formal = Path.Combine(root, "formal-leases");
+        var test = Path.Combine(root, "test-leases");
+        InstallationResourceBoundary.LeaseRootsForVerification = () => [test, formal, test];
         WriteSeed(Config("192.0.2.10", "SEED", "http://192.0.2.20/rcs/sorter/api"));
-        var area = Path.Combine(peer.DataRoot, "Production", "station-01", "sportmaster"); Directory.CreateDirectory(area);
+        var area = Path.Combine(peer.DataRoot, "Production", "station-01", "sportmaster");
+        Directory.CreateDirectory(area);
         File.WriteAllText(Path.Combine(area, "configuration.json"), new JsonObject
         {
             ["Effective"] = Config("192.0.2.11", "EFFECTIVE", "http://192.0.2.21/rcs/sorter/api"),
             ["Pending"] = Config("192.0.2.12", "PENDING", "http://192.0.2.22/rcs/sorter/api")
         }.ToJsonString());
-        foreach (var ip in new[] { "192.0.2.10", "192.0.2.11", "192.0.2.12" })
-            Assert.ThrowsExactly<InvalidDataException>(() => InstallationResourceBoundary.RequireCamera(ip));
-        Assert.ThrowsExactly<InvalidDataException>(() => InstallationResourceBoundary.RequireCamera("192.0.2.99", "PENDING"));
-        foreach (var ip in new[] { "192.0.2.20", "192.0.2.21", "192.0.2.22" })
-            Assert.ThrowsExactly<InvalidDataException>(() => InstallationResourceBoundary.RequireRcsEndpoint(new("http://" + ip + "/rcs/sorter/api")));
-        InstallationResourceBoundary.RequireCamera("192.0.2.99", "DEDICATED");
-        InstallationResourceBoundary.RequireRcsEndpoint(new("http://192.0.2.99/rcs/sorter/api"));
-        // Re-read changed evidence rather than caching an earlier permission.
-        WriteSeed(Config("192.0.2.99", "DEDICATED", "http://192.0.2.99/rcs/sorter/api"));
-        Assert.ThrowsExactly<InvalidDataException>(() => InstallationResourceBoundary.RequireCamera("192.0.2.99"));
+        foreach (var (suffix, serial) in new[] { (0, "SEED"), (1, "EFFECTIVE"), (2, "PENDING") })
+        {
+            var endpoint = $"http://192.0.2.{20 + suffix}/rcs/sorter/api";
+            Assert.IsTrue(InstallationResourceBoundary.TryDetectPeerSharedTargets(endpoint, []));
+            Assert.IsTrue(InstallationResourceBoundary.TryDetectPeerSharedTargets(null, [$"192.0.2.{10 + suffix}"]));
+            using var rcs = RcsEndpointOwnership.Acquire(new(endpoint));
+            using var camera = PhysicalCameraOwnership.Acquire(serial);
+        }
+        Assert.IsFalse(InstallationResourceBoundary.TryDetectPeerSharedTargets("http://192.0.2.99/rcs/sorter/api", ["192.0.2.99"]));
+        CollectionAssert.AreEqual(new[] { formal, test }, InstallationResourceBoundary.ResolveSharedLeaseRoots());
     }
+
     [TestMethod]
-    public void MissingOrUnsupportedPeerEvidenceBlocksExternalResources()
+    public void UnavailablePeerEvidenceNeverBlocksLocalRuntimeLeases()
     {
-        Assert.ThrowsExactly<InvalidDataException>(() => InstallationResourceBoundary.RequireCamera("192.0.2.99"));
-        Assert.ThrowsExactly<InvalidDataException>(() => InstallationResourceBoundary.RequireRcsEndpoint(new("http://192.0.2.99/rcs/sorter/api")));
-        var config = Config("", "", ""); config["SchemaVersion"] = 2; WriteSeed(config);
-        Assert.ThrowsExactly<InvalidDataException>(() => InstallationResourceBoundary.RequireCamera("192.0.2.99"));
+        var local = Path.Combine(root, "local-leases");
+        InstallationResourceBoundary.LeaseRootsForVerification = () => [local];
+        var endpoint = new Uri("http://192.0.2.20/rcs/sorter/api");
+        void VerifyLocalLease()
+        {
+            Assert.IsFalse(InstallationResourceBoundary.TryDetectPeerSharedTargets(endpoint.ToString(), ["192.0.2.10"]));
+            CollectionAssert.AreEqual(new[] { local }, InstallationResourceBoundary.ResolveSharedLeaseRoots());
+            using var rcs = RcsEndpointOwnership.Acquire(endpoint);
+            using var camera = PhysicalCameraOwnership.Acquire("SYNTHETIC");
+        }
+        var area = Path.Combine(peer.DataRoot, "Production", "station-01", "sportmaster");
+        Directory.CreateDirectory(area);
+        File.WriteAllText(Path.Combine(area, "sportmaster.db"), "synthetic DB without peer configuration.json");
+        VerifyLocalLease();
+        File.Delete(Path.Combine(area, "sportmaster.db"));
+        var old = Config("192.0.2.10", "SYNTHETIC", endpoint.ToString());
+        old["SchemaVersion"] = 2;
+        WriteSeed(old);
+        VerifyLocalLease();
         File.WriteAllText(Path.Combine(peer.ConfigurationDirectory, "business.json"), "{broken");
-        Assert.ThrowsExactly<InvalidDataException>(() => InstallationResourceBoundary.RequireCamera("192.0.2.99"));
-        config = Config("", "", ""); config["Topology"] = new JsonObject { ["Readers"] = new JsonArray("invalid-reader") }; WriteSeed(config);
-        Assert.ThrowsExactly<InvalidDataException>(() => InstallationResourceBoundary.RequireCamera("192.0.2.99"));
+        VerifyLocalLease();
         InstallationResourceBoundary.OtherInstallationForVerification = () => throw new UnauthorizedAccessException("Synthetic peer registration denial");
-        Assert.ThrowsExactly<InvalidDataException>(() => InstallationResourceBoundary.RequireCamera("192.0.2.99"));
+        VerifyLocalLease();
+        InstallationResourceBoundary.OtherInstallationForVerification = () => peer with { LifecycleState = "Purged" };
+        VerifyLocalLease();
     }
+
     [TestMethod]
-    public void RcsDnsAliasesAndMappedAddressesCannotBypassTheBoundary()
+    public void RcsEndpointAliasesShareTheActualLeaseUntilRelease()
     {
-        var ipv4 = IPAddress.Parse("192.0.2.20");
-        Assert.ThrowsExactly<InvalidDataException>(() => InstallationResourceBoundary.RequireDistinctRcsAddresses(80, [ipv4], [(80, new[] { IPAddress.Parse("::ffff:192.0.2.20") })]));
-        InstallationResourceBoundary.RequireDistinctRcsAddresses(81, [ipv4], [(80, new[] { ipv4 })]);
-        InstallationResourceBoundary.RequireDistinctRcsAddresses(80, [IPAddress.Parse("192.0.2.99")], [(80, new[] { ipv4 })]);
+        var formal = Path.Combine(root, "formal-leases");
+        var test = Path.Combine(root, "test-leases");
+        var loopback = new Uri("http://127.0.0.1:18849/rcs/sorter/api");
+        var localhost = new Uri("http://localhost:18849/rcs/sorter/api");
+        using (RcsEndpointOwnership.Acquire(loopback, [formal, test]))
+        {
+            Assert.ThrowsExactly<RcsEndpointInUseException>(() => RcsEndpointOwnership.Acquire(localhost, [test, formal]));
+            Assert.ThrowsExactly<RcsEndpointInUseException>(() => RcsEndpointOwnership.Acquire(new("http://[::ffff:127.0.0.1]:18849/"), [formal]));
+            Assert.ThrowsExactly<RcsEndpointInUseException>(() => RcsEndpointOwnership.Acquire(new("http://rcs.example:18849/"),
+                [formal], [IPAddress.Loopback]));
+            using var independent = RcsEndpointOwnership.Acquire(new("http://localhost:18850/"), [formal, test]);
+        }
+        using var takeover = RcsEndpointOwnership.Acquire(localhost, [test, formal]);
+        Assert.ThrowsExactly<RcsEndpointInUseException>(() => RcsEndpointOwnership.Acquire(loopback, [test]));
     }
+
     [TestMethod]
     public void CameraOwnershipSharesTheOriginalLeaseAndReleasesPartialAcquisition()
     {
@@ -122,7 +160,7 @@ public sealed class InstallationResourceIsolation
         Directory.CreateDirectory(formal); Directory.CreateDirectory(test);
         using (var oldClient = new ResourceLease(test, ["device:hikrobot-gige:SYNTHETIC"]))
         {
-            Assert.ThrowsExactly<IOException>(() => PhysicalCameraOwnership.Acquire("SYNTHETIC", [formal, test]));
+            Assert.ThrowsExactly<PhysicalCameraInUseException>(() => PhysicalCameraOwnership.Acquire("SYNTHETIC", [formal, test]));
             using var rolledBack = new ResourceLease(formal, ["device:hikrobot-gige:SYNTHETIC"]);
         }
         using (var owner = PhysicalCameraOwnership.Acquire("SYNTHETIC", [test, formal]))

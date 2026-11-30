@@ -51,6 +51,7 @@ internal static partial class Program
             workspace = Environment.GetEnvironmentVariable("IPC_FIXTURE_WORKSPACE")!;
             root = Environment.GetEnvironmentVariable("IPC_FIXTURE_ROOT")!;
             Directory.CreateDirectory(root);
+            InstallationResourceBoundary.LeaseRootsForVerification = () => [Path.Combine(root, "device-leases")];
             // Match the existing Application verifier: source fixtures do not
             // provision or borrow the workstation's protected machine policy.
             typeof(Ipc.Application.ParcelFlow.ParcelRecovery).GetProperty("BackupSetLeaseRoot", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)!

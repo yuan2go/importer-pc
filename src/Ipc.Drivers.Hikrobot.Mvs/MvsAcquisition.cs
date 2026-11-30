@@ -144,7 +144,6 @@ internal sealed partial class MvsAcquisition : IAutomaticReconnectObservationSou
                 Publish(DeviceHealth.Connecting);
                 await Task.Run(() =>
                 {
-                    InstallationResourceBoundary.RequireCamera(ip, serial);
                     if (decoder is not null) { PhaseTo("initialize-recognition"); decoder.Prepare(); token.ThrowIfCancellationRequested(); }
                     PhaseTo("initialize"); initialized = true; api.Initialize(); token.ThrowIfCancellationRequested();
                     PhaseTo("enumerate");
@@ -157,8 +156,10 @@ internal sealed partial class MvsAcquisition : IAutomaticReconnectObservationSou
                                 $"ipMatches={devices.Count(d => d.Ip == ip)}, serialMatches={devices.Count(d => serial.Length > 0 && d.Serial == serial)}, pairMatches={matches.Length}"));
                     if (physicalSerial.Length != 0 && physicalSerial != matches[0].Serial)
                         throw new InvalidDataException("Original MVS physical serial changed; revise the approved device binding before replacement");
-                    InstallationResourceBoundary.RequireCamera(ip, matches[0].Serial);
-                    PhaseTo("lease"); lease = acquireLease(matches[0].Serial); physicalSerial = matches[0].Serial;
+                    PhaseTo("lease");
+                    try { lease = acquireLease(matches[0].Serial); }
+                    catch (PhysicalCameraInUseException error) { throw new ObservationConnectionException(error.Message, error); }
+                    physicalSerial = matches[0].Serial;
                     PhaseTo("create"); created = true; api.Create(matches[0]); token.ThrowIfCancellationRequested();
                     PhaseTo("open-exclusive");
                     try { api.Open(); }
@@ -204,7 +205,8 @@ internal sealed partial class MvsAcquisition : IAutomaticReconnectObservationSou
                     // capabilities remain active; no frame or Ready is invented.
                     PhaseTo("disconnected");
                     var now = DateTimeOffset.UtcNow;
-                    onHealth(new(DeviceId, registeredEpoch, DeviceHealth.Disconnected, now, null, ConfirmationSource));
+                    onHealth(new(DeviceId, registeredEpoch, DeviceHealth.Disconnected, now, null, ConfirmationSource)
+                    { ResourceInUse = ex.InnerException is PhysicalCameraInUseException });
                 }
                 throw;
             }

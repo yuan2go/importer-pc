@@ -499,6 +499,8 @@ Check the original receipt and current state before retrying. A failure does not
   <sys:String x:Key="Work.WaitingConfiguration" xml:space="preserve">Waiting for workstation setup</sys:String>
   <sys:String x:Key="Work.RcsOnlineDetail" xml:space="preserve">RCS service: Online</sys:String>
   <sys:String x:Key="Work.RcsOfflineDetail" xml:space="preserve">RCS service: Offline</sys:String>
+  <sys:String x:Key="Work.RcsInUse" xml:space="preserve">RCS is in use by another instance on this PC. Close the other instance to reconnect automatically.</sys:String>
+  <sys:String x:Key="Work.CameraInUse" xml:space="preserve">The camera is in use by another instance on this PC. Close the other instance to reconnect automatically.</sys:String>
   <sys:String x:Key="Work.RcsSimulationDetail" xml:space="preserve">RCS service: Simulation</sys:String>
   <sys:String x:Key="Work.RcsNotConfiguredDetail" xml:space="preserve">RCS service: Not configured</sys:String>
   <sys:String x:Key="Work.RcsConfirmDetail" xml:space="preserve">RCS service: Checking connection</sys:String>

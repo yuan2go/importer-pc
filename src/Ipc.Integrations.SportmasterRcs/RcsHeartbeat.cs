@@ -179,7 +179,7 @@ public sealed partial class SportmasterRcsTaskService : IStationHeartbeatControl
         {
             ClearFastProbes();
             heartbeatResponseReceived = false; heartbeatValidUntil = default; stationVehicles = [];
-            heartbeatFailure = "RCS heartbeat owner failed: " + error;
+            heartbeatFailure = error is RcsEndpointInUseException ? error.Message : "RCS heartbeat owner failed: " + error;
             heartbeatEvidence = "Heartbeat completion unconfirmed; no business request was repeated";
         }
     }
@@ -202,7 +202,7 @@ public sealed partial class SportmasterRcsTaskService : IStationHeartbeatControl
         var scheduledAt = HeartbeatScheduleForVerification.GetTimestamp();
         try
         {
-            await InstallationResourceBoundary.RequireRcsEndpointAsync(options.Endpoint, timeout.Token).ConfigureAwait(false);
+            await RequireRcsLeaseAsync(timeout.Token).ConfigureAwait(false);
             var timestamp = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
             var requestId = NextHeartbeatId(timestamp);
             if (heartbeatOwner is { } owner)
@@ -241,7 +241,7 @@ public sealed partial class SportmasterRcsTaskService : IStationHeartbeatControl
             };
             message.Content.Headers.ContentType = new MediaTypeHeaderValue("application/json");
             confirmation = confirmation with { AttemptStartedAt = DateTimeOffset.UtcNow, Target = options.Endpoint.ToString(), RequestBody = body };
-            using var response = await heartbeatClient.SendAsync(message, HttpCompletionOption.ResponseHeadersRead, timeout.Token).ConfigureAwait(false);
+            using var response = await heartbeatClient!.SendAsync(message, HttpCompletionOption.ResponseHeadersRead, timeout.Token).ConfigureAwait(false);
             confirmation = confirmation with { HttpResponded = true, HttpStatus = (int)response.StatusCode };
             var (bytes, complete) = await ReadBoundedAsync(response.Content, timeout.Token).ConfigureAwait(false);
             confirmation = confirmation with

@@ -499,6 +499,8 @@
   <sys:String x:Key="Work.WaitingConfiguration" xml:space="preserve">等待供包台配置</sys:String>
   <sys:String x:Key="Work.RcsOnlineDetail" xml:space="preserve">RCS 服务：在线</sys:String>
   <sys:String x:Key="Work.RcsOfflineDetail" xml:space="preserve">RCS 服务：离线</sys:String>
+  <sys:String x:Key="Work.RcsInUse" xml:space="preserve">RCS 正被本机另一实例占用，关闭另一实例后将自动恢复连接。</sys:String>
+  <sys:String x:Key="Work.CameraInUse" xml:space="preserve">相机正被本机另一实例占用，关闭另一实例后将自动重连。</sys:String>
   <sys:String x:Key="Work.RcsSimulationDetail" xml:space="preserve">RCS 服务：模拟</sys:String>
   <sys:String x:Key="Work.RcsNotConfiguredDetail" xml:space="preserve">RCS 服务：待配置</sys:String>
   <sys:String x:Key="Work.RcsConfirmDetail" xml:space="preserve">RCS 服务：等待连接确认</sys:String>

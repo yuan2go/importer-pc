@@ -40,7 +40,7 @@ public sealed partial class ParcelRuntime : IParcelPresentationSource
         lock (presentationGate)
         {
             presentationReaderStates[value.DeviceId] = new(value.DeviceId, value.Epoch, 0, value.Health,
-                value.ConfirmedAt, value.ConfirmedAt, value.ValidUntil, value.Source);
+                value.ConfirmedAt, value.ConfirmedAt, value.ValidUntil, value.Source) { ResourceInUse = value.ResourceInUse };
             OfferPresentation();
         }
         InvalidatePresentation();

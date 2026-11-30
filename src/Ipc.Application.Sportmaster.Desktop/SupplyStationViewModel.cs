@@ -57,10 +57,14 @@ public sealed partial class SupplyStationViewModel : ParcelViewModel
             return health.RemoteConfirmation == RemoteConnectionConfirmation.ResponseReceived ? RcsConnectionState.Online : RcsConnectionState.AwaitingConfirmation;
         }
     }
+    bool RcsEndpointInUse => RcsState == RcsConnectionState.Offline && Snapshot is { } snapshot &&
+        snapshot.Health.Any(h => h.InstanceId == snapshot.Configuration.Effective.Wcs?.InstanceId && h.ResourceInUse);
+    public Visibility RcsEndpointInUseVisibility => RcsEndpointInUse ? Visibility.Visible : Visibility.Collapsed;
+    public string RcsStatusHelp => UiText.Get(RcsEndpointInUse ? "Work.RcsInUse" : "Work.CheckRcsHelp");
     public string RcsServiceStatus => RcsState switch
     {
         RcsConnectionState.Online => UiText.Get("Work.RcsOnlineDetail"),
-        RcsConnectionState.Offline => UiText.Get("Work.RcsOfflineDetail"),
+        RcsConnectionState.Offline => UiText.Get(RcsEndpointInUse ? "Work.RcsInUse" : "Work.RcsOfflineDetail"),
         RcsConnectionState.Simulation => UiText.Get("Work.RcsSimulationDetail"),
         RcsConnectionState.Deferred => UiText.Get("Work.RcsNotConfiguredDetail"),
         RcsConnectionState.AwaitingConfirmation => UiText.Get("Work.RcsConfirmDetail"),
@@ -90,7 +94,7 @@ public sealed partial class SupplyStationViewModel : ParcelViewModel
             return result switch
             {
                 RcsHeartbeatResult.Received => UiText.Get("Work.RcsReplyReceived"),
-                RcsHeartbeatResult.Failed => UiText.Get("Work.RcsReplyMissing"),
+                RcsHeartbeatResult.Failed => UiText.Get(RcsEndpointInUse ? "Work.RcsInUse" : "Work.RcsReplyMissing"),
                 RcsHeartbeatResult.NoPositions => UiText.Get("Work.RcsMissingCameraCode"),
                 RcsHeartbeatResult.Busy => UiText.Get("Work.RcsCheckWaiting"),
                 _ => UiText.Get("Work.RcsCheckUnavailable")
@@ -143,7 +147,7 @@ public sealed partial class SupplyStationViewModel : ParcelViewModel
     {
         Left.Update(Snapshot, now, Fresh, ViewportReady); Right.Update(Snapshot, now, Fresh, ViewportReady);
         NotifyOperatorWorkspace();
-        foreach (var name in new[] { nameof(Station), nameof(WorkNotice), nameof(WorkspaceStatusBackground), nameof(SettingsRunMode), nameof(RcsState), nameof(RcsServiceStatus), nameof(RcsPresentation), nameof(RcsButtonText), nameof(RcsStatusLabel), nameof(CanCheckRcs) }) Changed(name);
+        foreach (var name in new[] { nameof(Station), nameof(WorkNotice), nameof(WorkspaceStatusBackground), nameof(SettingsRunMode), nameof(RcsState), nameof(RcsServiceStatus), nameof(RcsPresentation), nameof(RcsButtonText), nameof(RcsStatusLabel), nameof(CanCheckRcs), nameof(RcsStatusHelp), nameof(RcsEndpointInUseVisibility) }) Changed(name);
     }
     public Task RefreshDisplayAsync() => RefreshAsync();
     public async Task ReconcilePositionAsync(SupplyStationPositionViewModel position)
@@ -252,8 +256,8 @@ public sealed partial class SupplyStationPositionViewModel : INotifyPropertyChan
         ParcelPresentationTone.Unknown => "Warning",
         _ => "Muted"
     };
-    public string? CameraFooterHint => ShowUncalibratedHint
-        ? UiText.Get("Work.CalibrationAfterReconnect") : null;
+    public string? CameraFooterHint => SupplyEnabled && CurrentReaderState is { ResourceInUse: true }
+        ? UiText.Get("Work.CameraInUse") : ShowUncalibratedHint ? UiText.Get("Work.CalibrationAfterReconnect") : null;
     public SmArrivalSnapshot? Arrival => owner.Snapshot?.Positions?.SingleOrDefault(p => p.Id == PositionId)?.Arrival;
     public SmParcelRound? CurrentRound => owner.Snapshot?.Rounds.SingleOrDefault(r => r.Id == owner.Snapshot.Positions?.SingleOrDefault(p => p.Id == PositionId)?.CurrentRoundId);
     public bool HasCurrentInput => CurrentRound is not null;

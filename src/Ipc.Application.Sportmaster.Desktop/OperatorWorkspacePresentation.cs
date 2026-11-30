@@ -47,7 +47,7 @@ public sealed partial class SupplyStationViewModel
         if (IsDeviceDebugPaused)
             return (StationStatusTone.Blocked, "供包已暂停", UiText.Get("Header.DebugActive"));
         if (RcsState == RcsConnectionState.Offline)
-            return (StationStatusTone.Blocked, UiText.Get("Header.Hold"), UiText.Get("Header.RcsOffline"));
+            return (StationStatusTone.Blocked, UiText.Get("Header.Hold"), UiText.Get(RcsEndpointInUse ? "Work.RcsInUse" : "Header.RcsOffline"));
         if ((!Left.SupplyEnabled || !Left.SupplyConfigured) && (!Right.SupplyEnabled || !Right.SupplyConfigured))
             return (StationStatusTone.Blocked, "", "");
         if (RcsState == RcsConnectionState.Deferred)

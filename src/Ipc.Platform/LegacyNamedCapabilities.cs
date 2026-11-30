@@ -17,6 +17,7 @@ public sealed record StationVehicleState(string StationCode, string CameraCode, 
     DateTimeOffset ReceivedAt, DateTimeOffset ValidUntil);
 public sealed record CapabilityHealth(string InstanceId, bool Ready, DateTimeOffset ConfirmedAt, DateTimeOffset ValidUntil, string Detail)
 {
+    public bool ResourceInUse { get; init; }
     public RemoteConnectionConfirmation RemoteConfirmation { get; init; }
     public DateTimeOffset? RemoteConfirmedAt { get; init; }
     public DateTimeOffset? RemoteValidUntil { get; init; }

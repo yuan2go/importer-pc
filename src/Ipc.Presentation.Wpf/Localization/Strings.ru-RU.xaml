@@ -499,6 +499,8 @@
   <sys:String x:Key="Work.WaitingConfiguration" xml:space="preserve">Ожидается настройка станции</sys:String>
   <sys:String x:Key="Work.RcsOnlineDetail" xml:space="preserve">Служба RCS: в сети</sys:String>
   <sys:String x:Key="Work.RcsOfflineDetail" xml:space="preserve">Служба RCS: не в сети</sys:String>
+  <sys:String x:Key="Work.RcsInUse" xml:space="preserve">RCS используется другим экземпляром на этом компьютере. Закройте его, и подключение восстановится автоматически.</sys:String>
+  <sys:String x:Key="Work.CameraInUse" xml:space="preserve">Камера используется другим экземпляром на этом компьютере. Закройте его, и камера подключится автоматически.</sys:String>
   <sys:String x:Key="Work.RcsSimulationDetail" xml:space="preserve">Служба RCS: имитация</sys:String>
   <sys:String x:Key="Work.RcsNotConfiguredDetail" xml:space="preserve">Служба RCS: не настроена</sys:String>
   <sys:String x:Key="Work.RcsConfirmDetail" xml:space="preserve">Служба RCS: проверка связи</sys:String>

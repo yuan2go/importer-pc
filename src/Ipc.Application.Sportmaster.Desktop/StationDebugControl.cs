@@ -291,7 +291,7 @@ internal sealed partial class StationDebugControl : UserControl
             _ when value.SendBlockedReason is { } blocked => UiText.Get("Debug.NotSentDetail") + blocked,
             _ when value.State == "Sending" => UiText.Get("Debug.SendingStatus"),
             _ when value.SendAttempts > 0 => UiText.Get("Debug.MissingBody"),
-            _ => "尚未发送请求"
+            _ => UiText.Get("Debug.NotSent")
         };
         result.ToolTip = result.Text == UiText.Get("Debug.ReceivedShort") ? UiText.Get("Debug.ReceivedResponse") : result.Text;
         result.Visibility = result.Text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
@@ -337,7 +337,7 @@ internal sealed partial class StationDebugControl : UserControl
         var noCode = current?.DeviceId == Position.ReaderId && current.ConsecutiveNoCodeFrames >= 3 && current.Frame is null;
         if (photo.Source is null && current?.DeviceId == Position.ReaderId)
             imageHint.Text = current.ManualRequest ? UiText.Get("Debug.ManualNoPhoto") : noCode ? UiText.Get("Debug.NoBarcodeHint") : current.State is "Preparing" or "Reading" or "Sealing" ? UiText.Get("Debug.ReadingHint") :
-                current.Frame is not null ? UiText.Get("Debug.MissingPhotoHint") : "等待本轮扫码照片\n点击“触发扫码”开始读取。";
+                current.Frame is not null ? UiText.Get("Debug.MissingPhotoHint") : UiText.Get("Debug.WaitPhotoHint");
         // Scanning needs this camera online; a keyed-in request does not.
         var cameraOnline = vm.Snapshot?.Devices?.SingleOrDefault(d => d.DeviceId == Position.ReaderId)?.IsValid(DateTimeOffset.UtcNow) == true;
         var canCheckCamera = vm.Fresh && vm.Snapshot is { } snapshot && !Position.SupplyDisabled &&

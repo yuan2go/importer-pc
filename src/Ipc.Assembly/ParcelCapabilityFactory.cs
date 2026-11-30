@@ -38,6 +38,7 @@ public sealed class ParcelCapabilityFactory : IParcelCapabilityFactory
     readonly List<FileStream> prerequisiteHolds = [];
     internal Action<string>? Boundary { get; set; }
     internal Action<string> RequireProductionManagement { get; init; } = ManagementModeBroker.RequireProduction;
+    internal Func<string?, string> ResolveDeviceLeaseRoot { get; init; } = MachineRuntimePolicy.ResolveLeaseRoot;
     bool transferred;
     RunMode mode = RunMode.Simulation;
     public DiscoveredCamera[] DiscoverCameras(string readerEngine) =>
@@ -417,7 +418,7 @@ public sealed class ParcelCapabilityFactory : IParcelCapabilityFactory
         var resources = deviceIds.ToArray();
         if (resources.Length > 0)
         {
-            var resourceRoot = MachineRuntimePolicy.ResolveLeaseRoot(OperatingSystem.IsWindows() ? null : Path.Combine(launch.DataRoot, "Simulation", "resource-leases"));
+            var resourceRoot = ResolveDeviceLeaseRoot(OperatingSystem.IsWindows() ? null : Path.Combine(launch.DataRoot, "Simulation", "resource-leases"));
             devices = new(resourceRoot, resources);
         }
         if (c.Extensions is { Packages.Length: > 0 } deployment)

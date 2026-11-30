@@ -1665,4 +1665,18 @@
   <sys:String x:Key="Debug.TraySampling" xml:space="preserve">Оставьте пустой лоток неподвижным. Получено кадров: {0}.</sys:String>
   <sys:String x:Key="Debug.TrayCheckPicture" xml:space="preserve">Убедитесь, что лоток на видео пуст, затем запустите калибровку.</sys:String>
   <sys:String x:Key="Debug.ReceivedShort" xml:space="preserve">Ответ получен</sys:String>
+  <sys:String x:Key="Param.EnableCleanup" xml:space="preserve">Автоматически очищать завершённые записи</sys:String>
+  <sys:String x:Key="Param.StopForCleanup" xml:space="preserve">Остановить и очистить просроченные записи…</sys:String>
+  <sys:String x:Key="Param.BackupCustodyAction" xml:space="preserve">Проверка, передача и хранение копий…</sys:String>
+  <sys:String x:Key="Debug.PreviewWaiting" xml:space="preserve">Ожидание видео с камеры</sys:String>
+  <sys:String x:Key="Debug.PreviewHelp" xml:space="preserve">Просмотр видео не меняет текущее задание и зафиксированный результат.</sys:String>
+  <sys:String x:Key="Debug.PreviewName" xml:space="preserve">Видео выбранной камеры, отдельно от сохранённого кадра сканирования</sys:String>
+  <sys:String x:Key="Debug.PreviewWaitingCurrent" xml:space="preserve">Ожидание нового кадра с выбранной камеры</sys:String>
+  <sys:String x:Key="Debug.PreviewGrantEnded" xml:space="preserve">Срок действия доступа истёк</sys:String>
+  <sys:String x:Key="Debug.PreviewStale" xml:space="preserve">Кадр устарел. Ожидание нового кадра.</sys:String>
+  <sys:String x:Key="Debug.PreviewUnsupported" xml:space="preserve">Этот источник не передаёт видео</sys:String>
+  <sys:String x:Key="Debug.PreviewDeferred" xml:space="preserve">Введите IP-адрес камеры. При сохранении серийный номер считывается автоматически.</sys:String>
+  <sys:String x:Key="Debug.PreviewInvalid" xml:space="preserve">Идентификатор или время кадра недействительны. Ожидание нового кадра.</sys:String>
+  <sys:String x:Key="Debug.PreviewStopped" xml:space="preserve">Просмотр остановлен</sys:String>
+  <sys:String x:Key="Debug.PreviewDisconnected" xml:space="preserve">Видео временно недоступно. Проверьте подключение камеры. Статус обновится автоматически.</sys:String>
 </ResourceDictionary>

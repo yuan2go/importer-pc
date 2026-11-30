@@ -73,14 +73,19 @@ internal static class MvsStillFrames
 
     internal static async Task VerifyTelemetry()
     {
-        foreach (var native in new[] { false, true })
+        string[] opticalKeys = ["ExposureTime", "Gain", "ResultingFrameRate"];
+        IMvsApi nativePort = new MvidApi("utf-8");
+        Check(opticalKeys.All(key => nativePort.TryFloatValue(key) is null),
+            "the MVID adapter reports unsupported optical readbacks without opening its SDK");
+        foreach (var (native, supported) in new[] { (false, true), (false, false), (true, false) })
         {
             var camera = new Camera(native) { Moving = false };
-            var readbacks = new ConcurrentQueue<string>();
-            if (!native) camera.ReadCameraMetric = key =>
+            var readbacks = new ConcurrentQueue<(string Key, int ThreadId)>();
+            camera.ReadCameraMetric = key =>
             {
                 Check(!camera.HasFrame, "optics readback holds no native frame loan");
-                readbacks.Enqueue(key);
+                readbacks.Enqueue((key, Environment.CurrentManagedThreadId));
+                if (!supported) return null;
                 return key switch { "ExposureTime" => 4500, "Gain" => 6, "ResultingFrameRate" => 20, _ => null };
             };
             await using var source = Source(camera, native ? null : new Decoder());
@@ -94,11 +99,15 @@ internal static class MvsStillFrames
             }
             while (sample.Frames < 8 || (!native && readbacks.Count < 6));
             Check(sample.MeasuredFrameRateFps is > 0, "host measures received frames for either camera route");
-            Check(native ? sample.ExposureTimeUs is null && sample.GainDb is null && sample.DeviceFrameRateFps is null :
-                sample.ExposureTimeUs == 4500 && sample.GainDb == 6 && sample.DeviceFrameRateFps == 20,
+            Check(supported ? sample.ExposureTimeUs == 4500 && sample.GainDb == 6 && sample.DeviceFrameRateFps == 20 :
+                sample.ExposureTimeUs is null && sample.GainDb is null && sample.DeviceFrameRateFps is null,
                 "cached optics use MVS readback or remain absent on an unsupported API");
-            Check(native || readbacks.Take(3).SequenceEqual(new[] { "ExposureTime", "Gain", "ResultingFrameRate" }),
-                "SDK samples exactly the permitted optical keys on startup and on the poll");
+            Check(readbacks.Take(opticalKeys.Length).Select(readback => readback.Key).SequenceEqual(opticalKeys),
+                "the capture worker requests only the permitted optional optical keys");
+            var observerThread = Environment.CurrentManagedThreadId;
+            for (var i = 0; i < 40; i++) _ = source.ReadDiagnostics();
+            Check(readbacks.All(readback => readback.ThreadId != observerThread),
+                "reading diagnostic snapshots performs no SDK calls on the reader's thread");
             await source.StopAsync(default);
             sample = source.ReadDiagnostics();
             Check(sample.MeasuredFrameRateFps is null && sample.ExposureTimeUs is null && sample.GainDb is null &&

@@ -17,7 +17,6 @@ internal sealed class StationCameraPreviewControl : UserControl
     readonly Image image = new() { Stretch = Stretch.Uniform, IsHitTestVisible = false };
     readonly TextBlock hint = new()
     {
-        Text = "等待相机实时画面",
         TextWrapping = TextWrapping.Wrap,
         HorizontalAlignment = HorizontalAlignment.Center,
         VerticalAlignment = VerticalAlignment.Center,
@@ -28,6 +27,7 @@ internal sealed class StationCameraPreviewControl : UserControl
     internal bool HasLiveFrame => IsVisible && capturedAt is { } at &&
         DateTimeOffset.UtcNow - at >= TimeSpan.Zero && DateTimeOffset.UtcNow - at <= TimeSpan.FromSeconds(2);
     string device = "", shown = "";
+    string? hintKey;
     DateTimeOffset? capturedAt;
     long generation;
     bool polling;
@@ -38,25 +38,27 @@ internal sealed class StationCameraPreviewControl : UserControl
         var body = new StackPanel();
         var screen = new Grid { Height = previewHeight }.Themed(Panel.BackgroundProperty, "Ink");
         hint.SetResourceReference(TextBlock.ForegroundProperty, "Surface");
+        ClearLocalized("Debug.PreviewWaiting");
         screen.Children.Add(image); screen.Children.Add(hint); body.Children.Add(screen); body.Children.Add(status);
         if (showDiagnostics) body.Children.Add(CreateDiagnostics());
-        screen.ToolTip = "实时预览持续显示；不改变现有作业状态或本轮锁定结果。";
-        Content = body; AutomationProperties.SetName(screen, "所选相机实时视频，与本轮锁定照片独立");
+        WorkstationLocalizationManager.Bind(screen, ToolTipProperty, "Debug.PreviewHelp");
+        WorkstationLocalizationManager.Bind(screen, AutomationProperties.NameProperty, "Debug.PreviewName");
+        Content = body;
         timer.Tick += async (_, _) => await PollAsync();
         Loaded += async (_, _) => { lifetime = new(); timer.Start(); await PollAsync(); };
         Unloaded += (_, _) => Revoke();
-        IsVisibleChanged += async (_, _) => { generation++; Clear("等待当前相机的新画面"); if (IsVisible) await PollAsync(); };
+        IsVisibleChanged += async (_, _) => { generation++; ClearLocalized("Debug.PreviewWaitingCurrent"); if (IsVisible) await PollAsync(); };
     }
     internal event Action<ObservationDiagnostics?>? TelemetryChanged;
     internal Expander CreateDiagnostics() => new Expander { Content = counters, Margin = new(0, 4, 0, 0) }
         .Themed(HeaderedContentControl.HeaderProperty, "Debug.CaptureDiagnostics");
-    public void SelectDevice(string id) { if (device == id) return; device = id; generation++; Clear("等待所选相机的新画面"); counters.Text = ""; TelemetryChanged?.Invoke(null); }
+    public void SelectDevice(string id) { if (device == id) return; device = id; generation++; ClearLocalized("Debug.PreviewWaitingCurrent"); counters.Text = ""; TelemetryChanged?.Invoke(null); }
     public async Task PollAsync()
     {
-        if (!vm.IsManagementMode) { Clear("管理模式已结束"); counters.Text = ""; TelemetryChanged?.Invoke(null); return; }
-        if (capturedAt is { } at && DateTimeOffset.UtcNow - at > TimeSpan.FromSeconds(3)) Clear("画面已过期，等待新帧");
+        if (!vm.IsManagementMode) { ClearLocalized("Debug.PreviewGrantEnded"); counters.Text = ""; TelemetryChanged?.Invoke(null); return; }
+        if (capturedAt is { } at && DateTimeOffset.UtcNow - at > TimeSpan.FromSeconds(3)) ClearLocalized("Debug.PreviewStale");
         if (polling || lifetime is null || !IsVisible || string.IsNullOrEmpty(device)) return;
-        if (vm.Application is not ICameraDiagnostics api) { Clear("当前来源不提供实时视频"); return; }
+        if (vm.Application is not ICameraDiagnostics api) { ClearLocalized("Debug.PreviewUnsupported"); return; }
         var version = generation; var selected = device; var token = lifetime.Token; polling = true;
         try
         {
@@ -70,12 +72,13 @@ internal sealed class StationCameraPreviewControl : UserControl
             if (value.Frame is not { } frame)
             {
                 var deferred = vm.Snapshot is { } snapshot && ParcelConnectionSetup.IsDeferred(snapshot.Configuration.Effective, selected);
-                Clear(deferred ? "相机待配置。请填写 IP，保存时自动读取序列号。" : value.Status);
+                if (deferred) ClearLocalized("Debug.PreviewDeferred");
+                else Clear(value.Status);
                 return;
             }
             if (frame.DeviceId != selected || frame.Width <= 0 || frame.Height <= 0 || frame.Width > 640 || frame.Height > 480 ||
                 frame.Gray8.LongLength < (long)frame.Width * frame.Height || frame.CapturedAt > DateTimeOffset.UtcNow ||
-                DateTimeOffset.UtcNow - frame.CapturedAt > TimeSpan.FromSeconds(3)) { Clear("画面身份或时间无效，等待当前连接的新帧"); return; }
+                DateTimeOffset.UtcNow - frame.CapturedAt > TimeSpan.FromSeconds(3)) { ClearLocalized("Debug.PreviewInvalid"); return; }
             var key = frame.Epoch + ":" + frame.FrameNumber;
             if (shown != key)
             {
@@ -88,8 +91,8 @@ internal sealed class StationCameraPreviewControl : UserControl
             status.Visibility = Visibility.Visible;
             status.Text = UiText.Format("Debug.LiveFrameAt", frame.FrameNumber, frame.CapturedAt.ToLocalTime().ToString("HH:mm:ss.fff"));
         }
-        catch (OperationCanceledException) { if (version == generation) { Clear("预览已停止"); TelemetryChanged?.Invoke(null); } }
-        catch (Exception) { if (version == generation) { Clear("实时预览暂不可用，请检查相机连接；状态会自动更新。"); counters.Text = ""; TelemetryChanged?.Invoke(null); } }
+        catch (OperationCanceledException) { if (version == generation) { ClearLocalized("Debug.PreviewStopped"); TelemetryChanged?.Invoke(null); } }
+        catch (Exception) { if (version == generation) { ClearLocalized("Debug.PreviewDisconnected"); counters.Text = ""; TelemetryChanged?.Invoke(null); } }
         finally { polling = false; }
     }
     static string Describe(ObservationDiagnostics? d)
@@ -114,13 +117,28 @@ internal sealed class StationCameraPreviewControl : UserControl
             (d.LastFrameRejection is null ? "" : "\n本次连接记录过异常图像；累计次数属于历史，不代表当前没有画面。") +
             (d.Failure is null ? "" : "\n采集故障，请导出诊断记录并联系维护人员。");
     }
+    void ClearLocalized(string key)
+    {
+        ResetPreview();
+        if (hintKey == key) return;
+        hintKey = key;
+        WorkstationLocalizationManager.Bind(hint, TextBlock.TextProperty, key);
+    }
+
     void Clear(string message)
     {
+        ResetPreview();
+        hintKey = null;
+        hint.Text = message;
+    }
+
+    void ResetPreview()
+    {
         image.Source = null; bitmap = null; shown = ""; capturedAt = null;
-        hint.Text = message; hint.Visibility = Visibility.Visible;
+        hint.Visibility = Visibility.Visible;
         status.Visibility = Visibility.Collapsed;
     }
-    public void Revoke() { generation++; timer.Stop(); lifetime?.Cancel(); lifetime?.Dispose(); lifetime = null; Clear("预览已停止"); counters.Text = ""; TelemetryChanged?.Invoke(null); }
+    public void Revoke() { generation++; timer.Stop(); lifetime?.Cancel(); lifetime?.Dispose(); lifetime = null; ClearLocalized("Debug.PreviewStopped"); counters.Text = ""; TelemetryChanged?.Invoke(null); }
     static TextBlock Label() => new TextBlock { TextWrapping = TextWrapping.Wrap, FontSize = UiTypography.Label, Margin = new(0, 5, 0, 0) }
         .Themed(TextBlock.ForegroundProperty, "Muted");
 }

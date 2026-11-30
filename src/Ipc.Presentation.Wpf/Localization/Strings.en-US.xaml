@@ -1665,4 +1665,18 @@ Startup configuration · {3}</sys:String>
   <sys:String x:Key="Debug.TraySampling" xml:space="preserve">Keep the empty tray still. {0} frames sampled.</sys:String>
   <sys:String x:Key="Debug.TrayCheckPicture" xml:space="preserve">Check that the live picture shows an empty tray, then calibrate.</sys:String>
   <sys:String x:Key="Debug.ReceivedShort" xml:space="preserve">Reply received</sys:String>
+  <sys:String x:Key="Param.EnableCleanup" xml:space="preserve">Automatically clean completed records</sys:String>
+  <sys:String x:Key="Param.StopForCleanup" xml:space="preserve">Stop and clean expired records…</sys:String>
+  <sys:String x:Key="Param.BackupCustodyAction" xml:space="preserve">Verify, transfer and manage backups…</sys:String>
+  <sys:String x:Key="Debug.PreviewWaiting" xml:space="preserve">Waiting for camera video</sys:String>
+  <sys:String x:Key="Debug.PreviewHelp" xml:space="preserve">Live preview leaves the current job and its locked result intact.</sys:String>
+  <sys:String x:Key="Debug.PreviewName" xml:space="preserve">Live video from the selected camera, separate from the captured scan image</sys:String>
+  <sys:String x:Key="Debug.PreviewWaitingCurrent" xml:space="preserve">Waiting for a new frame from this camera</sys:String>
+  <sys:String x:Key="Debug.PreviewGrantEnded" xml:space="preserve">Maintenance authorization ended</sys:String>
+  <sys:String x:Key="Debug.PreviewStale" xml:space="preserve">The frame expired. Waiting for a new one.</sys:String>
+  <sys:String x:Key="Debug.PreviewUnsupported" xml:space="preserve">This source provides no live video</sys:String>
+  <sys:String x:Key="Debug.PreviewDeferred" xml:space="preserve">Enter the camera IP address. Saving reads the serial number automatically.</sys:String>
+  <sys:String x:Key="Debug.PreviewInvalid" xml:space="preserve">The frame identity or timestamp was invalid. Waiting for a new frame.</sys:String>
+  <sys:String x:Key="Debug.PreviewStopped" xml:space="preserve">Preview stopped</sys:String>
+  <sys:String x:Key="Debug.PreviewDisconnected" xml:space="preserve">Live preview is temporarily unavailable. Check the camera connection. The status will update automatically.</sys:String>
 </ResourceDictionary>

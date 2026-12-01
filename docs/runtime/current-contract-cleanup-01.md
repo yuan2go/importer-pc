@@ -20,7 +20,7 @@
 
 自动 PR/main 验证入口是 [industrial-core.yml](../../.github/workflows/industrial-core.yml)。每次运行先核对变更范围和当前文档；纯说明文档不启动 Windows 构建。编入程序的操作手册仍构建 SM，UI 配色资源、代码、配置、脚本和未知路径仍执行完整回归。差异基准不可得时执行完整回归，不推断为无变更。MSTest 调用真实 Application 验证器，另验子进程产品覆盖、分析脚本、发布策略、Windows 构建和窗口行为。稳定的 `industrial-ci` 汇总检查按本次计划核验实际完成结果，取消、失败和应跑未跑不能通过。必需检查建议与实际远端保护的区别见 [CI 策略](industrial-ci-policy-01.md)。
 
-手动运行核心工作流时可分别选择回归、分支覆盖、打印 PDF 或全部；原分支专项独有的首配、偏好和参数窗口行为继续在自动 Windows 回归中运行。[sportmaster-commercial.yml](../../.github/workflows/sportmaster-commercial.yml) 按 `contracts`（默认）、`installation`、`delivery`、`entrypoints` 或 `all` 选择现有专项；它包含离线恢复与 Windows 原生安装边界，不代替自动回归，也不签发现场资格。
+手动运行核心工作流时可分别选择回归、分支覆盖、打印 PDF 或全部；原分支专项独有的首配、偏好和参数窗口行为继续在自动 Windows 回归中运行。[sportmaster-commercial.yml](../../.github/workflows/sportmaster-commercial.yml) 提供 `installation`（默认）、`delivery` 和 `all`，分别用于受保护的 Windows 安装生命周期、完整交付包和两者。
 
 [SM 离线相机运行库安装](../../.github/workflows/sm-runtime-install.yml) 另按实际安装器、运行库及专项验证依赖的路径变化触发，不因无关文档、测试或 WPF 启动页改动执行。SDK 与完整发布工作流是手动入口；构建矩阵中保留其他 Application 的既有编译检查，不表示恢复其功能开发。
 
@@ -58,19 +58,31 @@ SM Windows 自动回归在原生窗口及无登记只读预检之后，复用 `i
 
 | 风险 | 当前验证与取舍 |
 |---|---|
-| 存储身份、旧格式和篡改 | `storage-schema-only` / `storage-baseline` 使用真实 Repository；保留旧 DB/WAL 拒绝、当前结构篡改、应用身份及原件不变。删除与历史结构快照相等、仅豁免指定新增表的约束；历史快照本身保留。 |
+| 存储身份、旧格式和篡改 | `--storage-schema-only` 使用真实 Repository；保留旧 DB/WAL 拒绝、当前结构篡改、应用身份及原件不变。删除与历史结构快照相等、仅豁免指定新增表的约束；历史快照本身保留。 |
 | 历史调试审计 | `--sm-debug-requests` 核验旧审计原文及原请求保留、权限和新调试独立发送。启动不解释旧隔离记录，也不追加退役转换记录；历史帧关联字段仍用于证据读取，不能按名称删除。 |
-| 输入、外呼与停止 | SM 输入只做短决策和持久交接，受管理异步执行不占用输入消费者等待网络。轮次结束不取消已尝试调用；准备但尚未尝试的意图不得再发送。`sm-round-lifecycle` 核验期限、A/B乱序和单次提交，恢复/ResourceRisks 保留实际调用及回执/资源排空责任；不恢复以慢 RCS 填满扫码队列的旧预期。 |
+| 输入、外呼与停止 | SM 输入只做短决策和持久交接，受管理异步执行不占用输入消费者等待网络。轮次结束不取消已尝试调用；准备但尚未尝试的意图不得再发送。`sm-round-lifecycle` 核验期限、A/B乱序和单次提交，`--acquisition-lifecycle` 与 `--sm-dispatch-resources` 分别保护设备和外呼的释放边界；不恢复以慢 RCS 填满扫码队列的旧预期。 |
 | 补录与结束策略 | `sm-round-lifecycle` 与 `sm-arrivals` 核验到位轮次超时后 PDA 补录成功超过3秒仍不追加请求、可信物理边界且远端安全后开放下一件，以及显示复位不清除已接单事实、可靠空盘自动结束PDA异常与旧轮失败隔离。输入来源不改写轮次建立依据。 |
 | 备份源与目标 | `backup-consistency` 经生产复制和分类链核验完好源/损坏目标只失败本次备份、原合法供包继续；真实源损坏触发原保护。异常类型和消息不是归属证据，完成标记及最近成功只随真实完成。 |
 | 发送资源与证据 | `sm-dispatch-resources` 使用真实回环HTTP复现拥塞，在T2前有界公平等待、保留独立心跳、原轮结束后未尝试请求零迟到外呼及真实停止排空；100轮是合成短测。`stability-analysis` 覆盖人工、混合/超时补录、跨窗调用与晚到回执，按身份和各自时间关联，缺项明确未知。 |
 | 相机样本与资源 | `mvs-presence` 使用生产模型核验校准、连续性失效、重连以及只读原图回放；`mvid-reader` 保留同帧/原生缓冲/停止/断线边界。合成样本不授予真实相机或现场24/72小时资格。 |
 | 配置与快照 | 检查 Pending/Effective、Conflict/Unknown、完整草稿、CAS、实际提交次数和动作可用性；不要求中文界面返回英文状态码或旧提示词。SM 可保存 Pending 不表示外部调用已排空；原回执恢复夹具在所有实际端口到达探测前边界后才继续，不重试已受理查询。磁盘余量用已有卷容量边界控制，不假设测试机磁盘一定小于固定容量。 |
-| 验证入口 | 未知或退休选择器返回失败，不落入默认测试。手动 CI 使用内置 SM/MVID 验证；`parameter-refactor` 已包含 `parameter-inheritance`，同一次运行不重复执行；Windows `installer-options` 保留独立 COM 步骤。 |
+| 验证入口 | 未知或退休选择器返回失败，不落入默认测试。手动 CI 使用内置 SM/MVID 验证；`--parameter-refactor` 同时覆盖字段归属和继承；Windows `installer-options` 保留独立 COM 步骤。 |
 
 跨 Application 的现有验证、真实协议拒绝和无法证明无效的检查保留。Windows 符号链接权限、受保护目录及安装授权属于环境条件，不能将其失败归为过期预期或通过放宽生产校验消除。
 
 格式和版本见 [版本规则](version-compatibility-01.md)，运行见 [入门](getting-started.md)，备份分析证据见 [长稳说明](win11-24x7-stability-remediation-01.md)。
+
+## 活跃验证清单
+
+| 入口 | 现行覆盖 |
+|---|---|
+| `Ipc.Core.Tests` 与 `Ipc.Application.Verification` | 以 Core 的参数化用例为入口。覆盖 MVS/MVID 采图识码、RCS 协议和超时、相机与 RCS 运行态租约、正式与测试安装隔离、配置 CAS 和直达保存、60 分钟授权、用户偏好、SQLite WAL、备份与回滚，以及架构和三语护栏。安装器负载测试核对文件原字节、越界拒绝、完整性与取消后的交付状态。 |
+| `Ipc.Operations.Verification` 与 `Ipc.Desktop.UiVerification` | 运维读取和管理边界、原生窗口排版及截图回归。WPF 使用 `--typography` 与 `--smoke-screenshots`。 |
+| `Ipc.Verification` | 自动工作流调用 `--clean-storage-defaults`、`--initialize-isolated-ci-storage` 和 `--installed-lifecycle-windows`。冻结交付另核对提升权限后的存储准备、批量部署原回执和卸载资产边界。 |
+| [海康 SDK 工作流](../../.github/workflows/hikrobot-sdk.yml) | 运行真实 SDK 探针、MVS 软件路线、普通权限启动及 SDK 契约。 |
+| [Sportmaster 交付工作流](../../.github/workflows/sportmaster-commercial.yml) | 手动核验受保护安装生命周期和同源冻结安装包。发布夹具从介质对应的提交读取。 |
+
+历史阶段审计命令和两套独立旧安装测试工程已退役。保留的共享夹具继续服务核心回归或冻结介质验证。首次配置保留原加密草稿能力。在线参数编辑在当前窗口保留未保存输入，关闭或重新读取时需确认放弃。
 
 ## 参数与分支证据入口
 

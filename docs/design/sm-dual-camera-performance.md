@@ -85,7 +85,7 @@ foreach ($check in $checks) {
 }
 ```
 
-边界争议可用已有 `--sm-presence-replay <manifest.json> <新输出.json>` 复盘原始 Mono8 和人工标注。当前入口固定使用默认 300 ms，在 500/800 ms 档沿用实机证据和已有受控回归。回放是视觉模型补证。[采样及回放说明](sm-parcel-rounds.md)
+边界争议应保留原始 Mono8 样本和人工标注。`--mvs-presence` 使用受控样本核验默认 300 ms 判定、帧间隔和重连。其他档位的现场复核使用相机原始证据。[采样说明](sm-parcel-rounds.md)
 
 方案校对在上述 `main` 的独立 Windows 检出执行。Release 验证项目构建零警告、零错误，所列 8 组共输出 623 条 PASS，零失败。日志采集与分析脚本的 24 项和回环 RCS 的 6 项均通过。实机和隔离 RCS 矩阵尚未执行。
 

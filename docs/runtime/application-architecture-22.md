@@ -10,7 +10,7 @@
 
 ```sh
 dotnet build tests/Ipc.Application.Verification -p:RestoreLockedMode=true -m:1 -nr:false
-dotnet tests/Ipc.Application.Verification/bin/Debug/net10.0/Ipc.Application.Verification.dll . --application-architecture
+dotnet tests/Ipc.Application.Verification/bin/Debug/net10.0/Ipc.Application.Verification.dll . --multi-business-composition
 python3 scripts/package-application.py --application sportmaster --target portable --output /new/immutable/candidate --dotnet /pinned/dotnet
 # ZIP解压后启动；所有所属页面/布局依同一Application实例
 dotnet /new/unpacked/app/Ipc.Assembly.dll --config /new/unpacked/app/config --data-root /new/isolated/runtime

@@ -189,7 +189,7 @@ if (args.Contains("--shortcut-lifecycle")) { if (!OperatingSystem.IsWindows()) t
 
 if (args.Contains("--rcs-heartbeat")) { await SportmasterRcs.HeartbeatChecks(workspace); return; }
 if (args.Contains("--rcs-timeout-errors")) { await SportmasterRcs.TimeoutErrorChecks(workspace, root); return; }
-if (args.Contains("--sportmaster-rcs")) { await SportmasterRcs.Run(workspace, root); return; }
+if (args.Contains("--sportmaster-rcs")) { await SportmasterRcs.ProtocolChecks(workspace); return; }
 
 if (args.Contains("--acquisition-lifecycle")) { await AcquisitionLifecycle.Run(workspace, root); return; }
 var unsupported = args.Skip(1).FirstOrDefault() ?? args.FirstOrDefault(a => a.StartsWith("--", StringComparison.Ordinal));

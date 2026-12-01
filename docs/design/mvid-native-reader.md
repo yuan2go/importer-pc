@@ -55,7 +55,7 @@ SM 首配和日常设置不提供“扫码消息缓冲上限”“待处理作�
 ## 验证边界与入口
 
 - `--mvid-reader`：合成原生帧端口，真实 Application、SQLite、环回 RCS；验证两处同码、放稳、漏读保持、防重、重连、空托盘释放及销毁失败。
-- `--hikrobot-sdk-editing`：配置模型和 Windows WPF 设置页验证，包含两台相机独立选择及完整草稿保存。
+- `--sm-camera-reconfiguration` 和 WPF `--smoke-screenshots` 覆盖两台相机的独立选择、序列号校验和完整配置保存。
 - `python -m unittest discover -s scripts -p test_mvid_runtime.py`：用合成 PE 验证打包清单与失败边界，不含真实 SDK。
 - `--mvid-runtime-probe`：在受保护安装目录中验证真实 DLL 版本与两个独立句柄，不绑定相机。开发目录运行会被安装权限检查拒绝，不能据此跳过权限检查。
 

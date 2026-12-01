@@ -90,6 +90,6 @@ python3 scripts/smoke-extension.py --release /new-unpacked-candidate --dotnet /p
 
 Prepared/FilesVerified/Published/Registered中断沿原操作恢复，损坏原件移入damaged保留，精确包可修复重装。ID/version跨Uninstalled、retired和中断永久绑定首个manifest；新内容用新版本，不能删除登记避开。先在部署草稿停用/解绑/移除包并受控重启，再卸载；应用重新检查反向依赖、Effective/Pending、全部未决请求/独立接收发生、离线消费者和真实包租约。LegacyConsumersUnverified继续拒绝卸载，需要真实原根/备份盘点及批准。
 
-定向验证先执行`dotnet tests/Ipc.Verification/bin/Debug/net10.0/Ipc.Verification.dll --help`。默认`--reconciliation`包含H04/A01/E07/E08/E11/E12/AC14/AC15和原AC/进程基线；`--architecture`专门验证身份/实际AssemblyRef/独立扩展与装配，不在默认范围；`--maintainability`与`--health-profile`为16风险和健康写量测量的显式范围。只按改动运行必要选择器，不循环全量替代实机。构建工具边界测试：`python3 -m unittest discover -s scripts -p 'test_extension_build.py' -v`；其编译/进程失败注入不冒称真实DLL验收。
+扩展构建工具回归可运行 `python3 -m unittest discover -s scripts -p test_extension_build.py -v`。实际 DLL 和 Windows 安装验收需分别核对。当前 CI 范围见[回归清单](../runtime/current-contract-cleanup-01.md)。
 
 实际WPF、HID、DPI、双窗、声音/触控、PowerShell、UAC/ACL与恢复旅程继续逐项NOT_RUN，待既有获授权Windows环境；真实SDK/WCS、实体、数量、逐SKU少货及身份批准按能力BLOCKED，Production缺必需能力保持NotReady。

@@ -3,7 +3,7 @@
 using Ipc.Application.Contracts;
 using Ipc.Platform;
 namespace Ipc.Operations;
-public sealed class OperationsRemoteApplication(OperationsControlClient channel, ParcelConfigurationLocations locations) : IBusinessApplication, IParcelApplication, IWorkstationAdministration, ICameraDiagnostics, ICameraAcquisitionDiagnostics, ICameraInspection, ICameraReadRounds, IRuntimeDiagnosticsControl, IStationOperations, IDiagnosticPackageApplication, IStationDiagnostics, ISmRemoteRecovery, IManagementWorkspace, IParcelHistoryApplication, IParcelHistorySessionApplication, IParcelHistoryBatchApplication, ICompleteBackupSetMaintenance, IParcelConfigurationLocationApplication, ISoftwareLogSelectionLifetime
+public sealed class OperationsRemoteApplication(OperationsControlClient channel, ParcelConfigurationLocations locations) : IBusinessApplication, IParcelApplication, IWorkstationAdministration, ICameraDiagnostics, ICameraAcquisitionDiagnostics, ICameraInspection, ICameraReadRounds, IRuntimeDiagnosticsControl, IStationOperations, IDiagnosticPackageApplication, IStationDiagnostics, ISmRemoteRecovery, IManagementWorkspace, IParcelHistoryApplication, IParcelHistorySessionApplication, IParcelHistoryBatchApplication, IParcelConfigurationLocationApplication, ISoftwareLogSelectionLifetime
 {
     public ParcelConfigurationLocations ConfigurationLocations => locations;
     public void ReleaseLogSelection(string selection) => channel.ReleaseLogSelection(selection);
@@ -25,7 +25,6 @@ public sealed class OperationsRemoteApplication(OperationsControlClient channel,
     Task<BusinessReceipt> IParcelApplication.StageConfigurationAsync(long expectedRevision, ParcelConfiguration candidate, string? reason) => channel.CallAsync<BusinessReceipt>("IParcelApplication.StageConfigurationAsync/3", [expectedRevision, candidate, reason], CancellationToken.None);
     Task<BusinessReceipt> IParcelApplication.ReconcileAsync(string operationId, string? stage) => channel.CallAsync<BusinessReceipt>("IParcelApplication.ReconcileAsync/2", [operationId, stage], CancellationToken.None);
     Task<BusinessReceipt> IParcelApplication.ReconnectAsync() => throw new NotSupportedException("此能力不属于运维控制契约。");
-    Task<BusinessReceipt> IParcelApplication.BackupAsync(string destination) => channel.CallMaintenanceAsync<BusinessReceipt>("IParcelApplication.BackupAsync/1", [destination], CancellationToken.None);
     bool IParcelApplication.EmitReference(string admissionId, string code, string sourceEventId) => throw new NotSupportedException("此能力不属于运维控制契约。");
     bool IParcelApplication.EmitReferenceWeight(WeightMeasurement measurement) => throw new NotSupportedException("此能力不属于运维控制契约。");
     bool IParcelApplication.EmitReferenceAt(string positionId, string admissionId, string code, string sourceEventId) => throw new NotSupportedException("此能力不属于运维控制契约。");
@@ -87,9 +86,4 @@ public sealed class OperationsRemoteApplication(OperationsControlClient channel,
     Task<ParcelHistoryMetrics> IParcelHistorySessionApplication.ReadHistoryMetricsAsync(ParcelHistorySelection selection, CancellationToken token) => channel.CallAsync<ParcelHistoryMetrics>("IParcelHistorySessionApplication.ReadHistoryMetricsAsync/1", [selection], token);
     Task<string[]> IParcelHistorySessionApplication.HistoryPositionIdsAsync(ParcelHistorySelection selection, CancellationToken token) => channel.CallAsync<string[]>("IParcelHistorySessionApplication.HistoryPositionIdsAsync/1", [selection], token);
     Task<ParcelHistoryBatch> IParcelHistoryBatchApplication.ReadHistoryBatchAsync(ParcelHistorySelection selection, long beforeSequence, int limit, CancellationToken token) => channel.CallAsync<ParcelHistoryBatch>("IParcelHistoryBatchApplication.ReadHistoryBatchAsync/3", [selection, beforeSequence, limit], token);
-    Task<StartupBackupItem[]> ICompleteBackupSetMaintenance.ListBackupsAsync(string directory, CancellationToken token) => channel.CallAsync<StartupBackupItem[]>("ICompleteBackupSetMaintenance.ListBackupsAsync/1", [directory], token);
-    Task<StartupBackupItem[]> ICompleteBackupSetMaintenance.ListBackupsAsync(string directory, IProgress<MaintenanceProgress>? progress, CancellationToken token) => channel.CallAsync<StartupBackupItem[]>("ICompleteBackupSetMaintenance.ListBackupsAsync/1p", [directory], token, progress);
-    Task<StartupBackupSetResult> ICompleteBackupSetMaintenance.InspectBackupDeliveryAsync(string backup, string identity, string destination) => channel.CallAsync<StartupBackupSetResult>("ICompleteBackupSetMaintenance.InspectBackupDeliveryAsync/3", [backup, identity, destination], CancellationToken.None);
-    Task<StartupBackupSetResult> ICompleteBackupSetMaintenance.ExportBackupSetAsync(string backup, string identity, string destination, IProgress<MaintenanceProgress>? progress, CancellationToken token) => channel.CallMaintenanceAsync<StartupBackupSetResult>("ICompleteBackupSetMaintenance.ExportBackupSetAsync/3p", [backup, identity, destination], token, progress);
-    Task<StartupBackupSetResult> ICompleteBackupSetMaintenance.DeleteBackupSetAsync(string backup, string identity, IProgress<MaintenanceProgress>? progress, CancellationToken token) => channel.CallMaintenanceAsync<StartupBackupSetResult>("ICompleteBackupSetMaintenance.DeleteBackupSetAsync/2p", [backup, identity], token, progress);
 }

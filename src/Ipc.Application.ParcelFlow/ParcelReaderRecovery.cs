@@ -28,7 +28,7 @@ public sealed partial class ParcelRuntime
                     var restoreWorkspace = !ManagementWorkspaceOpen && reader.Health?.Health == DeviceHealth.Ready && reader.Source is IObservationInspectionSource original && workspaceSources.ContainsKey(original);
                     if (!restoreWorkspace && (!supplyActive && suspended || supplyActive && !suspended &&
                         (reader.Health?.Health != DeviceHealth.Disconnected || reader.Source is not IAutomaticReconnectObservationSource))) { delaySeconds = 1; continue; }
-                    if (reader.Epoch == blockedEpoch || Volatile.Read(ref accepting) != 1 || backupInProgress || configurationSaving ||
+                    if (reader.Epoch == blockedEpoch || Volatile.Read(ref accepting) != 1 || configurationSaving ||
                         maintenanceOperations.Contains("*") || maintenanceOperations.Contains(id) || maintainedResources.ContainsKey(id)) continue;
                     maintenanceOperations.Add(id); maintainedResources.TryAdd(id, 0); owns = true;
                     if (restoreWorkspace)

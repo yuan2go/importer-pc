@@ -70,7 +70,7 @@ public sealed partial class ParcelRuntime : ICameraInspection
                 if (InspectionStore.FindCommand(command.CommandId, Wire.Hash(Wire.Encode(command))) is { } existing) return InspectionStore.Status(existing, false);
                 if (collectingInspection is not null) throw new InvalidOperationException("已有调试采集正在运行，请先结束该采集。");
                 if (configuration.Current.Pending is not null) throw new InvalidOperationException("存在待重启配置；请先应用并核对生效参数，再开始扫码调试。");
-                if (command.ExpectedConfigurationRevision != configuration.Current.Revision || backupInProgress || configurationSaving || maintenanceOperations.Count != 0)
+                if (command.ExpectedConfigurationRevision != configuration.Current.Revision || configurationSaving || maintenanceOperations.Count != 0)
                     throw new InvalidOperationException("生效配置修订或维护状态已变化，请重新核对后操作。");
                 sources = InspectionSources(command.DeviceId);
                 if (sources.Length == 0) throw new InvalidOperationException("所选相机未配置或已变化，请重新选择后采样。");

@@ -7,18 +7,10 @@ Console.OutputEncoding = new System.Text.UTF8Encoding(false);
 using var verificationWatchdog = new Timer(_ => Environment.FailFast("Verification exceeded its execution/cleanup deadline: " + string.Join(" ", args)), null,
     args.Any(a => a.Contains("installation-storage", StringComparison.Ordinal)) ? TimeSpan.FromMinutes(30) : TimeSpan.FromMinutes(3), Timeout.InfiniteTimeSpan);
 // Isolated fixtures do not provision or replace the workstation's machine policy.
-// A fixed local area still coordinates independent fixture processes for the same backup path.
-ParcelRecovery.BackupSetLeaseRoot = () => Path.Combine(Path.GetTempPath(), "ipc-verification-backup-leases");
 if (args.FirstOrDefault() == "--ordinary-start-child") { OrdinaryRuntimeStartup.Child(args); return; }
 if (args is ["--hold-installation-leases", var endpoint, var leaseRoot]) { SportmasterRcs.HoldInstallationLeases(endpoint, leaseRoot); return; }
 if (args.FirstOrDefault() == "--installation-storage-helper") { await InstallerStorageMatrix.Helper(args); return; }
 if (args.FirstOrDefault() == "--installation-storage-ordinary-child") { InstallerStorageMatrix.OrdinaryChild(args); return; }
-if (args.FirstOrDefault() == "--action" && args.ElementAtOrDefault(1) == "verify-analysis-backup")
-{
-    try { Console.WriteLine(Wire.Encode(ParcelRecovery.InspectAnalysisBackup(args[3], new SportmasterFlow()))); }
-    catch (Exception error) { Console.Error.WriteLine(error); Environment.ExitCode = 2; }
-    return;
-}
 try { VerificationArguments.Require(args); }
 catch (ArgumentException error) { Console.Error.WriteLine(error.Message); Environment.ExitCode = 2; return; }
 var workspace = Path.GetFullPath(args.FirstOrDefault() ?? ".");
@@ -64,16 +56,7 @@ if (args.Contains("--sm-dispatch-resources"))
 if (OperatingSystem.IsMacOS() && root.StartsWith("/var/", StringComparison.Ordinal)) root = "/private" + root;
 Directory.CreateDirectory(root);
 if (args.Contains("--startup-camera-dependencies")) { StartupCameraDependencies.Run(root); return; }
-if (args.Contains("--backup-set-delivery"))
-{
-    await BackupSetDeliveryChecks.Run(workspace, Path.Combine(root, "backup-set-delivery"));
-    await BackupOwnershipChecks.BackupOwnership(workspace, Path.Combine(root, "backup-ownership"));
-    await BackupOwnershipChecks.BackupFences(workspace, Path.Combine(root, "backup-fences"));
-    return;
-}
 if (args.Contains("--installation-resource-boundary")) { await SportmasterRcs.InstallationBoundaryChecks(workspace, root); return; }
-if (args.Contains("--backup-consistency")) { await BackupConsistency.Run(workspace, root); return; }
-if (args.Contains("--stability-analysis")) { await StabilityAnalysis.Run(workspace, root); return; }
 if (args.Contains("--sm-debug-requests"))
 {
     await DebugRequestChecks.Run(workspace, root);
@@ -96,6 +79,8 @@ if (args.Contains("--runtime-identity-boundary")) { await RuntimeIdentityBoundar
 if (args.Contains("--ordinary-runtime-startup")) { OrdinaryRuntimeStartup.Run(root); return; }
 if (args.Contains("--maintenance-launch-fence")) { if (!OperatingSystem.IsWindows()) throw new PlatformNotSupportedException("Windows named-pipe boundary required"); await MaintenanceLaunchFence.Run(); return; }
 if (args.Contains("--management-status-ownership")) { await StabilityRemediation.OwnedManagementStatus(workspace, root); return; }
+if (args.Contains("--last-good-configuration")) { await LastGoodConfigurationChecks.Run(root); return; }
+if (args.Contains("--retention-cleanup")) { await StabilityRemediation.Retention(workspace, root); return; }
 if (args.Contains("--state-journal")) { await StateJournalChecks.Run(workspace, root); return; }
 if (args.Contains("--read-cadence")) { await ReadCadenceChecks.Run(workspace, root); return; }
 if (args.Contains("--interrupted-scan-skip")) { await InterruptedScanSkipChecks.Run(workspace, root); return; }
@@ -126,7 +111,6 @@ if (args.Contains("--industrial-opaque-removal")) { await IndustrialOpaqueRemova
 if (args.Contains("--industrial-quiet-deployment")) { IndustrialQuietDeployment.Run(root); return; }
 if (args.Contains("--industrial-diagnostics")) { await IndustrialDiagnostics.Run(workspace, root); return; }
 if (args.Contains("--industrial-recovery")) { IndustrialRecovery.Run(root); return; }
-if (args.Contains("--lifecycle-restore")) { await LifecycleRestore.Run(workspace, root); return; }
 if (args.Contains("--sm-runtime-responsibility")) { await SmRuntimeResponsibility.Run(workspace, root); return; }
 if (args.Contains("--multi-business-composition")) { await MultiBusinessComposition.Run(root); return; }
 if (args.Contains("--capability-registry-duplicate-modules")) { CapabilityRegistryChecks.DuplicateModules(); return; }

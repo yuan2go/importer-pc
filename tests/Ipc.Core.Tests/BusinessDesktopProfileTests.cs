@@ -26,7 +26,6 @@ public sealed class BusinessDesktopProfileTests
         Assert.AreEqual(station, profile.SupportsFirstConfigurationBarcodeTest);
         Assert.AreEqual(station, profile.UsesWorkstationSettingsFlow);
         Assert.AreEqual(station, profile.UsesFirstReadinessStep);
-        Assert.AreEqual(station, profile.SupportsBackupSetsDialog);
         Assert.AreEqual(station, profile.UsesFullScreenOpeningPreference);
         Assert.AreEqual(station, profile.UsesScanAndBarcodePolicy);
         Assert.AreEqual(!station, profile.UsesLegacyWeightAndQueueFields);

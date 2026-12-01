@@ -7,19 +7,8 @@ using Ipc.Platform;
 
 namespace Ipc.Application.ParcelFlow;
 
-// No raw text survives projection. Unknown/nested log fields are excluded,
-// rather than relying on regex redaction of arbitrary business payloads.
 internal sealed class StationDiagnosticProjection
 {
-    readonly Dictionary<string, string> aliases = new(StringComparer.Ordinal);
-    string? Alias(string kind, string? value)
-    {
-        if (value is null) return null;
-        var key = kind + "\0" + value;
-        if (!aliases.TryGetValue(key, out var alias)) aliases.Add(key, alias = kind + "-" + (aliases.Count + 1));
-        return alias;
-    }
-
     public object Station(ParcelSnapshot snapshot) => new
     {
         Schema = 2,
@@ -37,7 +26,7 @@ internal sealed class StationDiagnosticProjection
             HistoryDays = snapshot.Configuration.Effective.Retention?.HistoryDays,
             DiagnosticLogDays = snapshot.Configuration.Effective.Retention?.DiagnosticLogDays
         },
-        Health = snapshot.Health.Select(h => new { Capability = Alias("capability", h.InstanceId), h.Ready, h.ConfirmedAt, h.ValidUntil }).ToArray(),
+        Health = snapshot.Health.Select(h => new { Capability = h.InstanceId, h.Ready, h.ConfirmedAt, h.ValidUntil }).ToArray(),
         Capacity = new
         {
             Unresolved = snapshot.Capacity?.Unresolved,
@@ -54,9 +43,10 @@ internal sealed class StationDiagnosticProjection
         OperationsOmitted = Math.Max(0, snapshot.Operations.Length - 100),
         Operations = snapshot.Operations.OrderByDescending(o => o.ObservedAt).Take(100).Select(o => new
         {
-            Operation = Alias("operation", o.Id),
-            Position = Alias("position", o.PositionId),
+            Operation = o.Id,
+            Position = o.PositionId,
             o.ObservedAt,
+            o.ParcelCode,
             State = o.State.ToString(),
             Result = o.Wcs?.State.ToString(),
             o.RecoveryRequired
@@ -66,9 +56,9 @@ internal sealed class StationDiagnosticProjection
     public object Event(SoftwareLogEntry entry) => new
     {
         entry.At,
-        Source = entry.Source is "RCS结果" or "相机通信" or "参数" or "管理模式" or "存储" or "业务控制" or "进程" or "日志" ? entry.Source : "其他",
-        Level = entry.Level is "信息" or "警告" or "错误" or "致命" or "调试" or "跟踪" ? entry.Level : "未知",
-        Operation = Alias("operation", entry.OperationId)
+        entry.Source,
+        entry.Level,
+        Operation = entry.OperationId
     };
 
     internal sealed record ReleaseSummary(bool Published, string? BusinessVersion, string? SourceCommit, string BinarySha256, string Integrity);

@@ -20,15 +20,6 @@ public sealed partial class SportmasterFlow
 
     static IReadOnlyList<string> Pages { get; } = Array.AsReadOnly(new[] { WorkstationPages.SupplyStation, WorkstationPages.ToteStation });
 
-    public override string[] ValidateFlowConfiguration(ParcelConfiguration configuration)
-    {
-        if (configuration.ApplicationId == Id && configuration.BackupSchedule is { } schedule &&
-            !string.IsNullOrWhiteSpace(schedule.Directory) && Path.IsPathFullyQualified(schedule.Directory))
-            try { InstallationIdentity.RequireExternalFilePath(schedule.Directory); }
-            catch (Exception error) when (error is IOException or UnauthorizedAccessException) { return [error.Message]; }
-        return [];
-    }
-
     public override ParcelConfiguration ProjectWorkstationConfiguration(ParcelConfiguration original, ParcelConfiguration masked)
     {
         Dictionary<string, string>? Fields(Dictionary<string, string>? parameters) => parameters?

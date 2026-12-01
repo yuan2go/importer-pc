@@ -12,8 +12,8 @@ static class ParameterGuidanceStartup
     public static async Task Run(string workspace, string root)
     {
         var flow = new SportmasterFlow(); var initial = flow.InitialConfiguration();
-        Check(initial.Retention is { DiagnosticLogDays: 7, HistoryDays: 7 } && initial.DeferredConnections?.Length == 3,
-            "new stations default to seven days and explicitly deferred left/right/RCS connections");
+        Check(initial.Retention is { DiagnosticLogDays: 7, HistoryDays: 14 } && initial.DeferredConnections?.Length == 3,
+            "new stations keep fourteen days of completed records, seven days of logs and explicitly deferred left/right/RCS connections");
         var offlineLaunch = new BusinessLaunch(Path.Combine(root, "offline-config"), Path.Combine(root, "offline-data"), null, null);
         var offline = new ParcelStartupMaintenance(offlineLaunch, flow, () => new ParcelCapabilityFactory(offlineLaunch), () => { });
         var document = await offline.ReadAsync();
@@ -57,7 +57,7 @@ static class ParameterGuidanceStartup
         Check(legacyDraft.Policy.DiagnosticLogDays == "" && legacyDraft.Policy.HistoryDays == "" && legacyDraft.Readers.All(r => r.ConfigureLater),
             "old omitted retention stays unchanged while empty cameras use the current implicit omission rule");
         var unfinished = new StartupConfigurationDraft(legacy, factory.Catalog(), initializeDefaults: true);
-        Check(unfinished.Policy.DiagnosticLogDays == "7" && unfinished.Policy.HistoryDays == "7" && unfinished.Readers.All(r => r.ConfigureLater) && legacy.Retention is null,
+        Check(unfinished.Policy.DiagnosticLogDays == "7" && unfinished.Policy.HistoryDays == "14" && unfinished.Readers.All(r => r.ConfigureLater) && legacy.Retention is null,
             "an older unfinished installer seed receives first-run defaults in the editable candidate without modifying the seed or existing deployment policy");
         var invalid = initial with { DeferredConnections = ["unknown"] };
         Check(flow.Validate(invalid).Length > 0, "unknown deferred identities are rejected by Application rules");

@@ -125,13 +125,7 @@ static partial class SportmasterRcs
         // request/receipt facts and the actual original file remain untouched.
         using (var repository = new ParcelRepository(directory, "sportmaster"))
         {
-            var backup = Path.Combine(root, "original-frames-backup.db");
-            ParcelRecovery.CreateBackup(directory, backup, config, null, repository.StorageBytes,
-                destination => repository.Backup(destination, default), (_, _) => { });
-            var manifest = Wire.Decode<ParcelRecoveryManifest>(File.ReadAllText(Path.Combine(backup + ".recovery", "COMPLETED.json")));
-            Check(saved.All(o => manifest.Files.GetValueOrDefault(o.OriginalFrame!.RelativeFile) == o.OriginalFrame.FileSha256),
-                "complete backup automatically includes every saved original-frame file with its exact custody hash");
-            File.WriteAllText(Path.Combine(root, "native-original-png.txt"), Path.Combine(backup + ".recovery", saved.Single(o => o.Acquisition!.SourceEventId == "mvs.frame.1").OriginalFrame!.RelativeFile));
+            File.WriteAllText(Path.Combine(root, "native-original-png.txt"), Path.Combine(directory, saved.Single(o => o.Acquisition!.SourceEventId == "mvs.frame.1").OriginalFrame!.RelativeFile));
             repository.Commit(saved[0] with { OriginalFrame = saved[0].OriginalFrame! with { State = "Pending" } }, "SyntheticArchiveInterruption", "Auxiliary recovery fixture");
         }
         File.WriteAllBytes(Path.Combine(directory, saved[2].OriginalFrame!.RelativeFile), [1, 2, 3]);

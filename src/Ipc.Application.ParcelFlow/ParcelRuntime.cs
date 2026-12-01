@@ -141,10 +141,8 @@ public sealed partial class ParcelRuntime(BusinessLaunch launch, FlowDefinition 
             {
                 Boundary = point => Boundary?.Invoke(point),
                 ProjectionChanged = InvalidatePresentation,
-                SoftwarePauseCommitted = LogSoftwarePause,
-                SoftwarePauseActor = () => currentOperator?.Subject
             };
-            repository.LoadSoftwarePauseEvidence();
+            repository.ReadLastPauseEvent();
             if (launch.RequireRecoveryReview && definition.RequiresRecoveryReviewOnStart)
                 repository.Commit(null, "ProcessRecoveryReviewRequired", "Supervised startup retains software pause; inspect original entities and storage before explicit Resume; no replay", paused: true);
             await RefreshArchiveCountAsync().ConfigureAwait(false); // Startup has not acquired the business gate.
@@ -165,7 +163,7 @@ public sealed partial class ParcelRuntime(BusinessLaunch launch, FlowDefinition 
         WriteRuntimeLog("供包状态", "供包台开始启动", new
         {
             SoftwarePaused = repository.Paused,
-            PauseEvidence = repository.LastSoftwarePause,
+            repository.LastPauseEvent,
             launch.RequireRecoveryReview,
             StorageVersion = repository.StorageVersion,
             ConfigurationRevision = configuration.Current.Revision
@@ -347,27 +345,6 @@ public sealed partial class ParcelRuntime(BusinessLaunch launch, FlowDefinition 
     }
 
     bool Enqueue(object item)
-    {
-        if (!definition.UsesEarlyDurableIngress || item is not Observation observation) return EnqueueCore(item);
-        lock (backupIngressSync)
-        {
-            if (backupInProgress)
-            {
-                ReleaseIngressAcquisition(observation);
-                var position = positions.Values.Single(p => p.ReaderDeviceId == observation.DeviceId).Id;
-                if (ingressLanes.TryGetValue(position, out var lane))
-                {
-                    Interlocked.Increment(ref lane.ObservedOnly);
-                    lane.Dispositions.AddOrUpdate("BackupPreviewOnly", 1, (_, n) => n + 1);
-                }
-                return true;
-            }
-            activeBackupIngress++;
-        }
-        try { return EnqueueCore(item); }
-        finally { lock (backupIngressSync) activeBackupIngress--; }
-    }
-    bool EnqueueCore(object item)
     {
         var enteredTicks = Stopwatch.GetTimestamp();
         if (Volatile.Read(ref accepting) == 0) return false;

@@ -144,7 +144,7 @@ public sealed partial class ParcelRepository
         using var r = c.ExecuteReader(); List<string> positions = []; while (r.Read()) positions.Add(r.GetString(0));
         r.Close();
         if (positions.Count != 0) Commit(null, "IngressRecoveryRequired", "Interrupted inputs retain original responsibility; no automatic replay", paused: true);
-        else if (skipCameraInputs && Paused && LastSoftwarePause?.Event == "IngressRecoveryRequired")
+        else if (skipCameraInputs && Paused && LastPauseEvent == "IngressRecoveryRequired")
             Commit(null, "InterruptedScanPauseCleared", "Previous camera inputs skipped without replay; original jobs and requests retain their own guards", paused: false);
         return positions.ToArray();
     }

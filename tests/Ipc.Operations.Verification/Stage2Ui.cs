@@ -255,6 +255,10 @@ internal static partial class Program
                 if (smoke)
                 {
                     Capture("operations-workstation-page-switch-zh");
+                    Check(editor.NavigateToParameter("HistoryDays") && !editor.NavigateToParameter("BackupEnabled"),
+                        "storage parameters retain the history policy without a scheduled-backup page");
+                    await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                    Capture("pr15-ops-storage-zh");
                     PresentationPreferences.SaveLanguage(installation.Location.ApplicationId, "ru-RU");
                     await Until(() => UiText.Language == "ru-RU");
                     Check(editor.NavigateToParameter("WorkstationPage"), "localized technical page selector is reachable");
@@ -263,6 +267,11 @@ internal static partial class Program
                     await Until(() => Visuals(PageChoice()).OfType<TextBlock>().Any(text => text.Text == localeDefault) &&
                         Visuals(window).OfType<TextBlock>().Any(text => text.IsVisible && text.Text == UiText.Get("Page.WhenIdle")));
                     Capture("operations-workstation-page-switch-ru");
+                    Check(editor.NavigateToParameter("HistoryDays"), "localized history policy remains reachable");
+                    await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                    Capture("pr15-ops-storage-ru");
+                    Check(editor.NavigateToParameter("WorkstationPage"), "return to the workstation page preference");
+                    await Until(PageChoiceVisible);
                     var footer = Visuals(window).OfType<TextBlock>().Single(text =>
                         AutomationProperties.GetAutomationId(text) == "Parameters.FooterStatus");
                     var searchHint = Visuals(window).OfType<TextBlock>().Single(text =>
@@ -427,12 +436,12 @@ internal static partial class Program
                 Capture("operations-maintenance");
                 var banner = Visuals(window).OfType<Border>().Single(item =>
                     AutomationProperties.GetAutomationId(item) == "Operations.Maintenance.ActiveExceptions");
-                var actionIds = new[] { "Operations.Maintenance.Diagnostics", "Operations.Maintenance.Backups", "Operations.Maintenance.Supply", "Operations.Maintenance.Offline" };
+                var actionIds = new[] { "Operations.Maintenance.Diagnostics", "Operations.Maintenance.Supply", "Operations.Maintenance.Offline" };
                 Check(banner.Visibility == Visibility.Collapsed && actionIds.All(id => Visuals(window).OfType<FrameworkElement>()
                     .Count(item => item.IsVisible && AutomationProperties.GetAutomationId(item) == id) == 1) &&
                     !Visuals(window).OfType<FrameworkElement>().Any(item => item.IsVisible &&
-                        AutomationProperties.GetAutomationId(item) is "Operations.Maintenance.Responsibilities" or "Settings.FaultGuide"),
-                    "normal maintenance shows the four direct actions and collapses exception responsibility");
+                        AutomationProperties.GetAutomationId(item) is "Operations.Maintenance.Responsibilities" or "Settings.FaultGuide" or "Operations.Maintenance.Backups"),
+                    "normal maintenance shows three direct actions and collapses exception responsibility");
                 foreach (var locale in new[] { "zh-CN", "en-US", "ru-RU" })
                 {
                     PresentationPreferences.SaveLanguage(installation.Location.ApplicationId, locale);
@@ -446,7 +455,11 @@ internal static partial class Program
                     if (smoke)
                     {
                         Capture("pr8-operations-maintenance-" + locale);
-                        if (locale is "zh-CN" or "ru-RU") Capture("pr11-ops-maintenance-clean-" + locale[..2]);
+                        if (locale is "zh-CN" or "ru-RU")
+                        {
+                            Capture("pr11-ops-maintenance-clean-" + locale[..2]);
+                            Capture("pr15-ops-maintenance-" + locale[..2]);
+                        }
                     }
                     Check(view.VerticalOffset == 0 && offline.ActualHeight >= 64 && footerText.Length == 2 &&
                         footerText[0].Text == UiText.Get("Ops.OpenOfflineAction") && footerText[1].Text == UiText.Get("Ops.OfflineMaintenanceScope") &&
@@ -464,7 +477,7 @@ internal static partial class Program
                         operation.PositionId == "right" && operation.State == Ipc.Application.Contracts.ParcelState.WcsUnknown) == true);
                     var recover = FindButton("Operations.Maintenance.RecoverRight");
                     Check(recover.IsVisible && recover.IsEnabled && !FindButton("Operations.Maintenance.RecoverLeft").IsVisible &&
-                        !FindButton("Operations.Maintenance.ConfirmRestore").IsVisible,
+                        !Visuals(window).OfType<FrameworkElement>().Any(item => item.IsVisible && AutomationProperties.GetAutomationId(item) == "Operations.Maintenance.ConfirmRestore"),
                         "one real Unknown target displays only its own direct recovery action");
                     Capture("pr11-ops-maintenance-exception-banner-zh");
                     Press(recover);

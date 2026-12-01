@@ -38,17 +38,24 @@ public sealed class PlatformRegression : CoreRegression
     [DataRow("--runtime-identity-boundary")]
     [DataRow("--maintenance-launch-fence")]
     [DataRow("--platform-custody-isolation")]
-    [DataRow("--backup-set-delivery")]
     [DataRow("--parameter-refactor")]
-    [DataRow("--backup-consistency")]
-    [DataRow("--stability-analysis")]
     [DataRow("--industrial-recovery")]
-    [DataRow("--lifecycle-restore")]
-    [DataRow("--industrial-diagnostics")]
     [DataRow("--management-status-ownership")]
     [DataRow("--log-readable")]
     [DataRow("--state-journal")]
     [DataRow("--management-mode")]
     [DataRow("--storage-schema-only")]
     public Task Contracts(string selector) => RunSuite(selector);
+
+    [TestMethod]
+    [TestCategory("Core")]
+    public Task SavingConfigurationWritesLastGoodSnapshotAndAllowsOneClickRollback() => RunSuite("--last-good-configuration");
+
+    [TestMethod]
+    [TestCategory("Core")]
+    public Task RetentionCleanupRemovesExpiredRecordsAndPicturesBeyondRetentionDays() => RunSuite("--retention-cleanup");
+
+    [TestMethod]
+    [TestCategory("Core")]
+    public Task DiagnosticPackageExportsPlainConfigAndLogsWithoutManagementPassword() => RunSuite("--industrial-diagnostics");
 }

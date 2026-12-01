@@ -37,7 +37,6 @@ public sealed partial class ParcelRuntime
                 if (definition.UsesPositionScopedRequests) auxiliaryReasons.Add(installationFailure);
             }
             if (failure is not null) reasons.Add(failure);
-            if (backupInProgress) reasons.Add("Consistent backup in progress; original custody and configuration mutations are fenced");
             foreach (var position in interruptedPositions.Keys) reasons.Add("IngressInterrupted:" + position + "; pause, enter management mode and inspect original input responsibilities");
             if (journal is not null) auxiliaryReasons.Add("Diagnostics:" + Wire.Encode(journal.Status));
             if (integrationBudget is not null) auxiliaryReasons.Add("IntegrationIdBudget:" + Wire.Encode(integrationBudget));
@@ -82,13 +81,11 @@ public sealed partial class ParcelRuntime
             auxiliaryReasons.AddRange(repository.PendingCommands().Select(id => "CommandPending:" + id + "; inspect CommandAdmitted audit and original facts; this ID is never replayed"));
             if (Volatile.Read(ref lastExportFailure) is { } exportFailure) auxiliaryReasons.Add("HistoryExport:" + exportFailure);
             if ((parcelPictureFailure ?? parcelPictures?.Fault) is { } pictureFailure) auxiliaryReasons.Add("ParcelPictures:" + pictureFailure);
-            if (backupScheduleFault is { } scheduleFault) auxiliaryReasons.Add(scheduleFault);
-            if (backupScheduleState is { } scheduled) auxiliaryReasons.Add("BackupSchedule:" + scheduled.Outcome + "; next=" + scheduled.NextDue.ToString("O") + "; checked=" + scheduled.At.ToString("O"));
             auxiliaryReasons.AddRange(operations.Values.Where(x => x.FrozenConfiguration.Images?.Strategy == UploadStrategy.Attached && x.Upload?.Failure is not null).Select(x => x.Id + ": upload " + x.Upload!.Failure));
             var positionSnapshots = PositionSnapshots();
             var inputs = positionSnapshots.Select(p => DisplayedInput(p.Id, p.ExpiredManualResult)).OfType<ParcelInputSnapshot>().ToArray();
             var projection = new ParcelSnapshot(runtimeId, Id, repository.Revision, stopped ? "Stopped" : reasons.Count == 0 ? "Ready" : CanAdmit() ? "PartiallyReady" : "Blocked", repository.Paused,
-                reasons.ToArray(), operations.Values.Concat(positions.Keys.Select(LatestWorkCardOperation).OfType<ParcelOperation>()).DistinctBy(x => x.Id).OrderByDescending(x => x.ObservedAt).ToArray(), health.ToArray(), configuration.Current, currentOperator, Availability(), positionSnapshots, readers.Values.Select(r => r.Health).OfType<DeviceState>().ToArray(), Capacity(), IdentityConflicts(), auxiliaryReasons.ToArray(), inputs, BackupStatus(), configuration.Current.Pending is not null)
+                reasons.ToArray(), operations.Values.Concat(positions.Keys.Select(LatestWorkCardOperation).OfType<ParcelOperation>()).DistinctBy(x => x.Id).OrderByDescending(x => x.ObservedAt).ToArray(), health.ToArray(), configuration.Current, currentOperator, Availability(), positionSnapshots, readers.Values.Select(r => r.Health).OfType<DeviceState>().ToArray(), Capacity(), IdentityConflicts(), auxiliaryReasons.ToArray(), inputs, HasPendingConfiguration: configuration.Current.Pending is not null)
             {
                 ConfigurationActivationBlock = definition.SupportsLiveConfiguration && configuration.Current.Pending is not null ? SmConfigurationBlock() : null,
                 Rounds = definition.UsesArrivalRounds ? smCurrentRounds.Values.Select(id => smRounds[id] with { SafeContinuation = SmSafeContinuation(smRounds[id]) }).ToArray() : [],
@@ -146,8 +143,6 @@ public sealed partial class ParcelRuntime
             if (stopped || repository is null) return new("NotReady", "Application stopped", repository?.Revision ?? 0);
             if (!Guid.TryParseExact(command.Id, "N", out _)) return new("Rejected", "Stable command identity is required", repository.Revision);
             if (repository.PriorCommand(command) is { } prior) return prior;
-            if (backupInProgress && command.Kind is not ("RuntimeProgress" or "InspectRestore" or "ReceiptResponsibilities" or "IngressResponsibilities"))
-                return new("Rejected", "Consistent backup is in progress; original responsibility and configuration remain fenced", repository.Revision);
             // Removal uses its exact round/version token below. An unrelated lane's
             // receipt must not invalidate this operator's correctly targeted click.
             if (command.ExpectedRevision != repository.Revision && !(definition.UsesArrivalRounds && command.Kind == "ConfirmPlacementRemoval"))
@@ -173,7 +168,12 @@ public sealed partial class ParcelRuntime
                     repository.Commit(null, "EmptyTrayCalibrationRequested", Wire.Encode(new
                     { Camera = camera, calibratedReader.Epoch, Scope = calibrationScope, Actor = ManagementEvidence }), command: command);
                     break;
-                case "Pause": repository.Commit(null, "AdmissionPaused", command.Value ?? "Software pause only; caller did not supply a trigger", paused: true, command: command); resumePriorPause = false; break;
+                case "Pause":
+                    var priorPause = repository.Paused;
+                    repository.Commit(null, "AdmissionPaused", command.Value ?? "Software pause", paused: true, command: command);
+                    WriteRuntimeLog("供包状态", "软件暂停状态已记录", new
+                    { CommandId = command.Id, Before = priorPause, After = repository.Paused, Reason = command.Value, Actor = currentOperator?.Subject });
+                    resumePriorPause = false; break;
                 case "Resume" when CanResume():
                     repository.Commit(null, "AdmissionResumed", "Other stage guards remain independent",
                         paused: false, command: command);
@@ -216,8 +216,6 @@ public sealed partial class ParcelRuntime
                     !string.IsNullOrWhiteSpace(command.Value):
                     Save(ParcelUnsubmittedIntent.Abandon(abandoned, command.Value), "Abandoned", "Unsent intentions cancelled locally; original accepted WCS/slot and all request identities retained; no physical completion asserted", command: command);
                     Boundary?.Invoke("AfterAbandonedDurable"); ReleaseCompletedImages(); break;
-                case "InspectRestore": return new("RestoreHandoff", Wire.Encode(ReadRestoreHandoff()), repository.Revision);
-                case "ConfirmRestore": ConfirmRestore(command); break;
                 default: return new("Rejected", "Unsupported command or an application guard is closed", repository.Revision);
             }
             return repository.PriorCommand(command) ?? throw new InvalidDataException("Accepted command lacks a durable receipt");
@@ -315,79 +313,6 @@ public sealed partial class ParcelRuntime
     }
     public Task<BusinessReceipt> ReconnectAsync() => MaintainDevicesAsync(null);
     public Task<BusinessReceipt> ReconnectDeviceAsync(string deviceId) => MaintainDevicesAsync(deviceId);
-    public Task<BusinessReceipt> BackupAsync(string destination) => BackupAsync(destination, CancellationToken.None);
-    internal Task<BusinessReceipt> BackupAsync(string destination, CancellationToken token) => OwnedRead(owned => BackupCoreAsync(destination, owned), token);
-    bool backupInProgress;
-    readonly object backupIngressSync = new();
-    int activeBackupIngress;
-    bool TryFenceBackupIngress()
-    {
-        lock (backupIngressSync)
-        {
-            if (activeBackupIngress != 0 || Volatile.Read(ref pendingObservations) != 0) return false;
-            backupInProgress = true;
-            return true;
-        }
-    }
-    void ReleaseBackupIngress() { lock (backupIngressSync) backupInProgress = false; }
-    internal Action<string>? BackupBoundary { get; set; }
-    async Task<BusinessReceipt> BackupCoreAsync(string destination, CancellationToken token)
-    {
-        ParcelRepository original; ParcelConfiguration effective; ParcelConfiguration? pending; ParcelOperation[] images; long bytes;
-        var ownsFence = false;
-        Exception? backupFailure = null;
-        try
-        {
-            await gate.WaitAsync(token).ConfigureAwait(false);
-            try
-            {
-                if (operations.Values.Any(o => o.OriginalFrame?.State == "Pending"))
-                    return new("Rejected", "等待识码原图后台保存完成后再创建一致性备份；原任务和原请求保留。", repository?.Revision ?? 0);
-                if (repository is null || !repository.Paused || !MaintenanceAuthorized || externalWaits != 0 || activeStages.Count != 0 || attachedRunning.Count != 0 || backupInProgress || configurationSaving || smCycles.Values.Any(c => c.HeartbeatPending is not null) || arrivalBoundaryWorkers.Count != 0)
-                    return new("Rejected", "当前尚未满足完整备份条件。请先暂停供包、验证管理授权，并等待在途任务、设备调用、设置保存或另一项备份结束；原请求和原回执保留。", repository?.Revision ?? 0);
-                original = repository; effective = Effective; pending = configuration!.Current.Pending; bytes = original.StorageBytes;
-                images = operations.Values.Where(x => x.Image is not null && !x.ImageReleased).ToArray();
-                if (!TryFenceBackupIngress())
-                    return new("Rejected", "等待相机输入交付收口后再创建完整备份；预览不受影响。", repository.Revision);
-                ownsFence = true;
-                PrepareSmHeartbeatMaintenance();
-            }
-            catch (Exception error) when (IsStorageError(error) || error is InvalidDataException)
-            { GuardBackupSourceFailure(error, "BackupSourcePreparation", knownSource: true); throw; }
-            finally { gate.Release(); }
-            try
-            {
-                try { foreach (var op in images) ValidateBackupImage(directory!, op, op.Image!, token); }
-                catch (Exception error) when (IsStorageError(error) || error is InvalidDataException)
-                { throw new RecoveryFileFailure(RecoveryFailureOrigin.Source, "SourceImageValidation", error); }
-                ParcelRecovery.CreateBackup(directory!, destination, effective, pending, bytes,
-                    path => original.Backup(path, token), factory.RegisterBackup, () => { token.ThrowIfCancellationRequested(); Management.Require(); }, token, boundary: BackupBoundary);
-                return new("BackupCreated", "Consistent database plus configuration/receipt custody; COMPLETED.json identifies the whole recovery set", original.Revision);
-            }
-            catch (Exception error) when (IsStorageError(error) || error is InvalidDataException)
-            {
-                // The source-storage guard survives release of the temporary admission fence.
-                GuardBackupSourceFailure(error, "BackupSourceCopy");
-                throw;
-            }
-        }
-        catch (Exception error) { backupFailure = error; throw; }
-        finally
-        {
-            if (ownsFence)
-            {
-                await gate.WaitAsync().ConfigureAwait(false);
-                try { CompleteSmHeartbeatMaintenance(); }
-                catch (Exception error)
-                {
-                    if (IsStorageError(error)) StorageFailed(error, "HeartbeatMaintenanceRelease");
-                    if (backupFailure is not null) throw new AggregateException("Backup and heartbeat cleanup failed; original evidence retained", backupFailure, error);
-                    throw;
-                }
-                finally { ReleaseBackupIngress(); gate.Release(); }
-            }
-        }
-    }
     readonly object stopOwnership = new();
     Task? stopOperation;
     public Task StopAsync(CancellationToken token)

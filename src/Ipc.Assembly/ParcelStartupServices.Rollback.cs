@@ -63,7 +63,7 @@ public static partial class ParcelStartupServices
             if (!OperatingSystem.IsWindows()) throw new PlatformNotSupportedException();
             try { return Wire.Encode(WindowsDeploymentSetup.RecordUnstartedRollback(plan, DiagnosticText.Protect(error.Message))); }
             catch (Exception receiptError)
-            { throw new InstallationOutcomeUnknownException("回滚准备失败且原次收口回执未确认；保留原备份残件并核对同一原操作。", new AggregateException(error, receiptError)); }
+            { throw new InstallationOutcomeUnknownException("回滚准备失败且原次收口回执未确认；请核对此次回退结果。", new AggregateException(error, receiptError)); }
         }
         return Wire.Encode(receipt ?? throw new InstallationOutcomeUnknownException("回退提交结果缺失。"));
     }

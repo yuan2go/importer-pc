@@ -95,7 +95,7 @@ static class StateJournalChecks
         Check((await RetryConflictAsync(h, s => h.App.CommandAsync(new(pauseId, s.Revision, "Pause", Value: "SYNTH-WINDOW-PROTECTION")))).Status == "Persisted",
             "pause command is durably committed");
         logs = await WaitLog(h, all => all.Any(e => Event(e) == "软件暂停状态已记录"));
-        var pause = Detail(logs.Last(e => Event(e) == "软件暂停状态已记录")).GetProperty("Evidence");
+        var pause = Detail(logs.Last(e => Event(e) == "软件暂停状态已记录"));
         Check(pause.GetProperty("CommandId").GetString() == pauseId && pause.GetProperty("After").GetBoolean() && !pause.GetProperty("Before").GetBoolean() &&
             pause.GetProperty("Reason").GetString() == "SYNTH-WINDOW-PROTECTION",
             "pause record identifies its command and both actual states");
@@ -232,22 +232,19 @@ static class StateJournalChecks
 
     static void VerifyDurablePause(string root)
     {
-        var command = Wire.Id(); var called = 0;
+        var command = Wire.Id();
         using (var repository = new ParcelRepository(root, "sportmaster", ["left", "right"]))
         {
-            repository.SoftwarePauseCommitted = _ => called++;
-            repository.SoftwarePauseActor = () => "SYNTH-OPERATOR";
             repository.Boundary = point => { if (point == "BeforeBusinessCommit:SyntheticFailedPause") throw new IOException("Synthetic transaction rollback"); };
             try { repository.Commit(null, "SyntheticFailedPause", "must roll back", paused: true); throw new InvalidOperationException("Pause did not fail"); }
             catch (IOException) { }
-            Check(!repository.Paused && called == 0, "failed pause transaction emits no committed state or success record");
+            Check(!repository.Paused && repository.LastPauseEvent is null, "failed pause transaction emits no committed state or success record");
             repository.Boundary = null;
             repository.Commit(null, "AdmissionPaused", "Synthetic operator pause", paused: true, command: new(command, repository.Revision, "Pause"));
-            Check(called == 1, "pause notification occurs only after the actual transaction commits");
         }
         using var reopened = new ParcelRepository(root, "sportmaster", ["left", "right"]);
-        reopened.LoadSoftwarePauseEvidence();
-        Check(reopened.Paused && reopened.LastSoftwarePause is { After: true, Event: "AdmissionPaused", Actor: "SYNTH-OPERATOR" } record && record.CommandId == command,
-            "reopening retains the original pause command and reason without a new schema or changing business state");
+        reopened.ReadLastPauseEvent();
+        Check(reopened.Paused && reopened.LastPauseEvent == "AdmissionPaused",
+            "reopening retains the paused state and original transition");
     }
 }

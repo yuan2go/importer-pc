@@ -14,7 +14,7 @@ public sealed partial class ParcelRuntime
         if (factory.AdmissionFailure(Effective) is not null) return ParcelInputBlockReason.InstallationNotReady;
         if (!SessionValid) return ParcelInputBlockReason.OperatorSessionExpired;
         if (failure is not null) return ParcelInputBlockReason.RuntimeFault;
-        return backupInProgress || configurationSaving ? ParcelInputBlockReason.StationMaintenance : null;
+        return configurationSaving ? ParcelInputBlockReason.StationMaintenance : null;
     }
     bool CanResume() =>
         CapacityAvailable && SharedReady() && positions.Keys.Any(p => PositionReady(p) || ManualInputReasons(p, includePause: false).Length == 0);
@@ -57,8 +57,8 @@ public sealed partial class ParcelRuntime
         (op.Plc is null || op.Plc is { State: StageState.Prepared, Attempts: 0 }) &&
         !activeStages.Any(x => x.StartsWith(op.Id + ":", StringComparison.Ordinal)) && !repository.PendingReceipts().Any(x => x.Operation == op.Id) && op.Capture?.State is not (StageState.Unknown or StageState.Conflict);
     bool configurationSaving, resumePriorPause;
-    bool CanConfigure => repository?.Paused == true && MaintenanceAuthorized && externalWaits == 0 && !backupInProgress && !configurationSaving;
-    bool CanSaveConfiguration => repository is not null && MaintenanceAuthorized && !backupInProgress && !configurationSaving &&
+    bool CanConfigure => repository?.Paused == true && MaintenanceAuthorized && externalWaits == 0 && !configurationSaving;
+    bool CanSaveConfiguration => repository is not null && MaintenanceAuthorized && !configurationSaving &&
         (definition.AutomaticConfigurationQuiescence || repository.Paused && externalWaits == 0);
     bool CanAdmit(string position) => CameraAdmissionBlock(position) is null;
     ParcelInputBlockReason? CameraAdmissionBlock(string position)
@@ -179,7 +179,7 @@ public sealed partial class ParcelRuntime
                     MaintainPositionControls();
                     if (resumePriorPause && CanResume() && maintenanceOperations.Count == 0)
                     { repository!.Commit(null, "AutomaticSupplyRestored", "Retired manual pause restored after startup readiness checks", paused: false); resumePriorPause = false; }
-                    if (!backupInProgress) { ExpireWeights(); ReleaseCompletedImages(); ArchiveSettled(); repository!.RetryArchiveCleanup(); TryScheduledBackup(DateTimeOffset.UtcNow); TryAutomaticCleanup(cleanupClock.GetUtcNow()); }
+                    ExpireWeights(); ReleaseCompletedImages(); ArchiveSettled(); repository!.RetryArchiveCleanup(); TryAutomaticCleanup(DateTimeOffset.UtcNow);
                     RefreshStorageCapacity();
                     WriteStationState("RuntimeMonitor");
                     FlushIngressTimings();

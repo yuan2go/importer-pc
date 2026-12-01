@@ -25,20 +25,21 @@ public sealed partial class ParameterSettingsControl
         Input(form, "供包台编码 *", m.Policy, "StationCode", "StationCode", station, UiText.Get("Param.StationCodeHint"));
         var data = Page(0, "数据与记录", ""); form = Form(data);
         Input(form, "运行记录归档阈值", m.Policy, "ResidentHistory", "ResidentHistory", data, "默认 200 条，范围 1～10000。超过阈值时归档已处理记录，归档后仍可查询。");
-        Input(form, "磁盘预留", m.Policy, "MinimumFreeMiB", "MinimumFreeMiB", data, m.DesktopProfile.ShowsCompactDiskReserveHint ? "新站默认512 MiB，1～1048576 MiB；低于此值拒绝新件并保留原责任。备份、原图及诊断仍分别核对实际所需空间，512 MiB不是长期容量配额。" : "剩余空间低于此值时暂停接收新包裹，1～1048576 MiB。");
-        Input(form, "日志最长保留时间", m.Policy, "DiagnosticLogDays", "DiagnosticLogDays", data, "默认7天，1～3650天；容量轮替可能更早删除日志，不保证至少保留7天。留空只按容量轮替，不删除业务库、原请求或回执。");
-        Input(form, "已结记录清理期限", m.Policy, "HistoryDays", "HistoryDays", data, "默认7天，7～30天。仅在手动清理或已启用自动清理且通过完整备份/责任围栏后，清理安全的已结详情；未结责任及永久防重保留，留空不按天清理。");
-        data.Body.Children.Add(Text("保留天数保存并重启后生效。只有明确启用自动清理并满足空闲、备份和责任保护条件时，才会后台清理。"));
+        Input(form, "磁盘预留", m.Policy, "MinimumFreeMiB", "MinimumFreeMiB", data, m.DesktopProfile.ShowsCompactDiskReserveHint ? "新站默认 512 MiB，范围 1～1048576 MiB。空间低于预留时暂停接收新包裹。" : "剩余空间低于此值时暂停接收新包裹，1～1048576 MiB。");
+        Input(form, "日志最长保留时间", m.Policy, "DiagnosticLogDays", "DiagnosticLogDays", data, "默认 7 天，范围 1～3650 天。留空时按日志容量轮替。");
+        Input(form, "已结记录清理期限", m.Policy, "HistoryDays", "HistoryDays", data, UiText.Get("Param.RetentionDaysHelp"));
+        var retentionHelp = Text("");
+        WorkstationLocalizationManager.Bind(retentionHelp, TextBlock.TextProperty, "Param.RetentionScheduleHelp");
+        data.Body.Children.Add(retentionHelp);
         if (m.DesktopProfile.UsesScanAndBarcodePolicy)
         {
             var cleanup = new CheckBox { MinHeight = 44 };
             WorkstationLocalizationManager.Bind(cleanup, ContentControl.ContentProperty, "Param.EnableCleanup");
             cleanup.SetBinding(CheckBox.IsCheckedProperty, new Binding(nameof(m.Policy.AutomaticHistoryCleanup)) { Source = m.Policy, Mode = BindingMode.TwoWay });
-            Field(Form(data), "自动清理", cleanup, "默认关闭。启用后仍需空闲、完整备份及原请求责任检查；开关的保存草稿和当前执行状态分别显示。", "AutomaticHistoryCleanup", data);
-            var schedule = AdvancedForm(data, "自动清理计划与执行预算");
+            Field(Form(data), "自动清理", cleanup, UiText.Get("Param.RetentionEnabledHelp"), "AutomaticHistoryCleanup", data);
+            var schedule = AdvancedForm(data, "自动清理时间");
             Choice(schedule, "清理时区", m.Policy, "CleanupTimeZoneId", TimeZoneInfo.GetSystemTimeZones().Select(z => z.Id).ToArray(), "CleanupTimeZoneId", data, "只用于安排每日清理，不改变业务时间或当前班次。");
             Input(schedule, "清理时刻", m.Policy, "CleanupHour", "CleanupHour", data, "默认3时，0～23时；当前时区下每日检查，条件不满足不强制清理。");
-            Input(schedule, "清理前备份份数上限", m.Policy, "CleanupMaximumBackupSets", "CleanupMaximumBackupSets", data, "默认7份，1～100份。到达上限停止新增清理备份及本次清理；不会删除旧备份，独立于计划备份目录。");
             if (RuntimeContext is { } cleanupContext)
             {
                 var actual = Text("");
@@ -47,26 +48,11 @@ public sealed partial class ParameterSettingsControl
             }
             else data.Body.Children.Add(Text(UiText.Get("Param.CleanupPlanNotRunning")));
         }
-        data.Body.Children.Add(Text("存储位置", true));
+        var locationHeading = Text("", true);
+        WorkstationLocalizationManager.Bind(locationHeading, TextBlock.TextProperty, "Param.StorageLocations");
+        data.Body.Children.Add(locationHeading);
         Readonly(data, "配置目录", m.Locations?.ConfigurationDirectory ?? "未取得配置目录。");
         Readonly(data, "数据目录", m.Locations?.DataDirectory ?? "未取得数据目录。");
-        var backup = Page(0, "自动备份", "只在暂停供包、处于管理模式且没有进行中的请求时执行。");
-        if (RuntimeContext is { } backupContext)
-        {
-            var actual = new TextBox { IsReadOnly = true, TextWrapping = TextWrapping.Wrap, BorderThickness = new(0), Background = System.Windows.Media.Brushes.Transparent, MaxHeight = 220, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
-            actual.SetBinding(TextBox.TextProperty, new Binding(nameof(ParcelViewModel.BackupStatusText)) { Source = backupContext, Mode = BindingMode.OneWay });
-            backup.Body.Children.Add(actual);
-        }
-        var enabled = new CheckBox { MinHeight = 38 };
-        WorkstationLocalizationManager.Bind(enabled, ContentControl.ContentProperty, "Param.EnableBackup");
-        enabled.SetBinding(CheckBox.IsCheckedProperty, new Binding("BackupEnabled") { Source = m.Policy, Mode = BindingMode.TwoWay });
-        Field(Form(backup), "备份计划", enabled, null, "BackupEnabled", backup);
-        form = Form(backup); form.SetBinding(IsEnabledProperty, new Binding("BackupEnabled") { Source = m.Policy });
-        Input(form, "备份目录", m.Policy, "BackupDirectory", "BackupDirectory", backup, "填写完整的文件夹路径。");
-        form = Form(backup); form.SetBinding(IsEnabledProperty, new Binding("BackupEnabled") { Source = m.Policy });
-        Input(form, "备份间隔", m.Policy, "BackupIntervalMinutes", "BackupIntervalMinutes", backup, "15～10080");
-        Input(form, "计划备份份数上限", m.Policy, "BackupMaximumSets", "BackupMaximumSets", backup, "默认10份，1～1000份。达到上限停止新增并报告原因，不滚动删除旧备份。");
-        backup.Body.Children.Add(Text("完整备份包括数据库文件和同名恢复文件夹，恢复时两者都需要；关闭自动备份不会删除已有备份。"));
         var display = Page(0, "显示偏好", m.DesktopProfile.UsesStationDisplayPreferences ? "设置本机窗口的打开方式和布局。" : "仅影响本机显示。");
         var appearance = Form(display);
         if (m.DesktopProfile.UsesStationDisplayPreferences)

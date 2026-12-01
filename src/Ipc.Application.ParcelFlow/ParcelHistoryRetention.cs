@@ -1,14 +1,12 @@
 using Ipc.Application.Contracts;
 using Ipc.Platform;
-using Ipc.Platform.Storage;
 using Microsoft.Data.Sqlite;
 
 namespace Ipc.Application.ParcelFlow;
 
-public sealed record ParcelRetentionResult(string Run, int Days, DateTimeOffset Cutoff, long Operations, long Inputs, string BackupHash, long ReusableBytes);
+internal sealed record ParcelRetentionResult(long Operations, long Inputs);
 public sealed partial class ParcelRepository
 {
-    public static TimeSpan RetentionMaintenanceBudget => TimeSpan.FromHours(2);
     // NOT INDEXED applies only to the outer input table: rowid remains indexed,
     // and owner/retirement probes still use their unique indexes. The exclusive
     // offline lease excludes inserts/VACUUM while this nonpersistent cursor runs.
@@ -70,101 +68,25 @@ public sealed partial class ParcelRepository
             """;
         c.Parameters.AddWithValue("$id", id); c.Parameters.AddWithValue("$cutoff", cutoff.ToString("O")); return (long)c.ExecuteScalar()! != 0;
     }
-    // Explicit maintenance command only. No runtime/provider starts. The lease spans
-    // original inspection, complete backup, bounded deletion transactions and verification.
-    public static ParcelRetentionResult ExpireHistory(string database, string expectedHash, string backup, FlowDefinition flow,
-        Action<string, ParcelConfiguration> registerBackup, bool compact = false)
-        => ExpireHistory(database, expectedHash, backup, flow, registerBackup, compact, CancellationToken.None);
-    public static ParcelRetentionResult ExpireHistory(string database, string expectedHash, string backup, FlowDefinition flow,
-        Action<string, ParcelConfiguration> registerBackup, bool compact, CancellationToken cancellationToken)
+    internal string[] ArchiveExpiredSettled(FlowDefinition flow, DateTimeOffset cutoff)
     {
-        return ExpireHistoryAuthorized(database, expectedHash, backup, flow, registerBackup, compact, MachineRuntimePolicy.RequireExtensionInstallerAuthority, cancellationToken);
-    }
-    internal static ParcelRetentionResult ExpireHistoryAuthorized(string database, string expectedHash, string backup, FlowDefinition flow,
-        Action<string, ParcelConfiguration> registerBackup, bool compact, Action authority, CancellationToken cancellationToken = default,
-        Action<string>? phase = null, string? expectedConfigurationHash = null, int? expectedDays = null)
-    {
-        // Starts before hash, lease and repository initialization, and is never reset
-        // by a phase. Cancellation cannot abandon rollback/handle/lease cleanup.
-        using var budget = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        budget.CancelAfter(RetentionMaintenanceBudget);
-        void Check() { budget.Token.ThrowIfCancellationRequested(); authority(); budget.Token.ThrowIfCancellationRequested(); }
-        void Phase(string name) { phase?.Invoke(name); Check(); }
-        try
-        {
-            Phase("InspectOriginal");
-            var result = ExpireHistoryWithinBudget(database, expectedHash, backup, flow, registerBackup, compact, Check, budget.Token, Phase, expectedConfigurationHash, expectedDays);
-            Phase("Disposed");
-            return result;
-        }
-        catch (SqliteException ex) when (ex.SqliteErrorCode == 9 && budget.IsCancellationRequested)
-        { throw new OperationCanceledException("History maintenance budget exhausted; preserve complete backup and committed retirement facts", ex, budget.Token); }
-    }
-    static ParcelRetentionResult ExpireHistoryWithinBudget(string database, string expectedHash, string backup, FlowDefinition flow,
-        Action<string, ParcelConfiguration> registerBackup, bool compact, Action authority, CancellationToken cancellationToken, Action<string> phase,
-        string? expectedConfigurationHash, int? expectedDays)
-    {
-        database = Path.GetFullPath(database); RecoveryFiles.RequireOrdinaryAncestors(database);
-        var directory = Path.GetDirectoryName(database)!; using var lease = new ResourceLease(directory, ["application-owner"]);
-        authority(); if (Wire.FileHash(database, cancellationToken) != expectedHash) throw new InvalidDataException("Original database hash changed; inspect again");
-        if (File.Exists(database + "-wal") && new FileInfo(database + "-wal").Length != 0) throw new InvalidOperationException("Nonempty WAL requires orderly matching-release shutdown before retention");
-        var configurationBytes = File.ReadAllBytes(Path.Combine(directory, "configuration.json"));
-        if (expectedConfigurationHash is not null && Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(configurationBytes)) != expectedConfigurationHash)
-            throw new InvalidOperationException("原清理计划的配置已变化，请重新预检。");
-        using var configurationText = new StreamReader(new MemoryStream(configurationBytes));
-        var envelope = ConfigurationRevisions<ParcelConfiguration>.ReadCurrentEnvelope(configurationText.ReadToEnd());
-        if (envelope.Pending is not null || expectedDays is not null && envelope.Effective.Retention?.HistoryDays != expectedDays ||
-            envelope.Effective.ApplicationId != flow.Id || envelope.Effective.Retention?.HistoryDays is not (>= 7 and <= 30) || envelope.Confirmation?.Required == true)
-            throw new InvalidOperationException("Activate a confirmed 7..30 day retention policy first; no implicit default deletion");
-        if (ReadStorageVersion(database, flow) != ParcelRepository.CurrentStorageVersion) throw new InvalidDataException("Storage format differs; preserve originals and verify permanent numbering with the matching release before preparing a separate current-format directory");
-        phase("InitializeRepository");
-        using var repository = new ParcelRepository(directory, flow, cancellationToken);
-        if (!repository.Paused) throw new InvalidOperationException("Pause and fully stop the application before retention");
-        phase("ValidateOriginal");
-        using (var integrity = repository.db.CreateCommand())
-        { integrity.CommandText = "PRAGMA integrity_check"; if (integrity.ExecuteScalar() as string != "ok") throw new InvalidDataException("Original database integrity failed; no retention deletion"); }
-        repository.ValidateRawInventory();
-        repository.PrepareRetentionCommandOwners();
-        var now = DateTimeOffset.UtcNow; var days = envelope.Effective.Retention.HistoryDays.Value; var cutoff = now.AddDays(-days);
-        var resident = repository.Load().Where(op => repository.RetentionSettled(op, flow) && repository.RetentionClear(op.Id, cutoff)).Select(op => op.Id).ToArray();
-        foreach (var batch in resident.Chunk(128))
-        { authority(); repository.Archive(batch, "Confirmed retention maintenance; originals archived before complete backup"); }
-        phase("CompleteBackup");
-        ParcelRecovery.CreateBackup(directory, backup, envelope.Effective, envelope.Pending, repository.StorageBytes,
-            destination => Database.Backup(repository.db, destination, cancellationToken), registerBackup, authority, cancellationToken);
-        var manifest = Wire.Decode<ParcelRecoveryManifest>(File.ReadAllText(Path.Combine(backup + ".recovery", "COMPLETED.json")));
-        phase("ExpireDetails");
-        var result = repository.ExpireHistoryCore(flow, days, now, manifest.DatabaseHash, authority);
-        phase("ValidateResult");
-        repository.ValidateRawInventory();
-        using var c = repository.db.CreateCommand(); c.CommandText = "PRAGMA integrity_check";
-        if (c.ExecuteScalar() as string != "ok") throw new InvalidDataException("Post-retention integrity check failed; preserve original and complete backup");
-        if (compact)
-        {
-            phase("Compact");
-            if (!ParcelStorageVolume.Plan(directory, checked(repository.StorageBytes * 2), envelope.Effective.Retention.MinimumFreeBytes).Fits)
-                throw new IOException("Retention committed; VACUUM requires two database sizes plus reserve; retained free pages remain reusable");
-            c.CommandText = "PRAGMA wal_checkpoint(TRUNCATE)"; c.ExecuteNonQuery();
-            c.CommandText = "VACUUM"; c.ExecuteNonQuery();
-            c.CommandText = "PRAGMA integrity_check"; if (c.ExecuteScalar() as string != "ok") throw new InvalidDataException("Compacted database integrity failed");
-        }
-        authority();
-        return result;
-    }
-    internal ParcelRetentionResult ExpireHistoryCore(FlowDefinition flow, int days, DateTimeOffset now, string backupHash, Action authority, bool onlineOwned = false, int maximumOperations = int.MaxValue, int maximumInputs = int.MaxValue)
-    {
-        if (days is < 7 or > 30 || (!Paused && !onlineOwned) || StorageVersion != ParcelRepository.CurrentStorageVersion) throw new InvalidOperationException("Invalid retention maintenance state");
-        var cutoff = now.AddDays(-days); var run = Wire.Id(); long removed = 0, inputs = 0, cursor = 0;
         PrepareRetentionCommandOwners();
-        using (var start = db.CreateCommand())
-        {
-            start.CommandText = "INSERT INTO parcel_retention_runs VALUES($id,$at,$days,$cutoff,$backup,'InProgress; committed tombstones remain authoritative after interruption')";
-            start.Parameters.AddWithValue("$id", run); start.Parameters.AddWithValue("$at", now.ToString("O")); start.Parameters.AddWithValue("$days", days);
-            start.Parameters.AddWithValue("$cutoff", cutoff.ToString("O")); start.Parameters.AddWithValue("$backup", backupHash); start.ExecuteNonQuery();
-        }
+        var archived = Load().Where(op => op.ObservedAt < cutoff && RetentionSettled(op, flow) && RetentionClear(op.Id, cutoff))
+            .Select(op => op.Id).Take(64).ToArray();
+        if (archived.Length > 0) Archive(archived, "Archive expired settled records before cleanup");
+        return archived;
+    }
+
+    internal ParcelRetentionResult ExpireHistoryCore(FlowDefinition flow, int days, DateTimeOffset now, CancellationToken token = default)
+    {
+        if (days is < 7 or > 30 || StorageVersion != ParcelRepository.CurrentStorageVersion) throw new InvalidOperationException("Invalid retention maintenance state");
+        var cutoff = now.AddDays(-days); var run = Wire.Id(); long removed = 0, inputs = 0, cursor = 0;
+        const int maximumOperations = 64;
+        const int maximumInputs = 256;
+        PrepareRetentionCommandOwners();
         while (true)
         {
-            authority(); List<(long Sequence, string Id)> candidates = [];
+            token.ThrowIfCancellationRequested(); List<(long Sequence, string Id)> candidates = [];
             using (var c = db.CreateCommand())
             {
                 c.CommandText = "SELECT h.seq,h.id FROM parcel_history_index h JOIN parcel_archives a ON a.id=h.id JOIN parcel_history_projection p ON p.id=h.id WHERE h.seq>$after AND p.observed<julianday($cutoff) ORDER BY h.seq LIMIT 64";
@@ -185,7 +107,7 @@ public sealed partial class ParcelRepository
                     using var r = files.ExecuteReader(); while (r.Read()) if (File.Exists(Path.Combine(rawRoot, r.GetString(0) + ".json")))
                         throw new IOException("Archived raw spool cleanup still pending; original retained");
                 }
-                authority(); using var tx = db.BeginTransaction();
+                token.ThrowIfCancellationRequested(); using var tx = db.BeginTransaction();
                 using var c = db.CreateCommand(); c.Transaction = tx;
                 c.Parameters.AddWithValue("$id", op.Id); c.Parameters.AddWithValue("$run", run); c.Parameters.AddWithValue("$at", now.ToString("O")); c.Parameters.AddWithValue("$admission", op.AdmissionId);
                 RetainOperationStatistics(op, tx);
@@ -217,7 +139,7 @@ public sealed partial class ParcelRepository
         long inputCursor = 0;
         while (true)
         {
-            authority(); List<(long Row, string Id)> expired = [];
+            token.ThrowIfCancellationRequested(); List<(long Row, string Id)> expired = [];
             using (var select = db.CreateCommand())
             {
                 select.CommandText = ExpiredInputPageSql;
@@ -234,23 +156,19 @@ public sealed partial class ParcelRepository
             delete.Prepare();
             foreach (var input in expired)
             {
-                authority(); RetainInputStatistics(input.Id, tx); idParameter.Value = input.Id; delete.ExecuteNonQuery();
+                token.ThrowIfCancellationRequested(); RetainInputStatistics(input.Id, tx); idParameter.Value = input.Id; delete.ExecuteNonQuery();
                 Boundary?.Invoke("AfterRetentionInputDelete");
             }
-            Boundary?.Invoke("BeforeRetentionInputCommit"); authority(); tx.Commit();
+            Boundary?.Invoke("BeforeRetentionInputCommit"); token.ThrowIfCancellationRequested(); tx.Commit();
             inputCursor = expired[^1].Row; inputs += expired.Count;
             Boundary?.Invoke("AfterRetentionInputCommit");
         }
-        authority();
-        RetireSmRoundEvidence(cutoff, authority);
-        CleanupRetiredOriginalFrames(authority);
-        using var finish = db.CreateCommand(); finish.CommandText = "UPDATE parcel_retention_runs SET summary=$summary WHERE id=$id";
-        finish.Parameters.AddWithValue("$id", run); finish.Parameters.AddWithValue("$summary", Wire.Encode(new { Status = "Completed", Operations = removed, Inputs = inputs, Policy = "Permanent identity/reply/measurement/numeric ownership retained; no replay" })); finish.ExecuteNonQuery();
-        finish.CommandText = "PRAGMA freelist_count"; var pages = (long)finish.ExecuteScalar()!; finish.CommandText = "PRAGMA page_size";
-        return new(run, days, cutoff, removed, inputs, backupHash, pages * (long)finish.ExecuteScalar()!);
+        token.ThrowIfCancellationRequested();
+        RetireSmRoundEvidence(cutoff, token.ThrowIfCancellationRequested);
+        CleanupRetiredOriginalFrames(token.ThrowIfCancellationRequested);
+        return new(removed, inputs);
     }
-    // Called only by stopped retention after complete backup and committed
-    // retirement tombstones. A failed deletion is retried by the next run.
+    // Retry file deletion only for identities already retired in SQLite.
     internal void CleanupRetiredOriginalFrames(Action authority)
     {
         var directory = Path.GetDirectoryName(rawRoot)!;

@@ -62,7 +62,7 @@ static class ParameterRefactor
         var invalidMaintenance = new ParcelStartupMaintenance(invalidLaunch, new SportmasterFlow(), () => new ParcelCapabilityFactory(invalidLaunch), () => { });
         Check((await invalidMaintenance.ReadAsync()).Candidate?.BarcodeFilter?.Pattern == "[", "invalid business parameters remain editable while business startup is blocked");
         var defaults = new StartupConfigurationDraft(c with { StationCode = null }, (await maintenance.ReadAsync()).Catalog);
-        Check(defaults.Policy.StationCode == c.StationId && defaults.Build().StationCode == c.StationId && defaults.Policy.BackupIntervalMinutes == "60" && defaults.Policy.BackupMaximumSets == "10" && !defaults.Policy.BackupEnabled, "mandatory system values have explicit defaults; optional scheduled backup remains off");
+        Check(defaults.Policy.StationCode == c.StationId && defaults.Build().StationCode == c.StationId, "the mandatory station code has an explicit default");
         var path = Path.Combine(root, "parameters"); Directory.CreateDirectory(path); Wire.AtomicWrite(Path.Combine(path, "business.json"), c with { BarcodeFilter = new("OK[0-9]+") });
         var launch = new BusinessLaunch(path, Path.Combine(path, "data"), null, null);
         var factory = new ReferenceInputFixture.InputFactory(new P0SimulationFactory(launch));
@@ -140,13 +140,7 @@ static class ParameterRefactor
         await stale.SaveStructuredConfigurationAsync();
         Check(stale.HasUnsavedConfiguration && stale.StructuredPolicy.ReadTimeoutMs == "bad" && stale.ParameterEditor!.Issues.Any(i => i.Path == "ReadTimeoutMs") && (await app.SnapshotAsync()).Configuration.Revision == invalidRevision,
             "reading editor status preserves invalid dirty text; explicit save locates the field error without saving or contacting a device");
-        stale.StructuredPolicy.ReadTimeoutMs = "1000"; stale.StructuredPolicy.BackupEnabled = true;
-        stale.StructuredPolicy.BackupDirectory = Path.Combine(root, "scheduled-backups");
-        stale.StructuredPolicy.BackupIntervalMinutes = "bad"; stale.StructuredPolicy.BackupMaximumSets = "0";
-        stale.ParameterEditor!.ValidateFields();
-        Check(stale.ParameterEditor.Issues.Any(i => i.Path == "BackupIntervalMinutes") && stale.ParameterEditor.Issues.Any(i => i.Path == "BackupMaximumSets") && !stale.ParameterEditor.Issues.Any(i => i.Path == "BackupDirectory") && stale.StructuredPolicy.BackupIntervalMinutes == "bad" && (await app.SnapshotAsync()).Configuration.Revision == invalidRevision,
-            "backup numeric errors locate their actual fields, retain invalid text and never blame a valid directory or save");
-        stale.StructuredPolicy.BackupEnabled = false;
+        stale.StructuredPolicy.ReadTimeoutMs = "1000";
         var heldProxy = DispatchProxy.Create<IManagementParcelFixture, SaveProbe>(); var heldProbe = (SaveProbe)(object)heldProxy; heldProbe.Inner = app; heldProbe.FailInspection = true;
         var heldVm = new ParcelViewModel(heldProxy, "校验期间编辑", "合成验证"); await heldVm.RefreshAsync(); await heldVm.LoadCapabilitiesAsync(); heldVm.ConfigurationReason = "Synthetic validation race";
         heldVm.StructuredPolicy!.ResidentHistory = "2000"; heldProbe.HoldValidation = true; var heldSave = heldVm.SaveStructuredConfigurationAsync();

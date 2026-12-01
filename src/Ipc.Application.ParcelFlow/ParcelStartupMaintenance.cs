@@ -70,14 +70,14 @@ public sealed partial class ParcelStartupMaintenance(BusinessLaunch launch, Flow
         // Reading an editor cannot require all runtime parameters to be valid.
         // Only the identity needed to locate the original authority is required here.
         if (seed.ApplicationId != definition.Id || !ExtensionSchema.IsId(seed.StationId) || !Enum.IsDefined(seed.Mode))
-            throw new InvalidDataException("配置身份无法定位；可选择原配置/完整备份，不能猜测原业务目录");
+            throw new InvalidDataException("配置身份无法定位；请检查本站启动配置");
         var directory = Path.GetFullPath(Path.Combine(launch.DataRoot, seed.Mode.ToString(), seed.StationId, definition.Id));
         RecoveryFiles.RequireOrdinaryAncestors(directory);
         var file = Path.Combine(directory, "configuration.json");
         if (!File.Exists(file))
         {
             if (File.Exists(Path.Combine(directory, definition.Id + ".db")))
-                throw new InvalidDataException("原数据库存在但配置账缺失；保留原目录，通过完整备份恢复，不创建新账");
+                throw new InvalidDataException("原数据库存在但配置账缺失；请从离线维护恢复上次生效配置");
             return (seed, null, directory, file, seedHash);
         }
         var bytes = ReadBytes(file);
@@ -86,6 +86,79 @@ public sealed partial class ParcelStartupMaintenance(BusinessLaunch launch, Flow
         if (envelope.Pending is { } pending) RequireIdentity(seed, pending);
         return (seed, envelope, directory, file, Hash(bytes));
     }
+    (ParcelConfiguration Seed, string File) LocateRecovery()
+    {
+        if (ProductDeploymentCatalog.Find(definition.Id)?.UsesStrictWindowsStorage == true)
+        {
+            InstallationIdentity.RequireDataRoot(launch.DataRoot);
+            InstallationIdentity.RequireIndependentPath(launch.ConfigurationDirectory);
+        }
+        var seed = Wire.Decode<ParcelConfiguration>(Text(ReadBytes(Seed)));
+        if (seed.ApplicationId != definition.Id || !ExtensionSchema.IsId(seed.StationId) || !Enum.IsDefined(seed.Mode) || seed.SchemaVersion != 3)
+            throw new InvalidDataException("无法定位本站配置目录。");
+        var directory = Path.GetFullPath(Path.Combine(launch.DataRoot, seed.Mode.ToString(), seed.StationId, definition.Id));
+        RecoveryFiles.RequireOrdinaryAncestors(directory);
+        return (seed, Path.Combine(directory, "configuration.json"));
+    }
+
+    (ConfigurationRevision<ParcelConfiguration> Prior, ConfigurationRevision<ParcelConfiguration>? Current, string Check)?
+        ReadRecovery(ParcelConfiguration seed, string file)
+    {
+        var lastGood = ConfigurationRevisions<ParcelConfiguration>.LastGoodPath(file);
+        if (!File.Exists(lastGood)) return null;
+        var bytes = ReadBytes(lastGood);
+        var prior = ConfigurationRevisions<ParcelConfiguration>.ReadCurrentEnvelope(Text(bytes));
+        RequireIdentity(seed, prior.Effective);
+        if (prior is not { Status: "Effective", Pending: null, Confirmation.Required: false })
+            throw new InvalidDataException("上次生效配置的记录无效。");
+        var currentBytes = File.Exists(file) ? ReadBytes(file) : null;
+        ConfigurationRevision<ParcelConfiguration>? current = null;
+        if (currentBytes is not null)
+        {
+            try { current = ConfigurationRevisions<ParcelConfiguration>.ReadCurrentEnvelope(Text(currentBytes)); }
+            catch (InvalidDataException) { /* Repair unreadable configuration under the original station identity. */ }
+            if (current is not null) RequireIdentity(seed, current.Effective);
+        }
+        return (prior, current, Wire.Hash(Hash(bytes) + ":" + (currentBytes is null ? "missing" : Hash(currentBytes))));
+    }
+
+    public string? FindLastGoodConfiguration()
+    {
+        Authorize();
+        var (seed, file) = LocateRecovery();
+        return ReadRecovery(seed, file)?.Check;
+    }
+
+    public async Task RestoreLastGoodConfigurationAsync(string expected)
+    {
+        Authorize();
+        var (seed, file) = LocateRecovery();
+        var directory = Path.GetDirectoryName(file)!;
+        using var owner = new ResourceLease(directory, ["application-owner"]);
+        var locked = LocateRecovery();
+        if (locked.File != file || Wire.Encode(locked.Seed) != Wire.Encode(seed))
+            throw new InvalidOperationException("站点配置已变化，请重新检查。");
+        var recovery = ReadRecovery(seed, file);
+        if (recovery is null || recovery.Value.Check != expected)
+            throw new InvalidOperationException("上次生效配置已变化，请重新检查。");
+        var (prior, current, _) = recovery.Value;
+        var database = Path.Combine(directory, definition.Id + ".db");
+        if (File.Exists(database) && ReadVersionFromCopy(database) != ParcelRepository.CurrentStorageVersion)
+            throw new InvalidDataException("业务库格式与当前版本不同。");
+        var errors = definition.Validate(prior.Effective);
+        if (errors.Length != 0) throw new InvalidDataException(string.Join("；", errors));
+        await using var ports = factory();
+        ports.ValidateStructure(ports.Normalize(prior.Effective));
+        var restored = prior with
+        {
+            Revision = checked(Math.Max(prior.Revision + 1, current?.Revision ?? 0) + 1),
+            Status = "ConfirmationRequired",
+            Confirmation = prior.Confirmation! with { Required = true, State = "Required", Attempts = [], ConfirmedBy = null, ConfirmedAt = null }
+        };
+        Authorize();
+        Wire.AtomicWrite(file, restored);
+    }
+
     static void RequireIdentity(ParcelConfiguration original, ParcelConfiguration candidate)
     {
         if (original.ApplicationId != candidate.ApplicationId || original.StationId != candidate.StationId || original.Mode != candidate.Mode)
@@ -150,7 +223,7 @@ public sealed partial class ParcelStartupMaintenance(BusinessLaunch launch, Flow
             using var missingOwner = new ResourceLease(Path.GetFullPath(launch.ConfigurationDirectory), ["initial-configuration"]);
             if (ReadState().Hash != expectedHash) throw new InvalidOperationException("配置已由其他窗口改变；输入保留，重新读取比较");
             if (Directory.Exists(launch.DataRoot) && Directory.EnumerateFiles(launch.DataRoot, "*.db", SearchOption.AllDirectories).Any())
-                throw new InvalidOperationException("数据根已有原业务库，缺少原种子不能创建新身份；选择原配置或恢复完整备份，当前参数输入保留");
+                throw new InvalidOperationException("数据根已有原业务库，缺少原种子不能创建新身份；选择原配置或恢复上次生效配置，当前参数输入保留");
             var bootstrapErrors = definition.Validate(candidate);
             if (bootstrapErrors.Length != 0) throw new InvalidDataException(string.Join("; ", bootstrapErrors));
             await using var bootstrapFactory = factory(); candidate = bootstrapFactory.Normalize(candidate);
@@ -207,7 +280,7 @@ public sealed partial class ParcelStartupMaintenance(BusinessLaunch launch, Flow
         try
         {
             if (!ParcelStorageVolume.Plan(scratch, sources.Sum(p => new FileInfo(p).Length), 67108864).Fits)
-                throw new IOException("维护临时卷空间不足以无写入检查原库；保留原库，可先选择完整备份恢复到容量充足的新卷");
+                throw new IOException("维护临时卷空间不足以无写入检查原库；请释放维护卷空间后重试");
             foreach (var source in sources) File.Copy(source, Path.Combine(scratch, Path.GetFileName(source)), false);
             if (sources.Any(p => Wire.FileHash(p) != originalHashes[p]) || File.Exists(database + "-wal") != originalHashes.ContainsKey(database + "-wal"))
                 throw new IOException("读取期间原库发生变化；请关闭供包台后重新读取，原文件保留。");
@@ -234,85 +307,5 @@ public sealed partial class ParcelStartupMaintenance(BusinessLaunch launch, Flow
         }
         else Directory.CreateDirectory(path);
         return path;
-    }
-    public Task<StartupRecoveryPreview> PlanRestoreAsync(string backup, string destination)
-        => PlanRestoreAsync(backup, destination, null, CancellationToken.None);
-    public Task<StartupRecoveryPreview> PlanRestoreAsync(string backup, string destination, IProgress<MaintenanceProgress>? progress, CancellationToken token)
-        => ObserveMaintenance(progress, token, e => PlanRestoreAsync(backup, destination, e));
-    public Task<StartupRecoveryPreview> PlanRestoreAsync(string backup, string destination, MaintenanceExecution execution)
-    {
-        execution.Checkpoint(); execution.Report(MaintenanceStage.Verifying);
-        Authorize();
-        var originalIntent = OriginalRestoreIntents().SingleOrDefault(i => i.Backup == Path.GetFullPath(backup) && i.TargetRoot == Path.GetFullPath(destination));
-        if (originalIntent is not null && File.Exists(Path.Combine(originalIntent.TargetDirectory, "RESTORED-ISOLATED.json")))
-            return Task.FromResult(ProjectRestore(originalIntent));
-        var original = BackupConfiguration(backup);
-        var target = Path.Combine(Path.GetFullPath(destination), original.Mode.ToString(), original.StationId, definition.Id);
-        var identity = BackupIdentity(backup, execution.Token);
-        var intent = ReadOriginalRestoreIntent(identity, target);
-        var plan = ParcelRecovery.PlanRestore(backup, target, Authorize, execution, intent);
-        Authorize(); execution.Checkpoint();
-        return Task.FromResult(new StartupRecoveryPreview(identity, target,
-            "原站点：" + original.StationId + " · " + original.Mode + "\n" + Wire.Encode(plan), Path.GetFullPath(destination))
-        { State = plan.State, OperationId = intent?.OperationId, Station = original.StationId, Mode = original.Mode, Backup = backup });
-    }
-    public Task RestoreAsync(string backup, string destination, string expectedBackupHash)
-        => RestoreAsync(backup, destination, expectedBackupHash, null, CancellationToken.None);
-    public async Task RestoreAsync(string backup, string destination, string expectedBackupHash, IProgress<MaintenanceProgress>? progress, CancellationToken token)
-    {
-        using var execution = new MaintenanceExecution(progress, token);
-        try { await RestoreAsync(backup, destination, expectedBackupHash, execution); }
-        catch (OperationCanceledException) when (execution.CancellationRequested && !execution.Committing)
-        { throw new MaintenanceCancelledException("恢复已在隔离完成标记提交前取消；保留未完成目录，不能投入生产。"); }
-        finally { execution.Finish(); }
-    }
-    public Task RestoreAsync(string backup, string destination, string expectedBackupHash, MaintenanceExecution execution)
-    {
-        execution.Checkpoint(); execution.Report(MaintenanceStage.Checking);
-        Authorize();
-        if (BackupIdentity(backup, execution.Token) != expectedBackupHash) throw new InvalidDataException("所选备份集已变化；重新读取恢复计划");
-        Authorize();
-        var original = BackupConfiguration(backup);
-        var originalDirectory = Path.Combine(launch.DataRoot, original.Mode.ToString(), original.StationId, definition.Id);
-        RecoveryFiles.RequireOrdinaryAncestors(originalDirectory);
-        var ownedCopy = ProductDeploymentCatalog.Find(definition.Id)?.RequiresRestoreHandoff == true && (RestoreIntentWriter is not null || OperatingSystem.IsWindows() && File.Exists(Path.Combine(WindowsDeploymentSetup.MachineRoot, "runtime-policy.json")));
-        using var originalOwner = !ownedCopy && Directory.Exists(originalDirectory) ? new ResourceLease(originalDirectory, ["application-owner"]) : null;
-        var suffix = Path.Combine(original.Mode.ToString(), original.StationId, definition.Id);
-        var full = Path.GetFullPath(destination);
-        if (!full.EndsWith(Path.DirectorySeparatorChar + suffix, StringComparison.OrdinalIgnoreCase)) throw new InvalidDataException("恢复目标须为已预览的模式/站/Application完整路径");
-        var targetRoot = full[..^(suffix.Length + 1)];
-        var intent = ReadOriginalRestoreIntent(expectedBackupHash, full);
-        _ = ParcelRecovery.PlanRestore(backup, destination, Authorize, execution, intent);
-        using var operation = ownedCopy ? OpenOriginalRestoreCopy(backup, expectedBackupHash, targetRoot, full) : null;
-        if (operation is not null)
-        {
-            intent = operation.Intent;
-            if (Path.GetFullPath(intent.Source.DataRoot) != Path.GetFullPath(launch.DataRoot)) throw new InvalidOperationException("所选原目录与受保护恢复来源不一致，未复制文件。");
-        }
-        if (RestoreIntentWriter is null && OperatingSystem.IsWindows() && File.Exists(Path.Combine(WindowsDeploymentSetup.MachineRoot, "runtime-policy.json")))
-            WindowsDeploymentSetup.PrepareRestoreDataRoot(targetRoot);
-        if (intent is null) ParcelRecovery.RestoreAuthorized(backup, destination, Authorize, execution);
-        else ParcelRecovery.RestoreAuthorized(backup, destination, Authorize, execution, intent);
-        return Task.CompletedTask;
-    }
-    string BackupIdentity(string backup) => BackupIdentity(backup, CancellationToken.None);
-    string BackupIdentity(string backup, CancellationToken token) => Wire.Hash(Wire.FileHash(backup, token) + Wire.FileHash(Path.Combine(backup + ".recovery", "COMPLETED.json"), token));
-    ParcelConfiguration BackupConfiguration(string backup)
-    {
-        var c = ConfigurationRevisions<ParcelConfiguration>.ReadCurrentEnvelope(Text(ReadBytes(Path.Combine(backup + ".recovery", "configuration.json")))).Effective;
-        if (c.ApplicationId != definition.Id) throw new InvalidDataException("完整备份不属于当前Application");
-        // A complete current-format backup supplies its own station identity.
-        // It is not an editable candidate for the current seed; adoption later
-        // binds it to the protected deployment/source-retirement evidence.
-        if (ProductDeploymentCatalog.Find(definition.Id)?.RequiresRestoreHandoff != true) RequireIdentity(Wire.Decode<ParcelConfiguration>(Text(ReadBytes(Seed))), c);
-        var errors = definition.Validate(c); if (errors.Length != 0) throw new InvalidDataException(string.Join("; ", errors));
-        return c;
-    }
-    DeploymentRestoreIntent? ReadOriginalRestoreIntent(string backupIdentity, string target)
-    {
-        var originals = OriginalRestoreIntents()
-            .Where(i => i.BackupIdentity == backupIdentity && string.Equals(i.TargetDirectory, target, StringComparison.OrdinalIgnoreCase)).ToArray();
-        if (originals.Length > 1) throw new InvalidDataException("同一恢复目标有多个原意图，须先核对原记录。");
-        return originals.SingleOrDefault();
     }
 }

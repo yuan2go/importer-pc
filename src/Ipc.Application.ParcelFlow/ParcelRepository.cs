@@ -287,18 +287,7 @@ public sealed partial class ParcelRepository : IDisposable
         {
             audit.Transaction = tx; audit.CommandText = "INSERT INTO parcel_audit(at,event,owner,detail) VALUES($at,$event,$owner,$detail)";
             audit.Parameters.AddWithValue("$at", DateTimeOffset.UtcNow.ToString("O")); audit.Parameters.AddWithValue("$event", eventName);
-            audit.Parameters.AddWithValue("$owner", positionControl is null ? operation?.Id ?? "runtime" : PositionControlOwner(positionControl.PositionId)); audit.Parameters.AddWithValue("$detail", detail); audit.ExecuteNonQuery();
-        }
-        SoftwarePauseEvidence? pauseEvidence = null;
-        if (paused is { } nextPause)
-        {
-            pauseEvidence = new(DateTimeOffset.UtcNow, Revision + 1, Paused, nextPause, eventName, detail, command?.Id, command?.Kind,
-                SoftwarePauseActor?.Invoke() ?? (command is null ? "application" : "local-workstation"));
-            using var audit = db.CreateCommand(); audit.Transaction = tx;
-            audit.CommandText = "INSERT INTO parcel_audit(at,event,owner,detail) VALUES($at,'SoftwarePauseRecorded',$owner,$detail)";
-            audit.Parameters.AddWithValue("$at", pauseEvidence.At.ToString("O"));
-            audit.Parameters.AddWithValue("$owner", "software-pause");
-            audit.Parameters.AddWithValue("$detail", Wire.Encode(pauseEvidence)); audit.ExecuteNonQuery();
+            audit.Parameters.AddWithValue("$owner", positionControl is null ? operation?.Id ?? (paused is null ? "runtime" : "software-pause") : PositionControlOwner(positionControl.PositionId)); audit.Parameters.AddWithValue("$detail", detail); audit.ExecuteNonQuery();
         }
         if (input is not null)
         {
@@ -348,7 +337,7 @@ public sealed partial class ParcelRepository : IDisposable
         if (operation?.Wcs?.Request.IntegrationRequest is { } allocated) lastIntegrationRequestId = Math.Max(lastIntegrationRequestId, allocated.RequestId);
         Revision++; if (paused is not null) Paused = paused.Value;
         Boundary?.Invoke("AfterBusinessCommit:" + eventName);
-        if (pauseEvidence is not null) { LastSoftwarePause = pauseEvidence; SoftwarePauseCommitted?.Invoke(pauseEvidence); }
+        if (paused is not null) LastPauseEvent = eventName;
         ProjectionChanged?.Invoke();
     }
     public string BeginReceipt(ParcelOperation op, StageFact stage, string source)
@@ -523,17 +512,6 @@ public sealed partial class ParcelRepository : IDisposable
             using var c = db.CreateCommand(); c.CommandText = "PRAGMA page_count"; var pages = (long)c.ExecuteScalar()!;
             c.CommandText = "PRAGMA page_size"; return checked(pages * (long)c.ExecuteScalar()!);
         }
-    }
-    public void Backup(string destination) => Database.Backup(db, destination);
-    public void Backup(string destination, CancellationToken token)
-    {
-        using var source = new SqliteConnection(new SqliteConnectionStringBuilder
-        { DataSource = db.DataSource, Mode = SqliteOpenMode.ReadOnly, Pooling = false, DefaultTimeout = 5 }.ToString());
-        token.ThrowIfCancellationRequested(); source.Open();
-        using var snapshot = source.BeginTransaction(deferred: true);
-        using (var establish = source.CreateCommand())
-        { establish.Transaction = snapshot; establish.CommandText = "SELECT revision FROM parcel_meta WHERE id=1"; _ = establish.ExecuteScalar(); }
-        Database.Backup(source, destination, token);
     }
     public void Dispose() => db.Dispose();
 }

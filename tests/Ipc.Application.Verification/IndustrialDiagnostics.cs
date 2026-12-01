@@ -61,31 +61,12 @@ static class IndustrialDiagnostics
         await Reject<UnauthorizedAccessException>(() => api.ExportDiagnosticPackageReportAsync(denied, default),
             "ordinary overview does not grant detailed source access");
         await ManagementModeFixture.Authorize(h.App);
-        var snapshot = await h.App.SnapshotAsync();
-        var canary = "CANARY-" + Guid.NewGuid().ToString("N");
-        var hostile = snapshot with
-        {
-            ApplicationId = canary,
-            State = canary,
-            BlockingReasons = [canary],
-            Health = [new(canary, true, DateTimeOffset.UtcNow, DateTimeOffset.UtcNow.AddMinutes(1), canary)],
-            Capacity = snapshot.Capacity! with { Policy = canary },
-            Configuration = snapshot.Configuration with
-            {
-                Status = canary,
-                Failure = canary,
-                Effective = snapshot.Configuration.Effective with { StationId = canary, StationCode = canary }
-            }
-        };
-        var projection = new StationDiagnosticProjection();
-        Check(!Wire.Encode(projection.Station(hostile)).Contains(canary), "health/configuration/free-text values cannot bypass allowlist");
-        var hostileEntry = new SoftwareLogEntry(new(canary, 1, canary, canary), canary, DateTimeOffset.UtcNow, canary,
-            Wire.Encode(new { PaSsWoRd = canary, Detail = new { RequestId = canary, Result = new { Secret = canary } } }))
-        { OperationId = canary, EventCode = canary };
-        var projected = Wire.Encode(projection.Event(hostileEntry));
-        Check(!projected.Contains(canary) && projected.Contains("operation-"), "nested/unknown fields excluded and arbitrary identity aliased");
-        Check(Wire.Encode(projection.Event(hostileEntry)) == projected, "references remain consistent inside one package");
-
+        var canary = "SYNTHETIC-PLAIN-BARCODE";
+        var managerPassword = "SYNTHETIC-MANAGEMENT-ONLY";
+        var managerHash = "SYNTHETIC-MANAGEMENT-HASH";
+        const string requestUrl = "http://192.0.2.35:18849/rcs/sorter/api?token=keep";
+        using var credential = JsonDocument.Parse(File.ReadAllText(Path.Combine(h.Launch.DataRoot, "security", "management-mode.json")));
+        var passwordHash = credential.RootElement.GetProperty("Credential").GetProperty("Hash").GetString()!;
         var logs = Path.Combine(h.Launch.DataRoot, h.Config.Mode.ToString(), h.Config.StationId, h.Config.ApplicationId, "diagnostics");
         for (var i = 0; i < 2005; i++)
             RuntimeJournal.AppendMetadata(logs, new
@@ -99,10 +80,12 @@ static class IndustrialDiagnostics
                     OperationId = Wire.Id(),
                     RequestId = canary,
                     PositionId = canary,
-                    Result = new { password = canary },
+                    Result = new { ManagementPassword = managerPassword, ManagementPasswordHash = managerHash },
                     NextAction = canary,
                     Authorization = "Bearer " + canary,
-                    Url = "https://example.invalid/?token=" + canary
+                    Url = requestUrl,
+                    StationPath = h.Launch.DataRoot,
+                    Error = "SyntheticException\n   at Original.Stack()"
                 })
             });
         var requests = h.Peer.Requests.Count;
@@ -125,8 +108,8 @@ static class IndustrialDiagnostics
         Check(receipt.Cutoff - receipt.From == TimeSpan.FromHours(24), "one fixed 24-hour cutoff for all log pages");
         using (var archive = ZipFile.OpenRead(target))
         {
-            var expectedFiles = new[] { "environment.json", "installation.json", "event-index.json", "release.json", "station.json" };
-            Check(archive.Entries.Select(e => e.FullName).Order().SequenceEqual(expectedFiles.Append("manifest.json").Order()), "exactly the six distinct expected JSON artifacts are published");
+            var expectedFiles = new[] { "environment.json", "installation.json", "event-index.json", "release.json", "station.json", "business.json", "configuration.json", "runtime-logs.jsonl" };
+            Check(archive.Entries.Select(e => e.FullName).Order().SequenceEqual(expectedFiles.Append("manifest.json").Order()), "authorized archive contains only station diagnostics and the expected inventory");
             using var manifest = JsonDocument.Parse(archive.GetEntry("manifest.json")!.Open());
             Check(manifest.RootElement.GetProperty("Schema").GetInt32() == 2 && manifest.RootElement.GetProperty("Status").GetString() == "Partial", "manifest records privacy version and partial status");
             Check(manifest.RootElement.GetProperty("Files").EnumerateObject().Select(p => p.Name).Order().SequenceEqual(expectedFiles.Order()), "manifest hashes cover exactly every expected non-manifest artifact");
@@ -139,7 +122,21 @@ static class IndustrialDiagnostics
             {
                 using var reader = new StreamReader(entry.Open());
                 var text = await reader.ReadToEndAsync();
-                Check(!text.Contains(canary) && !text.Contains(h.Peer.Endpoint) && !text.Contains(h.Launch.DataRoot), "no canary, endpoint or local identity path: " + entry.FullName);
+                Check(!text.Contains(managerPassword) && !text.Contains(managerHash) && !text.Contains(passwordHash), "management credentials stay out of " + entry.FullName);
+                if (entry.FullName == "runtime-logs.jsonl")
+                {
+                    var line = text.Split('\n').First(line => line.Contains(canary, StringComparison.Ordinal));
+                    using var record = JsonDocument.Parse(line);
+                    using var detail = JsonDocument.Parse(record.RootElement.GetProperty("Detail").GetString()!);
+                    Check(detail.RootElement.GetProperty("RequestId").GetString() == canary &&
+                        detail.RootElement.GetProperty("Url").GetString() == requestUrl &&
+                        detail.RootElement.GetProperty("StationPath").GetString() == h.Launch.DataRoot &&
+                        detail.RootElement.GetProperty("Error").GetString()!.Contains("Original.Stack()", StringComparison.Ordinal),
+                        "runtime log contains original barcode, URL, path and stack");
+                }
+                if (entry.FullName == "business.json")
+                    Check(text == File.ReadAllText(Path.Combine(h.Launch.ConfigurationDirectory, "business.json")) && text.Contains(h.Peer.Endpoint),
+                        "published configuration preserves complete source contents and endpoint");
             }
             using var index = JsonDocument.Parse(archive.GetEntry("event-index.json")!.Open());
             Check(index.RootElement.GetProperty("Truncated").GetBoolean() && index.RootElement.GetProperty("Events").GetArrayLength() == 2000, "log limit reports exact truncation instead of complete success");

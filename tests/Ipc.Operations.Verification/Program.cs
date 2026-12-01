@@ -55,8 +55,6 @@ internal static partial class Program
             InstallationResourceBoundary.LeaseRootsForVerification = () => [Path.Combine(root, "device-leases")];
             // Match the existing Application verifier: source fixtures do not
             // provision or borrow the workstation's protected machine policy.
-            typeof(Ipc.Application.ParcelFlow.ParcelRecovery).GetProperty("BackupSetLeaseRoot", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)!
-                .SetValue(null, (Func<string>)(() => Path.Combine(root, "backup-set-leases")));
             var role = Environment.GetEnvironmentVariable("IPC_FIXTURE_ROLE");
             if (role == "lease") { using var lease = new OperationsToolLease(Installation()); Console.WriteLine("READY"); Console.ReadLine(); return 0; }
             if (role == "ui-early-close") { EarlyCloseUi(); return 0; }
@@ -205,8 +203,7 @@ internal static partial class Program
         };
         await h.StartAsync(ready); var initial = await h.App.SnapshotAsync();
         if (!(await h.App.ManagementModeStatusAsync()).Configured) await h.App.ConfigureManagementPasswordAsync(OperationsPassword);
-        var endpoint = new OperationsServer(Installation(), (IParcelPresentationSource)h.App, initial, h.App, () => new Ipc.Application.ParcelFlow.ParcelStartupMaintenance(h.Launch, new Ipc.Application.Sportmaster.SportmasterFlow(), () => h.Factory));
-        Task<bool>? backupPreparation = null; TaskCompletionSource? backupRelease = null;
+        var endpoint = new OperationsServer(Installation(), (IParcelPresentationSource)h.App, initial, h.App);
         try
         {
             await Reject(() => Task.Run(async () =>
@@ -223,20 +220,7 @@ internal static partial class Program
                     var snapshot = await h.App.SnapshotAsync();
                     endpoint = command == "stale" ? new OperationsServer(Installation(), new SilentPresentation(),
                         snapshot with { PublishedTicks = Stopwatch.GetTimestamp() - Stopwatch.Frequency * 6 }) :
-                        new OperationsServer(Installation(), (IParcelPresentationSource)h.App, snapshot, h.App, () => new Ipc.Application.ParcelFlow.ParcelStartupMaintenance(h.Launch, new Ipc.Application.Sportmaster.SportmasterFlow(), () => h.Factory));
-                }
-                if (command == "prepare-backup")
-                {
-                    if (backupPreparation is not null) throw new InvalidOperationException("Original backup fixture is still held");
-                    var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-                    var release = backupRelease = new(TaskCreationOptions.RunContinuationsAsynchronously);
-                    backupPreparation = h.AfterMonitorDrain(async () => { entered.TrySetResult(); await release.Task; return true; });
-                    if (await Task.WhenAny(entered.Task, backupPreparation) != entered.Task) await backupPreparation;
-                    await entered.Task.WaitAsync(TimeSpan.FromSeconds(10));
-                }
-                if (command == "release-backup")
-                {
-                    backupRelease!.TrySetResult(); await backupPreparation!; backupRelease = null; backupPreparation = null;
+                        new OperationsServer(Installation(), (IParcelPresentationSource)h.App, snapshot, h.App);
                 }
                 if (command == "hold-debug") h.Peer.Hold = new(TaskCreationOptions.RunContinuationsAsynchronously);
                 if (command == "wait-debug-send") await CameraRoundHarness.Until(() => Task.FromResult(h.Peer.Requests.Count == 1));
@@ -296,9 +280,7 @@ internal static partial class Program
         }
         finally
         {
-            backupRelease?.TrySetResult();
-            try { if (backupPreparation is not null) await backupPreparation; }
-            finally { await endpoint.DisposeAsync(); }
+            await endpoint.DisposeAsync();
         }
     }
     sealed class SilentPresentation : IParcelPresentationSource, IParcelPresentationSubscription
@@ -454,33 +436,6 @@ internal static partial class Program
             var exported = await authority.ExportLogsAsync(logPage.Selection, export, false, 0, default);
             Check(context.Entries.Length > 0 && exported > 0 && File.Exists(export), "original context and authorized export remain reachable with the selected log identity");
             ((ISoftwareLogSelectionLifetime)remote).ReleaseLogSelection(logPage.Selection);
-            // Real original backup implementation, real pipe and original complete-set identity.
-            var paused = await remote.SnapshotAsync();
-            await remote.CommandAsync(new(Wire.Id(), paused.Revision, "Pause", Value: "Synthetic operations backup integration"));
-            var catalog = Path.Combine(root, "backup-catalog"); Directory.CreateDirectory(catalog);
-            var backup = Path.Combine(catalog, "station.db");
-            // Use the existing pre-reservation seam, preserving the real busy
-            // fence and sending exactly once after the original monitor drains.
-            await Command(owner, "prepare-backup");
-            BusinessReceipt backupReceipt;
-            try { backupReceipt = await remote.BackupAsync(backup); }
-            finally { await Command(owner, "release-backup"); }
-            Check(backupReceipt.Status == "BackupCreated", "online backup is created only by the original production owner after explicit pause: " + backupReceipt.Status + "; " + backupReceipt.Reason);
-            var sets = (ICompleteBackupSetMaintenance)remote;
-            var progress = new CollectedProgress();
-            var selected = (await sets.ListBackupsAsync(catalog, progress, default)).Single();
-            Check(selected is { Status: "Verified", Identity: not null } && progress.Count > 0, "backup listing retains the whole-set identity and streams actual progress across processes");
-            var originalHash = Wire.FileHash(backup);
-            var delivered = await sets.ExportBackupSetAsync(backup, selected.Identity!, Path.Combine(root, "backup-delivery"), progress, default);
-            Check(delivered.Status == "Exported" && Wire.FileHash(delivered.Path) == originalHash && Wire.FileHash(backup) == originalHash,
-                "online complete-set delivery preserves original bytes and reports original result");
-            var confirmed = await sets.InspectBackupDeliveryAsync(backup, selected.Identity!, Path.Combine(root, "backup-delivery"));
-            Check(confirmed.Status == "Exported", "delivery reconciliation inspects the original destination without a duplicate copy");
-            var copy = (await sets.ListBackupsAsync(Path.GetDirectoryName(delivered.Path)!, default)).Single();
-            var deleted = await sets.DeleteBackupSetAsync(copy.Path, copy.Identity!, progress, default);
-            Check(deleted.Status == "Deleted" && !File.Exists(copy.Path) && File.Exists(backup), "bounded backup deletion removes only the selected delivered set and preserves its source");
-            var resume = await remote.SnapshotAsync();
-            await remote.CommandAsync(new(Wire.Id(), resume.Revision, "Resume"));
             var newer = await authority.EnterManagementSessionAsync(OperationsPassword);
             await Reject(() => authority.ExitManagementModeAsync(grant!.SessionId!), "an old window cannot close a replacement session through control");
             Check((await authority.ManagementModeStatusAsync()).SessionId == newer!.SessionId, "replacement grant survives old-window close");
@@ -490,13 +445,6 @@ internal static partial class Program
         crashing.Kill(); await crashing.WaitForExitAsync();
         await CameraRoundHarness.Until(async () => (await observer.ReadAsync(default)).Positions.All(p => p.Admit));
         Check(true, "actual tool process crash releases only its debug workspace and production continues");
-    }
-
-    sealed class CollectedProgress : IProgress<MaintenanceProgress>
-    {
-        int count;
-        public int Count => Volatile.Read(ref count);
-        public void Report(MaintenanceProgress value) => Interlocked.Increment(ref count);
     }
 
     static async Task Unapproved()

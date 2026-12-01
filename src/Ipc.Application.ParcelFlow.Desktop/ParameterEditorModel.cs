@@ -34,7 +34,6 @@ public sealed class ParameterEditorModel(ConfigurationPolicyDraft policy, string
         Policy.DiagnosticLogDays = source.DiagnosticLogDays;
         Policy.AutomaticHistoryCleanup = source.AutomaticHistoryCleanup;
         Policy.CleanupHour = source.CleanupHour;
-        Policy.CleanupMaximumBackupSets = source.CleanupMaximumBackupSets;
         if (audience != SmParameterAudience.Field)
         {
             foreach (var field in Readers.SelectMany(reader => reader.Parameters))
@@ -153,11 +152,6 @@ public sealed class ParameterEditorModel(ConfigurationPolicyDraft policy, string
                 UiText.Get(string.IsNullOrWhiteSpace(Policy.StationCode) ? "Settings.StationCodeRequired" : "Settings.StationCodeInvalid"));
             return;
         }
-        if (Mentions("BackupDirectory") || Mentions("备份目录"))
-        {
-            ReportField("系统", nameof(Policy.BackupDirectory), reason, UiText.Get("Settings.BackupDirectoryInvalid"));
-            return;
-        }
         var rcs = Components.FirstOrDefault(ParameterOwnership.IsRcs);
         if (rcs is not null)
         {
@@ -235,7 +229,6 @@ public sealed class ParameterEditorModel(ConfigurationPolicyDraft policy, string
         if (BusinessDesktopCatalog.For(ApplicationId).UsesScanAndBarcodePolicy)
         {
             Number(nameof(Policy.CleanupHour), Policy.CleanupHour, 0, 23);
-            Number(nameof(Policy.CleanupMaximumBackupSets), Policy.CleanupMaximumBackupSets, 1, 100);
             if (Policy.AutomaticHistoryCleanup && Policy.HistoryDays.Length == 0) Issue("系统", "HistoryDays", "启用自动清理须填写7～30天的已结记录清理期限。");
             try { _ = TimeZoneInfo.FindSystemTimeZoneById(Policy.CleanupTimeZoneId); }
             catch (Exception error) when (error is ArgumentException or TimeZoneNotFoundException or InvalidTimeZoneException) { Issue("系统", "CleanupTimeZoneId", "请选择有效的清理时区。"); }
@@ -248,19 +241,6 @@ public sealed class ParameterEditorModel(ConfigurationPolicyDraft policy, string
         {
             var reason = UiText.Get(string.IsNullOrWhiteSpace(Policy.StationCode) ? "Settings.StationCodeRequired" : "Settings.StationCodeInvalid");
             Issue("系统", nameof(Policy.StationCode), reason, reason);
-        }
-        if (Policy.BackupEnabled)
-        {
-            Number(nameof(Policy.BackupIntervalMinutes), Policy.BackupIntervalMinutes, 15, 10080);
-            Number(nameof(Policy.BackupMaximumSets), Policy.BackupMaximumSets, 1, 1000);
-            try
-            {
-                if (string.IsNullOrWhiteSpace(Policy.BackupDirectory) || !System.IO.Path.IsPathFullyQualified(Policy.BackupDirectory))
-                    throw new ArgumentException("计划备份须指定绝对目录");
-                _ = System.IO.Path.GetFullPath(Policy.BackupDirectory);
-            }
-            catch (Exception ex) when (ex is ArgumentException or NotSupportedException or System.IO.PathTooLongException)
-            { Issue("系统", nameof(Policy.BackupDirectory), ex.Message); }
         }
         foreach (var draft in Readers.Concat(Components.Where(x => x.Bound || x.Enabled)))
         {

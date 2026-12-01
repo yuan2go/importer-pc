@@ -83,7 +83,7 @@ public sealed partial class ParcelRuntime : ICameraReadRounds
                 }
                 if (command.RuntimeId != runtimeId || command.ConfigurationRevision != configuration!.Current.Revision ||
                     collectingInspection?.Id != command.SessionId ||
-                    !singleReadInspection || !SessionValid || configuration.Current.Pending is not null || backupInProgress || configurationSaving || maintenanceOperations.Count != 0)
+                    !singleReadInspection || !SessionValid || configuration.Current.Pending is not null || configurationSaving || maintenanceOperations.Count != 0)
                     throw new InvalidOperationException("需要当前生效配置、有效操作员和当前扫码调试会话；请先核对原会话。");
                 if (readRound?.Id != command.ExpectedRoundId || readRound?.State is "Preparing" or "Reading" or "Sealing" or "Sending" || readRound?.Worker is { IsCompleted: false })
                     throw new CameraReadRoundConflictException("轮次已变化或正在处理，本次触发未接纳；请刷新并明确重新触发。");
@@ -270,7 +270,7 @@ public sealed partial class ParcelRuntime : ICameraReadRounds
         var collection = collectingInspection!;
         if (collection.Authority.IsCancellationRequested || collection.Expires <= now || System.Diagnostics.Stopwatch.GetElapsedTime(collection.StartedTicks) >= collection.Lifetime) return false;
         return Volatile.Read(ref accepting) == 1 && failure is null && !stopping.IsCancellationRequested && RestoreConfirmed &&
-            configuration?.Current.Confirmation?.Required != true && configuration!.Current.Pending is null && !configurationSaving && !backupInProgress &&
+            configuration?.Current.Confirmation?.Required != true && configuration!.Current.Pending is null && !configurationSaving &&
             !ParcelConnectionSetup.BlocksWork(Effective, definition.UsesDeferredConnections) && factory.AdmissionFailure(Effective) is null && !HasIdentityConflict(op.PositionId!) &&
             ManualPositionMaintenanceClear(op.PositionId!) && !interruptedPositions.ContainsKey(op.PositionId!) && overload == 0 &&
             Wire.Hash(Wire.Encode(Effective)) == op.ConfigurationHash && OriginalRoundFrameMatches(op, evidence, round) &&
@@ -305,7 +305,7 @@ public sealed partial class ParcelRuntime : ICameraReadRounds
             return "生效配置已变化或存在待生效配置，请核对原请求。";
         if (!AdmissionCapabilitiesReady(op.PositionId)) return "RCS或必需业务能力当前不可用，请核对服务连接。";
         if (interruptedPositions.ContainsKey(op.PositionId!)) return "本位运行数据无法自动恢复，请联系维护人员；本次调试请求尚未发送。";
-        if (backupInProgress || configurationSaving || !ManualPositionMaintenanceClear(op.PositionId!)) return "正在备份、保存设置或维护设备，完成后可发送本轮原请求。";
+        if (configurationSaving || !ManualPositionMaintenanceClear(op.PositionId!)) return "正在保存设置或维护设备，完成后可发送本轮原请求。";
         if (stopping.IsCancellationRequested || Volatile.Read(ref accepting) != 1 || failure is not null) return "软件尚未就绪或正在停止，本次调试请求尚未发送。";
         if (operations.Values.Any(x => x.Id != op.Id && x.PositionId == op.PositionId && !MainTerminated(x)))
             return "本位还有未结束的原作业，请先核对原责任。";

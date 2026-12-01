@@ -8,35 +8,13 @@ static class ParcelCli
     public static bool Management(string[] args)
     {
         if (!args.Contains("--action")) return false;
-        // Includes argument/authority/factory setup and final cleanup; the repository
-        // links this deadline rather than granting another two hours after setup.
-        using var maintenanceBudget = args.Any(a => a is "expire-history" or "expire-history-compact")
-            ? new CancellationTokenSource(ParcelRepository.RetentionMaintenanceBudget) : null;
         var map = args.Chunk(2).ToDictionary(x => x[0], x => x.Length == 2 ? x[1] : throw new ArgumentException("Missing value"));
-        if (map.Keys.Any(x => x is not ("--action" or "--file" or "--sha256" or "--destination" or "--data-root" or "--operation" or "--reason" or "--original-release" or "--occurrence" or "--wal-sha256"))) throw new ArgumentException("Unknown maintenance option");
+        if (map.Keys.Any(x => x is not ("--action" or "--file" or "--sha256" or "--destination" or "--data-root"))) throw new ArgumentException("Unknown maintenance option");
         if (map["--action"].StartsWith("extension-", StringComparison.Ordinal))
             throw new NotSupportedException("SM当前全部使用内置驱动和组件，外置扩展已停用。");
-        if (map["--action"] == "verify-analysis-backup")
-        {
-            using var budget = new CancellationTokenSource(TimeSpan.FromMinutes(5));
-            try { Console.WriteLine(Wire.Encode(ParcelRecovery.InspectAnalysisBackup(map["--file"], ParcelAssembly.Definition(), budget.Token))); }
-            catch (Exception error) when (error is IOException or InvalidDataException or UnauthorizedAccessException or OperationCanceledException or Microsoft.Data.Sqlite.SqliteException)
-            { Console.Error.WriteLine(Wire.Encode(new { Status = "BackupRefused", Reason = error.Message })); Environment.ExitCode = 2; }
-            return true;
-        }
         if (map["--action"] == "installed-location")
         {
             Console.WriteLine(Wire.Encode(DeploymentMedia.ReadInstalled(AppContext.BaseDirectory, ParcelAssembly.Definition().Id)));
-            return true;
-        }
-        if (map["--action"] == "close-unsubmitted")
-        {
-            MachineRuntimePolicy.RequireExtensionInstallerAuthority();
-            var launch = new BusinessLaunch(Path.GetDirectoryName(Path.GetFullPath(map["--file"]))!, Path.GetFullPath(map["--data-root"]), null, null);
-            using var budget = new CancellationTokenSource(TimeSpan.FromMinutes(2));
-            var maintenance = new ParcelStartupMaintenance(launch, ParcelAssembly.Definition(), () => new ParcelCapabilityFactory(launch),
-                MachineRuntimePolicy.RequireExtensionInstallerAuthority, () => Environment.UserName);
-            Console.WriteLine(maintenance.CloseNeverAttemptedAsync(map["--operation"], map["--sha256"], map["--reason"], map["--destination"], token: budget.Token).GetAwaiter().GetResult());
             return true;
         }
         if (map["--action"] is "runtime-check" or "runtime-prepare")
@@ -92,53 +70,13 @@ static class ParcelCli
             }
             finally { factory.DisposeAsync().AsTask().GetAwaiter().GetResult(); }
         }
-        if (map["--action"] is "maintenance-inspect" or "diagnostic-export" or "backup-offline" or "expire-history" or "expire-history-compact")
+        if (map["--action"] is "maintenance-inspect" or "diagnostic-export")
         {
             var database = Path.GetFullPath(map["--file"]);
-            var directory = Path.GetDirectoryName(database)!;
             var definition = ParcelAssembly.Definition();
-            if (map["--action"] is "backup-offline" or "expire-history" or "expire-history-compact")
-            {
-                MachineRuntimePolicy.RequireExtensionInstallerAuthority();
-                var dataRoot = Directory.GetParent(directory)!.Parent!.Parent!.FullName;
-                var factory = new ParcelCapabilityFactory(new(directory, dataRoot, null, null));
-                object result;
-                try
-                {
-                    void RequireConfiguration(string _, ParcelConfiguration c) => factory.Normalize(c);
-                    result = map["--action"] == "backup-offline" ? ParcelRepository.BackupOffline(database, map["--destination"], definition, RequireConfiguration) :
-                        ParcelRepository.ExpireHistory(database, map["--sha256"], map["--destination"], definition, RequireConfiguration, map["--action"] == "expire-history-compact", maintenanceBudget!.Token);
-                }
-                finally { factory.DisposeAsync().AsTask().GetAwaiter().GetResult(); }
-                maintenanceBudget?.Token.ThrowIfCancellationRequested();
-                Console.WriteLine(Wire.Encode(result));
-            }
-            else Console.WriteLine(Wire.Encode(map["--action"] == "diagnostic-export"
+            Console.WriteLine(Wire.Encode(map["--action"] == "diagnostic-export"
                 ? ParcelRepository.ExportDiagnostics(database, map["--destination"], definition) : ParcelRepository.InspectMaintenance(database, definition)));
             return true;
-        }
-        if (map["--action"] == "recover-receipt")
-        {
-            MachineRuntimePolicy.RequireExtensionInstallerAuthority();
-            var directory = Path.GetDirectoryName(Path.GetFullPath(map["--file"]))!;
-            var dataRoot = Directory.GetParent(directory)!.Parent!.Parent!.FullName;
-            using var cancellation = new CancellationTokenSource(TimeSpan.FromMinutes(2));
-            var factory = new ParcelCapabilityFactory(new(directory, dataRoot, null, null));
-            try
-            {
-                Console.WriteLine(Wire.Encode(ParcelOfflineReceiptRecovery.RecoverAsync(map["--file"], map["--sha256"], map["--destination"], map["--occurrence"], map["--original-release"], map["--reason"], ParcelAssembly.Definition(),
-                    (json, config, data, t) => OriginalParcelQuery.QueryAsync(map["--original-release"], json, "image-upload", config, data, t),
-                    (_, c) => factory.Normalize(c), cancellation.Token, map.GetValueOrDefault("--wal-sha256")).GetAwaiter().GetResult()));
-                return true;
-            }
-            finally { factory.DisposeAsync().AsTask().GetAwaiter().GetResult(); }
-        }
-        if (map["--action"] == "recovery-plan")
-        { Console.WriteLine(Wire.Encode(ParcelRecovery.PlanRestore(map["--file"], map["--destination"]))); return true; }
-        if (map["--action"] == "restore")
-        {
-            ParcelRecovery.Restore(map["--file"], map["--destination"]);
-            Console.WriteLine(Wire.Encode(new { Status = "RestoredIsolated", Admission = "Reconcile original external stages before resume" })); return true;
         }
         throw new ArgumentException("Unsupported parcel maintenance action");
     }
@@ -182,7 +120,6 @@ static class ParcelCli
             "Reconnect" => await app.ReconnectAsync().ConfigureAwait(false),
             "ValidateConfiguration" => await app.ValidateConfigurationAsync(Wire.Decode<ParcelConfiguration>(c.Value!)).ConfigureAwait(false),
             "StageConfiguration" => await app.StageConfigurationAsync(c.ExpectedRevision, Wire.Decode<ParcelConfiguration>(c.Value!), c.Owner).ConfigureAwait(false),
-            "Backup" => await app.BackupAsync(c.Value!).ConfigureAwait(false),
             _ => await app.CommandAsync(c).ConfigureAwait(false)
         };
         return Wire.Encode(result);

@@ -68,7 +68,7 @@ internal static class HikrobotHardening
                 At = now,
                 Event = "debug",
                 Candidates = new[] { currentCode },
-                Body = Wire.Encode(new { loadCode = currentCode, skuId = "KEPT-SKU", token = newProof })
+                Body = Wire.Encode(new { loadCode = currentCode, skuId = "KEPT-SKU", token = "KEPT-RCS-TOKEN" })
             });
             using var budget = new CancellationTokenSource(TimeSpan.FromSeconds(5));
             while (true)
@@ -78,7 +78,7 @@ internal static class HikrobotHardening
                 await Task.Delay(10, budget.Token);
             }
             var tail = Wire.Encode(journal.ReadTail(null, null));
-            Check(!tail.Contains(newProof) && tail.Contains(currentCode) && tail.Contains("KEPT-SKU"), "live diagnostics retain actual barcode and SKU and redact credentials");
+            Check(!tail.Contains(newProof) && tail.Contains(currentCode) && tail.Contains("KEPT-SKU") && tail.Contains("KEPT-RCS-TOKEN"), "live diagnostics retain actual barcode and SKU and omit management passwords");
         }
         var written = File.ReadAllText(Path.Combine(directory, "runtime.jsonl"));
         Check(!written.Contains(newProof) && written.Contains(oldProof) && written.Contains(currentCode) && written.Contains(legacyCode) && Wire.Hash(Wire.Encode(current)) == originalHash,

@@ -88,6 +88,11 @@ static partial class Program
                 "pr11-offline-maintenance-center-zh", "pr11-offline-maintenance-center-ru" })
                 archive.CreateEntryFromFile(Path.Combine(evidence, name + ".png"), name + ".png", CompressionLevel.Optimal);
 
+        using (var archive = ZipFile.Open(Path.Combine(evidence, "PR15-minimal-closure-125dpi.zip"), ZipArchiveMode.Create))
+            foreach (var name in new[] { "pr15-ops-maintenance-zh", "pr15-ops-maintenance-ru", "pr15-ops-storage-zh",
+                "pr15-ops-storage-ru", "pr15-offline-maintenance-zh", "pr15-offline-maintenance-ru" })
+                archive.CreateEntryFromFile(Path.Combine(evidence, name + ".png"), name + ".png", CompressionLevel.Optimal);
+
         if (File.Exists(Path.Combine(evidence, "pr7a-installer-step1-ru.png")))
         {
             using var archive = ZipFile.Open(Path.Combine(evidence, "PR7A-commercial-ui-125dpi.zip"), ZipArchiveMode.Create);
@@ -541,7 +546,8 @@ static partial class Program
                 var cards = Visuals<Border>(window).Where(card => AutomationProperties.GetAutomationId(card)
                     .StartsWith("MaintenanceCard.", StringComparison.Ordinal)).ToArray();
                 var scroll = Visuals<ScrollViewer>(window).Single(view => view.Content is StackPanel);
-                var expected = new[] { "RepairConfig", "RestoreOrRollback", "ExportLogs", "Uninstall" }.Select(id => "MaintenanceCard." + id);
+                await Capture(window, 862, 582, evidence, "pr15-offline-maintenance-" + language[..2], lines);
+                var expected = new[] { "RepairConfig", "RestoreLastGood", "ExportLogs", "Uninstall" }.Select(id => "MaintenanceCard." + id);
                 if (!cards.Select(AutomationProperties.GetAutomationId).SequenceEqual(expected) ||
                     cards.Any(card => card.TranslatePoint(new Point(0, card.ActualHeight), scroll).Y > scroll.ViewportHeight) ||
                     Visuals<Expander>(window).Any() || scroll.VerticalOffset != 0)
@@ -593,24 +599,21 @@ static partial class Program
         string StorageDraft()
         {
             var policy = draftModel.Policy;
-            return Wire.Encode(new { policy.HistoryDays, policy.DiagnosticLogDays, policy.AutomaticHistoryCleanup, policy.BackupEnabled,
-                policy.BackupDirectory, policy.BackupIntervalMinutes, policy.BackupMaximumSets });
+            return Wire.Encode(new { policy.HistoryDays, policy.DiagnosticLogDays, policy.AutomaticHistoryCleanup });
         }
         if (option.IsChecked != true || option.ActualHeight < 44) throw new InvalidOperationException("Storage protection must default on for a new station and be touch sized.");
         var recommended = StorageDraft();
         var protection = draftModel.Policy;
-        if (protection.HistoryDays != "14" || protection.DiagnosticLogDays != "14" || !protection.AutomaticHistoryCleanup ||
-            !protection.BackupEnabled || protection.BackupIntervalMinutes != "1440" ||
-            protection.BackupDirectory != Path.Combine(Path.GetFullPath(launch.DataRoot), "scheduled-backups"))
-            throw new InvalidOperationException("The recommended option did not edit the existing cleanup and backup draft.");
+        if (protection.HistoryDays != "14" || protection.DiagnosticLogDays != "14" || !protection.AutomaticHistoryCleanup)
+            throw new InvalidOperationException("The recommended option did not edit the existing cleanup draft.");
         await Capture(wizard, 1080, 700, evidence, "pr7b-first-config-step4-protection", lines);
         var changes = ById<TextBlock>(wizard, "FirstConfig.StorageProtectionChanges");
         var surface = (FrameworkElement)wizard.Content;
         if (changes.Text.Length == 0 || changes.TranslatePoint(new Point(0, changes.ActualHeight), surface).Y > surface.ActualHeight - 64)
-            throw new InvalidOperationException("The backup and retention differences are below the first-configuration viewport.");
+            throw new InvalidOperationException("The retention details are below the first-configuration viewport.");
         option.IsChecked = false;
         var prior = StorageDraft();
-        if (protection.AutomaticHistoryCleanup || protection.BackupEnabled || prior == recommended)
+        if (protection.AutomaticHistoryCleanup || prior == recommended)
             throw new InvalidOperationException("Unchecking the recommendation did not restore the original policy.");
         option.IsChecked = true;
         if (StorageDraft() != recommended) throw new InvalidOperationException("Rechecking did not recover the recommended policy.");

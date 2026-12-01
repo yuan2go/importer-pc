@@ -89,3 +89,24 @@ internal static class ParcelRestoreEvidence
         return proof;
     }
 }
+
+public sealed record ParcelRecoveryManifest(string Application, string Database, string DatabaseHash,
+    Dictionary<string, string> Files, DateTimeOffset At, string Recovery);
+public sealed partial class ParcelRuntime
+{
+    bool RestoreConfirmed => !File.Exists(Path.Combine(directory!, "RESTORED-ISOLATED.json")) || RestoreConfirmationValid();
+    bool RestoreConfirmationValid() => ParcelRestoreEvidence.ConfirmationValid(directory!, ReadRestoreHandoff,
+        (id, hash) => repository?.HasRestoreConfirmation(id, hash) == true);
+    internal RestoreMachineEvidence? RestoreEvidence { get; set; }
+    StartupRestoreHandoff ReadRestoreHandoff() => ParcelRestoreEvidence.Require(directory!, Effective, RestoreEvidence ?? RestoreMachineEvidence.For(Effective));
+}
+
+public sealed partial class ParcelRepository
+{
+    internal bool HasRestoreConfirmation(string id, string hash) => HasRestoreConfirmation(db, id, hash);
+    internal static bool HasRestoreConfirmation(Microsoft.Data.Sqlite.SqliteConnection connection, string id, string hash)
+    {
+        using var c = connection.CreateCommand(); c.CommandText = "SELECT 1 FROM parcel_audit WHERE event='RestoreHandoffConfirmed' AND json_valid(detail) AND json_extract(detail,'$.HandoffId')=$id AND json_extract(detail,'$.ConfirmationHash')=$hash ORDER BY seq DESC LIMIT 1";
+        c.Parameters.AddWithValue("$id", id); c.Parameters.AddWithValue("$hash", hash); return c.ExecuteScalar() is not null;
+    }
+}

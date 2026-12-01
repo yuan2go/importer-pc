@@ -213,8 +213,8 @@ internal static class MvidReader
         await CameraRoundHarness.Until(async () => (await h.App.ReadDiagnosticTailAsync(null, null, default)).Entries.Any(e => e.Text.Contains("SYNTH-VEHICLE") && e.Text.Contains("Candidates") && e.Text.Contains("QRCode") && e.Text.Contains("Excluded")));
         Check(true, "native diagnostics preserve complete candidates, symbology and selection decisions");
         var protectedText = DiagnosticText.Protect(Wire.Encode(new { Codes = new[] { "SYNTH-CANDIDATE" }, Barcode = "SYNTH-BARCODE", token = "SYNTH-CREDENTIAL", Body = Wire.Encode(new { loadCode = "SYNTH-LOAD", password = "SYNTH-PASSWORD" }) }));
-        Check(protectedText.Contains("SYNTH-CANDIDATE") && protectedText.Contains("SYNTH-LOAD") && !protectedText.Contains("SYNTH-CREDENTIAL") && !protectedText.Contains("SYNTH-PASSWORD"),
-            "native diagnostic redaction preserves barcodes and hides credentials");
+        Check(protectedText.Contains("SYNTH-CANDIDATE") && protectedText.Contains("SYNTH-LOAD") && protectedText.Contains("SYNTH-CREDENTIAL") && !protectedText.Contains("SYNTH-PASSWORD"),
+            "native diagnostic output preserves barcode and service data and excludes the management password");
         await h.TrayAsync(h.Left, TrayPresence.Absent); await SmRoundFixture.NextVehicleAsync(h.App, "left");
         await Frame(Symbol("SYNTH-PACKAGE-3"), Symbol("SYNTH-PACKAGE-4", 120));
         var basis = await h.App.SnapshotAsync();

@@ -11,33 +11,6 @@ public sealed partial class ParcelRuntime : IStationHeartbeatOwner, ISmRemoteRec
     readonly Dictionary<string, (string Generation, string Epoch, string Reference)> arrivalVisualBaselines = [];
     readonly Dictionary<string, (long Revision, bool Included)> membershipConfirmations = [];
     readonly HashSet<string> arrivalBoundaryWorkers = [];
-    StationHeartbeatIntent? maintenanceHeartbeatPending;
-    readonly HashSet<string> maintenanceHeartbeatUncertain = [];
-    void PrepareSmHeartbeatMaintenance()
-    {
-        if (!definition.UsesArrivalRounds || ports?.Wcs is not IStationHeartbeatControl) return;
-        var cycles = positions.Keys.Select(p => SmCycle(p) with
-        {
-            HeartbeatMaintenanceLease = true, HeartbeatIncluded = UsesSmArrival(p) && HeartbeatIncludes(p),
-            HeartbeatConfiguration = SmHeartbeatPositionConfiguration(p)
-        }).ToArray();
-        repository!.Commit(null, "HeartbeatMaintenanceLease", "Frozen heartbeat membership may be sent during consistent backup; no parcel admission", cycles: cycles);
-        foreach (var cycle in cycles) smCycles[cycle.PositionId] = cycle;
-        maintenanceHeartbeatPending = null; maintenanceHeartbeatUncertain.Clear();
-    }
-    void CompleteSmHeartbeatMaintenance()
-    {
-        if (!definition.UsesArrivalRounds || ports?.Wcs is not IStationHeartbeatControl) return;
-        var cycles = positions.Keys.Select(p => SmCycle(p) with
-        {
-            HeartbeatMaintenanceLease = false, HeartbeatPending = maintenanceHeartbeatPending?.RequestId,
-            RecoveryToken = maintenanceHeartbeatUncertain.Contains(p) ? Wire.Id() : SmCycle(p).RecoveryToken,
-            UncertainMembership = SmCycle(p).UncertainMembership ?? (maintenanceHeartbeatUncertain.Contains(p) ? SmCycle(p).HeartbeatIncluded : (bool?)null)
-        }).ToArray();
-        repository!.Commit(null, "HeartbeatMaintenanceReleased", "Original heartbeat uncertainty retained; backup does not cancel remote effects", cycles: cycles);
-        foreach (var cycle in cycles) smCycles[cycle.PositionId] = cycle;
-        RefreshSmHeartbeat();
-    }
     string SmHeartbeatConfiguration => Wire.Hash(Wire.Encode(positions.Keys.Select(p => SmHeartbeatPositionConfiguration(p)).ToArray()));
     string SmHeartbeatPositionConfiguration(string position, ParcelConfiguration? candidate = null)
     {
@@ -96,13 +69,6 @@ public sealed partial class ParcelRuntime : IStationHeartbeatOwner, ISmRemoteRec
         try
         {
             token.ThrowIfCancellationRequested();
-            if (backupInProgress)
-            {
-                var leased = positions.Keys.Where(p => SmCycle(p).HeartbeatIncluded)
-                    .Select(p => new StationHeartbeatMember(p, Effective.StationCode!, Effective.Wcs!.Parameters[p + "-bcr-code"], PositionControl(p).Revision)).ToArray();
-                return maintenanceHeartbeatPending = new(requestId, SmHeartbeatConfiguration, leased)
-                { Controls = positions.Keys.ToDictionary(p => p, p => PositionControl(p).Revision), MaintenanceLease = true };
-            }
             // Startup owns configuration/recovery writes before its workers are
             // published. Do not let the integration's immediate first tick race
             // those writes on the repository's single connection.
@@ -165,12 +131,6 @@ public sealed partial class ParcelRuntime : IStationHeartbeatOwner, ISmRemoteRec
                 }).ToArray()
             }, confirmation.ProtocolConfirmed ? "信息" : "警告");
             if (repository is null || intent.Configuration != SmHeartbeatConfiguration) return;
-            if (intent.MaintenanceLease && backupInProgress)
-            {
-                if (!confirmation.ProtocolConfirmed) foreach (var position in positions.Keys) maintenanceHeartbeatUncertain.Add(position);
-                if (maintenanceHeartbeatPending?.RequestId == intent.RequestId) maintenanceHeartbeatPending = null;
-                return; // Frozen lease is already durable in both source and backup.
-            }
             foreach (var position in positions.Keys)
             {
                 var member = intent.Members.SingleOrDefault(m => m.PositionId == position);
@@ -316,7 +276,7 @@ public sealed partial class ParcelRuntime : IStationHeartbeatOwner, ISmRemoteRec
             if (repository!.PriorCommand(command) is { } prior) return prior;
             var cycle = SmCycle(request.PositionId);
             string[] related = [request.PositionId];
-            if (backupInProgress || configurationSaving || stopping.IsCancellationRequested || request.RuntimeId != runtimeId ||
+            if (configurationSaving || stopping.IsCancellationRequested || request.RuntimeId != runtimeId ||
                 cycle.Generation != request.ExpectedGeneration || cycle.TargetOperation != request.ExpectedTargetOperation ||
                 cycle.RecoveryToken != request.ExpectedRecoveryToken || PositionControl(request.PositionId).Revision != request.ExpectedControlRevision || related.Any(p =>
                 PositionControl(p).Mode != StationPositionMode.Disabled || !SmMembershipConfirmed(p, false) ||

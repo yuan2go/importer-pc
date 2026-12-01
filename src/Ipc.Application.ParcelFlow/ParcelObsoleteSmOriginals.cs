@@ -40,7 +40,7 @@ public sealed partial class ParcelRuntime
     {
         // All callers share the backup fence, including startup classification and
         // maintenance. Enumeration, SQLite snapshot and custody copy must see one set.
-        if (backupInProgress || obsoleteSmOriginals.Count == 0) return;
+        if (obsoleteSmOriginals.Count == 0) return;
         var ready = obsoleteSmOriginals.Where(id => releasedPlacements.Contains(id) || IsDebugRequest(operations[id])).ToArray();
         if (ready.Length == 0) return;
         repository!.RetireIncompatibleSmOriginals(ready.Select(id => operations[id]).ToArray());

@@ -30,7 +30,7 @@ internal static class SmContractFixture
             var snapshot = await app.SnapshotAsync();
             var result = await app.CommandAsync(new(Wire.Id(), snapshot.Revision, "Pause"));
             if (result.Status == "Conflict") return false;
-            Check(result.Status == "Persisted", "backup fixture pauses through the application contract: " + result.Reason);
+            Check(result.Status == "Persisted", "fixture pauses through the application contract: " + result.Reason);
             return true;
         });
     }

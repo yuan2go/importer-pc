@@ -26,10 +26,11 @@ sealed class StartupRepairWindow : StartupWorkflowWindow
     bool SaveIsComplete => lastSaveConfirmed && !startupSaveUncertain && savedInput == Input() && draft?.DisplayPreferences?.HasChanges != true;
     bool savingCandidate;
     string? checkedCandidateHash;
-    enum RepairAction { Check, ResetDefault, Start, SaveDraft, Import, PlanRestore, ReadRestore, OpenRestore, ExecuteRestore, AdoptRestore, Previous, Next, SaveAndStart, Reload, Exit }
+    enum RepairAction { Check, ResetDefault, RestoreLastGood, Start, SaveDraft, Import, Previous, Next, SaveAndStart, Reload, Exit }
     readonly Dictionary<RepairAction, Button> actionButtons = [];
     int selectedParameterCategory;
     bool authorityAllowed;
+    bool lastGoodAvailable;
     readonly ManagementModeMenu managementMenu = new() { UnauthorizedLabel = "未授权" };
     readonly TextBlock saveState = new TextBlock() { Text = UiText.Get("First.NotSaved"), FontSize = UiTypography.Label, TextWrapping = TextWrapping.NoWrap, TextTrimming = TextTrimming.CharacterEllipsis, MaxWidth = 300, VerticalAlignment = VerticalAlignment.Center, Margin = new(12, 0, 12, 0) }.Themed(TextBlock.ForegroundProperty, "Muted");
     Button? headerImport;
@@ -40,19 +41,11 @@ sealed class StartupRepairWindow : StartupWorkflowWindow
     StartupMaintenanceDocument? document;
     StartupConfigurationDraft? draft;
     StartupSavedDraft? savedDraft;
-    TextBox? restorePlanPreview;
-    StartupRecoveryPreview? recovery;
-    StartupRecoveryPreview? uncertainRestore;
-    StartupRecoveryPreview? restoredPreview;
-    public bool RestoreAdopted { get; private set; }
-    string? restoredBackup;
     readonly TextBox config, data;
     readonly TextBlock repairDetails = new() { TextWrapping = TextWrapping.Wrap, Margin = new(0, 12, 0, 0) };
     readonly string reason = "首次配置供包台";
-    string backup = "", restoreRoot = "";
     public BusinessLaunch SelectedLaunch { get; private set; }
     IManagementMode ManagementMode => ParcelStartupServices.ManagementMode(SelectedLaunch);
-    public bool OpenRecoveryScenario { get; set; }
     public bool RetryRequested { get; private set; }
     public bool ConfigurationSaved { get; private set; }
     public StartupRepairWindow(BusinessLaunch launch, string? failure = null, bool initialConfiguration = false) : base(initialConfiguration ? "首次配置 · 菜鸟供包台" : UiText.Get("Maintenance.RepairConfig"), applicationId: Ipc.Assembly.ParcelStartupServices.ApplicationId)
@@ -127,6 +120,12 @@ sealed class StartupRepairWindow : StartupWorkflowWindow
                 repairDetails.Text = UiText.Get("Maintenance.ResetComplete");
                 Message("");
             });
+            Action(RepairAction.RestoreLastGood, UiText.Get("Maintenance.RestoreLastGood"), async () =>
+            {
+                var result = await LastGoodConfigurationAction.Run(this, maintenance);
+                await Read(true);
+                Message(result);
+            });
             Action(RepairAction.Start, UiText.Get("Maintenance.RetryStartup"), async () =>
             {
                 await ReleaseMaintenanceAsync();
@@ -147,76 +146,8 @@ sealed class StartupRepairWindow : StartupWorkflowWindow
             });
             headerImport = Action(RepairAction.Import, UiText.Get("First.Import"), ImportConfiguration);
         }
-        else
-        {
-            Action(RepairAction.PlanRestore, "检查恢复计划", async () =>
-            {
-                recovery = await RunMaintenance("检查恢复计划\n备份：" + backup + "\n目标：" + restoreRoot + "\n尚未复制或恢复文件。",
-                    (progress, token) => maintenance.PlanRestoreAsync(backup, restoreRoot, progress, token), readOnly: true);
-                if (restorePlanPreview is not null) restorePlanPreview.Text = recovery.Summary + "\n目标：" + recovery.Destination;
-                var checkedRestore = recovery;
-                SelectRestoreStage(checkedRestore);
-                Message(checkedRestore.Summary);
-            });
-            Action(RepairAction.ReadRestore, "读取原恢复…", async () =>
-            {
-                var originals = await Task.Run(() => maintenance.ReadRestoreOperationsAsync());
-                if (originals.Length == 0) { Message("没有已登记的原恢复操作。可选择完整备份并检查计划。"); return; }
-                var dialog = new Window { Owner = this, Title = "选择原恢复", Width = 760, Height = 440, MinWidth = 560, MinHeight = 320, FontFamily = UiTypography.Interface, FontSize = UiTypography.Body, WindowStartupLocation = WindowStartupLocation.CenterOwner };
-                StartupAppearance.FitToWorkArea(dialog);
-                var layout = new DockPanel { Margin = new(20) };
-                var footer = new WrapPanel { HorizontalAlignment = HorizontalAlignment.Right, Margin = new(0, 12, 0, 0) };
-                var cancel = new Button { Content = UiText.Get("Common.Cancel"), IsCancel = true, IsDefault = true, MinHeight = 44, MinWidth = 96 };
-                var select = new Button { Content = "查看原结果", MinHeight = 44, Margin = new(12, 0, 0, 0) };
-                var list = new ListBox { ItemsSource = originals.Select(p => p.State + " · " + p.Station + "\n备份：" + p.Backup + "\n目标：" + p.DataRoot + "\n" + p.Summary).ToArray() };
-                cancel.Click += (_, _) => dialog.DialogResult = false;
-                select.Click += (_, _) => { if (list.SelectedIndex >= 0) dialog.DialogResult = true; };
-                select.SetResourceReference(StyleProperty, "Primary"); footer.Children.Add(cancel); footer.Children.Add(select); DockPanel.SetDock(footer, Dock.Bottom); layout.Children.Add(footer); layout.Children.Add(list); dialog.Content = layout;
-                dialog.Loaded += (_, _) => cancel.Focus();
-                if (dialog.ShowDialog() == true)
-                {
-                    var original = originals[list.SelectedIndex]; backup = original.Backup!; restoreRoot = original.DataRoot;
-                    SelectRestoreStage(original); Render(false); Message(original.Summary);
-                }
-            });
-            Action(RepairAction.ExecuteRestore, "按计划恢复到新目录…", async () =>
-            {
-                if (!MayDiscard()) return;
-                var selected = recovery ?? throw new InvalidOperationException("先检查恢复计划。");
-                try
-                {
-                    await RunMaintenance("恢复备份到新目录\n备份：" + backup + "\n目标：" + selected.Destination + "\n恢复完成后仍需检查配置才能生产。",
-                        (progress, token) => maintenance.RestoreAsync(backup, selected.Destination, selected.BackupSha256, progress, token));
-                }
-                catch (InstallationOutcomeUnknownException) { uncertainRestore = selected; throw; }
-                restoredPreview = selected with { State = "Isolated" }; restoredBackup = backup; recovery = null;
-                Message("备份已恢复到新目录，原目录保留。尚未启动；请核对接管条件、原请求和设备后再明确启动。");
-            });
-            Action(RepairAction.AdoptRestore, "核对并接管原恢复…", async () =>
-            {
-                if (restoredPreview is null || restoredBackup is null) throw new InvalidOperationException("请先完成完整恢复，并确认新旧目录都没有正在运行的软件");
-                var registration = WindowsDeploymentSetup.Registration(ParcelStartupServices.ApplicationId);
-                if (!File.Exists(registration)) throw new InvalidOperationException("找不到当前安装登记，先完成本站安装后重新读取原恢复。");
-                var actionSummary = restoredPreview.State == "ProjectionPending" ? "只修复原次已提交的系统入口，不重新复制或交接。完成后仍保持隔离和暂停。" :
-                    UiText.Get("First.RestoreHandoffHelp");
-                if (MessageBox.Show(this, actionSummary, "确认本站恢复", MessageBoxButton.OKCancel, MessageBoxImage.Warning, MessageBoxResult.Cancel) != MessageBoxResult.OK) return;
-                await Task.Run(() => maintenance.AdoptRestoreAsync(restoredBackup, restoredPreview.DataRoot, restoredPreview.BackupSha256, Wire.FileHash(registration)));
-                RestoreAdopted = true;
-                SelectedLaunch = SelectedLaunch with { DataRoot = restoredPreview.DataRoot };
-                Message("已切换到新目录，原目录不能再启动。请重新启动软件，在维护页核对交接内容；旧作业不会自动恢复或重发。");
-            });
-        }
         if (initialConfiguration)
         {
-            Action(RepairAction.OpenRestore, "从备份恢复", async () =>
-            {
-                if (!MayDiscard()) return;
-                await ReleaseMaintenanceAsync();
-                var restore = new StartupRepairWindow(SelectedLaunch) { Owner = this, OpenRecoveryScenario = true };
-                restore.ShowDialog();
-                if (restore.RestoreAdopted) { RestoreAdopted = true; SelectedLaunch = restore.SelectedLaunch; Busy = false; Close(); }
-                else { maintenanceReleased = false; await Read(true); }
-            });
             Action(RepairAction.Previous, UiText.Get("Common.Back"), () => { parameterControl?.MovePrevious(); return Task.CompletedTask; });
             Action(RepairAction.Next, UiText.Get("Common.Next"), async () =>
             {
@@ -253,9 +184,6 @@ sealed class StartupRepairWindow : StartupWorkflowWindow
             Actions.VerticalAlignment = VerticalAlignment.Center;
             Actions.HorizontalAlignment = HorizontalAlignment.Right;
             Actions.Children.Remove(headerImport); headerImport!.Content = UiText.Get("First.Import"); headerImport.Margin = new(0, 0, 12, 0); SessionActions.Children.Insert(0, headerImport);
-            var restoreEntry = actionButtons[RepairAction.OpenRestore];
-            Actions.Children.Remove(restoreEntry); restoreEntry.Margin = new(0, 0, 12, 0); SessionActions.Children.Insert(0, restoreEntry);
-            restoreEntry.Padding = new(16, 0, 16, 0);
             foreach (var kind in new[] { RepairAction.SaveDraft, RepairAction.Previous, RepairAction.Exit, RepairAction.Next, RepairAction.SaveAndStart })
             {
                 var button = actionButtons[kind];
@@ -286,17 +214,10 @@ sealed class StartupRepairWindow : StartupWorkflowWindow
         var authorizationTimer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
         async Task RefreshAuthorization()
         {
-            if (RestoreAdopted)
-            {
-                AuthorizationGate.Visibility = Visibility.Collapsed; FooterHost.Visibility = Visibility.Visible;
-                WorkflowBody.Visibility = Visibility.Visible; WorkflowBody.IsEnabled = false; SessionActions.IsEnabled = false;
-                UpdateActions(); return; // Completed result/close needs no grant from the retired root.
-            }
             if (checkingAuthority) return; checkingAuthority = true;
             try
             {
                 var identity = await ManagementMode.ManagementModeStatusAsync(); var allowed = identity.Authorized;
-                if (RestoreAdopted) return;
                 authorityAllowed = allowed; if (allowed) { seenAuthorization = true; manuallyExited = false; }
                 if (initialConfiguration && gateLayout == allowed)
                 {
@@ -313,13 +234,12 @@ sealed class StartupRepairWindow : StartupWorkflowWindow
                 AuthorizationGate.Visibility = allowed ? Visibility.Collapsed : Visibility.Visible;
                 FooterHost.Visibility = allowed ? Visibility.Visible : Visibility.Collapsed;
                 if (initialConfiguration && headerImport is not null) headerImport.Visibility = allowed ? Visibility.Visible : Visibility.Collapsed;
-                if (initialConfiguration) actionButtons[RepairAction.OpenRestore].Visibility = allowed ? Visibility.Visible : Visibility.Collapsed;
                 StartupAppearance.Primary(administratorLogin);
                 if (!allowed && !authorityWasBlocked) { statusBeforeAuthorityBlock = Status.Text; Message(""); }
                 else if (allowed && authorityWasBlocked) Message(statusBeforeAuthorityBlock ?? "已进入管理模式，已填写的内容已恢复。");
                 authorityWasBlocked = !allowed;
             }
-            catch (Exception error) { if (RestoreAdopted) return; authorityAllowed = false; managementMenu.Status = new(false, false, null, Available: false); WorkflowBody.Visibility = Visibility.Collapsed; FooterHost.Visibility = Visibility.Collapsed; if (initialConfiguration && headerImport is not null) headerImport.Visibility = Visibility.Collapsed; if (initialConfiguration) actionButtons[RepairAction.OpenRestore].Visibility = Visibility.Collapsed; AuthorizationGate.Visibility = Visibility.Visible; gateTitle.Text = "管理授权状态无法读取"; gateDescription.Text = "已填写的内容暂存在本窗口。" + error.Message; }
+            catch (Exception error) { authorityAllowed = false; managementMenu.Status = new(false, false, null, Available: false); WorkflowBody.Visibility = Visibility.Collapsed; FooterHost.Visibility = Visibility.Collapsed; if (initialConfiguration && headerImport is not null) headerImport.Visibility = Visibility.Collapsed; AuthorizationGate.Visibility = Visibility.Visible; gateTitle.Text = "管理授权状态无法读取"; gateDescription.Text = "已填写的内容暂存在本窗口。" + error.Message; }
             finally { checkingAuthority = false; }
         }
         authorizationTimer.Tick += async (_, _) => await RefreshAuthorization();
@@ -444,7 +364,7 @@ sealed class StartupRepairWindow : StartupWorkflowWindow
     string Input() => config.Text + "\n" + data.Text + "\n" + reason + "\n" + (draft is null ? "" : Wire.Encode(draft.Capture()));
     Button Action(RepairAction kind, string label, Func<Task> execute)
     {
-        var readOnly = kind is RepairAction.Check or RepairAction.Reload or RepairAction.PlanRestore or RepairAction.ReadRestore or RepairAction.Exit;
+        var readOnly = kind is RepairAction.Check or RepairAction.Reload or RepairAction.Exit;
         var button = base.Action(label, async () =>
         {
             if (!CanExecute(kind)) throw new InvalidOperationException(UiText.Get("Maintenance.ActionUnavailable"));
@@ -457,42 +377,17 @@ sealed class StartupRepairWindow : StartupWorkflowWindow
     }
     bool CanExecute(RepairAction kind)
     {
-        if (RestoreAdopted) return kind == RepairAction.Exit;
         // A failed Dispose still owns the original SDK object.
         if (maintenanceReleasePending && kind is not (RepairAction.Check or RepairAction.Reload or RepairAction.Exit or RepairAction.Start)
             && !(kind == RepairAction.SaveAndStart && SaveIsComplete)) return false;
         return kind switch
         {
             RepairAction.Check or RepairAction.Start or RepairAction.Reload or RepairAction.Exit => true,
+            RepairAction.RestoreLastGood => lastGoodAvailable && !UnknownOutcome,
             RepairAction.ResetDefault => document?.Candidate is not null && !UnknownOutcome,
             RepairAction.SaveAndStart => parameterControl?.IsReviewPage == true && parameterEditor?.HasValidStationCode == true && !startupSaveUncertain,
-            RepairAction.PlanRestore => maintenance is not null && !string.IsNullOrWhiteSpace(backup) && !string.IsNullOrWhiteSpace(restoreRoot),
-            RepairAction.ReadRestore or RepairAction.OpenRestore => maintenance is not null,
-            RepairAction.ExecuteRestore => recovery is not null && !UnknownOutcome,
-            RepairAction.AdoptRestore => restoredPreview?.State is "Isolated" or "HandoffPrepared" or "ProjectionPending" or "AdoptedIsolated" && restoredBackup is not null,
             _ => draft is not null && (!startupSaveUncertain || kind == RepairAction.SaveDraft)
         };
-    }
-    void SelectRestoreStage(StartupRecoveryPreview original)
-    {
-        if (original.State is "Planned" or "CopyIncomplete" or "Isolated" or "HandoffPrepared" or "ProjectionPending" or "AdoptedIsolated" or "ConfirmedPaused" or "Enabled" or "EnabledPaused")
-        {
-            if (uncertainRestore is { } pending && original.BackupSha256 == pending.BackupSha256 &&
-                Path.GetFullPath(original.Destination) == Path.GetFullPath(pending.Destination))
-            { ResolveKnownMaintenanceOutcome(); uncertainRestore = null; }
-        }
-        if (original.State is "Isolated" or "HandoffPrepared" or "ProjectionPending" or "AdoptedIsolated")
-        { restoredPreview = original; restoredBackup = original.Backup ?? backup; recovery = null; }
-        else { recovery = original.State is "Planned" or "CopyIncomplete" ? original : null; restoredPreview = null; restoredBackup = null; }
-        if (original.State is "AdoptedIsolated" or "ConfirmedPaused" or "Enabled" or "EnabledPaused") { RestoreAdopted = true; SelectedLaunch = SelectedLaunch with { DataRoot = original.DataRoot }; }
-        if (restorePlanPreview is not null) restorePlanPreview.Text = original.Summary + "\n目标：" + original.Destination;
-    }
-    void InvalidateRestorePlan()
-    {
-        var hadPlan = recovery is not null; recovery = null;
-        restoredPreview = null; restoredBackup = null;
-        if (restorePlanPreview is not null) restorePlanPreview.Text = "恢复路径尚未检查，请重新检查恢复计划。";
-        if (!rendering) { if (hadPlan) Message("恢复路径已修改，原计划已撤销，请重新检查。"); UpdateActions(); }
     }
     async Task RequireMaintenance()
     {
@@ -584,7 +479,14 @@ sealed class StartupRepairWindow : StartupWorkflowWindow
             config.Text = SelectedLaunch.ConfigurationDirectory; data.Text = SelectedLaunch.DataRoot;
             maintenance = ParcelStartupServices.Maintenance(SelectedLaunch);
             maintenanceReleased = false;
-            document = await Task.Run(maintenance.ReadAsync); startupSaveUncertain = false; recovery = null; savedDraft = null;
+            document = await Task.Run(maintenance.ReadAsync); startupSaveUncertain = false; savedDraft = null;
+            lastGoodAvailable = false;
+            if (!initialConfiguration && document.Candidate is null)
+            {
+                try { lastGoodAvailable = await Task.Run(maintenance.FindLastGoodConfiguration) is not null; }
+                catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidDataException or System.Text.Json.JsonException)
+                { System.Diagnostics.Trace.TraceWarning(error.Message); }
+            }
             string? unavailableDraft = null;
             try { if (initialConfiguration && document.Candidate is not null) savedDraft = await Task.Run(maintenance.ReadDraftAsync); }
             catch (System.ComponentModel.Win32Exception error)
@@ -601,8 +503,8 @@ sealed class StartupRepairWindow : StartupWorkflowWindow
                 ? document.Candidate is null ? "无法读取配置，原文件已保留。请使用启动修复处理后重新打开。"
                     : unavailableDraft is not null ? "草稿不可用：原文件已保留，请重新填写。"
                     : resumed ? "已继续上次未完成配置。" : "填写当前供包台，或从下方导入配置文件。" + (savedDraft is null ? "" : "草稿与当前配置不同，草稿已保留。请核对后填写。")
-                : document.Candidate is null && !OpenRecoveryScenario ? UiText.Get("Maintenance.CheckFailed") : "");
-            if (!initialConfiguration && !OpenRecoveryScenario && document.Candidate is null) repairDetails.Text = diagnosticDetails;
+                : document.Candidate is null ? UiText.Get("Maintenance.CheckFailed") : "");
+            if (!initialConfiguration && document.Candidate is null) repairDetails.Text = diagnosticDetails;
         }
         catch (Exception error)
         {
@@ -692,53 +594,25 @@ sealed class StartupRepairWindow : StartupWorkflowWindow
     }
     void RenderOffline()
     {
-        if (!OpenRecoveryScenario)
-        {
-            foreach (var field in pathFields) Body.Children.Add(field);
-            Body.Children.Add(repairDetails);
-            return;
-        }
-        Title = WorkflowHeading.Text = UiText.Get("Maintenance.RestoreBackup");
-        Note(UiText.Get("Maintenance.RestoreBackupHelp"));
-        var backupBox = Field(UiText.Get("Maintenance.RestoreBackupFile"), backup, v => { backup = v; InvalidateRestorePlan(); });
-        System.Windows.Automation.AutomationProperties.SetAutomationId(backupBox, "Startup.RestoreBackup");
-        var choose = new Button { Content = UiText.Get("Maintenance.SelectBackup"), MinHeight = 44, HorizontalAlignment = HorizontalAlignment.Left };
-        choose.Click += (_, _) => { var selected = FilePick(this, UiText.Get("Maintenance.SelectBackup"), "SQLite (*.db;*.sqlite;*.backup)|*.db;*.sqlite;*.backup"); if (selected is not null) backupBox.Text = selected; }; Body.Children.Add(choose);
-        var destination = Folder(UiText.Get("Maintenance.RestoreDestination"), restoreRoot);
-        System.Windows.Automation.AutomationProperties.SetAutomationId(destination, "Startup.RestoreDestination");
-        destination.TextChanged += (_, _) => { restoreRoot = destination.Text; InvalidateRestorePlan(); };
-        restorePlanPreview = new TextBox
-        {
-            IsReadOnly = true,
-            TextWrapping = TextWrapping.Wrap,
-            MinHeight = 80,
-            Text = (recovery ?? restoredPreview) is { } prior ? prior.Summary + "\n目标：" + prior.Destination : UiText.Get("Maintenance.RestoreChoosePaths")
-        };
-        Body.Children.Add(restorePlanPreview);
+        foreach (var field in pathFields) Body.Children.Add(field);
+        Body.Children.Add(repairDetails);
     }
 
     void UpdateActions()
     {
         foreach (var (kind, button) in actionButtons)
         {
-            var visible = initialConfiguration ? draft is null ? kind is RepairAction.Reload or RepairAction.Exit or RepairAction.OpenRestore : kind switch
+            var visible = initialConfiguration ? draft is null ? kind is RepairAction.Reload or RepairAction.Exit : kind switch
             {
-                RepairAction.Import or RepairAction.SaveDraft or RepairAction.Exit or RepairAction.OpenRestore => true,
+                RepairAction.Import or RepairAction.SaveDraft or RepairAction.Exit => true,
                 RepairAction.Previous => parameterControl?.HasPreviousPage == true,
                 RepairAction.Next => parameterControl?.NextPageTitle is not null && !startupSaveUncertain,
                 RepairAction.SaveAndStart => parameterControl?.IsReviewPage == true && !startupSaveUncertain,
                 RepairAction.Reload => startupSaveUncertain,
                 _ => false
-            } : OpenRecoveryScenario ? kind switch
-            {
-                RepairAction.Exit or RepairAction.PlanRestore or RepairAction.ReadRestore => true,
-                RepairAction.ExecuteRestore => recovery is not null,
-                RepairAction.AdoptRestore => restoredPreview is not null,
-                _ => false
-            } : kind is RepairAction.Check or RepairAction.ResetDefault or RepairAction.Start or RepairAction.Exit;
-            if (kind is RepairAction.ReadRestore or RepairAction.OpenRestore && !ProductDeploymentCatalog.Require(ParcelStartupServices.ApplicationId).RequiresRestoreHandoff) visible = false;
-            if (initialConfiguration && kind == RepairAction.OpenRestore && !authorityAllowed) visible = false;
-            button.Visibility = (RestoreAdopted ? kind == RepairAction.Exit : visible) ? Visibility.Visible : Visibility.Collapsed;
+            } : kind is RepairAction.Check or RepairAction.ResetDefault or RepairAction.Start or RepairAction.Exit ||
+                kind == RepairAction.RestoreLastGood && lastGoodAvailable;
+            button.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
             button.IsEnabled = CanExecute(kind);
             button.IsDefault = false;
             if (kind == RepairAction.Next) button.Content = initialConfiguration && parameterControl?.NextPageIsReview != true
@@ -750,16 +624,15 @@ sealed class StartupRepairWindow : StartupWorkflowWindow
                     _ => UiText.Get("Common.Next")
                 }
                 : UiText.Get("Setup.CheckSettings");
-            if (kind == RepairAction.AdoptRestore) button.Content = UiText.Get(restoredPreview?.State == "ProjectionPending" ? "Setup.RepairRestore" : "Setup.ReviewRestore");
             button.IsCancel = kind == RepairAction.Exit;
         }
-        var primary = RestoreAdopted ? RepairAction.Exit : initialConfiguration ? draft is null ? RepairAction.Reload : parameterControl?.IsReviewPage == true ? RepairAction.SaveAndStart : RepairAction.Next
-            : OpenRecoveryScenario ? restoredPreview is not null ? RepairAction.AdoptRestore : recovery is not null ? RepairAction.ExecuteRestore : RepairAction.PlanRestore : RepairAction.Check;
+        var primary = initialConfiguration ? draft is null ? RepairAction.Reload : parameterControl?.IsReviewPage == true ? RepairAction.SaveAndStart : RepairAction.Next
+            : RepairAction.Check;
         foreach (var (kind, button) in actionButtons)
         {
             if (button.Visibility != Visibility.Visible) continue;
             button.ClearValue(StyleProperty); button.ClearValue(Button.BackgroundProperty); button.ClearValue(Button.ForegroundProperty); button.ClearValue(Button.BorderBrushProperty);
-            if (kind == primary) { button.SetResourceReference(StyleProperty, initialConfiguration ? "StartupPrimary" : "Primary"); button.IsDefault = kind is not (RepairAction.ExecuteRestore or RepairAction.AdoptRestore); }
+            if (kind == primary) { button.SetResourceReference(StyleProperty, initialConfiguration ? "StartupPrimary" : "Primary"); button.IsDefault = true; }
         }
     }
 }

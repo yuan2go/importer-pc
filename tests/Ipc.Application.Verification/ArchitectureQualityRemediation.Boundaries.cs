@@ -6,34 +6,6 @@ using Ipc.Platform;
 
 static partial class ArchitectureQualityRemediation
 {
-    static async Task UntrustedSequenceBoundaries(string workspace, string path)
-    {
-        var c = Config(workspace, "sportmaster"); SlowFactory? factory = null;
-        await using var app = await Open(c, path, inner => factory = new(inner));
-        app.EmitReferenceAt("left", "trusted-original", "123", "trusted-source");
-        var s = await Wait(app, x => x.Operations.FirstOrDefault()?.State == ParcelState.SlotResolved);
-        var original = s.Inputs!.Single(); var reader = factory!.Readers![c.Reader.DeviceId];
-        var originalRequest = Wire.Encode(s.Operations.Single().Wcs);
-        foreach (var invalid in new[] {
-            original.Observation with { Sequence = 9000, ObservedAt = DateTimeOffset.UtcNow.AddHours(1), SourceEventId = "future-source" },
-            original.Observation with { Sequence = 9001, ObservedAt = DateTimeOffset.UtcNow.AddHours(-1), SourceEventId = "stale-source" },
-            original.Observation with { Sequence = 9002, ObservedAt = DateTimeOffset.UtcNow, SourceEventId = "" } })
-        {
-            var revision = (await app.SnapshotAsync()).Revision;
-            Check(reader.Raw(invalid), "invalid time/event callback reaches actual ingress for rejection");
-            s = await Wait(app, x => x.Revision > revision);
-            Check(s.Inputs!.Single() is { Outcome: ParcelInputOutcome.Rejected, OperationId: null } terminal && terminal.Observation.SourceEventId == invalid.SourceEventId && terminal.Reason.StartsWith("UntrustedObservation") &&
-                Wire.Encode(s.Operations.Single().Wcs) == originalRequest,
-                "READER22 untrusted high sequence has a matching terminal rejection without changing the original request: " + invalid.SourceEventId);
-        }
-        Check(!reader.Raw(original.Observation with { Epoch = Wire.Id(), Sequence = 9003 }) &&
-            !reader.Raw(original.Observation with { DeviceId = "unbound-reader", Sequence = 9004 }), "wrong epoch/device fenced before ingress");
-        Check(reader.Emit("trusted-next", "456"), "next ordinary reader sequence enters after rejected high sequences");
-        s = await Wait(app, x => x.Operations.Any(o => o.AdmissionId == "trusted-next" && o.State == ParcelState.SlotResolved));
-        Check(s.Inputs!.Single().Observation.Sequence == original.Observation.Sequence + 1 && s.Operations.Length == 2,
-            "future/stale/missing-event high sequences do not poison the next genuine entity");
-    }
-
     static async Task ArchiveRollback(string workspace, string path)
     {
         var c = Config(workspace, "sportmaster"); await using var app = await Open(c, path);

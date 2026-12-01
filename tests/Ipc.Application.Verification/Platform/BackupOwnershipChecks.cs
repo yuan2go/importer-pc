@@ -67,7 +67,7 @@ internal static class BackupOwnershipChecks
                 if (name == "BeforeBusinessCommit:" + phase) throw new InvalidOperationException("Synthetic " + phase);
             };
             Exception error;
-            try { error = await LifecycleOptimization.AfterMonitorDrain(h.App, () => Failure(() => h.App.BackupAsync(Path.Combine(root, phase, "first.db")))); }
+            try { error = await MonitorDrainFixture.AfterMonitorDrain(h.App, () => Failure(() => h.App.BackupAsync(Path.Combine(root, phase, "first.db")))); }
             finally { repository.Boundary = null; }
             Check(!Field<bool>(h.App, "backupInProgress"), phase + " releases only its owned temporary ingress fence on every failure path");
             if (phase == "both-storage")
@@ -81,7 +81,7 @@ internal static class BackupOwnershipChecks
             {
                 Check(error is InvalidOperationException, "heartbeat maintenance failure is not reported as backup success");
                 await CameraRoundHarness.Until(async () => await h.App.CheckRcsHeartbeatAsync(default) == RcsHeartbeatResult.Received);
-                var result = await LifecycleOptimization.AfterMonitorDrain(h.App, () => h.App.BackupAsync(Path.Combine(root, phase, "next.db")));
+                var result = await MonitorDrainFixture.AfterMonitorDrain(h.App, () => h.App.BackupAsync(Path.Combine(root, phase, "next.db")));
                 Check(result.Status == "BackupCreated", "a later explicit backup can complete after the original failure without restarting");
             }
         }

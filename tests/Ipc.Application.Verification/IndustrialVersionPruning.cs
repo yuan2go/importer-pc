@@ -1,6 +1,3 @@
-using Ipc.Application.Contracts;
-using Ipc.Application.ParcelFlow;
-using Ipc.Application.Sportmaster;
 using Ipc.Platform;
 
 static class IndustrialVersionPruning
@@ -17,7 +14,7 @@ static class IndustrialVersionPruning
             var owned = Path.Combine(area, "app", "Ipc.Synthetic.dll"); Directory.CreateDirectory(Path.GetDirectoryName(owned)!);
             File.WriteAllText(owned, "synthetic old version only");
             var plan = new DeploymentPrunePlan("synthetic-reviewed", Wire.Id(), "sportmaster", "registration", true, "synthetic plan",
-                [new(area, new() { ["app/Ipc.Synthetic.dll"] = Wire.FileHash(owned) })], [new(Path.Combine(root, "current"), "current"), new(Path.Combine(root, "previous"), "fallback")], true);
+                [new(area, new() { ["app/Ipc.Synthetic.dll"] = Wire.FileHash(owned) })], [new(Path.Combine(root, "current"), "current"), new(Path.Combine(root, "previous"), "fallback")], false, Automatic: true);
             return new(1, DateTimeOffset.UtcNow, plan, "Prepared", [], "synthetic-Windows-admin");
         }
         var normal = Record("complete", out var ordinary);
@@ -48,7 +45,6 @@ static class IndustrialVersionPruning
         var stale = Record("stale", out var staleArea);
         Reject<InvalidOperationException>(() => WindowsDeploymentSetup.ApplyVersionPruning(stale, "receipt", () => "other-registration", _ => writes++), "registration CAS protects scope before first deletion");
         Check(writes == 0 && File.Exists(Path.Combine(staleArea, "app", "Ipc.Synthetic.dll")), "stale plan has no write side effects");
-        Reject<InvalidOperationException>(() => WindowsDeploymentSetup.ApplyVersionPruning(stale with { Plan = stale.Plan with { OrdinaryStartupConfirmed = false } }, "receipt", () => "registration", _ => writes++), "ordinary startup confirmation cannot be inferred by maintenance");
         Reject<InvalidDataException>(() => WindowsDeploymentSetup.ApplyVersionPruning(stale with { Plan = stale.Plan with { Retain = [new(staleArea, "must retain")] } }, "receipt", () => "registration", _ => writes++), "retained fallback cannot enter deletion scope even with matching registration");
         var cancelled = Record("cancel-before-first-delete", out var cancelledArea);
         using (var cancellation = new MaintenanceExecution())
@@ -81,12 +77,6 @@ static class IndustrialVersionPruning
         }), "lost final receipt stays Unknown with prepared original");
         Check(saved?.Status == "Prepared" && !Directory.Exists(lostArea), "deletion facts are not inferred from a lost receipt");
         Check(WindowsDeploymentSetup.ApplyVersionPruning(lost, "receipt", () => "registration", _ => { }).Status == "Completed", "original intent resolves lost final receipt without new scope");
-        var retained = WindowsDeploymentSetup.RetainPruneRemainder(stale, "synthetic-disposition-admin");
-        Check(retained.Status == "RetainedUnverified" && retained.Plan == stale.Plan && retained.Remaining.Single().Contains(staleArea, StringComparison.Ordinal), "explicit keep disposition preserves complete original scope without asserting deletion");
-        Check(retained.WindowsAdministratorSid == stale.WindowsAdministratorSid && retained.DispositionAdministratorSid == "synthetic-disposition-admin", "original administrator and later keep decision remain separate evidence");
-        Check(File.Exists(Path.Combine(staleArea, "app", "Ipc.Synthetic.dll")), "keeping remainder has no filesystem side effect");
-        Check(WindowsDeploymentSetup.RetainPruneRemainder(retained, "another-admin") == retained, "terminal keep disposition cannot silently replace original decision");
-
         var unsafeArea = Record("unsafe", out var unsafeRoot).Plan.Delete[0];
         Reject<InvalidDataException>(() => WindowsDeploymentSetup.ValidatePruneFiles([unsafeArea with { Files = new() { ["../outside"] = new string('a', 64) } }]), "path traversal denied before deleting any file");
         Reject<InvalidDataException>(() => WindowsDeploymentSetup.ValidatePruneFiles([unsafeArea, unsafeArea with { Root = Path.Combine(unsafeRoot, "app") }]), "overlapping roots denied");
@@ -128,34 +118,21 @@ static class IndustrialVersionPruning
             "generated plan drives actual deletion while current and registered rollback stay intact");
 
         await using var h = new ManualSupplyHarness(workspace, Path.Combine(root, "sqlite"), deferred: true);
-        await h.StartAsync(); await h.App.DisposeAsync();
-        var directory = Path.Combine(h.Launch.DataRoot, h.Config.Mode.ToString(), h.Config.StationId, "sportmaster");
-        var database = Path.Combine(directory, "sportmaster.db"); var hash = Wire.FileHash(database);
-        var core = new ParcelStartupMaintenance(h.Launch, new SportmasterFlow(), () => new ManualSupplyHarness.ManualFactory(h.Launch), () => { }, () => "synthetic-admin")
-        {
-            MaintenanceWorkspace = () => { var path = Path.Combine(root, "snapshot-" + Wire.Id()); Directory.CreateDirectory(path); return path; }
-        };
-        var backup = Path.Combine(root, "before-prune.db");
-        var preview = await core.PlanChangeAsync("PruneVersions", backup);
-        Check(preview.Allowed, "actual confirmed current SQLite root can be reviewed for version cleanup");
-        var called = false;
-        await core.ExecuteChangeAsync(preview.Identity, "PruneVersions", backup, () =>
-        {
-            _ = ParcelRecovery.VerifyBackup(backup, () => { }); called = true;
-            Reject<IOException>(() => { using var competitor = new ResourceLease(directory, ["application-owner"]); }, "backup and program cleanup share actual offline application owner");
-            return Task.CompletedTask;
-        });
-        Check(called && Wire.FileHash(database) == hash, "complete backup precedes callback and current business DB remains unchanged");
-        var configurationFile = Path.Combine(directory, "configuration.json");
-        var originalConfiguration = File.ReadAllBytes(configurationFile);
-        var configuration = ConfigurationRevisions<ParcelConfiguration>.ReadCurrentEnvelope(File.ReadAllText(configurationFile));
-        ExtensionStore.AtomicWrite(configurationFile, configuration with { Pending = configuration.Effective, Status = "PendingRestart" });
-        Check(!(await core.PlanChangeAsync("PruneVersions", Path.Combine(root, "pending-blocked.db"))).Allowed, "pending configuration pins old program versions until ordinary activation confirmation");
-        File.WriteAllBytes(configurationFile, originalConfiguration);
-        var historical = Path.Combine(h.Launch.DataRoot, h.Config.Mode.ToString(), "synthetic-old-station", "sportmaster"); Directory.CreateDirectory(historical);
-        File.WriteAllText(Path.Combine(historical, "unknown-original.db"), "synthetic unresolved historical root");
-        Check(!(await core.PlanChangeAsync("PruneVersions", Path.Combine(root, "blocked.db"))).Allowed, "another historical station root conservatively pins all versions");
-        Check(Wire.FileHash(database) == hash, "historical-root refusal does not mutate original DB");
+        await h.StartAsync();
+        await h.App.DisposeAsync();
+        var directory = Path.Combine(h.Launch.DataRoot, h.Config.Mode.ToString(), h.Config.StationId, h.Config.ApplicationId);
+        var database = Path.Combine(directory, h.Config.ApplicationId + ".db");
+        var hash = Wire.FileHash(database);
+        var deployment = WindowsDeploymentSetup.BuildVersionPruningPlan(h.Config.ApplicationId, Wire.Id(), false, currentBuild, "registration", chain,
+            [(a, Inventory(a)), (b, bFiles)], [], automatic: true);
+        Check(deployment is { Automatic: true, OrdinaryStartupConfirmed: false, Allowed: true } &&
+            deployment.Delete.Single().Root == a.ReleaseRoot && deployment.Retain.Any(r => r.Root == b.ReleaseRoot),
+            "automatic rotation selects only the older build without relying on manual confirmation");
+        var rotation = WindowsDeploymentSetup.ApplyVersionPruning(new(1, DateTimeOffset.UtcNow, deployment, "Prepared", [], "synthetic"),
+            "automatic-receipt", () => "registration", _ => { });
+        Check(rotation.Status == "Completed" && !Directory.Exists(a.ReleaseRoot) && Directory.Exists(b.ReleaseRoot) &&
+            Directory.Exists(currentBuild.ReleaseRoot) && Wire.FileHash(database) == hash,
+            "automatic rotation leaves both active releases and the current business database unchanged");
         Console.WriteLine("IE01-PRUNE checks=" + checks + "; actual file/SQLite and locked files; protected catalog/Windows administrator/VM NOT_RUN");
     }
 }

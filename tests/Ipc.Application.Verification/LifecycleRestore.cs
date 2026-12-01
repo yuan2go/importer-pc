@@ -24,7 +24,7 @@ static class LifecycleRestore
             await app.ConfigureManagementPasswordAsync("Synthetic-original-password-8374");
             Check(await app.EnterManagementModeAsync("Synthetic-original-password-8374"), "online backup uses actual temporary management authorization");
             _ = await app.CommandAsync(new(Wire.Id(), (await app.SnapshotAsync()).Revision, "Pause"));
-            var receipt = await LifecycleOptimization.AfterMonitorDrain(app, () => app.BackupAsync(backup), expectedPorts);
+            var receipt = await MonitorDrainFixture.AfterMonitorDrain(app, () => app.BackupAsync(backup), expectedPorts);
             Check(receipt.Status == "BackupCreated", "real running Application produces the complete fenced backup before normal shutdown");
         }
         var source = Path.Combine(h.Launch.DataRoot, c.Mode.ToString(), c.StationId, c.ApplicationId);
@@ -84,7 +84,7 @@ static class LifecycleRestore
             Check((await restored.SnapshotAsync()).Paused && restoredFactory.Sends == 0, "real restored runtime opens isolated and paused without resending any request");
             await restored.ConfigureManagementPasswordAsync("Synthetic-restore-password-8374");
             Check(await restored.EnterManagementModeAsync("Synthetic-restore-password-8374"), "explicit management authorization remains required for enablement verification");
-            await LifecycleOptimization.AfterMonitorDrain(restored, async () =>
+            await MonitorDrainFixture.AfterMonitorDrain(restored, async () =>
             {
                 var state = await restored.SnapshotAsync();
                 await Reject<InvalidDataException>(() => restored.CommandAsync(new(Wire.Id(), state.Revision, "ConfirmRestore", proof.Id, "{\"Reason\":\"no actual floor\"}")), "missing external-number evidence is rejected by the real runtime, never defaulted to zero");
@@ -135,7 +135,7 @@ static class LifecycleRestore
                 "a verified and explicitly resumed restored station reopens normally without replay or another forced restore confirmation");
             _ = await reopened.CommandAsync(new(Wire.Id(), (await reopened.SnapshotAsync()).Revision, "Pause", Value: "normal later pause"));
             Check(await reopened.EnterManagementModeAsync("Synthetic-restore-password-8374"), "reconfirmation uses actual management authorization after reopening");
-            await LifecycleOptimization.AfterMonitorDrain(reopened, async () =>
+            await MonitorDrainFixture.AfterMonitorDrain(reopened, async () =>
             {
                 var repeatedConfirmation = await reopened.CommandAsync(new(Wire.Id(), (await reopened.SnapshotAsync()).Revision, "ConfirmRestore", proof.Id,
                     Wire.Encode(new RestoreVerificationInput("reconfirmed same handoff after real enablement", 900000000000000000))));

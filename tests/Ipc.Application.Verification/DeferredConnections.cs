@@ -229,7 +229,7 @@ static partial class SportmasterRcs
     }
 
     static async Task<BusinessReceipt> ReconnectAfterMonitorDrain(ParcelRuntime app, Func<Task<BusinessReceipt>> reconnect)
-        => await LifecycleOptimization.AfterMonitorDrain(app, reconnect);
+        => await MonitorDrainFixture.AfterMonitorDrain(app, reconnect);
 
     static IParcelCapabilityFactory DeferredFactory(BusinessLaunch launch) => OperatingSystem.IsWindows()
         ? new WindowsDeferredFixtureFactory(new ParcelCapabilityFactory(launch)) : new ParcelCapabilityFactory(launch);

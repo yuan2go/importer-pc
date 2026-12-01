@@ -40,13 +40,6 @@ public partial class ShellWindow : Window
     long closeGeneration;
     public Func<Task>? StopOwnerAsync { get; set; }
     public Func<Task>? ReopenOwnerAsync { get; set; }
-    public Func<Task>? OpenRetentionOwnerAsync { get; set; }
-    bool retentionRequested;
-    async Task RequestRetention()
-    {
-        try { await vm.RequireManagementModeAsync(); await vm.PauseAsync(); await vm.RefreshAsync(); if (!vm.Fresh || vm.Snapshot?.Paused != true) throw new InvalidOperationException("暂停尚未确认"); if (root.OpenRetentionOwnerAsync is null) throw new InvalidOperationException("当前宿主没有独立维护入口"); root.retentionRequested = true; root.Close(); }
-        catch (Exception error) { vm.Message = "尚未进入到期维护：" + error.Message; }
-    }
     public Func<string, bool>? ConfirmOwnerExit { get; set; }
     bool activationRequested, activationConfirmed;
     async Task RequestActivation(bool confirmed = false)
@@ -69,7 +62,6 @@ public partial class ShellWindow : Window
         };
         root = owner?.root ?? this; windows = owner?.windows ?? []; windows.Add(this);
         vm.RequestActivationAsync = RequestActivation;
-        vm.RequestRetentionAsync = RequestRetention;
         if (owner is not null) Owner = owner;
         var initialPage = view?.EndsWith("-history", StringComparison.Ordinal) == true ? "history" : view?.EndsWith("-maintenance", StringComparison.Ordinal) == true ? "maintenance" : "work";
         if (initialPage == "maintenance" && !vm.IsManagementMode) initialPage = "work";
@@ -154,10 +146,9 @@ public partial class ShellWindow : Window
                 vm.Message = "已取消退出，当前输入已保留。";
                 RestoreAfterClose(); return;
             }
-            if (activationRequested || retentionRequested) await vm.RequireManagementModeAsync();
+            if (activationRequested) await vm.RequireManagementModeAsync();
             if (StopOwnerAsync is not null) await StopOwnerAsync();
             if (activationRequested && ReopenOwnerAsync is not null) await ReopenOwnerAsync();
-            if (retentionRequested && OpenRetentionOwnerAsync is not null) await OpenRetentionOwnerAsync();
             closeReady = true;
             foreach (var child in affected.Where(x => x != this && !x.closed && windows.Contains(x))) { child.closeReady = true; child.Close(); }
             Close();
@@ -171,7 +162,6 @@ public partial class ShellWindow : Window
         void RestoreAfterClose()
         {
             activationRequested = activationConfirmed = false;
-            retentionRequested = false;
             closing = false;
             foreach (var window in affected.Where(x => !x.closed && windows.Contains(x)))
             { window.closing = false; window.IsEnabled = true; (window.PageHost.Content as SoftwareLogControl)?.ResumeAfterCancelledClose(); window.timer.Start(); }

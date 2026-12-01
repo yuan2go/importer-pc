@@ -163,7 +163,7 @@ if (args.Contains("--sm-camera-reconfiguration"))
 if (args.Contains("--mvs-stop-reconnect")) { await MvsStopReconnect.Run(); return; }
 if (args.Contains("--camera-telemetry")) { await MvsStillFrames.VerifyTelemetry(); return; }
 if (args.Contains("--mvs-still-frames")) { await MvsStillFrames.Run(); return; }
-if (args.Contains("--log-readable")) { LogReadable.Run(); return; }
+if (args.Contains("--log-readable")) { LogReadable.Run(); await OperatorAdministration.VerifySelectionRelease(root); return; }
 if (args.Contains("--work-card-current")) { await WorkCardCurrent.Run(workspace, root); return; }
 if (args.Contains("--history-detail-sheet")) { HistoryDetailSheet.Run(workspace); return; }
 if (args.Contains("--installation-receipts"))
@@ -213,7 +213,7 @@ if (args.Contains("--time-storage-atomic-checks")) { Console.WriteLine("Evidence
 if (args.Contains("--time-storage-fault-checks")) { Console.WriteLine("EvidenceRoot=" + root); await TimeStorageFaultChecks.Run(workspace, root); await StartupStorageBoundaries.Run(workspace, Path.Combine(root, "startup-storage")); return; }
 Console.WriteLine("EvidenceRoot=" + root);
 if (args.Contains("--stability-audit-fixes")) { await StabilityAuditFixes.Run(workspace, root); return; }
-if (args.Contains("--lifecycle-ux")) { await LifecycleOptimization.Run(workspace, root); await MaintenanceProgressChecks.Run(workspace, Path.Combine(root, "maintenance-progress")); return; }
+if (args.Contains("--maintenance-progress")) { await MaintenanceProgressChecks.Run(workspace, root); return; }
 if (args.Contains("--latency-capacity-checks")) { await LatencyCapacityChecks.Run(workspace, root); return; }
 if (args.Contains("--latency-projection-checks")) { await LatencyProjectionChecks.Run(workspace, root); return; }
 if (args.Contains("--latency-details-checks")) { await LatencyDetailsChecks.Run(workspace, root); return; }
@@ -245,7 +245,7 @@ if (args.Contains("--stability-history-scale")) { StabilityHistoryScale.Run(root
 if (args.Contains("--dual-camera-communication")) { await DualCameraCommunication.Run(workspace, root); return; }
 if (args.Contains("--parameter-inheritance")) { await ParameterInheritance.Run(workspace, root); return; }
 if (args.Contains("--aqa01-crash-child")) { var i = Array.IndexOf(args, "--aqa01-crash-child"); await ArchitectureQualityRemediation.CrashChild(workspace, args[i + 1], args[i + 2]); return; }
-if (args.Contains("--architecture-quality-remediation")) { await ArchitectureQualityRemediation.Run(workspace, root); return; }
+if (args.Contains("--command-durability")) { await ArchitectureQualityRemediation.Run(workspace, root); return; }
 if (args.Contains("--administrator-broker-boundary")) { if (!OperatingSystem.IsWindows()) throw new PlatformNotSupportedException(); AdministratorBoundary.Run(args[Array.IndexOf(args, "--administrator-broker-boundary") + 1], root); return; }
 if (args.Contains("--management-mode")) { await OperatorAdministration.Run(workspace, root); return; }
 if (args.Contains("--sm-parameters")) { await SmParameters.Run(workspace, root); return; }
@@ -342,7 +342,7 @@ foreach (var id in new[] { "sportmaster", "direct-plc", "wcs-to-plc" })
     var invalid = prior.Effective with { Weight = prior.Effective.Weight with { Precision = 99 } };
     Pass((await app.StageConfigurationAsync(prior.Revision, invalid, "Synthetic directed configuration verification")).Status == "Rejected" && Wire.Encode((await app.SnapshotAsync()).Configuration) == Wire.Encode(prior), id + " invalid configuration leaves old authority byte-equivalent");
     var backup = Path.Combine(root, id + ".backup.db");
-    var backupReceipt = await LifecycleOptimization.AfterMonitorDrain(app, () => app.BackupAsync(backup),
+    var backupReceipt = await MonitorDrainFixture.AfterMonitorDrain(app, () => app.BackupAsync(backup),
         ParcelBindings.All(Config(id)).Select(p => p.InstanceId).ToArray());
     Pass(backupReceipt.Status == "BackupCreated" && File.Exists(backup), id + " online backup actually created: " + Wire.Encode(backupReceipt));
     var restoreData = Path.Combine(root, id + "-restored");

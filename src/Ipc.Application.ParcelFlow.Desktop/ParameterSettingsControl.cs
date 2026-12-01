@@ -75,8 +75,6 @@ public sealed partial class ParameterSettingsControl : UserControl
     sealed record Location(ObjectPage Page, FrameworkElement Control, TextBlock Error, string Label, string Help, Func<bool>? Applicable = null, FrameworkElement? Row = null);
     int? categoryScope;
     public event EventHandler? MaintenanceRequested;
-    public event EventHandler? BackupRequested;
-    public event EventHandler? BackupSetsRequested;
     public event EventHandler? DisplayPreferencesRequested;
     readonly FrameworkElement searchBar;
     public ParameterSettingsControl()

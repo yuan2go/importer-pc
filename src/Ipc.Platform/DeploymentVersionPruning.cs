@@ -1,13 +1,15 @@
 using System.Runtime.Versioning;
 using System.Security.Principal;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace Ipc.Platform;
 
 public sealed record DeploymentVersionFiles(string Root, Dictionary<string, string> Files, int? ReviewedFileCount = null);
 public sealed record DeploymentVersionRetention(string Root, string Reason);
 public sealed record DeploymentPrunePlan(string Identity, string OperationId, string ApplicationId, string ExpectedRegistrationHash,
-    bool Allowed, string Reason, DeploymentVersionFiles[] Delete, DeploymentVersionRetention[] Retain, bool OrdinaryStartupConfirmed);
+    bool Allowed, string Reason, DeploymentVersionFiles[] Delete, DeploymentVersionRetention[] Retain, bool OrdinaryStartupConfirmed,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool Automatic = false);
 public sealed record DeploymentPruneReceipt(string OperationId, string Status, string Detail, string[] Remaining, string OperationFile,
     int? TotalRemaining = null, bool RemainingTruncated = false);
 internal sealed record DeploymentPruneRecord(int SchemaVersion, DateTimeOffset At, DeploymentPrunePlan Plan,
@@ -31,13 +33,13 @@ public static partial class WindowsDeploymentSetup
     }
 
     [SupportedOSPlatform("windows")]
-    static DeploymentPrunePlan PlanVersionPruningCore(string application, string operation, bool ordinaryStartupConfirmed)
+    static DeploymentPrunePlan PlanVersionPruningCore(string application, string operation, bool ordinaryStartupConfirmed, bool automatic = false)
     {
         _ = PruneFile(application, operation);
         var current = Current(application) ?? throw new InvalidDataException("缺少唯一部署登记。");
         var hash = Wire.FileHash(Registration(application));
-        DeploymentPrunePlan Denied(string why) => new("", operation, application, hash, false, why, [], [], ordinaryStartupConfirmed);
-        if (!ordinaryStartupConfirmed) return Denied("须先由管理员确认当前版本已普通启动并完成必要观察；此确认不代表设备或现场验收。");
+        DeploymentPrunePlan Denied(string why) => new("", operation, application, hash, false, why, [], [], ordinaryStartupConfirmed, automatic);
+        if (!ordinaryStartupConfirmed && !automatic) return Denied("须先由管理员确认当前版本已普通启动并完成必要观察；此确认不代表设备或现场验收。");
         if (current.LifecycleState != "Installed")
             return Denied("当前程序已退役，不能发起版本清理。");
         RequireInstalledReady(current); RequireNoUnresolvedInstallation(application, null); RequireNoUnresolvedLifecycle(application);
@@ -56,7 +58,7 @@ public static partial class WindowsDeploymentSetup
         var references = ReadVersionReferences(directory);
         var pinned = Directory.EnumerateFiles(directory, application + ".prune-*.json").Take(129)
             .Select(file => ReadPrune(application, Path.GetFileNameWithoutExtension(file)[(application.Length + ".prune-".Length)..]))
-            .Where(r => r.Status == "RetainedUnverified").SelectMany(r => r.Plan.Delete.Select(d => d.Root)).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            .Where(r => r.Status == "RetainedUnverified" || r.Plan.Automatic && r.Status is "Prepared" or "Partial").SelectMany(r => r.Plan.Delete.Select(d => d.Root)).ToHashSet(StringComparer.OrdinalIgnoreCase);
         foreach (var file in journals)
         {
             MachineRuntimePolicy.RequireProtectedEvidence(file);
@@ -75,6 +77,7 @@ public static partial class WindowsDeploymentSetup
                 var release = RuntimeCompatibility(Path.Combine(location.ReleaseRoot, "app"));
                 var desktop = RuntimeCompatibility(Path.Combine(location.ReleaseRoot, "desktop"));
                 var distance = DeploymentDistance(location, current, history);
+                if (automatic && distance == 1) continue;
                 if (distance is not > 0) throw new InvalidDataException("不能证明是当前部署之前的历史构建，保留原目录");
                 if (DeploymentRuntimeCompatibility.Incompatibility(left.Compatibility, release.Compatibility) is not null ||
                     DeploymentRuntimeCompatibility.Incompatibility(leftDesktop.Compatibility, desktop.Compatibility) is not null)
@@ -112,37 +115,40 @@ public static partial class WindowsDeploymentSetup
             { retained.Add(new(location.ReleaseRoot, "保留：" + WindowsInstallationError.Safe(error.Message))); }
         }
         return BuildVersionPruningPlan(application, operation, ordinaryStartupConfirmed, current, hash, history,
-            candidates.Select(c => (c.Location, c.Files)).ToArray(), retained.ToArray(), verifiedPredecessor);
+            candidates.Select(c => (c.Location, c.Files)).ToArray(), retained.ToArray(), verifiedPredecessor, automatic);
     }
 
     // The executable plan freezes the candidates after checking their file, ACL and media evidence.
     internal static DeploymentPrunePlan BuildVersionPruningPlan(string application, string operation, bool observed,
         DeploymentLocation current, string hash, DeploymentTransition[] history,
-        (DeploymentLocation Location, DeploymentVersionFiles[] Files)[] candidates, DeploymentVersionRetention[] retained, bool verifiedPredecessor = false)
+        (DeploymentLocation Location, DeploymentVersionFiles[] Files)[] candidates, DeploymentVersionRetention[] retained, bool verifiedPredecessor = false, bool automatic = false)
     {
-        if (!observed || current.LifecycleState != "Installed")
-            return new("", operation, application, hash, false, "当前部署尚未确认普通启动，或已退役；原构建保留。", [], retained, observed);
+        if ((!observed && !automatic) || current.LifecycleState != "Installed")
+            return new("", operation, application, hash, false, "当前部署尚未确认普通启动，或已退役；原构建保留。", [], retained, observed, automatic);
         var keep = retained.ToList();
+        if (current.PreviousDeployment is { } prior && !keep.Any(r => r.Root.Equals(prior.ReleaseRoot, StringComparison.OrdinalIgnoreCase)))
+            keep.Add(new(prior.ReleaseRoot, "保留的上一版本"));
         var eligible = new List<(DeploymentLocation Location, DeploymentVersionFiles[] Files, int Distance)>();
         foreach (var candidate in candidates)
         {
             var distance = DeploymentDistance(candidate.Location, current, history);
             if (candidate.Location.ApplicationId != application || candidate.Location.RuntimeAccountSid != current.RuntimeAccountSid || distance is not > 0)
                 keep.Add(new(candidate.Location.ReleaseRoot, "无法证明是本站当前部署之前的构建，保留原件"));
+            else if (automatic && distance == 1) keep.Add(new(candidate.Location.ReleaseRoot, "保留的上一版本"));
             else eligible.Add((candidate.Location, candidate.Files, distance.Value));
         }
         // The ordinary reader has already verified and retained a directly
         // registered predecessor. Otherwise keep the closest verified ancestor.
-        var fallback = verifiedPredecessor ? default : eligible.OrderBy(c => c.Distance).FirstOrDefault();
+        var fallback = verifiedPredecessor || automatic && current.PreviousDeployment is not null ? default : eligible.OrderBy(c => c.Distance).FirstOrDefault();
         if (fallback.Location is not null) keep.Add(new(fallback.Location.ReleaseRoot, "最近一个可核验兼容回滚候选"));
         var remove = eligible.Where(c => c.Location != fallback.Location && !keep.Any(r => r.Root.Equals(c.Location.ReleaseRoot, StringComparison.OrdinalIgnoreCase)))
             .SelectMany(c => c.Files).ToArray();
-        var identity = VersionPruneIdentity(application, operation, hash, remove, observed);
+        var identity = VersionPruneIdentity(application, operation, hash, remove, observed, automatic);
         var result = new DeploymentPrunePlan(identity, operation, application, hash, remove.Length > 0,
-            remove.Length > 0 ? "仅删除列出的历史构建和维护缓存；完整备份后执行，业务数据及原回执保留。" : "没有可安全删除的旧构建；当前、回滚候选及证据不足项保留。",
-            remove, keep.ToArray(), observed);
+            remove.Length > 0 ? "仅删除列出的历史构建和维护缓存；业务数据及原回执保留。" : "没有可安全删除的旧构建；当前、回滚候选及证据不足项保留。",
+            remove, keep.ToArray(), observed, automatic);
         if (System.Text.Encoding.UTF8.GetByteCount(Wire.Encode(result)) > 3 * 1024 * 1024)
-            return new("", operation, application, hash, false, "清理清单超过固定预算，保留所有版本。", [], keep.ToArray(), observed);
+            return new("", operation, application, hash, false, "清理清单超过固定预算，保留所有版本。", [], keep.ToArray(), observed, automatic);
         return result;
     }
 
@@ -193,14 +199,40 @@ public static partial class WindowsDeploymentSetup
     [SupportedOSPlatform("windows")]
     public static DeploymentPruneReceipt PruneVersions(DeploymentPrunePlan reviewed, MaintenanceExecution? execution = null)
     {
+        if (reviewed.Automatic) throw new InvalidDataException("自动轮转只能由已提交的安装启动。");
+        return PruneVersionsCore(reviewed.ApplicationId, reviewed.OperationId, reviewed.OrdinaryStartupConfirmed, false, reviewed.Identity, execution)
+            ?? throw new InvalidOperationException("版本清理计划已变化，请重新检查。");
+    }
+
+    [SupportedOSPlatform("windows")]
+    public static void TryAutoPruneOldVersions(string applicationId)
+    {
+        if (ProductDeploymentCatalog.Find(applicationId)?.UsesProgramUseLock != true) return;
+        try
+        {
+            var receipt = PruneVersionsCore(applicationId, Wire.Id(), false, true, null, null);
+            if (receipt?.Status is "Partial" or "CompletedWithRetainedFiles")
+                System.Diagnostics.Trace.TraceWarning("Version rotation {0}: {1}", receipt.OperationId, receipt.Status);
+        }
+        catch (Exception error)
+        {
+            System.Diagnostics.Trace.TraceWarning("Version rotation skipped: {0}", WindowsInstallationError.Safe(error.Message));
+        }
+    }
+
+    [SupportedOSPlatform("windows")]
+    static DeploymentPruneReceipt? PruneVersionsCore(string application, string operation, bool observed, bool automatic, string? identityHash, MaintenanceExecution? execution)
+    {
         MachineRuntimePolicy.RequireExtensionInstallerAuthority();
-        _ = PruneFile(reviewed.ApplicationId, reviewed.OperationId);
-        using var lease = new FileStream(Path.Combine(MachineRoot, "deployments", reviewed.ApplicationId + ".lease"), FileMode.Open, FileAccess.ReadWrite, FileShare.None);
-        var path = PruneFile(reviewed.ApplicationId, reviewed.OperationId);
+        var path = PruneFile(application, operation);
+        using var lease = new FileStream(Path.Combine(MachineRoot, "deployments", application + ".lease"), FileMode.Open, FileAccess.ReadWrite, FileShare.None);
         if (File.Exists(path)) throw new InstallationOutcomeUnknownException("原清理记录已存在，请核对或续办原次，不能换清单重复提交。");
-        using var otherDeployments = AcquireOtherPurgeDeployments(reviewed.ApplicationId, MachineRoot);
-        var actual = PlanVersionPruningCore(reviewed.ApplicationId, reviewed.OperationId, reviewed.OrdinaryStartupConfirmed);
-        if (!actual.Allowed || actual.Identity != reviewed.Identity) throw new InvalidOperationException("版本清理计划已变化，请重新检查。");
+        using var otherDeployments = AcquireOtherPurgeDeployments(application, MachineRoot);
+        var actual = PlanVersionPruningCore(application, operation, observed, automatic);
+        if (automatic)
+            foreach (var item in actual.Retain.Where(r => r.Reason.StartsWith("保留：", StringComparison.Ordinal)))
+                System.Diagnostics.Trace.TraceInformation("Version rotation retained a build: {0}", item.Reason);
+        if (!actual.Allowed || identityHash is not null && actual.Identity != identityHash) return null;
         using var identity = WindowsIdentity.GetCurrent();
         var record = new DeploymentPruneRecord(1, DateTimeOffset.UtcNow, actual, "Prepared", [], identity.User!.Value);
         var current = Current(actual.ApplicationId)!;
@@ -241,8 +273,10 @@ public static partial class WindowsDeploymentSetup
         }
     }
 
-    static string VersionPruneIdentity(string application, string operation, string hash, DeploymentVersionFiles[] remove, bool ordinaryStartupConfirmed)
-        => Wire.Hash(Wire.Encode(new { application, operation, hash, remove, ordinaryStartupConfirmed }));
+    static string VersionPruneIdentity(string application, string operation, string hash, DeploymentVersionFiles[] remove, bool ordinaryStartupConfirmed, bool automatic)
+        => Wire.Hash(automatic
+            ? Wire.Encode(new { application, operation, hash, remove, automatic })
+            : Wire.Encode(new { application, operation, hash, remove, ordinaryStartupConfirmed }));
 
     static void RequirePruneExcludesCurrent(DeploymentPrunePlan plan, DeploymentLocation current)
     {
@@ -279,7 +313,7 @@ public static partial class WindowsDeploymentSetup
     internal static DeploymentPruneReceipt ApplyVersionPruning(DeploymentPruneRecord record, string path, Func<string> registrationHash,
         Action<DeploymentPruneRecord> save, MaintenanceExecution? execution = null, bool referencesRevalidated = false)
     {
-        if (!record.Plan.Allowed || !record.Plan.OrdinaryStartupConfirmed || !referencesRevalidated && registrationHash() != record.Plan.ExpectedRegistrationHash)
+        if (!record.Plan.Allowed || (!record.Plan.OrdinaryStartupConfirmed && !record.Plan.Automatic) || !referencesRevalidated && registrationHash() != record.Plan.ExpectedRegistrationHash)
             throw new InvalidOperationException("登记或普通启动确认不符合原清理计划。");
         if (record.Plan.Delete.Any(d => record.Plan.Retain.Any(r => TrustedProgramRoots.Contains(d.Root, r.Root) || TrustedProgramRoots.Contains(r.Root, d.Root))))
             throw new InvalidDataException("删除范围与保留版本重叠。");
@@ -350,7 +384,7 @@ public static partial class WindowsDeploymentSetup
         if (new FileInfo(path).Length > 4 * 1024 * 1024) throw new InvalidDataException("原版本清理记录超出预算。");
         var record = Wire.Decode<DeploymentPruneRecord>(File.ReadAllText(path));
         if (record.SchemaVersion != 1 || record.Plan.ApplicationId != application || record.Plan.OperationId != operation ||
-            record.Plan.Identity != VersionPruneIdentity(application, operation, record.Plan.ExpectedRegistrationHash, record.Plan.Delete, record.Plan.OrdinaryStartupConfirmed) ||
+            record.Plan.Identity != VersionPruneIdentity(application, operation, record.Plan.ExpectedRegistrationHash, record.Plan.Delete, record.Plan.OrdinaryStartupConfirmed, record.Plan.Automatic) ||
             record.Status is not ("Prepared" or "Partial" or "NotStarted" or "Completed" or "CompletedWithRetainedFiles" or "RetainedUnverified")) throw new InvalidDataException("原版本清理记录身份或状态无效。");
         return record;
     }
@@ -445,7 +479,7 @@ public static partial class WindowsDeploymentSetup
         var files = Directory.EnumerateFiles(directory, application + ".prune-*.json").Take(129).ToArray();
         if (files.Length > 128) throw new InvalidDataException("版本清理回执超出核对预算。");
         foreach (var file in files)
-            if (ReadPrune(application, Path.GetFileNameWithoutExtension(file)[(application.Length + ".prune-".Length)..]).Status is "Prepared" or "Partial")
+            if (ReadPrune(application, Path.GetFileNameWithoutExtension(file)[(application.Length + ".prune-".Length)..]) is { Plan.Automatic: false, Status: "Prepared" or "Partial" })
                 throw new InstallationOutcomeUnknownException("原版本清理尚未结束，请先核对或续办原清单。");
     }
 }

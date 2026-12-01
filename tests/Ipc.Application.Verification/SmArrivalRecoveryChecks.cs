@@ -135,7 +135,7 @@ internal static class SmArrivalRecoveryChecks
         var path = Path.Combine(root, "heartbeat-consistent.db");
         try
         {
-            await LifecycleOptimization.AfterMonitorDrain(h.App, async () =>
+            await MonitorDrainFixture.AfterMonitorDrain(h.App, async () =>
             {
                 backup = Task.Run(() => h.App.BackupAsync(path, default));
                 await BackupConsistency.AwaitBoundary(entered.Task, backup);

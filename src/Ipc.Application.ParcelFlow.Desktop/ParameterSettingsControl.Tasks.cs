@@ -153,8 +153,9 @@ public sealed partial class ParameterSettingsControl
             display.NavigationTitle = "3. 显示与提示音";
             foreach (var page in pages.Where(p => p.NavigationTitle is null)) page.Applicable = () => false;
         }
+        locations.TryGetValue("WorkstationPage", out var workstationPage);
         foreach (var page in pages)
             page.TaskGroup = FirstConfiguration ? page.Category switch { 0 => "本站与 RCS", 1 => "识读规则", 2 => "左右相机", 3 => "本站与 RCS", _ => "检查与完成" } :
-                ReferenceEquals(page, station) ? "本站接入" : page.Category == 2 ? "相机" : page.Title == "条码筛选" ? "分拣规则" : page.Title is "数据与记录" or "自动备份" or "显示偏好" or "显示与提示音" ? "系统维护" : "高级";
+                ReferenceEquals(page, station) ? "本站接入" : page.Category == 2 ? "相机" : page.Title == "条码筛选" ? "分拣规则" : ReferenceEquals(page, workstationPage?.Page) || page.Title is "数据与记录" or "自动备份" or "显示偏好" or "显示与提示音" ? "系统维护" : "高级";
     }
 }

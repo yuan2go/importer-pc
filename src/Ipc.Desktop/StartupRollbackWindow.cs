@@ -25,22 +25,24 @@ sealed class StartupRollbackWindow : StartupWorkflowWindow
     internal Func<string?> LastOperation { get; set; } = () => WindowsDeploymentSetup.RollbackOperationToInspect(ParcelStartupServices.ApplicationId);
     internal Func<string> RegistrationHash { get; set; } = () => Wire.FileHash(WindowsDeploymentSetup.Registration(ParcelStartupServices.ApplicationId));
 
-    public StartupRollbackWindow(IManagementMode authority) : base("上一部署回滚 · 离线维护", applicationId: Ipc.Assembly.ParcelStartupServices.ApplicationId)
+    public StartupRollbackWindow(IManagementMode authority, string dataRoot) : base(UiText.Get("Maintenance.RollbackPrevious"), applicationId: Ipc.Assembly.ParcelStartupServices.ApplicationId)
     {
         this.authority = authority;
         Width = 780; Height = 590; MinHeight = 420;
-        WorkflowHeading.Text = "回滚到上一部署";
-        Note("仅切换程序，当前数据库、已生效及待生效配置、原请求和编号原账保留。设备不会自动启动。目标已清理或不完整时不能回滚。");
-        destination = Field("回滚前完整备份位置", "", _ => { reviewed = null; UpdateActions(); });
+        WorkflowHeading.Text = UiText.Get("Maintenance.RollbackPrevious");
+        Note(UiText.Get("Maintenance.RollbackHelp"));
+        var backupDirectory = Path.Combine(Path.GetFullPath(dataRoot), "backups");
+        var filename = "before-rollback-" + DateTime.Now.ToString("yyyyMMdd-HHmmss") + "-" + Wire.Id()[..8] + ".db";
+        destination = Field(UiText.Get("Maintenance.RollbackBackupDestination"), Path.Combine(backupDirectory, filename), _ => { reviewed = null; UpdateActions(); });
         AutomationProperties.SetAutomationId(destination, "Rollback.BackupDestination");
-        var choose = new Button { Content = "选择备份位置…", MinHeight = 44, HorizontalAlignment = HorizontalAlignment.Left };
+        var choose = new Button { Content = UiText.Get("Ops.ChooseBackupDirectory"), MinHeight = 44, HorizontalAlignment = HorizontalAlignment.Left };
         choose.Click += (_, _) =>
         {
-            var picker = new SaveFileDialog { Title = "回滚前完整备份", FileName = "before-rollback-" + DateTime.Now.ToString("yyyyMMdd-HHmmss") + ".db", Filter = "完整备份数据库|*.db" };
-            if (picker.ShowDialog(this) == true) destination.Text = picker.FileName;
+            var picker = new OpenFolderDialog { Title = UiText.Get("Ops.ChooseBackupDirectory") };
+            if (picker.ShowDialog(this) == true) destination.Text = Path.Combine(picker.FolderName, filename);
         };
         Body.Children.Add(choose); Body.Children.Add(evidence);
-        plan = Action("检查回滚", async () =>
+        plan = Action(UiText.Get("Maintenance.CheckRollback"), async () =>
         {
             await RequireAuthority();
             if (string.IsNullOrWhiteSpace(destination.Text)) throw new InvalidOperationException("先选择新的完整备份位置。");
@@ -52,7 +54,7 @@ sealed class StartupRollbackWindow : StartupWorkflowWindow
             evidence.Text = Describe(deployment) + "\n运行责任：" + reviewed.Business?.OperatorSummary;
             Message(deployment.Allowed && reviewed.Business?.Allowed == true ? "检查通过。请核对当前和目标构建后明确回滚。" : "尚不能回滚，原程序和数据保留，请查看检查结果。");
         });
-        execute = Action("回滚到上一部署", async () =>
+        execute = Action(UiText.Get("Maintenance.RollbackPrevious"), async () =>
         {
             await RequireAuthority();
             var review = reviewed ?? throw new InvalidOperationException("先检查回滚条件。");
@@ -65,7 +67,7 @@ sealed class StartupRollbackWindow : StartupWorkflowWindow
         });
         inspect = Action("核对原回滚", async () => await InspectOriginal(false), readOnly: true);
         repair = Action("修复原系统入口", async () => await InspectOriginal(true), readOnly: true);
-        var close = Action("关闭", () => { Busy = false; Close(); return Task.CompletedTask; }, readOnly: true);
+        var close = Action(UiText.Get("Common.Close"), () => { Busy = false; Close(); return Task.CompletedTask; }, readOnly: true);
         close.IsCancel = true;
         foreach (var (button, name) in new[] { (plan, "Review"), (execute, "Execute"), (inspect, "Inspect"), (repair, "Repair"), (close, "Close") })
             AutomationProperties.SetAutomationId(button, "Rollback." + name);
@@ -75,7 +77,7 @@ sealed class StartupRollbackWindow : StartupWorkflowWindow
             await RequireAuthority();
             originalOperation = LastOperation();
             if (originalOperation is not null) await InspectOriginal(false);
-            else Message("选择新的备份位置，再检查上一部署及运行责任。");
+            else Message(UiText.Get("Maintenance.RollbackReady"));
         });
     }
     async Task RequireAuthority()

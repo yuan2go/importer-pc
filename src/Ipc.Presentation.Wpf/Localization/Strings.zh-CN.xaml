@@ -1457,7 +1457,7 @@
   <sys:String x:Key="Ops.ExportDiagnostics" xml:space="preserve">导出诊断包…</sys:String>
   <sys:String x:Key="Ops.DiagnosticsFile" xml:space="preserve">诊断包</sys:String>
   <sys:String x:Key="Ops.Exporting" xml:space="preserve">正在导出诊断包…</sys:String>
-  <sys:String x:Key="Ops.ExportHelp" xml:space="preserve">导出系统日志和当前设备状态。</sys:String>
+  <sys:String x:Key="Ops.ExportHelp" xml:space="preserve">导出运行事件、脱敏站点状态和最近的维护结果。</sys:String>
   <sys:String x:Key="Ops.BackupPauseHint" xml:space="preserve">备份前会暂停接收新包裹。</sys:String>
   <sys:String x:Key="Ops.ManageBackups" xml:space="preserve">管理备份</sys:String>
   <sys:String x:Key="Ops.BackupHelp" xml:space="preserve">核验、导出或清理备份。</sys:String>
@@ -1475,7 +1475,7 @@
   <sys:String x:Key="Ops.TraceTaskHelp" xml:space="preserve">用任务号查找作业记录和日志。</sys:String>
   <sys:String x:Key="Ops.OfflineMaintenanceTitle" xml:space="preserve">打开离线维护</sys:String>
   <sys:String x:Key="Ops.OfflineMaintenanceGroup" xml:space="preserve">离线维护</sys:String>
-  <sys:String x:Key="Ops.OfflineMaintenanceScope" xml:space="preserve">管理备份、配置、恢复、回滚、清理和卸载。</sys:String>
+  <sys:String x:Key="Ops.OfflineMaintenanceScope" xml:space="preserve">修复启动、恢复或回退、导出诊断、卸载软件。</sys:String>
   <sys:String x:Key="Ops.BackupFile" xml:space="preserve">完整备份数据库</sys:String>
   <sys:String x:Key="Ops.BackupConfirm" xml:space="preserve">备份会暂停接收新包裹。完成后，请检查工作站并恢复供包。</sys:String>
   <sys:String x:Key="Ops.BackupNotStarted" xml:space="preserve">尚未确认暂停。请检查工作站后再创建备份。</sys:String>
@@ -1911,4 +1911,69 @@
   <sys:String x:Key="Settings.ChangeActivation" xml:space="preserve">生效方式</sys:String>
   <sys:String x:Key="Management.MinutesLeft" xml:space="preserve">授权剩余 {0} 分钟</sys:String>
   <sys:String x:Key="Settings.BusinessReadOnly" xml:space="preserve">业务参数只读</sys:String>
+  <sys:String x:Key="Ops.BackupAndRestore" xml:space="preserve">备份与还原</sys:String>
+  <sys:String x:Key="Ops.BackupAndRestoreHelp" xml:space="preserve">创建完整备份。可核验、导出或删除备份，恢复请进入离线维护。</sys:String>
+  <sys:String x:Key="Ops.BackupNow" xml:space="preserve">立即备份</sys:String>
+  <sys:String x:Key="Ops.ChooseBackupDirectory" xml:space="preserve">更改目录…</sys:String>
+  <sys:String x:Key="Ops.BackupPausing" xml:space="preserve">正在暂停供包并等待在途工作完成，随后创建备份。</sys:String>
+  <sys:String x:Key="Ops.ActiveExceptions" xml:space="preserve">待核对的异常</sys:String>
+  <sys:String x:Key="Ops.RecoverLeft" xml:space="preserve">解除左工位拦截</sys:String>
+  <sys:String x:Key="Ops.RecoverRight" xml:space="preserve">解除右工位拦截</sys:String>
+  <sys:String x:Key="Ops.ConfirmRestoreHandoff" xml:space="preserve">确认恢复交接</sys:String>
+  <sys:String x:Key="BackupSet.Directory" xml:space="preserve">完整备份目录</sys:String>
+  <sys:String x:Key="BackupSet.Time" xml:space="preserve">时间</sys:String>
+  <sys:String x:Key="BackupSet.Size" xml:space="preserve">大小（字节）</sys:String>
+  <sys:String x:Key="BackupSet.Status" xml:space="preserve">完整性</sys:String>
+  <sys:String x:Key="BackupSet.ExportTo" xml:space="preserve">导出到…</sys:String>
+  <sys:String x:Key="BackupSet.Delete" xml:space="preserve">删除…</sys:String>
+  <sys:String x:Key="BackupSet.InspectExport" xml:space="preserve">核对原导出</sys:String>
+  <sys:String x:Key="BackupSet.InspectDeletion" xml:space="preserve">核对原删除</sys:String>
+  <sys:String x:Key="BackupSet.ContinueDeletion" xml:space="preserve">继续原删除…</sys:String>
+  <sys:String x:Key="Maintenance.Title" xml:space="preserve">离线维护</sys:String>
+  <sys:String x:Key="Maintenance.RepairConfig" xml:space="preserve">修复配置与启动</sys:String>
+  <sys:String x:Key="Maintenance.RepairConfigHelp" xml:space="preserve">检查本站配置。必要时恢复上次生效的设置，再重试启动。</sys:String>
+  <sys:String x:Key="Maintenance.CheckStartup" xml:space="preserve">打开启动修复</sys:String>
+  <sys:String x:Key="Maintenance.RestoreOrRollback" xml:space="preserve">恢复备份 / 回退上一版本</sys:String>
+  <sys:String x:Key="Maintenance.RestoreOrRollbackHelp" xml:space="preserve">从完整备份恢复本站数据，或切换到上一安装版本。</sys:String>
+  <sys:String x:Key="Maintenance.RestoreBackup" xml:space="preserve">恢复备份</sys:String>
+  <sys:String x:Key="Maintenance.RestoreBackupHelp" xml:space="preserve">选择完整备份并核验恢复目标。</sys:String>
+  <sys:String x:Key="Maintenance.RollbackPrevious" xml:space="preserve">回退上一版本</sys:String>
+  <sys:String x:Key="Maintenance.ExportLogs" xml:space="preserve">导出诊断日志</sys:String>
+  <sys:String x:Key="Maintenance.ExportLogsHelp" xml:space="preserve">将运行日志摘要与最近维护结果打包为 ZIP。</sys:String>
+  <sys:String x:Key="Maintenance.ExportZip" xml:space="preserve">导出 ZIP…</sys:String>
+  <sys:String x:Key="Maintenance.Uninstall" xml:space="preserve">卸载程序</sys:String>
+  <sys:String x:Key="Maintenance.UninstallHelp" xml:space="preserve">打开独立卸载程序，核对卸载范围。</sys:String>
+  <sys:String x:Key="Maintenance.OpenUninstaller" xml:space="preserve">打开卸载程序</sys:String>
+  <sys:String x:Key="Maintenance.StartSoftware" xml:space="preserve">启动软件</sys:String>
+  <sys:String x:Key="Maintenance.OpeningUninstaller" xml:space="preserve">正在核验卸载程序…</sys:String>
+  <sys:String x:Key="Maintenance.Exporting" xml:space="preserve">正在导出诊断日志…</sys:String>
+  <sys:String x:Key="Maintenance.Exported" xml:space="preserve">诊断 ZIP 已保存</sys:String>
+  <sys:String x:Key="Maintenance.ExportCancelled" xml:space="preserve">诊断导出已取消</sys:String>
+  <sys:String x:Key="Maintenance.ActionFailed" xml:space="preserve">维护操作未完成。{0}</sys:String>
+  <sys:String x:Key="Maintenance.CheckConfig" xml:space="preserve">检查配置</sys:String>
+  <sys:String x:Key="Maintenance.CheckPassed" xml:space="preserve">当前配置检查通过。</sys:String>
+  <sys:String x:Key="Maintenance.CheckFailed" xml:space="preserve">无法读取配置。请核对目录与错误详情，或通过离线维护恢复完整备份。</sys:String>
+  <sys:String x:Key="Maintenance.ResetDefault" xml:space="preserve">恢复默认配置</sys:String>
+  <sys:String x:Key="Maintenance.ResetDefaultHelp" xml:space="preserve">使用本站当前已生效的配置替换待生效修改。原配置记录和业务数据保留。</sys:String>
+  <sys:String x:Key="Maintenance.ResetComplete" xml:space="preserve">本站启动基线已确认。重试启动时将重新检查配置。</sys:String>
+  <sys:String x:Key="Maintenance.RetryStartup" xml:space="preserve">重试启动</sys:String>
+  <sys:String x:Key="Maintenance.ConfigDirectory" xml:space="preserve">配置目录</sys:String>
+  <sys:String x:Key="Maintenance.DataDirectory" xml:space="preserve">数据目录</sys:String>
+  <sys:String x:Key="Maintenance.ActionUnavailable" xml:space="preserve">当前无法执行此操作。请先检查原配置或原操作结果。</sys:String>
+  <sys:String x:Key="Maintenance.RollbackHelp" xml:space="preserve">回退前会创建完整备份。回退只切换程序，业务库、配置和原请求保留。</sys:String>
+  <sys:String x:Key="Maintenance.RollbackBackupDestination" xml:space="preserve">回退前的完整备份</sys:String>
+  <sys:String x:Key="Maintenance.RollbackReady" xml:space="preserve">已选择默认备份位置。检查通过后可回退。</sys:String>
+  <sys:String x:Key="Maintenance.CheckRollback" xml:space="preserve">检查回退条件</sys:String>
+  <sys:String x:Key="Maintenance.RestoreBackupFile" xml:space="preserve">完整备份数据库</sys:String>
+  <sys:String x:Key="Maintenance.SelectBackup" xml:space="preserve">选择完整备份…</sys:String>
+  <sys:String x:Key="Maintenance.RestoreDestination" xml:space="preserve">恢复到新目录</sys:String>
+  <sys:String x:Key="Maintenance.RestoreChoosePaths" xml:space="preserve">选择完整备份和新目录，或核对上次恢复结果。</sys:String>
+  <sys:String x:Key="Ops.ReviewLeftTitle" xml:space="preserve">核对左位未决请求</sys:String>
+  <sys:String x:Key="Ops.ReviewRightTitle" xml:space="preserve">核对右位未决请求</sys:String>
+  <sys:String x:Key="Ops.LaneStillDisabling" xml:space="preserve">请在工作站停用该投递位。停用完成后，可在此记录原请求的核对结果。</sys:String>
+  <sys:String x:Key="Ops.RemoteReviewInstructions" xml:space="preserve">在客户 RCS 核对原取格口请求已完成绑定或被明确取消，且不能迟到绑定。确认旧心跳成员变更已结束、当前停用状态已确认。</sys:String>
+  <sys:String x:Key="Ops.RemoteReviewEvidence" xml:space="preserve">填写客户日志、工单或核对人员及结论。超时和新心跳不能证明原请求已结束。</sys:String>
+  <sys:String x:Key="Ops.RecordRemoteReview" xml:space="preserve">记录核对结果</sys:String>
+  <sys:String x:Key="Ops.RemoteReviewEvidenceRequired" xml:space="preserve">请填写实际外部核对依据。</sys:String>
+  <sys:String x:Key="Ops.RemoteReviewChanged" xml:space="preserve">原请求或工作站已变化。请关闭此窗口后重新核对。</sys:String>
 </ResourceDictionary>

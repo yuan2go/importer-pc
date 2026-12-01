@@ -16,6 +16,7 @@ static class OperatorAdministration
     { try { await action(); throw new Exception("Expected rejection: " + message); } catch (T) { Check(true, message); } }
     public static async Task Run(string workspace, string root)
     {
+        await DelegatedOperationLifetime(Path.Combine(root, "operation-lifetime"));
         var data = Path.Combine(root, "admin-log-data"); var admin = LocalManagementMode.ForRoot(data);
         var password = "Synthetic-" + Guid.NewGuid().ToString("N");
         var simpleRoot = Path.Combine(root, "five-character-mode"); var simple = new LocalManagementMode(simpleRoot);
@@ -225,6 +226,21 @@ static class OperatorAdministration
         await unknown.StopAsync(default);
         await CurrentParameterAuthorityChecks.Run(workspace, Path.Combine(root, "parameter-authority"));
     }
+    public static async Task VerifySelectionRelease(string root)
+    {
+        var mode = new LocalManagementMode(Path.Combine(root, "log-authority")); mode.ConfigurePassword("13579"); mode.Enter("13579");
+        var directory = Path.Combine(root, "isolated-logs"); Directory.CreateDirectory(directory);
+        File.WriteAllText(Path.Combine(directory, "runtime.jsonl"), System.Text.Json.JsonSerializer.Serialize(new { At = DateTimeOffset.UtcNow, Message = "LIA original log" }) + "\n");
+        using var reader = new SoftwareLogReader(directory, mode);
+        var query = new SoftwareLogQuery(DateTimeOffset.UtcNow.AddMinutes(-1), DateTimeOffset.UtcNow.AddMinutes(1));
+        var page = await reader.QueryAsync(query, null, 0, default); Check(reader.OpenSources == 1, "real software-log selection pins its actual source file");
+        reader.Release(page.Selection); reader.Release(page.Selection);
+        Check(reader.OpenSources == 0, "leaving/replacing a log selection releases pinned source handles idempotently");
+        reader.BeforeSourceRead = () => throw new IOException("Synthetic source read interruption");
+        await Reject<IOException>(() => reader.QueryAsync(query, null, 0, default), "new-query source failure remains observable");
+        Check(reader.OpenSources == 0, "failed new query retires its unpublished selection and all source handles");
+    }
+
     internal static async Task DelegatedOperationLifetime(string root)
     {
         var now = DateTimeOffset.UtcNow; var originalNow = now;

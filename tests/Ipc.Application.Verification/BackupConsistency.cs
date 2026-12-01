@@ -69,7 +69,7 @@ internal static class BackupConsistency
         var backup = Path.Combine(root, "external.db"); Task<BusinessReceipt> work = null!;
         try
         {
-            await LifecycleOptimization.AfterMonitorDrain(h.App, async () =>
+            await MonitorDrainFixture.AfterMonitorDrain(h.App, async () =>
             {
                 work = Task.Run(() => h.App.BackupAsync(backup, cancellation.Token));
                 await AwaitBoundary(entered.Task, work);
@@ -160,7 +160,7 @@ internal static class BackupConsistency
         ExtensionStore.AtomicWrite(Path.Combine(h.Launch.ConfigurationDirectory, "business.json"), h.Config with { BackupSchedule = new(target, 15, 10) });
         await h.StartAsync(); await ManagementModeFixture.Authorize(h.App); await Command(h.App, "Pause");
         var now = DateTimeOffset.UtcNow;
-        await LifecycleOptimization.AfterMonitorDrain(h.App, async () =>
+        await MonitorDrainFixture.AfterMonitorDrain(h.App, async () =>
         {
             await h.App.CheckScheduledBackupAsync(now);
             await h.App.CheckScheduledBackupAsync(now.AddMinutes(16));
@@ -179,7 +179,7 @@ internal static class BackupConsistency
         try
         {
             var manualDestination = Path.Combine(root, "manual-failed.db");
-            await LifecycleOptimization.AfterMonitorDrain(h.App, async () =>
+            await MonitorDrainFixture.AfterMonitorDrain(h.App, async () =>
             {
                 try { await h.App.BackupAsync(manualDestination); throw new Exception("Target copy fault returned success"); }
                 catch (BackupCopyFailure error) when (mode != "custody-destination")
@@ -227,7 +227,7 @@ internal static class BackupConsistency
         {
             try
             {
-                await LifecycleOptimization.AfterMonitorDrain(h.App, () => h.App.BackupAsync(destination));
+                await MonitorDrainFixture.AfterMonitorDrain(h.App, () => h.App.BackupAsync(destination));
                 throw new InvalidOperationException("Damaged source accepted");
             }
             catch (RecoveryFileFailure error)
@@ -285,7 +285,7 @@ internal static class BackupConsistency
         // A concurrent actual backup owns the fence when the schedule tries to run.
         var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously); using var release = new ManualResetEventSlim();
         h.App.BackupBoundary = phase => { if (phase == "Inventory") { entered.TrySetResult(); if (!release.Wait(TimeSpan.FromSeconds(10))) throw new TimeoutException(); } };
-        await LifecycleOptimization.AfterMonitorDrain(h.App, async () =>
+        await MonitorDrainFixture.AfterMonitorDrain(h.App, async () =>
         {
             var manual = Task.Run(() => h.App.BackupAsync(Path.Combine(root, "manual.db")));
             try

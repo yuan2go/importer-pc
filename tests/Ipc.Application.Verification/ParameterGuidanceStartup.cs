@@ -106,6 +106,31 @@ static class ParameterGuidanceStartup
                 "daily deferred configuration saves through the existing Pending revision without applying it or creating requests");
             await app.StopAsync(default);
         }
+        var data = Path.Combine(launch.DataRoot, c.Mode.ToString(), c.StationId, c.ApplicationId);
+        var configuration = Path.Combine(data, "configuration.json");
+        var businessDatabase = Path.Combine(data, c.ApplicationId + ".db");
+        var original = ConfigurationRevisions<ParcelConfiguration>.ReadCurrentEnvelope(File.ReadAllText(configuration));
+        var configurationHash = Wire.FileHash(configuration);
+        var databaseHash = Wire.FileHash(businessDatabase);
+        var authorized = false;
+        await using var repair = new ParcelStartupMaintenance(launch, flow, () => new ParcelCapabilityFactory(launch),
+            () => { if (!authorized) throw new UnauthorizedAccessException(); })
+        {
+            MaintenanceWorkspace = () => Directory.CreateDirectory(Path.Combine(root, "maintenance-" + Wire.Id())).FullName
+        };
+        try { await repair.ResetToStartupBaselineAsync(configurationHash); throw new Exception("Baseline reset accepted without authority."); }
+        catch (UnauthorizedAccessException) { }
+        authorized = true;
+        try { await repair.ResetToStartupBaselineAsync("stale"); throw new Exception("Baseline reset accepted a stale configuration hash."); }
+        catch (InvalidOperationException error) when (error.Message.Contains("配置已变化", StringComparison.Ordinal)) { }
+        Check(Wire.FileHash(configuration) == configurationHash && Wire.FileHash(businessDatabase) == databaseHash,
+            "baseline reset rejects absent authority and stale configuration without writing either store");
+        await repair.ResetToStartupBaselineAsync(configurationHash);
+        var restored = ConfigurationRevisions<ParcelConfiguration>.ReadCurrentEnvelope(File.ReadAllText(configuration));
+        Check(restored.Revision == original.Revision + 1 &&
+            Wire.Encode(restored.Pending) == Wire.Encode(original.Effective) &&
+            Wire.Encode(restored.Effective) == Wire.Encode(original.Effective) && Wire.FileHash(businessDatabase) == databaseHash,
+            "offline reset stages the station's effective configuration and preserves its database and identity");
         Console.WriteLine("PASS PGS01 COMPLETE");
     }
 }

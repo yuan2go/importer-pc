@@ -405,7 +405,7 @@ internal static class SmRoundLifecycle
         var beforeBackup = await h.App.SnapshotAsync();
         Check((await h.App.CommandAsync(new(Wire.Id(), beforeBackup.Revision, "Pause"))).Status == "Persisted", "T17 backup uses the original paused custody fence");
         var backup = Path.Combine(root, "round-custody.db");
-        var backupReceipt = await LifecycleOptimization.AfterMonitorDrain(h.App, async () =>
+        var backupReceipt = await MonitorDrainFixture.AfterMonitorDrain(h.App, async () =>
         {
             Check(await SmRoundFixture.CompletedHeartbeatAsync(h.App) == RcsHeartbeatResult.Received,
                 "T17 complete backup waits for the real heartbeat response and its completion");

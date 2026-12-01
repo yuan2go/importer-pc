@@ -136,7 +136,7 @@ static partial class ArchitectureQuality
             // Wait for every configured port in this fixture to reach the
             // pre-reservation boundary. Configure now allows Pending saves and
             // no longer proves that external receipt recovery has drained.
-            var inconclusive = await LifecycleOptimization.AfterMonitorDrain(app,
+            var inconclusive = await MonitorDrainFixture.AfterMonitorDrain(app,
                 () => Command(app, "ReconcileReceipt", occurrence, "Synthetic authority returned no result; retain original"),
                 c.CapabilityInstances!.Select(p => p.InstanceId).ToArray());
             Console.WriteLine("AQ original receipt recovery after health drain: " + Wire.Encode(inconclusive));
@@ -147,7 +147,7 @@ static partial class ArchitectureQuality
             await Wait(app, s => s.Operations.Any(o => o.AdmissionId == "unrelated-right" && o.State == ParcelState.SlotResolved));
             Check((await app.OperationAsync(op.Id))!.Wcs!.Attempts == 1, "unrelated position continues while old attachment retains one original WCS attempt");
             await Maintenance(app); await Wait(app, s => s.Availability?.Configure == true);
-            Check((await LifecycleOptimization.AfterMonitorDrain(app,
+            Check((await MonitorDrainFixture.AfterMonitorDrain(app,
                 () => app.BackupAsync(Path.Combine(root, "legacy-before.backup.db")),
                 c.CapabilityInstances!.Select(p => p.InstanceId).ToArray())).Status == "BackupCreated", "complete original-custody backup is confirmed after every health call drains");
         }
@@ -162,7 +162,7 @@ static partial class ArchitectureQuality
             await app.ExitManagementModeAsync();
             var denied = await Command(app, "ReconcileReceipt", occurrence, "Must authenticate first"); Check(denied.Status == "Rejected", "missing receipt recovery requires paused authenticated maintenance");
             await Maintenance(app); await Wait(app, s => s.Availability?.Configure == true);
-            var result = await LifecycleOptimization.AfterMonitorDrain(app,
+            var result = await MonitorDrainFixture.AfterMonitorDrain(app,
                 () => Command(app, "ReconcileReceipt", occurrence, "Original receiver queried; authoritative upload result and image verified"),
                 c.CapabilityInstances!.Select(p => p.InstanceId).ToArray());
             Check(result.Status == "OutcomeKnownRawMissing", "explicit recovery links business outcome to its own Query/T3 while original raw responsibility remains");

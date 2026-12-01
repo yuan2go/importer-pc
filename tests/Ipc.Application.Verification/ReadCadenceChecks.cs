@@ -107,12 +107,14 @@ static class ReadCadenceChecks
         await SetPaused(h, true);
         await h.TrayAsync(h.Left, TrayPresence.Absent);
         await SmRoundFixture.NextVehicleAsync(h.App, "left");
-        h.Api(h.Left).EnqueueNative(pixels, 104, [Symbol("SYNTH-CADENCE-B")]);
+        await CameraRoundHarness.Until(async () => (await h.App.SnapshotAsync()).Positions!
+            .Single(p => p.Id == "left").Arrival?.CameraBoundaryReady == true);
+        h.Api(h.Left).EnqueueNative(pixels, 104, [Symbol("SYNTH-CADENCE-B")], recognitionOnly: true);
         await Idle(h, "left", baseline.Processed + 4);
         var changed = await LastInput(h);
         Check(changed.Observation.Codes.Single() == "SYNTH-CADENCE-B" && (await h.App.ReadParcelPictureAsync(original, default)).Image is null,
             "a changed barcode remains a real input and retires the old image instead of being coalesced");
-        h.Api(h.Left).EnqueueNative(pixels, 105, [Symbol("SYNTH-CADENCE-B")]);
+        h.Api(h.Left).EnqueueNative(pixels, 105, [Symbol("SYNTH-CADENCE-B")], recognitionOnly: true);
         await CameraRoundHarness.Until(() => Task.FromResult(h.App.WorkerProgress().Single(p => p.Position == "left").ObservedOnly == after.ObservedOnly + 1));
         Check(h.Peer.Requests.Count == 1 && Wire.Encode((await h.App.OperationAsync(op.Id))!.Wcs) == frozen,
             "paused presence coalescing cannot mutate the previous unknown request or its original response");

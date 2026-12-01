@@ -34,7 +34,8 @@ static partial class ArchitectureQuality
         }
         var unavailable = new ParcelStartupMaintenance(launch, new Ipc.Application.Sportmaster.SportmasterFlow(), () => new UnavailablePendingFactory(new(launch), rejectedTimeout));
         var document = await unavailable.ReadAsync();
-        var report = await unavailable.CheckAsync(document.Candidate!);
+        if (document.Candidate is not { } candidate) throw new InvalidOperationException(string.Join(" / ", document.Diagnostics));
+        var report = await unavailable.CheckAsync(candidate);
         Check(document.ExistingConfiguration && document.Candidate?.TimeoutMs == rejectedTimeout && report.Checks.Any(x => x.Status == "FAIL") && DesktopLaunchOptions.StartupRoute(document) == DesktopStartupRoute.Runtime,
             "a statically unusable Pending remains an existing-runtime launch, never a new-station wizard");
         UnavailablePendingFactory? owner = null;

@@ -113,6 +113,15 @@ public static partial class WindowsDeploymentSetup
     public static DeploymentLocation Install(WindowsDeploymentRequest request, Action<WindowsDeploymentRequest> validateConfiguration,
         Action<WindowsDeploymentRequest> installPackages, Action<DeploymentLocation> createShortcuts, Action<WindowsInstallationStage>? progress, MaintenanceExecution? execution)
     {
+        var installed = InstallCore(request, validateConfiguration, installPackages, createShortcuts, progress, execution);
+        if (installed.PreviousDeployment is not null) TryAutoPruneOldVersions(request.ApplicationId);
+        return installed;
+    }
+
+    [SupportedOSPlatform("windows")]
+    static DeploymentLocation InstallCore(WindowsDeploymentRequest request, Action<WindowsDeploymentRequest> validateConfiguration,
+        Action<WindowsDeploymentRequest> installPackages, Action<DeploymentLocation> createShortcuts, Action<WindowsInstallationStage>? progress, MaintenanceExecution? execution)
+    {
         execution?.Checkpoint(); execution?.Report(MaintenanceStage.Checking);
         MachineRuntimePolicy.RequireExtensionInstallerAuthority();
         RequireCurrentInstallationRequest(request);

@@ -35,6 +35,7 @@ static partial class Program
         await CaptureRcsLeaseConflict(root, evidence, lines);
         await CaptureUncalibrated(root, evidence, lines);
         await VerifyPr10Settings(root, evidence, lines);
+        await CaptureOfflineMaintenance(evidence, lines);
 
         var build = typeof(Program).Assembly.GetCustomAttribute<AssemblyConfigurationAttribute>()!.Configuration;
         var operations = Environment.GetEnvironmentVariable("IPC_OPERATIONS_VERIFICATION_EXECUTABLE") ??
@@ -45,7 +46,7 @@ static partial class Program
         settings.ArgumentList.Add(operationsEvidence);
         settings.ArgumentList.Add("--smoke-screenshots");
         using var process = Process.Start(settings) ?? throw new InvalidOperationException("Unable to start the isolated operations fixture.");
-        try { await process.WaitForExitAsync().WaitAsync(TimeSpan.FromMinutes(2)); }
+        try { await process.WaitForExitAsync().WaitAsync(TimeSpan.FromMinutes(3)); }
         finally { if (!process.HasExited) process.Kill(entireProcessTree: true); }
         if (process.ExitCode != 0) throw new InvalidOperationException($"Operations screenshot process exited with {process.ExitCode}.");
         foreach (var png in Directory.EnumerateFiles(operationsEvidence, "*.png"))
@@ -70,6 +71,12 @@ static partial class Program
                 "pr10-settings-readonly-prefs-zh", "pr10-settings-readonly-prefs-ru",
                 "pr10-settings-direct-save-toast-zh", "pr10-settings-restart-prompt-zh", "pr10-operations-auth-60min-zh"
             })
+                archive.CreateEntryFromFile(Path.Combine(evidence, name + ".png"), name + ".png", CompressionLevel.Optimal);
+
+        using (var archive = ZipFile.Open(Path.Combine(evidence, "PR11-maintenance-cleanup-125dpi.zip"), ZipArchiveMode.Create))
+            foreach (var name in new[] { "pr11-ops-maintenance-clean-zh", "pr11-ops-maintenance-clean-ru",
+                "pr11-ops-maintenance-exception-banner-zh", "pr11-ops-params-clean-nav-and-tools-zh",
+                "pr11-offline-maintenance-center-zh", "pr11-offline-maintenance-center-ru" })
                 archive.CreateEntryFromFile(Path.Combine(evidence, name + ".png"), name + ".png", CompressionLevel.Optimal);
 
         if (File.Exists(Path.Combine(evidence, "pr7a-installer-step1-ru.png")))
@@ -508,6 +515,37 @@ static partial class Program
         }
     }
 
+    static async Task CaptureOfflineMaintenance(string evidence, List<string> lines)
+    {
+        var type = Assembly.Load("Ipc.Desktop").GetType("Ipc.Desktop.MaintenanceCenterWindow", throwOnError: true)!;
+        var launch = new BusinessLaunch(Path.Combine(evidence, "unused-config"), Path.Combine(evidence, "unused-data"), null, null);
+        var localization = new WorkstationLocalizationManager();
+        var originalLanguage = UiText.Language;
+        try
+        {
+            foreach (var language in new[] { "zh-CN", "ru-RU" })
+            {
+                localization.Apply(Application.Current.Resources, language);
+                var window = (Window)Activator.CreateInstance(type, [launch])!;
+                await using var owner = new NativeWindowOwner(window);
+                window.Show();
+                await Capture(window, 862, 582, evidence, "pr11-offline-maintenance-center-" + language[..2], lines);
+                var cards = Visuals<Border>(window).Where(card => AutomationProperties.GetAutomationId(card)
+                    .StartsWith("MaintenanceCard.", StringComparison.Ordinal)).ToArray();
+                var scroll = Visuals<ScrollViewer>(window).Single(view => view.Content is StackPanel);
+                var expected = new[] { "RepairConfig", "RestoreOrRollback", "ExportLogs", "Uninstall" }.Select(id => "MaintenanceCard." + id);
+                if (!cards.Select(AutomationProperties.GetAutomationId).SequenceEqual(expected) ||
+                    cards.Any(card => card.TranslatePoint(new Point(0, card.ActualHeight), scroll).Y > scroll.ViewportHeight) ||
+                    Visuals<Expander>(window).Any() || scroll.VerticalOffset != 0)
+                    throw new InvalidOperationException("Offline maintenance actions are missing or clipped at " + language);
+                if (language == "ru-RU" && Visuals<TextBlock>(window).Any(block => block.Text.Any(c => c is >= '\u3400' and <= '\u9fff')))
+                    throw new InvalidOperationException("Offline maintenance contains untranslated Russian text.");
+                lines.Add("PASS MAINTENANCE " + language + " four complete offline actions at the native viewport");
+            }
+        }
+        finally { localization.Apply(Application.Current.Resources, originalLanguage); }
+    }
+
     static async Task CaptureFirstConfiguration(string evidence, List<string> lines)
     {
         var launch = new BusinessLaunch(Path.Combine(evidence, "first-config"), Path.Combine(evidence, "first-data"), null, null);
@@ -550,9 +588,8 @@ static partial class Program
             return Wire.Encode(new { policy.HistoryDays, policy.DiagnosticLogDays, policy.AutomaticHistoryCleanup, policy.BackupEnabled,
                 policy.BackupDirectory, policy.BackupIntervalMinutes, policy.BackupMaximumSets });
         }
-        var original = StorageDraft();
-        if (option.IsChecked != false || option.ActualHeight < 44) throw new InvalidOperationException("Storage protection must default off and be touch sized.");
-        option.IsChecked = true;
+        if (option.IsChecked != true || option.ActualHeight < 44) throw new InvalidOperationException("Storage protection must default on for a new station and be touch sized.");
+        var recommended = StorageDraft();
         var protection = draftModel.Policy;
         if (protection.HistoryDays != "14" || protection.DiagnosticLogDays != "14" || !protection.AutomaticHistoryCleanup ||
             !protection.BackupEnabled || protection.BackupIntervalMinutes != "1440" ||
@@ -564,10 +601,20 @@ static partial class Program
         if (changes.Text.Length == 0 || changes.TranslatePoint(new Point(0, changes.ActualHeight), surface).Y > surface.ActualHeight - 64)
             throw new InvalidOperationException("The backup and retention differences are below the first-configuration viewport.");
         option.IsChecked = false;
-        if (StorageDraft() != original) throw new InvalidOperationException("Unchecking storage protection did not restore the exact values.");
-        lines.Add("PASS FIELD first configuration storage opt-in edits the schema-3 draft and restores the exact prior values");
-        var appearance = Visuals<Expander>(wizard).Single(panel => Equals(panel.Header, UiText.Get("Param.ExpandMaintenance")));
-        appearance.IsExpanded = true;
+        var prior = StorageDraft();
+        if (protection.AutomaticHistoryCleanup || protection.BackupEnabled || prior == recommended)
+            throw new InvalidOperationException("Unchecking the recommendation did not restore the original policy.");
+        option.IsChecked = true;
+        if (StorageDraft() != recommended) throw new InvalidOperationException("Rechecking did not recover the recommended policy.");
+        option.IsChecked = false;
+        if (StorageDraft() != prior) throw new InvalidOperationException("Unchecking did not restore the exact original values.");
+        editor.MovePrevious(); editor.ShowReview();
+        if (option.IsChecked != false || StorageDraft() != prior) throw new InvalidOperationException("Returning to the review changed an explicit opt-out.");
+        lines.Add("PASS FIELD first configuration defaults to 14-day storage protection and preserves a reversible explicit opt-out");
+        Expander? appearance = null;
+        await AwaitUi(() => (appearance = Visuals<Expander>(wizard).SingleOrDefault(panel =>
+            Equals(panel.Header, UiText.Get("Param.ExpandMaintenance")))) is { IsVisible: true });
+        appearance!.IsExpanded = true;
         await AwaitUi(() => Visuals<ComboBox>(wizard).Any(choice => choice.IsVisible && choice.IsEnabled &&
             AutomationProperties.GetAutomationId(choice) == "StationSettings.Theme"));
         lines.Add("PASS THEME first configuration exposes the theme preference in optional display settings");

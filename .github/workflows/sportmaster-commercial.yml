@@ -182,7 +182,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          dotnet tests/Ipc.Application.Verification/bin/Release/net10.0/Ipc.Application.Verification.dll . --architecture-quality-remediation 2>&1 | tee aqa01-boundaries.log
+          dotnet tests/Ipc.Application.Verification/bin/Release/net10.0/Ipc.Application.Verification.dll . --command-durability 2>&1 | tee command-durability.log
+          dotnet tests/Ipc.Application.Verification/bin/Release/net10.0/Ipc.Application.Verification.dll . --configuration-confirmation 2>&1 | tee configuration-confirmation.log
       - name: Exercise stability custody, isolation, reads and retention
         shell: bash
         run: |
@@ -210,7 +211,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for case in stability-audit-fixes lifecycle-ux latency-projection-checks latency-details-checks latency-capacity-checks latency-storage-checks sm-snapshot-ordering ux-commercial-presentation time-storage-fault-checks time-storage-atomic-checks time-storage-supervisor-checks time-storage-process-checks; do
+          for case in stability-audit-fixes maintenance-progress latency-projection-checks latency-details-checks latency-capacity-checks latency-storage-checks sm-snapshot-ordering ux-commercial-presentation time-storage-fault-checks time-storage-atomic-checks time-storage-supervisor-checks time-storage-process-checks; do
             dotnet tests/Ipc.Application.Verification/bin/Release/net10.0/Ipc.Application.Verification.dll . --$case 2>&1 | tee $case.log
           done
       - name: Retain the actual boundary result including failures
@@ -223,7 +224,8 @@ jobs:
             reliability-02.log
             receipt-custody.log
             reliability-02-crashes.log
-            aqa01-boundaries.log
+            command-durability.log
+            configuration-confirmation.log
             stability-boundaries.log
             storage-format-boundaries.log
             retention-ingress.log
@@ -233,7 +235,7 @@ jobs:
             confirmed-camera-rcs.log
             rcs-timeout-errors.log
             stability-audit-fixes.log
-            lifecycle-ux.log
+            maintenance-progress.log
             latency-*-checks.log
             sm-snapshot-ordering.log
             ux-commercial-presentation.log

@@ -58,7 +58,7 @@ internal static class MultiBusinessComposition
             var beforePause = await app.SnapshotAsync();
             Check((await app.CommandAsync(new(Wire.Id(), beforePause.Revision, "Pause"))).Status == "Persisted",
                 "normal software pause is committed for maintenance");
-            await LifecycleOptimization.AfterMonitorDrain(app, async () =>
+            await MonitorDrainFixture.AfterMonitorDrain(app, async () =>
             {
                 var before = (await app.SnapshotAsync()).Configuration;
                 var candidate = before.Effective with { TimeoutMs = 1900 };

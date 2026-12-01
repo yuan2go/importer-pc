@@ -218,7 +218,9 @@ public sealed partial class ParcelRuntime : IDiagnosticPackageApplication
         finally { gate.Release(); }
     }
 
-    string DiagnosticDestination(string destination)
+    string DiagnosticDestination(string destination) => DiagnosticDestination(launch, destination);
+
+    internal static string DiagnosticDestination(BusinessLaunch launch, string destination)
     {
         if (!Path.IsPathFullyQualified(destination)) throw new IOException("请选择完整的诊断包路径。");
         destination = Path.GetFullPath(destination);
@@ -234,7 +236,7 @@ public sealed partial class ParcelRuntime : IDiagnosticPackageApplication
         return destination;
     }
 
-    static async Task ValidateDiagnosticArchive(string file, Dictionary<string, byte[]> expected, CancellationToken token)
+    internal static async Task ValidateDiagnosticArchive(string file, Dictionary<string, byte[]> expected, CancellationToken token)
     {
         using var archive = ZipFile.OpenRead(file);
         if (archive.Entries.Count != expected.Count) throw new InvalidDataException("诊断ZIP目录校验失败。");

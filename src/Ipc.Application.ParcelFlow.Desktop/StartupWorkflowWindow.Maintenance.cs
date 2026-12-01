@@ -1,3 +1,4 @@
+using Ipc.Presentation.Wpf;
 using System.Diagnostics;
 using System.Windows.Threading;
 using System.Windows;
@@ -53,10 +54,10 @@ public abstract partial class StartupWorkflowWindow
     }
     protected async Task<T> RunMaintenance<T>(string context, Func<IProgress<MaintenanceProgress>, CancellationToken, Task<T>> operation, bool readOnly = false, bool canRequestCancellation = true)
     {
-        if (UnknownOutcome && !readOnly) throw new InstallationOutcomeUnknownException("上次维护结果未确认，暂不能再次执行维护操作。");
+        if (UnknownOutcome && !readOnly) throw new InstallationOutcomeUnknownException(UiText.Get("Setup.MaintenanceUnknown"));
         var originalContext = context;
-        if (readOnly && unknownMaintenanceContext is not null) context = "上次操作结果未确认：\n" + unknownMaintenanceContext + "\n本次检查：\n" + context;
-        Message(UnknownOutcome ? "上次操作仍未确认；检查不会解除限制。" : "维护正在执行，请查看当前步骤。");
+        if (readOnly && unknownMaintenanceContext is not null) context = UiText.Format("Setup.PreviousMaintenanceDetails", unknownMaintenanceContext, context);
+        Message(UnknownOutcome ? UiText.Get("Setup.MaintenanceUnknown") : "维护正在执行，请查看当前步骤。");
         using var cancellation = new CancellationTokenSource(); maintenanceCancellation = cancellation; var generation = ++maintenanceGeneration;
         if (maintenanceCompact) { maintenanceReadout.MinHeight = 54; maintenanceReadout.MaxHeight = 90; maintenanceElapsed.Visibility = Visibility.Visible; }
         maintenancePanel.Visibility = Visibility.Visible; maintenanceCancel.Visibility = canRequestCancellation ? Visibility.Visible : Visibility.Collapsed; maintenanceCancel.IsEnabled = canRequestCancellation;
@@ -98,7 +99,7 @@ public abstract partial class StartupWorkflowWindow
         catch (MaintenanceCancelledException)
         { maintenanceReadout.Text = "已确认取消本次操作。已生成的备份或临时目录保留；取消不回滚已完成的步骤，请按原回执核对，重新执行时选择新的目标目录。\n" + context; throw; }
         catch (InstallationOutcomeUnknownException)
-        { UnknownOutcome = true; unknownMaintenanceContext ??= originalContext; maintenanceReadout.Text = "结果未确认，请勿重复执行。\n" + context; throw; }
+        { UnknownOutcome = true; unknownMaintenanceContext ??= originalContext; maintenanceReadout.Text = UiText.Get("Setup.MaintenanceUnknown") + "\n" + context; throw; }
         catch
         { maintenanceReadout.Text = "操作未完成，已生成的文件保留。请按下方原因处理。\n" + context; throw; }
         finally

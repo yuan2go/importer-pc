@@ -1,3 +1,4 @@
+using Ipc.Presentation.Wpf;
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
@@ -67,7 +68,7 @@ public partial class ShellWindow : Window
         if (initialPage == "maintenance" && !vm.IsManagementMode) initialPage = "work";
         SelectWorkspace(initialPage == "history" ? history : initialPage == "maintenance" ? maintenance : work, initialPage);
         try { compact = layout is null ? Ipc.Platform.PresentationPreferences.Read(vm.PresentationId, "classic") ?? false : layout == "compact"; }
-        catch (Exception error) when (error is System.IO.IOException or System.Text.Json.JsonException or UnauthorizedAccessException) { vm.Message = "展示偏好读取失败，原文件保留：" + error.GetType().Name; }
+        catch (Exception error) when (error is System.IO.IOException or System.Text.Json.JsonException or UnauthorizedAccessException) { vm.Message = UiText.Get("Settings.LayoutReadFailed") + " " + error.GetType().Name; }
         ApplyLayout();
         ClientArea.SizeChanged += (_, _) => UpdateViewport();
         timer.Tick += (_, _) => { vm.RefreshFreshness(); if (!closing && !closed && pendingRefresh.IsCompleted) pendingRefresh = RefreshAsync(); };
@@ -113,7 +114,7 @@ public partial class ShellWindow : Window
     {
         compact = !compact; ApplyLayout();
         try { Ipc.Platform.PresentationPreferences.Save(vm.PresentationId, "classic", compact); }
-        catch (Exception error) when (error is System.IO.IOException or System.Text.Json.JsonException or UnauthorizedAccessException) { vm.Message = "本窗口布局已切换；展示偏好未保存，原文件保留：" + error.GetType().Name; }
+        catch (Exception error) when (error is System.IO.IOException or System.Text.Json.JsonException or UnauthorizedAccessException) { vm.Message = UiText.Get("Settings.LayoutSaveFailed") + " " + error.GetType().Name; }
     }
     void ApplyLayout() { vm.IsCompact = compact || ClientArea.ActualWidth < 1280 || ClientArea.ActualHeight < 680; FontSize = UiTypography.Body; }
     async void Pause_Click(object s, RoutedEventArgs e) => await vm.PauseAsync();

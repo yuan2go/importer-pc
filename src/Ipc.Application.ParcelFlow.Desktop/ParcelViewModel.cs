@@ -36,20 +36,19 @@ public partial class ParcelViewModel(IParcelApplication application, string titl
     public ParcelOperation? CurrentAt(string position) => Snapshot?.Positions?.SingleOrDefault(p => p.Id == position)?.CurrentOperation is { } id
         ? Snapshot.Operations.SingleOrDefault(x => x.Id == id && (x.PositionId ?? "main") == position) : null;
     public string BlockingReasons => !Fresh ? ReadStatus : string.Join("\n", (Snapshot?.BlockingReasons ?? []).Select(ChineseInterfaceText.Notice));
-    public string Status => !Fresh ? "状态已过期 · 仅供参考" : Snapshot?.State switch
+    public string Status => !Fresh ? UiText.Get("Work.StateExpired") : UiText.Get(Snapshot?.State switch
     {
-        "Ready" => "作业就绪",
-        "PartiallyReady" => "部分投递位可作业",
-        "Blocked" => "暂不可作业",
-        "Paused" => "已暂停供包",
-        "NotReady" => "暂不可作业",
-        "Starting" => "正在启动",
-        "Stopping" => "正在停止",
-        "Stopped" => "已停止",
-        null => "正在初始化",
-        var state => state
-    };
-    public string Health => !Fresh ? "设备旧状态已失效 · " + ReadStatus : string.Join("\n", Snapshot?.Health.Select(x => ParcelPresentation.Health(x, DateTimeOffset.UtcNow)) ?? []);
+        "Ready" => "Work.StatusReady",
+        "PartiallyReady" => "Work.StatusPartiallyReady",
+        "Blocked" or "NotReady" => "Work.StatusBlocked",
+        "Paused" => "Work.InductionPaused",
+        "Starting" => "Work.StatusStarting",
+        "Stopping" => "Work.StatusStopping",
+        "Stopped" => "Work.StatusStopped",
+        null => "Work.StatusInitializing",
+        _ => "Work.StateExpired"
+    });
+    public string Health => !Fresh ? UiText.Get("Work.DeviceStatusSyncing") : string.Join("\n", Snapshot?.Health.Select(x => ParcelPresentation.Health(x, DateTimeOffset.UtcNow)) ?? []);
     public Visibility LoginVisibility => Snapshot?.Configuration.Effective.Login is null ? Visibility.Collapsed : Visibility.Visible;
     public string OperatorSubject { get; set; } = "";
     public string Session => Snapshot?.Configuration.Effective.Login is null ? "本站未启用操作员登录，无需登录即可作业" : Snapshot.CurrentOperator is { } user ? "当前操作员：" + user.DisplayName + (user.Simulation ? " · 模拟身份" : " · " + user.Authority) : "等待操作员认证";
@@ -65,7 +64,7 @@ public partial class ParcelViewModel(IParcelApplication application, string titl
     public string CurrentImage => Current?.Image is { } image ? (image.UploadedUri is null ? "图像已采集，上传未确认" : "图像已上传 · " + image.UploadedUri + (Current.ImageReleased ? " · 本地临时图片已清理" : "")) : Snapshot?.Configuration.Effective.Images is null ? "传图未启用" : "图像尚未取得";
     public async Task LoginAsync(string proof) { RequireFreshSnapshot(); var subject = OperatorSubject; var r = await ServiceAsync(() => application.LoginAsync(subject, proof)); Message = r.Status + " · " + r.Reason; }
     public async Task LogoutAsync() { RequireFreshSnapshot(); var r = await ServiceAsync(application.LogoutAsync); Message = r.Status + " · " + r.Reason; }
-    public string CurrentSlot => CurrentInputUnadmitted ? "未取得" : !Fresh ? "旧格口已失效 · " + (Current?.Slot ?? "未取得") : Current?.Wcs is { State: not StageState.Accepted } ? "未取得" : Current?.Slot ?? "未取得";
+    public string CurrentSlot => CurrentInputUnadmitted ? "未取得" : !Fresh ? UiText.Get("Work.OldChuteInvalid") : Current?.Wcs is { State: not StageState.Accepted } ? "未取得" : Current?.Slot ?? "未取得";
     public string CurrentWeight => Current?.Weight is { } w ? w.Value.ToString("F" + w.Precision, CultureInfo.InvariantCulture) + " " + w.Unit + " · " + (w.Source == WeightSource.Measured ? "实测" : "配置补全") : "未参与或未取得；见当前重量策略";
     public string CurrentStage => CurrentPresentation.Text;
     long selectionGeneration;
@@ -183,7 +182,7 @@ public partial class ParcelViewModel(IParcelApplication application, string titl
         if (retiredRuntimeIds.Contains(next.RuntimeId) || Snapshot is { } prior && next.RuntimeId == prior.RuntimeId && next.Revision < prior.Revision) return;
         if (next.PublishedTicks > 0 && (next.PublishedTicks > System.Diagnostics.Stopwatch.GetTimestamp() ||
             System.Diagnostics.Stopwatch.GetElapsedTime(next.PublishedTicks) >= TimeSpan.FromSeconds(3)))
-        { MarkReadFailure("收到的状态已过期，请等待更新，勿按旧结果投递。"); return; }
+        { MarkReadFailure(UiText.Get("Work.StatusReadTimeout")); return; }
         if (Snapshot is { } original && original.RuntimeId != next.RuntimeId)
         {
             globalOperationGeneration++; SetGlobalFeedback("");
@@ -292,7 +291,8 @@ public partial class ParcelViewModel(IParcelApplication application, string titl
         }
         catch (Exception ex)
         {
-            CompleteGlobalOperation(generation, "暂停供包", "暂停结果未确认：" + ex.Message + "；请刷新状态确认，通信失败不代表未执行。");
+            System.Diagnostics.Trace.TraceWarning(Ipc.Platform.DiagnosticText.Protect(ex.ToString()));
+            CompleteGlobalOperation(generation, "暂停供包", UiText.Get(ex is TimeoutException ? "Work.PauseTimeout" : "Work.PauseCheckStatus"));
             if (pauseSubmission is { } pending) _ = Own(ObservePauseCompletionAsync(pending, generation));
         }
     }

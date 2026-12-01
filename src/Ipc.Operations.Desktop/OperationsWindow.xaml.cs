@@ -20,6 +20,8 @@ public partial class OperationsWindow : Window
     readonly OperationsWorkspaceControl workspace;
     ContentControl? workspaceHost;
     readonly CancellationTokenSource lifetime = new();
+    readonly SemaphoreSlim reconnectSignal = new(0, 1);
+    bool manualLogMode;
     readonly DispatcherTimer freshness = new() { Interval = TimeSpan.FromMilliseconds(250) };
     Task observation = Task.CompletedTask, discovery = Task.CompletedTask, queryTask = Task.CompletedTask;
     CancellationTokenSource? queryStop;
@@ -53,7 +55,6 @@ public partial class OperationsWindow : Window
         workspace.NavigationRequested += (_, target) =>
         {
             Pages.SelectedIndex = target switch { "debug" => 2, "parameters" => 3, "maintenance" => 4, _ => 1 };
-            if (target == "logs") OnlineLogMode.IsChecked = true;
         };
         OnlineLogMode.Checked += (_, _) => ShowOnlineLogs();
         OfflineLogMode.Checked += (_, _) =>
@@ -94,7 +95,7 @@ public partial class OperationsWindow : Window
         Closed += (_, _) =>
         {
             PropertyChangedEventManager.RemoveHandler(UiText.Current, LanguageUpdated, "Item[]");
-            language.Dispose(); theme.Dispose(); lifetime.Dispose();
+            language.Dispose(); theme.Dispose(); reconnectSignal.Dispose(); lifetime.Dispose();
         };
     }
 
@@ -113,10 +114,24 @@ public partial class OperationsWindow : Window
     void PageChanged(object sender, SelectionChangedEventArgs e)
     {
         if (!ReferenceEquals(e.Source, Pages) || workspace is null) return;
-        if (Pages.SelectedIndex == 1 && OnlineLogs.Visibility == Visibility.Visible) { ShowOnlineLogs(); return; }
+        if (Pages.SelectedIndex == 1)
+        {
+            SelectLogSource();
+            if (OnlineLogMode.IsChecked == true && workspaceHost != OnlineLogs) ShowOnlineLogs();
+            return;
+        }
         if (Pages.SelectedItem is not TabItem { Tag: string page }) return;
         AttachWorkspace(page switch { "debug" => DeviceDebugPage, "parameters" => ProfessionalPage, _ => MaintenancePage }, page);
     }
+    void LogMode_Click(object sender, RoutedEventArgs args) => manualLogMode = true;
+
+    void SelectLogSource()
+    {
+        if (closing || manualLogMode || Pages.SelectedIndex != 1) return;
+        if (current is null) OfflineLogMode.IsChecked = true;
+        else OnlineLogMode.IsChecked = true;
+    }
+
     void ShowOnlineLogs()
     {
         OnlineLogs.Visibility = Visibility.Visible; OfflineLogs.Visibility = Visibility.Collapsed;
@@ -150,26 +165,43 @@ public partial class OperationsWindow : Window
         catch (Exception error) { LogStatus.Text = UiText.Format("Ops.LogScopeFailed", DiagnosticText.Protect(error.Message)); }
     }
 
+    void ReconnectNow_Click(object sender, RoutedEventArgs args)
+    {
+        if (closing || !ReconnectNow.IsVisible || !ReconnectNow.IsEnabled) return;
+        ReconnectNow.IsEnabled = false;
+        reconnectSignal.Release();
+    }
+
     async Task Observe()
     {
-        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(1));
         try
         {
-            do
+            while (!lifetime.IsCancellationRequested)
             {
+                ReconnectNow.IsEnabled = false;
                 try
                 {
                     var value = await Task.Run(() => client.ReadAsync(lifetime.Token), lifetime.Token);
-                    if (closing) return;
-                    current = value; observedTicks = Stopwatch.GetTimestamp(); ShowOverview(value);
+                    if (!closing)
+                    {
+                        current = value;
+                        observedTicks = Stopwatch.GetTimestamp();
+                        ShowOverview(value);
+                    }
                 }
                 catch (OperationCanceledException) when (lifetime.IsCancellationRequested) { return; }
                 catch (Exception error)
                 {
-                    Invalidate("Ops.NotConnected", "Ops.OfflineExplanation");
-                    TechnicalText.Text = UiText.Get("Ops.LocalDiagnostic") + DiagnosticText.Protect(error.ToString());
+                    if (!closing)
+                    {
+                        if (observedTicks == 0) Invalidate("Ops.NotConnected", "Ops.OfflineExplanation");
+                        else Invalidate("Ops.StatusExpired", "Ops.Reconnecting");
+                        TechnicalText.Text = UiText.Get("Ops.LocalDiagnostic") + DiagnosticText.Protect(error.ToString());
+                    }
                 }
-            } while (await timer.WaitForNextTickAsync(lifetime.Token));
+                ReconnectNow.IsEnabled = true;
+                await reconnectSignal.WaitAsync(TimeSpan.FromSeconds(1), lifetime.Token);
+            }
         }
         catch (OperationCanceledException) when (lifetime.IsCancellationRequested) { }
     }
@@ -184,6 +216,8 @@ public partial class OperationsWindow : Window
     void Invalidate(string labelKey, string reasonKey)
     {
         current = null;
+        ReconnectNow.Visibility = labelKey is "Ops.NotConnected" or "Ops.StatusExpired" ? Visibility.Visible : Visibility.Collapsed;
+        SelectLogSource();
         SetConnectionStatus(UiText.Get(labelKey), UiText.Get(reasonKey), verified: false);
         WorkstationLocalizationManager.Bind(ConnectionText, TextBlock.TextProperty, labelKey);
         WorkstationLocalizationManager.Bind(ConnectionText, ToolTipProperty, reasonKey);
@@ -202,6 +236,8 @@ public partial class OperationsWindow : Window
 
     void ShowOverview(OperationsOverview value)
     {
+        ReconnectNow.Visibility = Visibility.Collapsed;
+        SelectLogSource();
         SetConnectionStatus(UiText.Get("Ops.Connected"), UiText.Format("Ops.VerifiedTime", value.CapturedAt.ToLocalTime().ToString("HH:mm:ss")), verified: true);
         StationText.Text = UiText.Format("Ops.StationName", value.Station);
         StationText.ToolTip = StationText.Text;

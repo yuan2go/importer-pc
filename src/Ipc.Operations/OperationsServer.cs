@@ -107,7 +107,7 @@ public sealed class OperationsServer : IAsyncDisposable
                         request.RuntimeId != Guid.Empty && request.RuntimeId != runtime ? "运行实例已变化，请重新读取。" : null;
                     var value = Volatile.Read(ref latest);
                     if (error is null && (value is null || Volatile.Read(ref failure) is not null ||
-                        Stopwatch.GetElapsedTime(value.Ticks) > OperationsProtocol.Freshness)) error = "工作站状态已失效，请等待重新读取。";
+                        Stopwatch.GetElapsedTime(value.Ticks) > OperationsProtocol.Freshness)) error = "工作站连接已中断，请稍候自动重连。";
                     await OperationsPipe.Write(pipe, new OperationsReply(OperationsProtocol.Version, installation.Identity,
                         OperationsProtocol.Permission, request.RequestId, runtime, processId, startedTicks,
                         error is null ? value!.Overview : null, error), budget.Token).ConfigureAwait(false);

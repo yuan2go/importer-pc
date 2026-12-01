@@ -457,7 +457,7 @@ internal sealed partial class StationDebugControl : UserControl
     {
         try { await vm.ServiceAsync(() => Rounds.CloseUnsentDebugRoundAsync(new(Wire.Id(), runtime, round), CancellationToken.None)); }
         catch (CameraReadRoundConflictException) { /* A newer round belongs to another explicit command. */ }
-        catch (Exception error) { vm.Message = Ipc.Application.ParcelFlow.Desktop.ChineseInterfaceText.ParameterMessage(error.Message, "人工调试退出未完成，原请求保留；请核对原调试状态。"); }
+        catch (Exception error) { vm.Message = Ipc.Application.ParcelFlow.Desktop.ChineseInterfaceText.ParameterMessage(error.Message, UiText.Get("Debug.CheckManualDebugExit")); }
     }
     void Deactivate()
     {

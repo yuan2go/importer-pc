@@ -1,4 +1,5 @@
 using Ipc.Application.Contracts;
+using Ipc.Presentation.Wpf;
 namespace Ipc.Application.ParcelFlow.Desktop;
 
 public partial class ParcelViewModel
@@ -12,14 +13,17 @@ public partial class ParcelViewModel
     readonly HashSet<Guid> retiredRuntimeIds = [];
     bool MonotonicFresh => lastReadTick != 0 && System.Diagnostics.Stopwatch.GetElapsedTime(lastReadTick) < TimeSpan.FromSeconds(3);
     public bool Fresh => fresh && MonotonicFresh && lastRead is { } at && DateTimeOffset.UtcNow >= at && DateTimeOffset.UtcNow - at < TimeSpan.FromSeconds(3);
-    public string UpdatedAt => lastRead is { } at ? at.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss zzz") : "尚未取得快照";
-    string ReadFailureDisplay => ChineseInterfaceText.ParameterMessage(readFailure ?? "正在读取或读取超时", "运行状态暂未更新，请等待自动恢复；持续失败时请导出日志并联系维护人员。");
-    public string ReadStatus => !Fresh ? "快照已失效 · " + ReadFailureDisplay + " · 最后成功读取：" + UpdatedAt : "状态更新时间 · " + UpdatedAt;
+    public string UpdatedAt => lastRead is { } at ? at.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss zzz") : UiText.Get("Work.StatusNotRead");
+    public string ReadStatus => !Fresh ? UiText.Get("Work.StateExpired") + " · " + UiText.Format("Work.LastStatusRead", UpdatedAt)
+        : UiText.Format("Work.StatusUpdated", UpdatedAt);
     public bool CanQueryCurrent => !Busy && Fresh && Current is not null;
     protected ParcelSnapshot RequireFreshSnapshot() => Fresh && Snapshot is { } value ? value : throw new InvalidOperationException(ReadStatus);
     public void MarkReadFailure(string reason)
     {
-        readFailure = reason; readFailureMessage = "状态读取失败，旧快照仅供参考：" + ReadFailureDisplay; Message = readFailureMessage;
+        readFailure = reason;
+        readFailureMessage = reason == UiText.Get("Work.StatusReadTimeout")
+            ? reason : UiText.Get("Work.StateExpired");
+        Message = readFailureMessage;
         RefreshFreshness();
     }
     void SnapshotReadApplied(long id, long publishedTicks)

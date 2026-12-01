@@ -112,7 +112,7 @@ public static class ChineseInterfaceText
         "Seed" => "首配已保存，待启动检查",
         "Prepared" => "已准备",
         "Dispatching" => "发送中",
-        "Unknown" => "结果未确认",
+        "Unknown" => UiText.Get("Common.Pending"),
         "Rejected" => "已拒绝",
         "Accepted" => "已接受",
         "Conflict" => "存在冲突",
@@ -143,7 +143,7 @@ public static class ChineseInterfaceText
         "WcsRejected" => UiText.Get("Work.ChuteNotAssigned"),
         "SlotResolved" => UiText.Get("Work.ChuteReceived"),
         "SubmittingPlc" => "控制器请求处理中",
-        "PlcUnknown" => "控制器结果未确认",
+        "PlcUnknown" => UiText.Get("HistoryState.PlcUnknown"),
         "PlcRejected" => "控制器明确拒绝",
         "PlcAccepted" => "控制器已接受",
         "PhysicalCompleted" => "已报告物理完成",
@@ -160,6 +160,13 @@ public static class ChineseInterfaceText
     public static string Notice(string value)
     {
         if (value == "WorkstationPageEffective") return UiText.Get("Page.Effective");
+        if (value == "请刷新工作站状态后重试。") return UiText.Get("Ops.ControlRefreshRequired");
+        if (value == "工作站连接已中断，请稍候自动重连。") return UiText.Get("Ops.ReadInterrupted");
+        if (value == "RCS 服务连接状态待刷新，请稍候。") return UiText.Get("Work.RcsRefreshing");
+        const string service = "必需业务能力 ";
+        const string refreshing = "连接状态待刷新，请稍候。";
+        if (value.StartsWith(service, StringComparison.Ordinal) && value.EndsWith(refreshing, StringComparison.Ordinal))
+            return UiText.Format("Work.ServiceRefreshing", value[service.Length..^refreshing.Length]);
         const string invalidPage = "WorkstationPage: ";
         if (value.StartsWith(invalidPage, StringComparison.Ordinal)) return UiText.Format("Page.Invalid", value[invalidPage.Length..]);
         if (Enum.TryParse<ParcelInputBlockReason>(value, out var block) && value == block.ToString() && ParcelInputReasons.ActionableNotice(block) is { } notice) return UiText.Authored(notice);
@@ -167,6 +174,7 @@ public static class ChineseInterfaceText
         const string noIntent = "; no operation or external intent created";
         foreach (var outcome in new[] { "NoMatchingCode", "ExcludedCodes", "AmbiguousCodes", "IncompleteCandidates", "FilterTimeout", "InvalidPattern", "NoCode", "MultipleCodes", "InvalidCode", "JoinedCodeTooLong" })
             if (value == outcome + noIntent) return Status(outcome) + "；本件未发送，请检查条码或筛选规则后重新扫描。";
+        if (value == "Transport/protocol facts do not establish business acceptance") return UiText.Get("Settings.ActivationConfirmRequest");
         if (value == "Admitted; external result pending") return "条码已受理，正在等待本件结果。";
         if (value is "Consistent database plus configuration/receipt custody; COMPLETED.json identifies the whole recovery set" or
             "BackupCreated · Consistent database plus configuration/receipt custody; COMPLETED.json identifies the whole recovery set" or
@@ -203,7 +211,6 @@ public static class ChineseInterfaceText
         ("Original stage outcome or receipt responsibility is unresolved", "上一件格口未确认，请通知维护人员处理"),
         ("Current entity main result is incomplete", "当前包裹仍在获取格口"),
         ("Position dependency/health or original responsibility blocked", "本位设备未就绪或上一件待处理"),
-        ("Transport/protocol facts do not establish business acceptance", "通信结果尚不能确认业务是否已接收，请核对原请求。"),
         ("Contradictory or invalid original-stage receipt", "RCS 返回的结果互相矛盾，格口未确认。"),
         ("Application command committed", "操作已记录"),
         ("Unsupported command or an application guard is closed", "命令不受支持或当前执行条件未满足"),

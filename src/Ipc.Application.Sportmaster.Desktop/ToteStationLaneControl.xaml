@@ -56,7 +56,10 @@
       <DockPanel>
        <Button x:Name="ConfigureCameraCode" AutomationProperties.AutomationId="Tote.ConfigureCameraCode" DockPanel.Dock="Right"
                Content="{DynamicResource Tote.ConfigureCameraCode}" MinHeight="44" Margin="8,0,0,0" Click="ConfigureCameraCode_Click" Visibility="Collapsed"/>
-       <TextBlock AutomationProperties.AutomationId="Tote.BlockedReason" x:Name="BlockedReason" Foreground="{DynamicResource Warning}" TextWrapping="Wrap"/>
+       <Button x:Name="RetryConnection" AutomationProperties.AutomationId="Tote.RetryConnection" DockPanel.Dock="Right"
+               Content="{DynamicResource Work.RetryConnection}" MinHeight="44" Margin="8,0,0,0" Click="RetryConnection_Click" Visibility="Collapsed"/>
+       <TextBlock AutomationProperties.AutomationId="Tote.BlockedReason" x:Name="BlockedReason" Foreground="{DynamicResource Warning}"
+                  TextWrapping="Wrap" VerticalAlignment="Center"/>
       </DockPanel>
      </Border>
      <Border Style="{StaticResource ToteCard}">

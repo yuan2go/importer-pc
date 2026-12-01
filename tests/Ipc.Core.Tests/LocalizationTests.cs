@@ -13,7 +13,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 namespace Ipc.Core.Tests;
 
 [TestClass]
-public sealed class LocalizationTests
+public sealed class LocalizationTests : CoreRegression
 {
     [STATestMethod]
     public void DictionariesAgreeOnKeysAndFormatArguments()
@@ -38,14 +38,15 @@ public sealed class LocalizationTests
             }
         }
 
+        foreach (var state in Enum.GetNames<ParcelState>().Append("All"))
+            Assert.IsTrue(dictionaries[0].ContainsKey("HistoryState." + state), state);
+
+        // These four installer controls show all three languages before one is selected.
+        string[] trilingualPicker = ["Installer.LanguageTitle", "Installer.LanguagePrompt", "Installer.CancelTrilingual", "Installer.ContinueTrilingual"];
         foreach (var dictionary in dictionaries.Skip(1))
-        {
-            foreach (var state in Enum.GetNames<ParcelState>().Append("All"))
-                Assert.IsFalse(Regex.IsMatch(dictionary["HistoryState." + state], @"[\u3400-\u9fff]"), state);
-            foreach (var key in dictionary.Keys.Where(key => key.StartsWith("HistoryRounds.", StringComparison.Ordinal) ||
-                key.StartsWith("Window.", StringComparison.Ordinal)))
-                Assert.IsFalse(Regex.IsMatch(dictionary[key], @"[\u3400-\u9fff]"), key);
-        }
+            foreach (var (key, value) in dictionary)
+                if (!trilingualPicker.Contains(key, StringComparer.Ordinal))
+                    Assert.IsFalse(Regex.IsMatch(value, @"[\u3400-\u9fff]"), key);
 
         var russian = dictionaries[Array.FindIndex(WorkstationLocalizationManager.Languages.ToArray(), language => language.Code == "ru-RU")];
         foreach (var key in russian.Keys.Where(key => key.StartsWith("Field.", StringComparison.Ordinal) ||
@@ -59,7 +60,8 @@ public sealed class LocalizationTests
             "Param.SearchPlaceholder", "Param.AllApplied", "Param.DirtyCount", "Settings.SavingAndApplying",
             "Settings.RestartRequired", "Settings.ReloadConfiguration", "Management.MinutesLeft",
             "Param.DiscardChanges", "Param.ViewChanges", "Param.SaveApply", "Param.SaveAndLeave", "Param.KeepEditing",
-            "Ops.GrantExpires", "Ops.StationName", "Ops.VerifyPassword", "Advanced.RestoreReviewHelp", "Work.NotReturned"
+            "Ops.GrantExpires", "Ops.StationName", "Ops.VerifyPassword", "Advanced.RestoreReviewHelp", "Work.NotReturned",
+            "Work.RetryConnection", "Ops.ReconnectNow"
         })
         {
             Assert.IsFalse(string.IsNullOrWhiteSpace(russian[key]), key);
@@ -68,6 +70,46 @@ public sealed class LocalizationTests
 
         static int[] Arguments(string value) => Regex.Matches(value, @"(?<!\{)\{(\d+)(?:[,:}])")
             .Select(match => int.Parse(match.Groups[1].Value, CultureInfo.InvariantCulture)).Order().ToArray();
+    }
+
+    [STATestMethod]
+    public void CommercialCopyExcludesAuditJargon()
+    {
+        _ = System.Windows.Application.Current ?? new System.Windows.Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+        var chinese = WorkstationLocalizationManager.Languages.Single(language => language.Code == "zh-CN");
+        var dictionary = new ResourceDictionary { Source = chinese.ResourceUri };
+        string[] banned = ["已失效", "状态已失效", "状态已过期", "保存回执", "当前责任条件", "原库存", "原件保留", "原文件保留", "不代表", "不表示", "核对原"];
+        var violations = (from key in dictionary.Keys.Cast<string>()
+            from phrase in banned
+            where ((string)dictionary[key]).Contains(phrase, StringComparison.Ordinal)
+            select $"{key}: {phrase}").ToArray();
+        Assert.HasCount(0, violations, string.Join(Environment.NewLine, violations));
+    }
+
+    [TestMethod]
+    public void DesktopUiSourceExcludesAuditJargon()
+    {
+        var root = RepositoryRoot();
+        string[] projects = ["Ipc.Application.Sportmaster.Desktop", "Ipc.Application.ParcelFlow.Desktop"];
+        string[] banned = ["不代表", "不表示", "原文件保留", "原件保留", "状态已失效", "状态已过期", "已失效", "核对原"];
+        // Recognize quoted values before comment delimiters so an inline URL or a
+        // sample containing slashes does not hide the rest of its source line.
+        var tokens = new Regex("""(?<comment>//[^\r\n]*|/\*[\s\S]*?\*/)|(?<quotes>"{3,})[\s\S]*?\k<quotes>|@"(?:""|[^"])*"|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'""");
+        var violations = new List<string>();
+        foreach (var project in projects)
+        {
+            var path = Path.Combine(root, "src", project);
+            foreach (var file in Directory.EnumerateFiles(path, "*.cs", SearchOption.AllDirectories))
+            {
+                var relative = Path.GetRelativePath(path, file);
+                if (relative.Split(Path.DirectorySeparatorChar).Any(part => part is "bin" or "obj" or ".artifacts")) continue;
+                var code = tokens.Replace(File.ReadAllText(file), match => match.Groups["comment"].Success
+                    ? string.Concat(match.Value.Where(c => c is '\r' or '\n')) : match.Value);
+                foreach (var phrase in banned.Where(phrase => code.Contains(phrase, StringComparison.Ordinal)))
+                    violations.Add($"{project}/{relative}: {phrase}");
+            }
+        }
+        Assert.HasCount(0, violations, string.Join(Environment.NewLine, violations));
     }
 
     [STATestMethod]

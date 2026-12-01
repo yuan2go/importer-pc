@@ -1,3 +1,4 @@
+using Ipc.Presentation.Wpf;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.IO;
@@ -137,7 +138,7 @@ internal sealed class StationDebugEvidenceControl : UserControl
             if (PublishCommand && sample.Text == text && vm.Snapshot?.Configuration.Effective.BarcodeFilter == policy) sampleResult.Text = value.Detail + "\n选中条码：" + (value.SelectedCode ?? "无") + " · 命中 " + value.Matches;
         });
         body.Children.Add(new Expander { Header = "本地筛选测试（不外呼）", Content = local });
-        var synthetic = new StackPanel(); synthetic.Children.Add(Label("模拟一次扫描提交，不代表真实相机或 RCS 验收；生产模式不显示此入口。")); synthetic.Children.Add(simulationCode); synthetic.Children.Add(emit); simulation.Content = synthetic; body.Children.Add(simulation);
+        var synthetic = new StackPanel(); synthetic.Children.Add(Label(UiText.Get("Debug.SimulateBarcodeHelp"))); synthetic.Children.Add(simulationCode); synthetic.Children.Add(emit); simulation.Content = synthetic; body.Children.Add(simulation);
         emit.Click += async (_, _) => await Run(async _ =>
         {
             if (!vm.Fresh || vm.Snapshot?.Configuration.Effective.Mode != RunMode.Simulation) throw new InvalidOperationException("当前不是可用的Simulation输入模式。");

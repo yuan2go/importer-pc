@@ -54,6 +54,11 @@ internal static partial class Program
         Button FindButton(string id) => Visuals(window).OfType<Button>().Single(b => AutomationProperties.GetAutomationId(b) == id);
         Button AuthorizeButton() => FindButton("Operations.Authorize");
         void Press(Button button) => window.Dispatcher.BeginInvoke(new Action(() => button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent))));
+        void SelectLogMode(RadioButton mode)
+        {
+            mode.IsChecked = true;
+            mode.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        }
         void Capture(string name, FrameworkElement? popup = null)
         {
             window.UpdateLayout();
@@ -93,10 +98,38 @@ internal static partial class Program
                 await NativeClientSize.Set(window, (FrameworkElement)window.Content, 1280, 760);
                 await Until(() => Visuals(window).OfType<TextBlock>().Any(text => AutomationProperties.GetAutomationId(text) == "Operations.ConnectionStatus" && text.Text == UiText.Get("Ops.Connected")));
                 Capture("operations-overview");
+                var reconnect = FindButton("Operations.ReconnectNow");
+                var offlineLogMode = (RadioButton)window.FindName("OfflineLogMode");
+                var onlineLogMode = (RadioButton)window.FindName("OnlineLogMode");
+                Check(!reconnect.IsVisible, "a connected observer hides its manual reconnect action");
+                tabs.SelectedIndex = 1;
+                await Until(() => onlineLogMode.IsChecked == true && ((FrameworkElement)window.FindName("OnlineLogs")).IsVisible);
+                Check(offlineLogMode.IsChecked == false, "an observer connected on entry selects the live log source");
+                tabs.SelectedIndex = 0;
                 if (smoke)
                 {
+                    var connection = (TextBlock)window.FindName("ConnectionText");
+                    var connectionDetails = (TextBlock)window.FindName("ConnectionDetails");
+                    File.WriteAllText(Path.Combine(root, "pr12-request-stale"), "fixture");
+                    await Until(() => connection.Text == UiText.Get("Ops.StatusExpired") &&
+                        connectionDetails.Text == UiText.Get("Ops.Reconnecting") && reconnect.IsVisible && reconnect.IsEnabled);
+                    Check(Equals(reconnect.Content, UiText.Get("Ops.ReconnectNow")),
+                        "a disconnected observer shows the localized manual reconnect action");
+                    Capture("pr12-ops-reconnecting-zh");
+                    tabs.SelectedIndex = 1;
+                    await Until(() => offlineLogMode.IsChecked == true && ((FrameworkElement)window.FindName("OfflineLogs")).IsVisible);
+                    Check(onlineLogMode.IsChecked == false, "entering logs during an interruption selects the offline source");
+                    await Until(() => reconnect.IsEnabled);
+                    File.WriteAllText(Path.Combine(root, "pr12-request-reconnect"), "fixture");
+                    reconnect.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    Check(!reconnect.IsEnabled || !reconnect.IsVisible, "a requested reconnect temporarily disables duplicate clicks");
+                    await Until(() => connection.Text == UiText.Get("Ops.Connected") && !reconnect.IsVisible && onlineLogMode.IsChecked == true);
+                    Check(connectionDetails.Text != UiText.Get("Ops.Reconnecting"),
+                        "manual reconnect restores live status, hides the action and returns an automatic log view to its live source");
+                    tabs.SelectedIndex = 0;
+
                     PresentationPreferences.SaveLanguage(installation.Location.ApplicationId, "ru-RU");
-                    await Until(() => ((TextBlock)window.FindName("ConnectionText")).Text == "Станция подключена");
+                    await Until(() => connection.Text == UiText.Get("Ops.Connected"));
                     Capture("operations-overview-ru");
                     PresentationPreferences.SaveLanguage(installation.Location.ApplicationId, "zh-CN");
                     await Until(() => Visuals(window).OfType<TextBlock>().Any(text => AutomationProperties.GetAutomationId(text) == "Operations.ConnectionStatus" && text.Text == UiText.Get("Ops.Connected")));
@@ -105,8 +138,14 @@ internal static partial class Program
                 await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
                 if (smoke)
                 {
+                    SelectLogMode(offlineLogMode);
+                    tabs.SelectedIndex = 0;
+                    tabs.SelectedIndex = 1;
+                    Check(offlineLogMode.IsChecked == true && onlineLogMode.IsChecked == false,
+                        "a manual choice of offline logs remains selected after returning while connected");
+                    await Until(() => ((FrameworkElement)window.FindName("OfflineLogs")).IsVisible);
                     var query = (Button)window.FindName("QueryButton");
-                    await Until(() => query.IsEnabled && ((ComboBox)window.FindName("LogAreas")).SelectedItem is not null);
+                    await Until(() => query.IsVisible && query.IsEnabled && ((ComboBox)window.FindName("LogAreas")).SelectedItem is not null);
                     Press(query);
                     await Until(() => ((DataGrid)window.FindName("LogGrid")).Items.Count > 0 && query.IsEnabled);
                 }
@@ -150,6 +189,34 @@ internal static partial class Program
                 }
                 var editor = Visuals(window).OfType<MaintenancePage>().Single();
                 Check(editor.Audience == Ipc.Application.Contracts.SmParameterAudience.Technical, "operations reuses the existing complete editor in technical scope");
+                if (smoke)
+                {
+                    var rcs = model.ParameterEditor!.Components.Single(ParameterOwnership.IsRcs);
+                    Check(editor.NavigateToParameter(rcs.InstanceId + "/heartbeat-interval-ms"), "technical heartbeat settings and the live RCS card are reachable");
+                    foreach (var locale in new[] { "zh-CN", "ru-RU" })
+                    {
+                        PresentationPreferences.SaveLanguage(installation.Location.ApplicationId, locale);
+                        TextBlock? runtime = null;
+                        await Until(() => UiText.Language == locale && model.Fresh &&
+                            (runtime = Visuals(editor).OfType<TextBlock>().SingleOrDefault(text => text.IsVisible &&
+                                AutomationProperties.GetAutomationId(text) == rcs.InstanceId + "/RuntimeSummary")) is not null);
+                        var scroll = Visuals(editor).OfType<ScrollViewer>().First(view => view.IsVisible && Visuals(view).Contains(runtime!));
+                        await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                        scroll.ScrollToTop();
+                        await Until(() => scroll.VerticalOffset == 0);
+                        var runtimeText = UiText.Format("Runtime.ConnectionStatus", UiText.Get("Runtime.ServiceReady"), "");
+                        await Until(() => runtime!.Text == runtimeText && Visuals(scroll).OfType<TextBlock>()
+                            .Any(text => text.IsVisible && text.Text == UiText.Get("Runtime.CheckServiceHeartbeat")));
+                        var caption = Visuals(scroll).OfType<TextBlock>().Single(text => text.IsVisible && text.Text == UiText.Get("Runtime.CheckServiceHeartbeat"));
+                        Check(caption.TranslatePoint(new Point(0, caption.ActualHeight), scroll).Y <= scroll.ViewportHeight &&
+                            Visuals(scroll).OfType<TextBox>().Any(box => box.Text == UiText.Format("Runtime.Address", rcs.Target)) &&
+                            Visuals(scroll).OfType<Button>().Any(button => Equals(button.Content, UiText.Get("Runtime.ConnectionDiagnostics"))),
+                            $"{locale} shows the live RCS address, status and diagnostics within the initial viewport");
+                        Capture("pr12-ops-params-rcs-runtime-" + locale[..2]);
+                    }
+                    PresentationPreferences.SaveLanguage(installation.Location.ApplicationId, "zh-CN");
+                    await Until(() => UiText.Language == "zh-CN");
+                }
                 bool PageChoiceVisible() => Visuals(window).OfType<ComboBox>().Any(choice =>
                     AutomationProperties.GetAutomationId(choice) == "Technical.WorkstationPage" && choice.IsVisible);
                 ComboBox PageChoice() => Visuals(window).OfType<ComboBox>().Single(choice =>
@@ -418,9 +485,7 @@ internal static partial class Program
                     recovery!.Close();
                 }
                 tabs.SelectedIndex = 1;
-                var offlineLogMode = (RadioButton)window.FindName("OfflineLogMode");
-                var onlineLogMode = (RadioButton)window.FindName("OnlineLogMode");
-                onlineLogMode.IsChecked = true;
+                SelectLogMode(onlineLogMode);
                 await Until(() => onlineLogMode.IsChecked == true && offlineLogMode.IsChecked == false &&
                     !((FrameworkElement)window.FindName("OfflineLogs")).IsVisible && Visuals(window).OfType<SoftwareLogControl>().Any());
                 var fullLogs = Visuals(window).OfType<SoftwareLogControl>().Single();

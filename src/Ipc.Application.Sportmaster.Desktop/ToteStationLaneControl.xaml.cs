@@ -32,6 +32,7 @@ public partial class ToteStationLaneControl : UserControl
         LastScanText.Text = UiText.Format("Tote.LastScan", lane.Input is null ? "—" : lane.ScanTime);
         var blocked = !vm.Fresh ? UiText.Get("Work.StateExpired")
             : !lane.SupplyEnabled || !lane.SupplyConfigured ? lane.SupplyNotice
+            : vm.RcsEndpointInUse ? UiText.Get("Work.RcsInUse")
             : vm.Snapshot?.Paused == true ? UiText.Get("Work.InductionPaused")
             : vm.RcsState is not (SupplyStationViewModel.RcsConnectionState.Online or SupplyStationViewModel.RcsConnectionState.Simulation) ? vm.RcsServiceStatus
             : position?.Arrival is not { Confirmed: true } ? UiText.Get("Tote.AgvBlocked")
@@ -40,6 +41,8 @@ public partial class ToteStationLaneControl : UserControl
         BlockedBanner.Visibility = blocked.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
         BlockedReason.Text = blocked;
         ConfigureCameraCode.Visibility = vm.Fresh && !lane.SupplyConfigured ? Visibility.Visible : Visibility.Collapsed;
+        RetryConnection.Visibility = vm.Fresh ? Visibility.Collapsed : Visibility.Visible;
+        RetryConnection.IsEnabled = host.CanRetryWorkstationStatus;
 
         // Bind the current round's actual response, even when NEED_UNPACK is
         // represented as a business rejection in the original operation.
@@ -98,5 +101,7 @@ public partial class ToteStationLaneControl : UserControl
         if (lane.ShowConfirmedTask) host.CopyChute(lane.DisplaySlot);
         host.FocusToteLane();
     }
+    async void RetryConnection_Click(object sender, RoutedEventArgs args) => await host.RetryWorkstationStatusAsync();
+
     void ConfigureCameraCode_Click(object sender, RoutedEventArgs args) => host.OpenStationSettings(lane.PositionId);
 }

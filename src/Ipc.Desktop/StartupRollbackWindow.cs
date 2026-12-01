@@ -1,3 +1,4 @@
+using Ipc.Presentation.Wpf;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
@@ -65,7 +66,7 @@ sealed class StartupRollbackWindow : StartupWorkflowWindow
                 (progress, token) => ExecuteRollback(review, frozenBackup, progress, token));
             ShowReceipt();
         });
-        inspect = Action("核对原回滚", async () => await InspectOriginal(false), readOnly: true);
+        inspect = Action(UiText.Get("Setup.CheckRollback"), async () => await InspectOriginal(false), readOnly: true);
         repair = Action("修复原系统入口", async () => await InspectOriginal(true), readOnly: true);
         var close = Action(UiText.Get("Common.Close"), () => { Busy = false; Close(); return Task.CompletedTask; }, readOnly: true);
         close.IsCancel = true;
@@ -94,7 +95,7 @@ sealed class StartupRollbackWindow : StartupWorkflowWindow
             if (observed.Status is not ("CommittedNeedsSystemRepair" or "NotCommitted")) throw new InvalidOperationException("原回滚状态已变化，请先核对结果。");
             ResolveKnownMaintenanceOutcome();
         }
-        receipt = await RunMaintenance(repairOriginal ? "收口原回滚系统入口，不重复切换程序。" : "只读核对原回滚，不重新执行。",
+        receipt = await RunMaintenance(UiText.Get(repairOriginal ? "Setup.RepairRollbackEntry" : "Setup.ReadRollbackResult"),
             (progress, token) => InspectRollback(originalOperation, repairOriginal, progress, token), readOnly: !repairOriginal);
         if (receipt.Status is "Completed" or "NotCommitted" or "CommittedNeedsSystemRepair" or "SupersededByRemoval") ResolveKnownMaintenanceOutcome();
         ShowReceipt();

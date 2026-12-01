@@ -49,7 +49,7 @@ public sealed class SmDisplayPreferenceDraft : INotifyPropertyChanged
         catch (Exception error) when (StorageError(error))
         {
             readFailures["AutoStart"] = error is InvalidOperationException ? error.Message :
-                "无法读取当前用户的启动快捷方式。原文件保留，请检查启动目录和访问权限。";
+                UiText.Get("Settings.AutostartReadFailed");
         }
     }
     static bool ReadAutoStart() => OperatingSystem.IsWindows() ? DeploymentShortcuts.ReadCurrentUserAutoStart() :
@@ -62,7 +62,7 @@ public sealed class SmDisplayPreferenceDraft : INotifyPropertyChanged
     void Read(string path, Action read)
     {
         try { read(); }
-        catch (Exception e) when (StorageError(e)) { readFailures[path] = "当前值未能读取，原文件保留；请检查本机偏好文件与访问权限后重新打开。诊断：" + DiagnosticText.Protect(e.Message); }
+        catch (Exception e) when (StorageError(e)) { readFailures[path] = UiText.Get("Settings.PreferenceReadFailed") + "\n" + DiagnosticText.Protect(e.Message); }
     }
     static bool StorageError(Exception e) => e is System.IO.IOException or System.IO.InvalidDataException or UnauthorizedAccessException or System.Text.Json.JsonException or ArgumentException or InvalidOperationException or System.Runtime.InteropServices.COMException;
     public bool CanEdit(string path) => !readFailures.ContainsKey(path);
@@ -122,7 +122,7 @@ public sealed class SmDisplayPreferenceDraft : INotifyPropertyChanged
             ThemeStatus = "草稿中的主题不可用，当前使用默认主题。";
         }
         if (!CanEdit(nameof(ThemeId)) && restoredTheme != themeId)
-            throw new System.IO.InvalidDataException("主题偏好文件读取失败；请先核对访问权限，草稿与原件保留。");
+            throw new System.IO.InvalidDataException(UiText.Get("Settings.ThemeSaveReadFailed"));
         var restoredLanguage = values.GetValueOrDefault("preference.language", language);
         if (!PresentationPreferences.SupportedLanguages.Contains(restoredLanguage, StringComparer.Ordinal))
             restoredLanguage = PresentationPreferences.DefaultLanguage;
@@ -134,7 +134,7 @@ public sealed class SmDisplayPreferenceDraft : INotifyPropertyChanged
         var restoredPace = bool.Parse(values["preference.pace"]);
         var restoredVolume = int.Parse(values["preference.volume"], System.Globalization.CultureInfo.InvariantCulture);
         if ((!CanEdit("WindowOpeningMode") && restoredMode != mode) || (!CanEdit("ShowPace") && restoredPace != pace) || (!CanEdit("CueVolume") && restoredVolume != volume))
-            throw new System.IO.InvalidDataException("原偏好文件读取失败；请先修复访问或文件问题，草稿与原件保留。");
+            throw new System.IO.InvalidDataException(UiText.Get("Settings.PreferenceSaveReadFailed"));
         if (values.TryGetValue("preference.autostart", out var startup) && !CanEdit("AutoStart") && bool.Parse(startup) != autoStart)
             throw new InvalidOperationException("当前无法修改开机自启。请从已安装的供包台打开设置。");
         ThemeId = restoredTheme; Language = restoredLanguage; OpeningMode = restoredMode; ShowPace = restoredPace; CueVolume = restoredVolume;
@@ -210,7 +210,7 @@ public sealed class SmDisplayPreferenceDraft : INotifyPropertyChanged
                 catch (Exception inspectError) when (StorageError(inspectError))
                 {
                     uncertain.Add(path);
-                    results.Add(new(path, name, "Unknown", "保存结果未确认，草稿保留；重试先核对原值", DiagnosticText.Protect(new AggregateException(writeError, inspectError).ToString())));
+                    results.Add(new(path, name, "Unknown", UiText.Get("Settings.SaveUnconfirmed"), DiagnosticText.Protect(new AggregateException(writeError, inspectError).ToString())));
                 }
             }
         }

@@ -168,6 +168,9 @@
        <TextBlock AutomationProperties.AutomationId="Operations.ConnectionStatus" x:Name="ConnectionText" Text="{DynamicResource Ops.CheckConnection}" FontSize="{x:Static type:UiTypography.Label}"
                   AutomationProperties.LiveSetting="Polite" Foreground="{DynamicResource Muted}"/>
       </Border>
+      <Button x:Name="ReconnectNow" AutomationProperties.AutomationId="Operations.ReconnectNow"
+              Content="{DynamicResource Ops.ReconnectNow}" Style="{DynamicResource QuietButton}" Margin="6,0,0,0" MinHeight="44"
+              Visibility="Collapsed" Click="ReconnectNow_Click"/>
       <ContentControl x:Name="AuthorizationStatusHost" Margin="6,0,0,0" VerticalAlignment="Center"/>
      </StackPanel>
      <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
@@ -274,10 +277,10 @@
       <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" AutomationProperties.Name="{DynamicResource Ops.LogSource}">
        <RadioButton x:Name="OfflineLogMode" Content="{DynamicResource Ops.OfflineLog}" GroupName="OperationsLogMode" IsChecked="True"
                     Style="{StaticResource OperationsToggle}" AutomationProperties.AutomationId="Operations.LogMode.Offline"
-                    ToolTip="{DynamicResource Ops.OfflineLogHelp}"/>
+                    ToolTip="{DynamicResource Ops.OfflineLogHelp}" Click="LogMode_Click"/>
        <RadioButton x:Name="OnlineLogMode" Content="{DynamicResource Ops.CompleteLog}" GroupName="OperationsLogMode" Margin="4,0,0,0"
                     Style="{StaticResource OperationsToggle}" AutomationProperties.AutomationId="Operations.LogMode.Online"
-                    ToolTip="{DynamicResource Ops.CompleteLogHelp}"/>
+                    ToolTip="{DynamicResource Ops.CompleteLogHelp}" Click="LogMode_Click"/>
       </StackPanel>
      </Border>
      <Grid>

@@ -198,7 +198,7 @@ sealed class StartupRepairWindow : StartupWorkflowWindow
                 var registration = WindowsDeploymentSetup.Registration(ParcelStartupServices.ApplicationId);
                 if (!File.Exists(registration)) throw new InvalidOperationException("找不到当前安装登记，先完成本站安装后重新读取原恢复。");
                 var actionSummary = restoredPreview.State == "ProjectionPending" ? "只修复原次已提交的系统入口，不重新复制或交接。完成后仍保持隔离和暂停。" :
-                    "将当前安装切换到已核验的恢复目录。已清理原根不重建，仍存在的原根退役保管。切换后保持隔离和暂停，核对原请求、实物、设备和编号后再明确启用。";
+                    UiText.Get("First.RestoreHandoffHelp");
                 if (MessageBox.Show(this, actionSummary, "确认本站恢复", MessageBoxButton.OKCancel, MessageBoxImage.Warning, MessageBoxResult.Cancel) != MessageBoxResult.OK) return;
                 await Task.Run(() => maintenance.AdoptRestoreAsync(restoredBackup, restoredPreview.DataRoot, restoredPreview.BackupSha256, Wire.FileHash(registration)));
                 RestoreAdopted = true;
@@ -339,7 +339,7 @@ sealed class StartupRepairWindow : StartupWorkflowWindow
     }
     async Task CheckCandidate()
     {
-        if (startupSaveUncertain) throw new InvalidOperationException("上次保存结果未确认，请先点击“重新读取配置…”。已填写的内容保留，未重复保存。");
+        if (startupSaveUncertain) throw new InvalidOperationException(UiText.Get("First.CheckPreviousSave"));
         parameterEditor?.ClearIssues();
         if (parameterEditor is { } editor && !await editor.PrepareCameraIdentitiesAsync())
         { LocateFirstIssue(); throw new InvalidOperationException("未能读取相机序列号，请检查标出的相机设置后重新保存。"); }
@@ -376,7 +376,7 @@ sealed class StartupRepairWindow : StartupWorkflowWindow
         }
         lastSaveConfirmed = false;
         RequireChecked(); var candidate = RequireDraft(); var expected = document!.ConfigurationHash;
-        if (startupSaveUncertain) throw new InvalidOperationException("上次保存结果未确认，请先重新读取配置，勿重复保存");
+        if (startupSaveUncertain) throw new InvalidOperationException(UiText.Get("First.CheckPreviousSave"));
         startupSaveUncertain = true;
         try
         {
@@ -396,7 +396,7 @@ sealed class StartupRepairWindow : StartupWorkflowWindow
                 parameterEditor?.ReportBackendFailure("", error.Message);
                 Message("配置未变化，未保存；已填写的内容保留：" + error.Message);
             }
-            else Message("保存结果未确认，请勿重复保存。保存结果：" + error.Message + "；当前配置：" + actual.ConfigurationStatus + "。重新读取前可先保存草稿。");
+            else Message(UiText.Format("First.CheckPreviousSaveStatus", ChineseInterfaceText.Status(actual.ConfigurationStatus)));
         }
 
     }
@@ -510,7 +510,7 @@ sealed class StartupRepairWindow : StartupWorkflowWindow
         if (rendering || Busy) return;
         if (savedInput == Input()) return;
         checkedInput = null;
-        saveState.Text = startupSaveUncertain ? "保存结果未确认" : "未保存";
+        saveState.Text = startupSaveUncertain ? UiText.Get("First.ConfigurationSavePending") : "未保存";
         refreshReview?.Invoke(); UpdateActions();
     }
     void RequireChecked()
@@ -549,7 +549,7 @@ sealed class StartupRepairWindow : StartupWorkflowWindow
         var firstReason = parameterControl?.FirstIssueReason ?? ChineseInterfaceText.ParameterMessage(error.Message, Ipc.Platform.DiagnosticText.Protect(error.Message));
         if (parameterControl?.IsReviewPage == true && parameterEditor?.Issues.Count == 0 && !savingCandidate && error is not UnauthorizedAccessException && !startupSaveUncertain)
             parameterEditor.ReportField("全部设置", "", error.Message, firstReason);
-        saveState.Text = error is UnauthorizedAccessException ? "需要重新验证" : startupSaveUncertain ? "保存结果未确认" : lastSaveConfirmed && draft?.DisplayPreferences?.HasChanges == true ? "业务配置已保存；本机偏好待保存" :
+        saveState.Text = error is UnauthorizedAccessException ? "需要重新验证" : startupSaveUncertain ? UiText.Get("First.ConfigurationSavePending") : lastSaveConfirmed && draft?.DisplayPreferences?.HasChanges == true ? "业务配置已保存；本机偏好待保存" :
             UiText.Format(savingCandidate ? "Settings.SaveFailedReason" : "Settings.CheckFailedReason", firstReason);
         refreshReview?.Invoke();
     }
@@ -662,7 +662,7 @@ sealed class StartupRepairWindow : StartupWorkflowWindow
             review.Children.Add(new Expander { Header = UiText.Get("First.CheckDetails"), Content = diagnostic, Margin = new(0, 16, 0, 0) });
             refreshReview = () =>
             {
-                state.Text = maintenanceReleasePending ? "维护资源尚未释放；处理原因后再次完成或关闭，原服务和保存结果保留。" : startupSaveUncertain ? "上次保存结果未确认，暂不重复保存。" : SaveIsComplete ? "配置已保存，完成后自动检查并启动供包台。" : lastSaveConfirmed && draft?.DisplayPreferences?.HasChanges == true ? "业务配置已保存；本机偏好尚未全部保存，请重试保存。本次不会重复提交业务配置。" : "检查填写内容并保存配置，完成后自动检查并启动。";
+                state.Text = maintenanceReleasePending ? "维护资源尚未释放；处理原因后再次完成或关闭，原服务和保存结果保留。" : startupSaveUncertain ? UiText.Get("First.CheckPreviousSave") : SaveIsComplete ? "配置已保存，完成后自动检查并启动供包台。" : lastSaveConfirmed && draft?.DisplayPreferences?.HasChanges == true ? "业务配置已保存；本机偏好尚未全部保存，请重试保存。本次不会重复提交业务配置。" : "检查填写内容并保存配置，完成后自动检查并启动。";
                 diagnostic.Text = Ipc.Platform.DiagnosticText.Protect(diagnosticDetails);
                 sections.Children.Clear();
                 foreach (var section in StartupConfigurationFiles.ReviewSections(draft!))

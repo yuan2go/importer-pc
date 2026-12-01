@@ -107,7 +107,7 @@ internal static class MvsPresenceChecks
         foreach (var native in new[] { false, true })
         {
             var camera = new Camera(native); MvsAcquisition? source = null;
-            var clock = new TimeStorageFaultChecks.ManualTime();
+            var clock = new DisplayCheckClock();
             await using var h = new ManualSupplyHarness(workspace, Path.Combine(root, "presence-" + native), false, mode: RunMode.Simulation)
             {
                 StationClock = clock,
@@ -189,10 +189,10 @@ internal static class MvsPresenceChecks
             // experiment isolates the physical removal boundary from display time.
             await UntilFrame(async () => acquisition.ReadTrayPresenceModel() is { Presence: TrayPresence.Present } &&
                 (await h.App.SnapshotAsync()).Positions!.Single(p => p.Id == "left") is { CurrentRoundId: { } current, PlacementRemovalOperation: null } && current == second.Id);
-            camera.Stepped = false;
-            clock.Elapse(TimeSpan.FromMilliseconds(3200));
-            Check((await h.App.SnapshotAsync()).Rounds.Any(r => r.Id == second.Id) && h.Peer.Requests.Count == 2,
+            var afterDisplay = await clock.ReadAtAsync(h.App, TimeSpan.FromMilliseconds(3200));
+            Check(afterDisplay.Rounds.Any(r => r.Id == second.Id) && h.Peer.Requests.Count == 2,
                 "reliable still-present second parcel survives the display deadline without resubmission");
+            camera.Stepped = false;
             async Task Switch(string position, bool enabled)
             {
                 var snapshot = await h.App.SnapshotAsync();
@@ -254,6 +254,24 @@ internal static class MvsPresenceChecks
         try { PresenceSampleReplay.Run(planFile, denied); throw new InvalidOperationException("Changed sample accepted"); }
         catch (InvalidDataException) { Check(!File.Exists(denied), "changed original samples are retained and refuse before report publication"); }
     }
+    sealed class DisplayCheckClock : TimeProvider
+    {
+        readonly DateTimeOffset utc = DateTimeOffset.UtcNow;
+        readonly AsyncLocal<long> snapshotTicks = new();
+        public override DateTimeOffset GetUtcNow() => utc;
+        public override long TimestampFrequency => TimeSpan.TicksPerSecond;
+        public override long GetTimestamp() => snapshotTicks.Value;
+
+        public async Task<ParcelSnapshot> ReadAtAsync(ParcelRuntime app, TimeSpan elapsed)
+        {
+            // Only the display check sees the advanced time. Background expiry
+            // must not race the separate operator-disable assertion.
+            snapshotTicks.Value = elapsed.Ticks;
+            try { return await app.SnapshotAsync(); }
+            finally { snapshotTicks.Value = 0; }
+        }
+    }
+
     sealed class Lease : IDisposable { public void Dispose() { } }
     sealed class Decoder : IMonoBarcodeDecoder
     {

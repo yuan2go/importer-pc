@@ -57,7 +57,7 @@ public sealed partial class SupplyStationViewModel : ParcelViewModel
             return health.RemoteConfirmation == RemoteConnectionConfirmation.ResponseReceived ? RcsConnectionState.Online : RcsConnectionState.AwaitingConfirmation;
         }
     }
-    bool RcsEndpointInUse => RcsState == RcsConnectionState.Offline && Snapshot is { } snapshot &&
+    internal bool RcsEndpointInUse => RcsState == RcsConnectionState.Offline && Snapshot is { } snapshot &&
         snapshot.Health.Any(h => h.InstanceId == snapshot.Configuration.Effective.Wcs?.InstanceId && h.ResourceInUse);
     public Visibility RcsEndpointInUseVisibility => RcsEndpointInUse ? Visibility.Visible : Visibility.Collapsed;
     public string RcsStatusHelp => UiText.Get(RcsEndpointInUse ? "Work.RcsInUse" : "Work.CheckRcsHelp");

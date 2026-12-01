@@ -8,6 +8,7 @@ using Ipc.Application.Sportmaster.Desktop;
 using Ipc.Assembly;
 using Ipc.Integrations.SportmasterRcs;
 using Ipc.Platform;
+using Ipc.Presentation.Wpf;
 using Microsoft.Data.Sqlite;
 
 static partial class SportmasterRcs
@@ -144,9 +145,10 @@ static partial class SportmasterRcs
                 Check(!view.Left.SlotAvailable && view.Left.Slot == "未取得", mode + " never displays an assignment");
                 Check(mode switch
                 {
-                    "unpack" => view.Left.CenteredStateTitle == "需要拆包检查" && op.State == ParcelState.UnpackRequired,
+                    "unpack" => view.Left.CenteredStateTitle == UiText.Get("Work.NeedsUnpacking") && op.State == ParcelState.UnpackRequired,
                     "reject" => view.Left.CenteredStateTitle == "请检查当前商品状态" && op.State == ParcelState.WcsRejected,
-                    _ => view.Left.CenteredStateTitle == "格口结果未确认" && view.Left.CenteredStateReason == "本件没有可用格口" && op.State == ParcelState.WcsUnknown
+                    _ => view.Left.CenteredStateTitle == UiText.Get("Work.ChuteResultUnconfirmed") &&
+                        view.Left.CenteredStateReason == UiText.Get("Work.NoChuteAvailable") && op.State == ParcelState.WcsUnknown
                 }, mode + " shows a confirmed business message or localized operator guidance for an unconfirmed result");
                 if (mode != "reject") Check(!s.Positions!.Single(p => p.Id == "left").Admit, mode + " keeps the current placement guarded");
                 if (mode is "missing-chute" or "blank-chute" or "malformed" or "wrong-id")

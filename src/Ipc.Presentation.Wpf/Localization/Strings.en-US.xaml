@@ -13,7 +13,7 @@
     <sys:String x:Key="Common.Theme">Theme</sys:String>
     <sys:String x:Key="Common.AppliesNow">Applies immediately</sys:String>
     <sys:String x:Key="Common.LanguageHelp">Changes the interface for this Windows user. Select Save settings to apply.</sys:String>
-    <sys:String x:Key="Common.LanguageUnreadable">The saved language could not be read. The file was kept and Simplified Chinese is in use.</sys:String>
+    <sys:String x:Key="Common.LanguageUnreadable">Could not read the language preference. Switched to Simplified Chinese.</sys:String>
     <sys:String x:Key="Common.LanguageSaveFailed">Installation is complete, but the selected language could not be saved. Try again in workstation settings.</sys:String>
     <sys:String x:Key="Installer.LanguageTitle">选择安装语言 / Select Setup Language / Выбор языка установки</sys:String>
     <sys:String x:Key="Installer.LanguagePrompt">安装语言 / Setup language / Язык установки</sys:String>
@@ -34,10 +34,10 @@ Installation: </sys:String>
     <sys:String x:Key="Setup.RepairKeepsData" xml:space="preserve">
 Data and settings are kept.</sys:String>
     <sys:String x:Key="Setup.CloseOriginal" xml:space="preserve">Close the original attempt and review again</sys:String>
-    <sys:String x:Key="Setup.CheckOriginalFirst" xml:space="preserve">Check the original setup result first.</sys:String>
+    <sys:String x:Key="Setup.CheckOriginalFirst" xml:space="preserve">Check the previous installation's result first.</sys:String>
     <sys:String x:Key="Setup.CloseOriginalDetail" xml:space="preserve">Close the verified, uncommitted installation
 Original operation: </sys:String>
-    <sys:String x:Key="Setup.OriginalStillOpen" xml:space="preserve">The original installation is still open. Check its result.</sys:String>
+    <sys:String x:Key="Setup.OriginalStillOpen" xml:space="preserve">The previous installation is awaiting confirmation. Check its result first.</sys:String>
     <sys:String x:Key="Setup.OriginalClosed" xml:space="preserve">The uncommitted installation was closed. Review the current setup options.</sys:String>
     <sys:String x:Key="Setup.RecheckOptions" xml:space="preserve">Check setup options again</sys:String>
     <sys:String x:Key="Setup.UninstallAction" xml:space="preserve">Uninstall…</sys:String>
@@ -55,13 +55,13 @@ Original operation: </sys:String>
     <sys:String x:Key="Setup.Complete" xml:space="preserve">Setup complete</sys:String>
     <sys:String x:Key="Setup.EditOptions" xml:space="preserve">Edit options</sys:String>
     <sys:String x:Key="Setup.NotCommitted" xml:space="preserve">The original installation was verified and did not commit. Close it before reviewing again.</sys:String>
-    <sys:String x:Key="Setup.RepairOutcomeUnknown" xml:space="preserve">Setup is complete. The Start menu and app entry repair is unconfirmed. Check the setup result.</sys:String>
+    <sys:String x:Key="Setup.RepairOutcomeUnknown" xml:space="preserve">Installation is complete. Check the result of repairing the Start menu and app shortcuts.</sys:String>
     <sys:String x:Key="Setup.OutcomeUnknown" xml:space="preserve">The final setup result could not be confirmed.</sys:String>
     <sys:String x:Key="Setup.CheckNoReplay" xml:space="preserve">Select Check setup result to verify. This does not reinstall the application.</sys:String>
     <sys:String x:Key="Setup.NoRepeat" xml:space="preserve">Wait for confirmation before installing again.</sys:String>
     <sys:String x:Key="Setup.CloseKeepsRunning" xml:space="preserve">Closing this window does not stop setup in progress.</sys:String>
     <sys:String x:Key="Setup.FailedStage" xml:space="preserve">Stopped at: </sys:String>
-    <sys:String x:Key="Setup.PartialFailure" xml:space="preserve">. Setup may be partially complete. It does not roll back automatically. A retry rechecks the requirements. Confirm the original result first if it is uncertain.</sys:String>
+    <sys:String x:Key="Setup.PartialFailure" xml:space="preserve">. Some installation steps may have completed. Check this installation's result before retrying.</sys:String>
     <sys:String x:Key="Setup.ReturnOptions" xml:space="preserve">Back to setup options</sys:String>
     <sys:String x:Key="Setup.WaitCompletion" xml:space="preserve">Please wait for the setup result.</sys:String>
     <sys:String x:Key="Setup.CancellationNotice" xml:space="preserve">Cancel is available when the current step permits it. After cancelling, wait for the result. Closing the window does not roll back setup.</sys:String>
@@ -97,7 +97,7 @@ Original operation: </sys:String>
     <sys:String x:Key="Setup.Advanced" xml:space="preserve">Advanced setup options</sys:String>
     <sys:String x:Key="Setup.Settings" xml:space="preserve">Setup settings</sys:String>
     <sys:String x:Key="Setup.Shortcuts" xml:space="preserve">Shortcuts</sys:String>
-    <sys:String x:Key="Setup.BundledDrivers" xml:space="preserve">Camera acquisition, barcode recognition and RCS support are included. Setup does not connect the devices. Program files and data use drive D under local storage rules.</sys:String>
+    <sys:String x:Key="Setup.BundledDrivers" xml:space="preserve">Camera, barcode recognition and RCS components are included. The program and data use drive D by default.</sys:String>
     <sys:String x:Key="Setup.PurgedReinstall" xml:space="preserve">Reinstallation. Previous station data was deleted. Setup keeps the registered location.</sys:String>
     <sys:String x:Key="Setup.PurgedNotice" xml:space="preserve">Deleted work records and the management password are not restored. Deployment and audit evidence and personal settings are kept. Close the workstation so setup can verify that its resources are released.</sys:String>
     <sys:String x:Key="Setup.KeepExisting" xml:space="preserve">. The account, data and configuration are kept.</sys:String>
@@ -115,7 +115,7 @@ Original operation: </sys:String>
     <sys:String x:Key="Setup.Authority" xml:space="preserve">Setup requires Windows administrator approval. The workstation management password is separate.</sys:String>
     <sys:String x:Key="Setup.FirstUse" xml:space="preserve">First use</sys:String>
     <sys:String x:Key="Setup.FoundConfig" xml:space="preserve">Existing configuration found. The application checks it on launch and explains any issue that prevents startup.</sys:String>
-    <sys:String x:Key="Setup.FirstConfiguration" xml:space="preserve">On launch, the application checks the configuration. Save the initial configuration to start. If checks fail, it explains what to address.</sys:String>
+    <sys:String x:Key="Setup.FirstConfiguration" xml:space="preserve">Open the software to start the setup wizard. Enter and verify the camera and RCS settings before starting work.</sys:String>
     <sys:String x:Key="Setup.OpenAfter" xml:space="preserve">Open the workstation after setup</sys:String>
     <sys:String x:Key="Setup.UseOriginalAccount" xml:space="preserve">Open the application with the workstation’s Windows account.</sys:String>
     <sys:String x:Key="Setup.NoStageMessage" xml:space="preserve">No progress message received.</sys:String>
@@ -123,7 +123,7 @@ Original operation: </sys:String>
     <sys:String x:Key="Setup.WindowsConfirm" xml:space="preserve">Waiting for Windows approval. Confirm in the Windows prompt.</sys:String>
     <sys:String x:Key="Setup.WaitForAuthorization" xml:space="preserve">Waiting for Windows approval.</sys:String>
     <sys:String x:Key="Setup.Authorizing" xml:space="preserve">Waiting for Windows approval. Confirm the prompt if shown.</sys:String>
-    <sys:String x:Key="Setup.PastAuthorization" xml:space="preserve">These are previous messages and do not indicate a pending approval.</sys:String>
+    <sys:String x:Key="Setup.PastAuthorization" xml:space="preserve">Earlier Windows authorization messages are shown below.</sys:String>
     <sys:String x:Key="Setup.Diagnostics" xml:space="preserve">Diagnostics</sys:String>
     <sys:String x:Key="Setup.RawMessage" xml:space="preserve">Original message</sys:String>
     <sys:String x:Key="Setup.Details" xml:space="preserve">Setup details</sys:String>
@@ -146,7 +146,7 @@ Original operation: </sys:String>
     <sys:String x:Key="Setup.CheckingResult" xml:space="preserve">Checking the setup result</sys:String>
     <sys:String x:Key="Setup.ResumeFailed" xml:space="preserve">Could not resume the original installation: </sys:String>
     <sys:String x:Key="Setup.KeepOriginal" xml:space="preserve">
-The original attempt and records are kept. Check its result before continuing.</sys:String>
+Check this installation's result before continuing.</sys:String>
     <sys:String x:Key="Setup.StartDiagnosticsUnavailable" xml:space="preserve">Startup diagnostics are unavailable. Check the startup log.</sys:String>
     <sys:String x:Key="Setup.OpenFailed" xml:space="preserve">Setup is complete, but the workstation did not open. Select Finish to retry, or clear the checkbox to close.
 </sys:String>
@@ -202,7 +202,7 @@ Data folder: </sys:String>
     <sys:String x:Key="Uninstall.Result" xml:space="preserve">Removal result</sys:String>
     <sys:String x:Key="Uninstall.DataDeleted" xml:space="preserve">Station data and the management password were deleted.</sys:String>
     <sys:String x:Key="Uninstall.DataKept" xml:space="preserve">Station data has been kept.</sys:String>
-    <sys:String x:Key="Uninstall.MaintenanceRestart" xml:space="preserve">Cleanup is pending because maintenance files are in use. After Windows restarts, verify the result with the full installer.</sys:String>
+    <sys:String x:Key="Uninstall.MaintenanceRestart" xml:space="preserve">The cache will be cleaned up on restart. Restart the PC, then check the result using the full installer.</sys:String>
     <sys:String x:Key="Uninstall.FilesKept" xml:space="preserve">Some older program files or maintenance cache could not be cleared. Review the details before retrying. Unverified files were kept.</sys:String>
     <sys:String x:Key="Uninstall.CompleteWithPurge" xml:space="preserve">Uninstall complete. Station data, password, older program files and maintenance cache were cleared.</sys:String>
     <sys:String x:Key="Uninstall.DataBusy" xml:space="preserve">Application removed. Some data remains. Close programs using those files and retry.</sys:String>
@@ -229,7 +229,7 @@ Unverified items kept:
     <sys:String x:Key="Uninstall.ScopePurge" xml:space="preserve">Data cleanup includes this station’s management password. Shared drivers and runtimes, personal preferences, security receipts and backups outside the station are kept.</sys:String>
     <sys:String x:Key="Uninstall.ScopeKeep" xml:space="preserve">The management password, shared drivers and runtimes, personal preferences, security receipts and backups outside the station are kept.</sys:String>
     <sys:String x:Key="Uninstall.Retry" xml:space="preserve">Retry uninstall</sys:String>
-    <sys:String x:Key="Uninstall.UnknownNoReplay" xml:space="preserve">The uninstall result is unconfirmed. Select Uninstall again to check the original attempt without rerunning it.
+    <sys:String x:Key="Uninstall.UnknownNoReplay" xml:space="preserve">The uninstall result is pending. Select Uninstall again to check it.
 </sys:String>
     <sys:String x:Key="Setup.WorkflowTitle" xml:space="preserve">Set up Cainiao Induction Station</sys:String>
     <sys:String x:Key="Startup.Product" xml:space="preserve">Cainiao Induction Station</sys:String>
@@ -253,11 +253,11 @@ Current registration could not be read: </sys:String>
     <sys:String x:Key="Setup.StepOptions" xml:space="preserve">Installation Location and Options</sys:String>
     <sys:String x:Key="Setup.StepConfirm" xml:space="preserve">Confirm Installation</sys:String>
     <sys:String x:Key="Setup.VersionInformation" xml:space="preserve">Version information</sys:String>
-    <sys:String x:Key="Setup.MaintenanceUnknown" xml:space="preserve">The last result is unconfirmed. Check it before retrying. You may close this window and the records will be kept.</sys:String>
-    <sys:String x:Key="Setup.MaintenancePastUnknown" xml:space="preserve">The last maintenance result is unconfirmed. Do not repeat the operation.
+    <sys:String x:Key="Setup.MaintenanceUnknown" xml:space="preserve">Check the previous maintenance result before retrying.</sys:String>
+    <sys:String x:Key="Setup.MaintenancePastUnknown" xml:space="preserve">Check the previous maintenance result before retrying.
 </sys:String>
     <sys:String x:Key="Setup.CheckReceipt" xml:space="preserve">
-Check the original receipt and current state before retrying. A failure does not undo completed steps.</sys:String>
+Some steps may have completed. Check the result before retrying.</sys:String>
     <sys:String x:Key="Setup.ChooseFolder" xml:space="preserve">Select folder…</sys:String>
     <sys:String x:Key="Setup.CleanupFailed" xml:space="preserve">Setup files could not all be removed</sys:String>
     <sys:String x:Key="Setup.PackageUnavailable" xml:space="preserve">Installer unavailable</sys:String>
@@ -363,7 +363,7 @@ Check the original receipt and current state before retrying. A failure does not
   <sys:String x:Key="Work.ExitUnknown" xml:space="preserve">Unconfirmed stages: {0}</sys:String>
   <sys:String x:Key="Work.ExitSnapshot" xml:space="preserve">Status read: {0}</sys:String>
   <sys:String x:Key="Work.ExitPending" xml:space="preserve">Pending settings: {0}</sys:String>
-  <sys:String x:Key="Work.ExitRequests" xml:space="preserve">Sent requests and unconfirmed results are kept. Continue checking the original records.</sys:String>
+  <sys:String x:Key="Work.ExitRequests" xml:space="preserve">Before exiting, check sent requests that still have no confirmed result.</sys:String>
   <sys:String x:Key="Work.ExitWithDrafts" xml:space="preserve">Unsaved settings are handled window by window. If stopping fails, this window stays open.</sys:String>
   <sys:String x:Key="Work.EmergencyNotice" xml:space="preserve">Software pause is not an emergency stop. Use the physical emergency stop button when necessary.</sys:String>
   <sys:String x:Key="Work.ContinueExit" xml:space="preserve">Continue exit</sys:String>
@@ -551,15 +551,15 @@ Check the original receipt and current state before retrying. A failure does not
   <sys:String x:Key="Work.AddressMissing" xml:space="preserve">Address not configured</sys:String>
   <sys:String x:Key="Work.CameraNeedsTray" xml:space="preserve">Camera: Online · Tray needs calibration</sys:String>
   <sys:String x:Key="Work.CalibrationAfterReconnect" xml:space="preserve">Maintenance must calibrate the empty tray after a restart or reconnect. Until then, select Parcel removed after removing a problem parcel.</sys:String>
-  <sys:String x:Key="Work.OldChuteInvalid" xml:space="preserve">Previous chute has expired</sys:String>
+  <sys:String x:Key="Work.OldChuteInvalid" xml:space="preserve">Syncing…</sys:String>
   <sys:String x:Key="Work.NotReceived" xml:space="preserve">Not received</sys:String>
   <sys:String x:Key="Work.NotReturned" xml:space="preserve">Not returned</sys:String>
-  <sys:String x:Key="Work.StaleChute" xml:space="preserve">Status updates stopped. The previous chute is no longer valid.</sys:String>
+  <sys:String x:Key="Work.StaleChute" xml:space="preserve">Connection interrupted. Wait for status to sync before feeding.</sys:String>
   <sys:String x:Key="Work.WaitSnapshot" xml:space="preserve">Waiting for workstation status.</sys:String>
   <sys:String x:Key="Work.CameraDisabledManual" xml:space="preserve">Camera disabled. You can enter a barcode manually.</sys:String>
   <sys:String x:Key="Work.RcsContact" xml:space="preserve">RCS is not configured. Contact maintenance.</sys:String>
   <sys:String x:Key="Work.UnavailableContact" xml:space="preserve">Induction is unavailable on this lane. Contact maintenance.</sys:String>
-  <sys:String x:Key="Common.Expired" xml:space="preserve">Expired</sys:String>
+  <sys:String x:Key="Common.Expired" xml:space="preserve">Syncing</sys:String>
   <sys:String x:Key="Work.NoObservation" xml:space="preserve">No camera observation yet</sys:String>
   <sys:String x:Key="Work.NoBarcodeDetected" xml:space="preserve">No barcode detected</sys:String>
   <sys:String x:Key="Work.ValidBarcodeSuffix" xml:space="preserve"> · Valid barcodes: </sys:String>
@@ -639,11 +639,11 @@ Original result time: </sys:String>
   <sys:String x:Key="Work.UploadingOriginal" xml:space="preserve">Uploading the original image</sys:String>
   <sys:String x:Key="Work.CancelledUnsent" xml:space="preserve">Not sent · Cancelled</sys:String>
   <sys:String x:Key="Work.StagePrefix" xml:space="preserve">Stage: </sys:String>
-  <sys:String x:Key="Work.UnknownLocked" xml:space="preserve">Result unconfirmed · Lane locked</sys:String>
+  <sys:String x:Key="Work.UnknownLocked" xml:space="preserve">Awaiting chute confirmation · Submissions paused</sys:String>
   <sys:String x:Key="Work.ConflictLocked" xml:space="preserve">Conflicting chute result · Lane locked</sys:String>
   <sys:String x:Key="Work.ConflictDoNotUse" xml:space="preserve">The result conflicts with the original request. Do not use the chute.</sys:String>
   <sys:String x:Key="Work.TimeoutNoResend" xml:space="preserve">The chute request timed out. Check the result before scanning again.</sys:String>
-  <sys:String x:Key="Work.UnknownNoResend" xml:space="preserve">The chute result is unconfirmed. The request will not be resent. Do not scan again.</sys:String>
+  <sys:String x:Key="Work.UnknownNoResend" xml:space="preserve">Check the chute result before scanning again.</sys:String>
   <sys:String x:Key="Work.FullBarcodePrefix" xml:space="preserve">Full barcode: </sys:String>
   <sys:String x:Key="Work.LastFourPrefix" xml:space="preserve">Last 4 digits: </sys:String>
   <sys:String x:Key="Work.UnknownStepKeep" xml:space="preserve">2. Keep the parcel and its paperwork.</sys:String>
@@ -651,8 +651,8 @@ Original result time: </sys:String>
   <sys:String x:Key="Work.UnknownStepFour" xml:space="preserve">2. Note the last 4 digits of the barcode.</sys:String>
   <sys:String x:Key="Work.ChuteRequestNotDelivered" xml:space="preserve">Chute request not delivered</sys:String>
   <sys:String x:Key="Work.ChuteResultConflict" xml:space="preserve">Conflicting chute result</sys:String>
-  <sys:String x:Key="Work.ChuteResultUnconfirmed" xml:space="preserve">Chute result unconfirmed</sys:String>
-  <sys:String x:Key="Work.TaskResultUnconfirmed" xml:space="preserve">Task result unconfirmed</sys:String>
+  <sys:String x:Key="Work.ChuteResultUnconfirmed" xml:space="preserve">Awaiting chute confirmation</sys:String>
+  <sys:String x:Key="Work.TaskResultUnconfirmed" xml:space="preserve">Awaiting task confirmation</sys:String>
   <sys:String x:Key="Work.CheckingTray" xml:space="preserve">Checking that the tray is empty</sys:String>
   <sys:String x:Key="Work.ScanUnsent" xml:space="preserve">This scan did not send a request</sys:String>
   <sys:String x:Key="Work.ChuteResponseTimeout" xml:space="preserve">Timed out waiting for a chute</sys:String>
@@ -662,7 +662,7 @@ Original result time: </sys:String>
   <sys:String x:Key="Work.RemoveUntilRcs" xml:space="preserve">Remove the parcel. Load it again after RCS reconnects.</sys:String>
   <sys:String x:Key="Work.RemoveUntilLane" xml:space="preserve">
 Contact maintenance if this recurs.</sys:String>
-  <sys:String x:Key="Work.StaleRead" xml:space="preserve">This scan has expired</sys:String>
+  <sys:String x:Key="Work.StaleRead" xml:space="preserve">Scan again</sys:String>
   <sys:String x:Key="Work.RemoveTrayPaused" xml:space="preserve">Induction paused. Remove the parcel from the tray.</sys:String>
   <sys:String x:Key="Work.DisablingNoInput" xml:space="preserve">Lane disabling. No new barcodes accepted.</sys:String>
   <sys:String x:Key="Work.RemoveUntilRcsShort" xml:space="preserve">Remove the parcel until RCS recovers.</sys:String>
@@ -733,7 +733,7 @@ After confirming, you can handle the next parcel.</sys:String>
   <sys:String x:Key="Work.ChuteNotYetAvailable" xml:space="preserve">Processing. A valid chute has not arrived yet.</sys:String>
   <sys:String x:Key="Work.CurrentChuteCopy" xml:space="preserve">Current valid chute. Select to copy.</sys:String>
   <sys:String x:Key="Work.PreviousChuteStatus" xml:space="preserve">Previous parcel: Chute assigned · View only</sys:String>
-  <sys:String x:Key="Work.StateExpired" xml:space="preserve">Status expired</sys:String>
+  <sys:String x:Key="Work.StateExpired" xml:space="preserve">Syncing status…</sys:String>
   <sys:String x:Key="Work.NoNewCode" xml:space="preserve">Barcodes cannot be accepted yet</sys:String>
   <sys:String x:Key="Work.ProcessingCurrent" xml:space="preserve">Current parcel processing</sys:String>
   <sys:String x:Key="Work.NotSentViewImage" xml:space="preserve">This scan did not send a request. You can view its image.</sys:String>
@@ -770,7 +770,7 @@ After confirming, you can handle the next parcel.</sys:String>
   <sys:String x:Key="Settings.AutoStartToggle" xml:space="preserve">Start automatically at sign-in</sys:String>
   <sys:String x:Key="Settings.AutoStartHelp" xml:space="preserve">Starts only when this Windows user signs in. Use Save settings to apply.</sys:String>
   <sys:String x:Key="Settings.AudioVolume" xml:space="preserve">Cue volume</sys:String>
-  <sys:String x:Key="Settings.AudioVolumeHelp" xml:space="preserve">Default 80%. 0 is muted and 100 is maximum. Applies to cues in this app and this Windows user. Previewing saves nothing.</sys:String>
+  <sys:String x:Key="Settings.AudioVolumeHelp" xml:space="preserve">The default is 80%. Set to 0% to mute. After previewing, select Apply preferences to save for this Windows user.</sys:String>
   <sys:String x:Key="Settings.CueRead" xml:space="preserve">Preview scan</sys:String>
   <sys:String x:Key="Settings.CueSuccess" xml:space="preserve">Preview success</sys:String>
   <sys:String x:Key="Settings.CueRejected" xml:space="preserve">Preview rejection</sys:String>
@@ -857,7 +857,7 @@ Action incomplete: </sys:String>
   <sys:String x:Key="First.FullDiagnostics" xml:space="preserve">View full diagnostics…</sys:String>
   <sys:String x:Key="First.Diagnostics" xml:space="preserve">Startup diagnostics</sys:String>
   <sys:String x:Key="First.ConfigInfo" xml:space="preserve">Configuration information</sys:String>
-  <sys:String x:Key="First.CannotReadConfiguration" xml:space="preserve">Could not read the configuration. Review diagnostics and use startup repair. The original file is kept.</sys:String>
+  <sys:String x:Key="First.CannotReadConfiguration" xml:space="preserve">Could not read the configuration. Check diagnostics and use Startup Repair.</sys:String>
   <sys:String x:Key="First.ReviewChanges" xml:space="preserve">Changes and configuration details</sys:String>
   <sys:String x:Key="First.CheckDetails" xml:space="preserve">Configuration check details</sys:String>
   <sys:String x:Key="First.EditRequired" xml:space="preserve">Some settings need correction. Follow the check results for each field.</sys:String>
@@ -869,13 +869,13 @@ Action incomplete: </sys:String>
   <sys:String x:Key="Debug.PhotoOverwritten" xml:space="preserve">This round's image has been overwritten. Look for it in history.</sys:String>
   <sys:String x:Key="Debug.CopiedResponse" xml:space="preserve">Original RCS response copied.</sys:String>
   <sys:String x:Key="Debug.Clipboard" xml:space="preserve">The clipboard is unavailable. Try again shortly.</sys:String>
-  <sys:String x:Key="Debug.CopyNeedsAuthorization" xml:space="preserve">Administration authorization expired. Reauthorize before copying.</sys:String>
+  <sys:String x:Key="Debug.CopyNeedsAuthorization" xml:space="preserve">Management access has ended. Unlock management to copy.</sys:String>
   <sys:String x:Key="Debug.NotSentYet" xml:space="preserve">No request sent</sys:String>
   <sys:String x:Key="Debug.WaitPhoto" xml:space="preserve">Waiting for this round's scan image…</sys:String>
   <sys:String x:Key="Debug.WaitPhotoHint" xml:space="preserve">Waiting for the scan image.
 Select Scan to start.</sys:String>
   <sys:String x:Key="Debug.ManualRequest" xml:space="preserve">This request uses manual input.</sys:String>
-  <sys:String x:Key="Debug.ReconcileFirst" xml:space="preserve">Check this lane's previous diagnostics command before changing cameras.</sys:String>
+  <sys:String x:Key="Debug.ReconcileFirst" xml:space="preserve">Check the debug result for the current station before switching cameras.</sys:String>
   <sys:String x:Key="Ops.EnterDebug" xml:space="preserve">Start Device Diagnostics</sys:String>
   <sys:String x:Key="Ops.LeaveDebug" xml:space="preserve">End diagnostics and resume</sys:String>
   <sys:String x:Key="Ops.DebugRecords" xml:space="preserve">Diagnostics records</sys:String>
@@ -892,7 +892,7 @@ Select Scan to start.</sys:String>
   <sys:String x:Key="Ops.StorageSettings" xml:space="preserve">Data and record settings</sys:String>
   <sys:String x:Key="Ops.LogNotConfirmed" xml:space="preserve">Detailed logging status unconfirmed</sys:String>
   <sys:String x:Key="Ops.EnableVerbose" xml:space="preserve">Enable detailed logs for 30 minutes</sys:String>
-  <sys:String x:Key="Ops.RetryingDetails" xml:space="preserve">Detail read interrupted. Previous readings expired. Retrying automatically.</sys:String>
+  <sys:String x:Key="Ops.RetryingDetails" xml:space="preserve">Data sync interrupted. Reconnecting…</sys:String>
   <sys:String x:Key="Settings.FullScreenHelp" xml:space="preserve">Applies immediately and is used next time. Full screen hides the title bar. You can minimize to the taskbar and restore in full screen. Esc and F11 leave it in full screen.</sys:String>
   <sys:String x:Key="Settings.WindowedHelp" xml:space="preserve">Applies immediately and is remembered. Use F11 to switch temporarily and Esc to return to windowed mode.</sys:String>
   <sys:String x:Key="Settings.Show" xml:space="preserve">Show</sys:String>
@@ -1010,7 +1010,7 @@ Select Scan to start.</sys:String>
   <sys:String x:Key="Work.LocalPrefDetails" xml:space="preserve">Local preference details</sys:String>
   <sys:String x:Key="Ops.NotConnected" xml:space="preserve">Workstation disconnected</sys:String>
   <sys:String x:Key="Ops.StatusUnavailable" xml:space="preserve">Live status unavailable</sys:String>
-  <sys:String x:Key="Ops.OfflineExplanation" xml:space="preserve">Live status is unavailable. Check offline logs and verify whether the workstation is open. A disconnected status does not confirm shutdown.</sys:String>
+  <sys:String x:Key="Ops.OfflineExplanation" xml:space="preserve">The workstation is disconnected. Local logs are available. Check that the workstation is running.</sys:String>
   <sys:String x:Key="Ops.LocalDiagnostic" xml:space="preserve">Local connection diagnostics:
 </sys:String>
   <sys:String x:Key="Settings.Back" xml:space="preserve">Back to settings</sys:String>
@@ -1024,7 +1024,7 @@ Select Scan to start.</sys:String>
   <sys:String x:Key="Settings.LoadAgain" xml:space="preserve">Reload settings…</sys:String>
   <sys:String x:Key="Settings.AdvancedTools" xml:space="preserve">Advanced tools</sys:String>
   <sys:String x:Key="Settings.ReconnectAll" xml:space="preserve">Reconnect all devices and services</sys:String>
-  <sys:String x:Key="Settings.SaveUnconfirmed" xml:space="preserve">Save result unconfirmed</sys:String>
+  <sys:String x:Key="Settings.SaveUnconfirmed" xml:space="preserve">Could not confirm the preferences were saved. Reload settings.</sys:String>
   <sys:String x:Key="Lane.PriorCall" xml:space="preserve">This round is not submitted. The previous call is still finishing.</sys:String>
   <sys:String x:Key="Lane.Multiple" xml:space="preserve">Several valid barcodes were found. No request sent to RCS.</sys:String>
   <sys:String x:Key="Lane.NoBarcode" xml:space="preserve">No valid barcode yet. No request sent to RCS.</sys:String>
@@ -1141,16 +1141,16 @@ Select Scan to start.</sys:String>
   <sys:String x:Key="History.LastFifty" xml:space="preserve">Read latest 50 records</sys:String>
   <sys:String x:Key="History.FirstPageSameScope" xml:space="preserve">First page in current scope</sys:String>
   <sys:String x:Key="History.ExportFiltered" xml:space="preserve">Export filtered results</sys:String>
-  <sys:String x:Key="Debug.Incomplete" xml:space="preserve">Diagnostics did not finish. Check capture diagnostics and review the original round. Do not resend while the result is unconfirmed.</sys:String>
+  <sys:String x:Key="Debug.Incomplete" xml:space="preserve">The debug run did not finish. Check capture diagnostics and verify the request result before sending again.</sys:String>
   <sys:String x:Key="Debug.CameraUnsupported" xml:space="preserve">Camera diagnostics are unavailable for this application.</sys:String>
   <sys:String x:Key="Debug.ScanUnsupported" xml:space="preserve">This application does not support round-based scanning or manual requests.</sys:String>
   <sys:String x:Key="Debug.AwaitLive" xml:space="preserve">Wait for the live camera image before confirming an empty tray.</sys:String>
   <sys:String x:Key="Debug.RestoreStatus" xml:space="preserve">Restore live status first.</sys:String>
   <sys:String x:Key="Debug.CheckOriginalLane" xml:space="preserve">Return to the original station to check the previous preparation result.</sys:String>
-  <sys:String x:Key="Debug.CheckPrepare" xml:space="preserve">Preparation is unconfirmed. Check the result for this round. No duplicate request will be created.</sys:String>
+  <sys:String x:Key="Debug.CheckPrepare" xml:space="preserve">Check this run to see whether the previous request was prepared.</sys:String>
   <sys:String x:Key="Debug.SingleScan" xml:space="preserve">Single-scan diagnostics</sys:String>
   <sys:String x:Key="Debug.NoSession" xml:space="preserve">The current diagnostics session is unavailable.</sys:String>
-  <sys:String x:Key="Debug.WrongCamera" xml:space="preserve">The original scan command belongs to another camera or session. Check the original round.</sys:String>
+  <sys:String x:Key="Debug.WrongCamera" xml:space="preserve">The scan belongs to another camera or session. Switch to its station to check it.</sys:String>
   <sys:String x:Key="Debug.OtherRound" xml:space="preserve">The original scan command ended. Review its record for the result.</sys:String>
   <sys:String x:Key="Debug.RestoreRound" xml:space="preserve">Restore round status before checking its request.</sys:String>
   <sys:String x:Key="Debug.PrepareBarcode" xml:space="preserve">Prepare the request for the current barcode. For a scanned code, review this round's image as well.</sys:String>
@@ -1325,7 +1325,7 @@ It may have been removed during cleanup.</sys:String>
     <sys:String x:Key="Tote.RecordRejected">Rejected</sys:String>
     <sys:String x:Key="Tote.RecordUnknown">Unconfirmed</sys:String>
     <sys:String x:Key="Tote.ClearFeedback">Draft cleared. Camera scans will continue updating this field.</sys:String>
-    <sys:String x:Key="Tote.ClearBlocked">The last submission is unconfirmed. Check its result first.</sys:String>
+    <sys:String x:Key="Tote.ClearBlocked">Select Check submission to verify the previous parcel first.</sys:String>
     <sys:String x:Key="Tote.InvalidPaste">Paste one barcode only, without line breaks or tabs (up to 4096 characters). Clear the field and try again.</sys:String>
     <sys:String x:Key="Tote.VehicleChanged">The vehicle changed. The draft is kept. Check the current parcel.</sys:String>
     <sys:String x:Key="Tote.VehicleRecheck">The vehicle changed. Check this parcel and confirm the saved draft again.</sys:String>
@@ -1342,7 +1342,7 @@ It may have been removed during cleanup.</sys:String>
     <sys:String x:Key="Tote.Blocked">The station cannot accept the barcode. Check the station message.</sys:String>
     <sys:String x:Key="Tote.LaneChanged">The station status changed. Check the parcel and barcode before submitting.</sys:String>
     <sys:String x:Key="Tote.Duplicate">This barcode was already handled. Do not submit it again.</sys:String>
-    <sys:String x:Key="Tote.UnconfirmedSubmit">The result is unconfirmed. Keep the parcel and check the original submission. Do not send it again.</sys:String>
+    <sys:String x:Key="Tote.UnconfirmedSubmit">Keep the parcel in place and select Check submission before submitting again.</sys:String>
   <sys:String x:Key="Ops.ConfirmDebugTitle" xml:space="preserve">Enter device diagnostics</sys:String>
   <sys:String x:Key="Debug.Uncalibrated" xml:space="preserve">Not calibrated</sys:String>
   <sys:String x:Key="Debug.TrayConfirmed" xml:space="preserve">Empty tray confirmed</sys:String>
@@ -1392,8 +1392,8 @@ It may have been removed during cleanup.</sys:String>
 Source commit · {1}
 Station data · {2}
 Startup configuration · {3}</sys:String>
-  <sys:String x:Key="Ops.StatusExpired" xml:space="preserve">Status expired</sys:String>
-  <sys:String x:Key="Ops.Reconnecting" xml:space="preserve">Workstation status expired. Reconnecting…</sys:String>
+  <sys:String x:Key="Ops.StatusExpired" xml:space="preserve">Reconnecting</sys:String>
+  <sys:String x:Key="Ops.Reconnecting" xml:space="preserve">Connection to workstation interrupted. Reconnecting…</sys:String>
   <sys:String x:Key="Ops.OfflineConfirm" xml:space="preserve">Close the workstation completely before opening offline maintenance.</sys:String>
   <sys:String x:Key="Ops.ProductionLogs" xml:space="preserve">Production Logs</sys:String>
   <sys:String x:Key="Ops.SimulationLogs" xml:space="preserve">Simulation Logs</sys:String>
@@ -1483,11 +1483,11 @@ Startup configuration · {3}</sys:String>
   <sys:String x:Key="Ops.BackupWaiting" xml:space="preserve">Backup is in progress. Keep the workstation paused until it finishes.</sys:String>
   <sys:String x:Key="Ops.BackupNotSubmitted" xml:space="preserve">Backup command was not submitted · </sys:String>
   <sys:String x:Key="Ops.BackupUnconfirmed" xml:space="preserve">The backup result is pending. Check the result before creating another backup.</sys:String>
-  <sys:String x:Key="Ops.BackupNoEvidence" xml:space="preserve">A complete backup has not been found. Check the original operation.</sys:String>
+  <sys:String x:Key="Ops.BackupNoEvidence" xml:space="preserve">No complete backup was found. Check the result of this backup attempt.</sys:String>
   <sys:String x:Key="Ops.BackupIdentity" xml:space="preserve">Backup ID · </sys:String>
   <sys:String x:Key="Ops.BackupCompleteUnconfirmed" xml:space="preserve">The backup files are complete. The operation result is still pending.</sys:String>
   <sys:String x:Key="Ops.BackupSetVerified" xml:space="preserve">The backup files are verified and available in Manage Backups. Check the workstation before resuming.</sys:String>
-  <sys:String x:Key="Ops.BackupSetNotVerified" xml:space="preserve">Backup integrity is unconfirmed. Check the original set in Manage Backups.</sys:String>
+  <sys:String x:Key="Ops.BackupSetNotVerified" xml:space="preserve">Verify this backup in Manage Backups first.</sys:String>
   <sys:String x:Key="Ops.TaskDetailsUnavailable" xml:space="preserve">Job details are unavailable. Look up the task ID in Records.</sys:String>
   <sys:String x:Key="Ops.TaskDetails" xml:space="preserve">Job record · </sys:String>
   <sys:String x:Key="Ops.ActionStillRunning" xml:space="preserve">A maintenance action is running. Wait for the result or end diagnostics.</sys:String>
@@ -1534,7 +1534,7 @@ Startup configuration · {3}</sys:String>
   <sys:String x:Key="Advanced.Target" xml:space="preserve">Service Address / Device ID</sys:String>
   <sys:String x:Key="Advanced.Contract" xml:space="preserve">Interface Version</sys:String>
   <sys:String x:Key="Advanced.RestoreReview" xml:space="preserve">Restore Review</sys:String>
-  <sys:String x:Key="Advanced.RestoreReviewHelp" xml:space="preserve">Feeding stays paused after a restore. Check original requests, unconfirmed tasks, devices, and RCS, and verify the highest request ID used. Resume feeding manually after the review.</sys:String>
+  <sys:String x:Key="Advanced.RestoreReviewHelp" xml:space="preserve">Before resuming, check outstanding requests and their results, device and RCS connections, and the last request number. Resume feeding manually after these checks.</sys:String>
   <sys:String x:Key="Advanced.ReadRestore" xml:space="preserve">View Restore Details</sys:String>
   <sys:String x:Key="Advanced.ConfirmRestore" xml:space="preserve">Confirm Review and Keep Paused</sys:String>
   <sys:String x:Key="Advanced.RequestIdHelp" xml:space="preserve">Highest verified request ID (integer, at least the prior recorded maximum)</sys:String>
@@ -1625,10 +1625,10 @@ Startup configuration · {3}</sys:String>
   <sys:String x:Key="Field.FaultSearch" xml:space="preserve">Search by code or symptom</sys:String>
   <sys:String x:Key="Field.FaultNoResults" xml:space="preserve">No matches. Try another code or symptom.</sys:String>
   <sys:String x:Key="Field.FaultEscalate" xml:space="preserve">When to escalate · {0}</sys:String>
-  <sys:String x:Key="Field.Fault.UNKNOWN.Title" xml:space="preserve">Chute unconfirmed</sys:String>
+  <sys:String x:Key="Field.Fault.UNKNOWN.Title" xml:space="preserve">Awaiting chute confirmation</sys:String>
   <sys:String x:Key="Field.Fault.UNKNOWN.Symptom" xml:space="preserve">The chute assignment for this parcel is unconfirmed.</sys:String>
   <sys:String x:Key="Field.Fault.UNKNOWN.Actions" xml:space="preserve">1 Set the parcel aside.  2 Confirm removal as prompted.  3 Find this job in Records.</sys:String>
-  <sys:String x:Key="Field.Fault.UNKNOWN.Escalate" xml:space="preserve">Ask maintenance to verify the original request. Do not resend while its outcome is unconfirmed.</sys:String>
+  <sys:String x:Key="Field.Fault.UNKNOWN.Escalate" xml:space="preserve">Ask maintenance to verify the parcel's chute result before submitting again.</sys:String>
   <sys:String x:Key="Field.Fault.CONFIG.Title" xml:space="preserve">Settings need confirmation</sys:String>
   <sys:String x:Key="Field.Fault.CONFIG.Symptom" xml:space="preserve">Saved settings are waiting to be applied or confirmed.</sys:String>
   <sys:String x:Key="Field.Fault.CONFIG.Actions" xml:space="preserve">1 Open Settings.  2 Review the saved changes.  3 Use Startup Repair if launch fails.</sys:String>
@@ -1642,7 +1642,7 @@ Startup configuration · {3}</sys:String>
   <sys:String x:Key="Field.Fault.STORAGE.Actions" xml:space="preserve">1 Open connection diagnostics.  2 Check drive D.  3 Review in-flight calls and keep the records.</sys:String>
   <sys:String x:Key="Field.Fault.STORAGE.Escalate" xml:space="preserve">If the issue persists, retain the files and logs and contact maintenance.</sys:String>
   <sys:String x:Key="Field.Fault.HEALTH.Title" xml:space="preserve">Device or service unavailable</sys:String>
-  <sys:String x:Key="Field.Fault.HEALTH.Symptom" xml:space="preserve">A required device or service is unavailable or its status has expired.</sys:String>
+  <sys:String x:Key="Field.Fault.HEALTH.Symptom" xml:space="preserve">A device or the RCS service is not ready, or the connection was interrupted.</sys:String>
   <sys:String x:Key="Field.Fault.HEALTH.Actions" xml:space="preserve">1 Identify the source.  2 Check power and cables.  3 Verify the network adapter and address.</sys:String>
   <sys:String x:Key="Field.Fault.HEALTH.Escalate" xml:space="preserve">Contact the implementation team for serial or SDK mismatches, repeated disconnects, or RCS setup and protocol issues.</sys:String>
   <sys:String x:Key="Field.StorageOn" xml:space="preserve">On</sys:String>
@@ -1737,7 +1737,7 @@ Startup configuration · {3}</sys:String>
   <sys:String x:Key="HistoryState.ImageRejected" xml:space="preserve">Image rejected</sys:String>
   <sys:String x:Key="HistoryState.SubmittingPlc" xml:space="preserve">Controller request in progress</sys:String>
   <sys:String x:Key="HistoryState.PlcAccepted" xml:space="preserve">Accepted by controller</sys:String>
-  <sys:String x:Key="HistoryState.PlcUnknown" xml:space="preserve">Controller outcome unconfirmed</sys:String>
+  <sys:String x:Key="HistoryState.PlcUnknown" xml:space="preserve">Awaiting controller confirmation</sys:String>
   <sys:String x:Key="HistoryState.PlcRejected" xml:space="preserve">Rejected by controller</sys:String>
   <sys:String x:Key="HistoryState.PhysicalCompleted" xml:space="preserve">Physical completion reported</sys:String>
   <sys:String x:Key="History.BarcodePlaceholder" xml:space="preserve">Scan or enter the full barcode</sys:String>
@@ -1926,8 +1926,8 @@ Startup configuration · {3}</sys:String>
   <sys:String x:Key="BackupSet.Status" xml:space="preserve">Integrity</sys:String>
   <sys:String x:Key="BackupSet.ExportTo" xml:space="preserve">Export to…</sys:String>
   <sys:String x:Key="BackupSet.Delete" xml:space="preserve">Delete…</sys:String>
-  <sys:String x:Key="BackupSet.InspectExport" xml:space="preserve">Check original export</sys:String>
-  <sys:String x:Key="BackupSet.InspectDeletion" xml:space="preserve">Check original deletion</sys:String>
+  <sys:String x:Key="BackupSet.InspectExport" xml:space="preserve">Check export result</sys:String>
+  <sys:String x:Key="BackupSet.InspectDeletion" xml:space="preserve">Check deletion result</sys:String>
   <sys:String x:Key="BackupSet.ContinueDeletion" xml:space="preserve">Continue original deletion…</sys:String>
   <sys:String x:Key="Maintenance.Title" xml:space="preserve">Offline maintenance</sys:String>
   <sys:String x:Key="Maintenance.RepairConfig" xml:space="preserve">Repair configuration and startup</sys:String>
@@ -1971,9 +1971,166 @@ Startup configuration · {3}</sys:String>
   <sys:String x:Key="Ops.ReviewLeftTitle" xml:space="preserve">Review the unresolved left-lane request</sys:String>
   <sys:String x:Key="Ops.ReviewRightTitle" xml:space="preserve">Review the unresolved right-lane request</sys:String>
   <sys:String x:Key="Ops.LaneStillDisabling" xml:space="preserve">Disable this lane on the workstation. You can record the original request review here once the lane is disabled.</sys:String>
-  <sys:String x:Key="Ops.RemoteReviewInstructions" xml:space="preserve">Verify in the customer’s RCS that the original chute request was bound or explicitly canceled and cannot bind later. Confirm earlier heartbeat membership changes have settled and this lane is disabled.</sys:String>
+  <sys:String x:Key="Ops.RemoteReviewInstructions" xml:space="preserve">In the customer's RCS, verify that the chute request is bound or permanently cancelled. Confirm that the old heartbeat membership is retired and the station is disabled.</sys:String>
   <sys:String x:Key="Ops.RemoteReviewEvidence" xml:space="preserve">Record the customer log, ticket, or reviewer and findings. A timeout or a new heartbeat does not settle the original request.</sys:String>
   <sys:String x:Key="Ops.RecordRemoteReview" xml:space="preserve">Record review result</sys:String>
   <sys:String x:Key="Ops.RemoteReviewEvidenceRequired" xml:space="preserve">Enter the evidence from the external review.</sys:String>
   <sys:String x:Key="Ops.RemoteReviewChanged" xml:space="preserve">The original request or workstation has changed. Close this window and review the current request.</sys:String>
+  <sys:String x:Key="Runtime.CheckingDevices" xml:space="preserve">Reading device status</sys:String>
+  <sys:String x:Key="Runtime.WaitingForDevices" xml:space="preserve">Device status is loading. Please wait.</sys:String>
+  <sys:String x:Key="Runtime.SyncingDevices" xml:space="preserve">Device status is syncing. Check again shortly.</sys:String>
+  <sys:String x:Key="Runtime.CameraNotApplied" xml:space="preserve">Camera settings have not been applied. Save or check the configuration.</sys:String>
+  <sys:String x:Key="Runtime.CameraNotActive" xml:space="preserve">Camera inactive</sys:String>
+  <sys:String x:Key="Runtime.CameraNoAddress" xml:space="preserve">IP not configured · {0}</sys:String>
+  <sys:String x:Key="Runtime.TcpConnected" xml:space="preserve">TCP connected</sys:String>
+  <sys:String x:Key="Runtime.DeviceConfirmed" xml:space="preserve">Device connection confirmed</sys:String>
+  <sys:String x:Key="Runtime.NotReady" xml:space="preserve">Not ready</sys:String>
+  <sys:String x:Key="Runtime.DeviceUnconfirmed" xml:space="preserve">Waiting for device confirmation.</sys:String>
+  <sys:String x:Key="Runtime.TcpNotice" xml:space="preserve">This TCP connection has no heartbeat. Silent disconnects may take time to detect.</sys:String>
+  <sys:String x:Key="Runtime.SdkConnected" xml:space="preserve">SDK connection confirmed</sys:String>
+  <sys:String x:Key="Runtime.ObserveOnly" xml:space="preserve">Observation mode. Chute requests are disabled.</sys:String>
+  <sys:String x:Key="Runtime.StationReading" xml:space="preserve">Reads barcodes and requests a chute once per parcel cycle.</sys:String>
+  <sys:String x:Key="Runtime.EachReading" xml:space="preserve">Reports each read and lets RCS handle duplicate barcodes.</sys:String>
+  <sys:String x:Key="Runtime.TriggerReading" xml:space="preserve">Matches read results to the trigger signal.</sys:String>
+  <sys:String x:Key="Runtime.CaptureFailed" xml:space="preserve">Capture fault · Barcode reader missing</sys:String>
+  <sys:String x:Key="Runtime.CaptureOnly" xml:space="preserve">Image capture only · Barcode reader missing</sys:String>
+  <sys:String x:Key="Runtime.CaptureNotice" xml:space="preserve">Check image capture in diagnostics. Configure a barcode reader before feeding parcels.</sys:String>
+  <sys:String x:Key="Runtime.DeviceEvidence" xml:space="preserve">
+Device confirmed: {0}
+Connection epoch: {1} · Processed sequence: {2}
+Connection evidence: {3}</sys:String>
+  <sys:String x:Key="Runtime.AutoReconnectCamera" xml:space="preserve">The camera reconnects automatically. Contact maintenance if a resource is still in use or the device identity conflicts.</sys:String>
+  <sys:String x:Key="Runtime.CheckCameraConnection" xml:space="preserve">Check camera diagnostics. Pause feeding and unlock management before reconnecting manually.</sys:String>
+  <sys:String x:Key="Runtime.ServiceUnbound" xml:space="preserve">Service not bound</sys:String>
+  <sys:String x:Key="Runtime.ConfigureService" xml:space="preserve">This service is not bound. Complete its configuration first.</sys:String>
+  <sys:String x:Key="Runtime.ServiceReady" xml:space="preserve">Service ready</sys:String>
+  <sys:String x:Key="Runtime.ServiceEvidence" xml:space="preserve">
+Service evidence: {0}</sys:String>
+  <sys:String x:Key="Runtime.NoServiceConfirmation" xml:space="preserve">No service confirmation yet</sys:String>
+  <sys:String x:Key="Runtime.CheckServiceHeartbeat" xml:space="preserve">Service configured. Check Connection Diagnostics for live heartbeat.</sys:String>
+  <sys:String x:Key="Runtime.CheckServiceConnection" xml:space="preserve">RCS is not ready. Check the address and network or open Connection Diagnostics.</sys:String>
+  <sys:String x:Key="Runtime.CheckGenericService" xml:space="preserve">The service is not ready. Check the address and network.</sys:String>
+  <sys:String x:Key="Runtime.ServiceLoaded" xml:space="preserve">Service configured. Check Connection Diagnostics for its status.</sys:String>
+  <sys:String x:Key="Runtime.StartCheckPending" xml:space="preserve"> · Startup checks pending</sys:String>
+  <sys:String x:Key="Runtime.ConnectionStatus" xml:space="preserve">Live connection: {0}{1}</sys:String>
+  <sys:String x:Key="Runtime.Address" xml:space="preserve">Live address: {0}</sys:String>
+  <sys:String x:Key="Runtime.VersionEvidence" xml:space="preserve">Active version: {0} · Configuration ID {1}</sys:String>
+  <sys:String x:Key="Runtime.CleanupWaiting" xml:space="preserve">Reading automatic cleanup status.</sys:String>
+  <sys:String x:Key="Runtime.CleanupStatus" xml:space="preserve">Active cleanup status: {0}</sys:String>
+  <sys:String x:Key="Runtime.CleanupLastCompleted" xml:space="preserve">
+Last completed: {0}</sys:String>
+  <sys:String x:Key="Runtime.CleanupNeverCompleted" xml:space="preserve">
+No cleanup completion has been recorded.</sys:String>
+  <sys:String x:Key="Runtime.CleanupNext" xml:space="preserve">
+Next check: {0}</sys:String>
+  <sys:String x:Key="Runtime.CleanupDiagnostics" xml:space="preserve">Check the maintenance log for cleanup details.</sys:String>
+  <sys:String x:Key="Runtime.CleanupDisabled" xml:space="preserve">Automatic cleanup off</sys:String>
+  <sys:String x:Key="Runtime.CleanupNeverRun" xml:space="preserve">Not yet run</sys:String>
+  <sys:String x:Key="Runtime.CleanupReadFailed" xml:space="preserve">Could not read cleanup status</sys:String>
+  <sys:String x:Key="Runtime.CleanupCheckRecords" xml:space="preserve">Check maintenance records</sys:String>
+  <sys:String x:Key="Runtime.CleanupCheckClock" xml:space="preserve">Check system clock</sys:String>
+  <sys:String x:Key="Runtime.CleanupCheckState" xml:space="preserve">Check maintenance status</sys:String>
+  <sys:String x:Key="Runtime.CleanupInProgress" xml:space="preserve">In progress</sys:String>
+  <sys:String x:Key="Runtime.CleanupWaitForReaders" xml:space="preserve">Waiting for background reads</sys:String>
+  <sys:String x:Key="Runtime.CleanupCompleted" xml:space="preserve">Cleanup completed</sys:String>
+  <sys:String x:Key="Runtime.CleanupIncomplete" xml:space="preserve">Cleanup incomplete</sys:String>
+  <sys:String x:Key="Work.DeviceStatusSyncing" xml:space="preserve">Syncing device status</sys:String>
+  <sys:String x:Key="Work.StatusReadTimeout" xml:space="preserve">Status sync timed out. Retrying…</sys:String>
+  <sys:String x:Key="Work.WaitForStatusBeforeFeeding" xml:space="preserve">Status is syncing. Wait before feeding another parcel.</sys:String>
+  <sys:String x:Key="Work.RcsRefreshing" xml:space="preserve">The RCS connection status is refreshing. Please wait.</sys:String>
+  <sys:String x:Key="Work.ServiceRefreshing" xml:space="preserve">Connection status for {0} is refreshing. Please wait.</sys:String>
+  <sys:String x:Key="Ops.ReadInterrupted" xml:space="preserve">Workstation connection interrupted. It will reconnect automatically.</sys:String>
+  <sys:String x:Key="Ops.ControlRefreshRequired" xml:space="preserve">Refresh the workstation status before retrying.</sys:String>
+  <sys:String x:Key="Work.StatusReady" xml:space="preserve">Ready to work</sys:String>
+  <sys:String x:Key="Work.StatusPartiallyReady" xml:space="preserve">Some stations are ready</sys:String>
+  <sys:String x:Key="Work.StatusBlocked" xml:space="preserve">Work unavailable</sys:String>
+  <sys:String x:Key="Work.StatusStarting" xml:space="preserve">Starting</sys:String>
+  <sys:String x:Key="Work.StatusStopping" xml:space="preserve">Stopping</sys:String>
+  <sys:String x:Key="Work.StatusStopped" xml:space="preserve">Stopped</sys:String>
+  <sys:String x:Key="Work.StatusInitializing" xml:space="preserve">Initializing</sys:String>
+  <sys:String x:Key="Work.StatusNotRead" xml:space="preserve">Not yet read</sys:String>
+  <sys:String x:Key="Work.LastStatusRead" xml:space="preserve">Last successful read: {0}</sys:String>
+  <sys:String x:Key="Work.StatusUpdated" xml:space="preserve">Status updated: {0}</sys:String>
+  <sys:String x:Key="Work.WaitForStartupChecks" xml:space="preserve">Running startup checks. Please wait.</sys:String>
+  <sys:String x:Key="Work.SmUnknownAction" xml:space="preserve">Verify the chute result before scanning again. If submissions are still blocked at this station, find the parcel in Records and contact maintenance.</sys:String>
+  <sys:String x:Key="Work.UnknownAction" xml:space="preserve">Set the parcel aside and check its chute result in Records before scanning again.</sys:String>
+  <sys:String x:Key="Work.ConfigurationAction" xml:space="preserve">Settings are awaiting confirmation. Unlock management and complete the startup checks, or use Startup Repair if the app cannot start.</sys:String>
+  <sys:String x:Key="Work.RestoreAction" xml:space="preserve">Data is restored. Complete the handover checks before resuming feeding.</sys:String>
+  <sys:String x:Key="Work.StorageAction" xml:space="preserve">Storage or job capacity is low. Check disk space and backups, and keep unfinished records.</sys:String>
+  <sys:String x:Key="Work.HealthAction" xml:space="preserve">A device or service is not ready. Check the device and its connection.</sys:String>
+  <sys:String x:Key="Work.PauseSafetyAction" xml:space="preserve">Feeding is paused. Confirm the area is safe before resuming. A software pause does not replace an emergency stop.</sys:String>
+  <sys:String x:Key="Work.SmReadyAction" xml:space="preserve">Use the chute assigned to this parcel. Each placement gets one chute request.</sys:String>
+  <sys:String x:Key="Work.ReadyAction" xml:space="preserve">Use the chute displayed for this parcel at its station.</sys:String>
+  <sys:String x:Key="Work.BlockedAction" xml:space="preserve">Feeding is unavailable. Check the affected station for instructions.</sys:String>
+  <sys:String x:Key="Runtime.ClientStartedUnconfirmed" xml:space="preserve">Client started · Awaiting service confirmation</sys:String>
+  <sys:String x:Key="Runtime.ClientNotReady" xml:space="preserve">Client not ready · Awaiting service confirmation</sys:String>
+  <sys:String x:Key="Runtime.ConnectionUnconfirmed" xml:space="preserve">Awaiting connection confirmation</sys:String>
+  <sys:String x:Key="Runtime.HealthEvidence" xml:space="preserve">{0} · {1} · {2}
+Source evidence: {3}</sys:String>
+  <sys:String x:Key="Runtime.ConnectionDiagnostics" xml:space="preserve">Connection Diagnostics</sys:String>
+  <sys:String x:Key="Runtime.DiagnosticName" xml:space="preserve">{0} connection diagnostics</sys:String>
+  <sys:String x:Key="Runtime.AddressLabel" xml:space="preserve">Live address</sys:String>
+  <sys:String x:Key="Runtime.WaitToStart" xml:space="preserve">Not started</sys:String>
+  <sys:String x:Key="Runtime.CheckAfterStart" xml:space="preserve">Start the software to check device connections.</sys:String>
+  <sys:String x:Key="Runtime.DiagnosticTooltip" xml:space="preserve">View live connection status.</sys:String>
+  <sys:String x:Key="Work.RetryConnection" xml:space="preserve">Reconnect</sys:String>
+  <sys:String x:Key="Ops.ReconnectNow" xml:space="preserve">Reconnect</sys:String>
+  <sys:String x:Key="Debug.FramesDiscardedSinceConnect" xml:space="preserve">Frames discarded during this connection: {0}</sys:String>
+  <sys:String x:Key="Debug.NoDiscardedFrames" xml:space="preserve">No frames discarded during this connection</sys:String>
+  <sys:String x:Key="Debug.SimulateBarcodeHelp" xml:space="preserve">Submit one simulated barcode in test mode. This action is available in test mode only.</sys:String>
+  <sys:String x:Key="Help.DiagnosticExport" xml:space="preserve">Choose a new ZIP file on drive D. Share the diagnostic package through an approved site channel.</sys:String>
+  <sys:String x:Key="Help.VersionMetadata" xml:space="preserve">Version information is shown here. Verify the signature, equipment and production readiness separately.</sys:String>
+  <sys:String x:Key="Help.SourceBuild" xml:space="preserve">This is a source build. Use a verified release in production.</sys:String>
+  <sys:String x:Key="Help.VersionRegistrationUnavailable" xml:space="preserve">The version registration is unavailable. Contact maintenance.</sys:String>
+  <sys:String x:Key="Work.UnknownChuteReview" xml:space="preserve">Ask maintenance to check the chute using the request number before scanning again.</sys:String>
+  <sys:String x:Key="Work.CheckEffectiveBarcodeRules" xml:space="preserve">Check the barcode and the active filter rules.</sys:String>
+  <sys:String x:Key="Work.ReviewExceptionDetails" xml:space="preserve">Review this scan or job, then handle the parcel using the site procedure.</sys:String>
+  <sys:String x:Key="Debug.VerifyScanSessionBeforeRetry" xml:space="preserve">Check whether the current test scan session has ended before retrying.</sys:String>
+  <sys:String x:Key="Debug.CheckAndEndScanSession" xml:space="preserve">Check whether the test scan started, then end that session.</sys:String>
+  <sys:String x:Key="Debug.CheckScanSessionEnd" xml:space="preserve">Check whether the current test scan session has ended.</sys:String>
+  <sys:String x:Key="Debug.CheckManualDebugExit" xml:space="preserve">Could not exit manual debugging. Check the current debug status.</sys:String>
+  <sys:String x:Key="Work.CheckRemovalResult" xml:space="preserve">Refresh the status to check whether removal of the current parcel was confirmed.</sys:String>
+  <sys:String x:Key="Ops.CheckDeviceAfterReconnect" xml:space="preserve">Check the current connection status and logs for {0}.</sys:String>
+  <sys:String x:Key="Ops.SyncLogSettings" xml:space="preserve">Log settings are syncing. Please wait.</sys:String>
+  <sys:String x:Key="Settings.PaceReadFailed" xml:space="preserve">Could not read the pace display setting. Check permissions and try again.</sys:String>
+  <sys:String x:Key="Settings.LayoutReadFailed" xml:space="preserve">Could not read the layout setting. Check permissions and try again.</sys:String>
+  <sys:String x:Key="Settings.LayoutSaveFailed" xml:space="preserve">The layout changed but could not be saved. Check permissions and try again.</sys:String>
+  <sys:String x:Key="Settings.OpeningModeReadFailed" xml:space="preserve">Could not read the window setting. Check permissions and try again.</sys:String>
+  <sys:String x:Key="Settings.PreferenceReadFailed" xml:space="preserve">Could not read the preference. Check the file and permissions, then reopen settings.</sys:String>
+  <sys:String x:Key="Settings.AutostartReadFailed" xml:space="preserve">Could not read the startup shortcut. Check access to the current user's Startup folder.</sys:String>
+  <sys:String x:Key="Settings.ThemeReadFailed" xml:space="preserve">Could not read the theme setting. The default theme is active. Check the file and permissions.</sys:String>
+  <sys:String x:Key="Settings.ThemeSaveReadFailed" xml:space="preserve">Could not read the saved theme. Fix the theme file or its permissions before saving.</sys:String>
+  <sys:String x:Key="Settings.PreferenceSaveReadFailed" xml:space="preserve">Could not read the saved preference. Fix the file or its permissions before saving.</sys:String>
+  <sys:String x:Key="Work.PauseTimeout" xml:space="preserve">The pause command timed out. Refresh to check the current status.</sys:String>
+  <sys:String x:Key="Work.PauseCheckStatus" xml:space="preserve">Could not confirm the pause. Refresh to check the current status.</sys:String>
+  <sys:String x:Key="Ops.BackupAwaitingResult" xml:space="preserve">Check the backup result</sys:String>
+  <sys:String x:Key="Ops.BackupStatusLoading" xml:space="preserve">Reading backup status. Please wait.</sys:String>
+  <sys:String x:Key="Settings.ActivateAfterSave" xml:space="preserve">Confirm the configuration was saved before applying pending settings.</sys:String>
+  <sys:String x:Key="Work.StatusCurrent" xml:space="preserve">Status current</sys:String>
+  <sys:String x:Key="Settings.ActivationIncompleteWork" xml:space="preserve">Jobs, scans or device maintenance are still pending. Check the records before starting.</sys:String>
+  <sys:String x:Key="Settings.ActivationConfirmChute" xml:space="preserve">Find the job in Records and ask maintenance to verify its chute before scanning again.</sys:String>
+  <sys:String x:Key="Settings.ActivationConfirmRequest" xml:space="preserve">Ask maintenance to check the result of the corresponding request.</sys:String>
+  <sys:String x:Key="Param.CleanupPlanNotRunning" xml:space="preserve">Start the software to check automatic cleanup status.</sys:String>
+  <sys:String x:Key="Param.ExternalTimeoutHelp" xml:space="preserve">Wait 100–30000 ms for an external service. After a timeout, verify the result before submitting again.</sys:String>
+  <sys:String x:Key="Param.InstalledSignedPackages" xml:space="preserve">Installed signed packages: </sys:String>
+  <sys:String x:Key="Ops.LogRangePrefix" xml:space="preserve">Available logs (local time): </sys:String>
+  <sys:String x:Key="Ops.LogRangeHelp" xml:space="preserve">. Logs outside this range may be incomplete. Check site records when investigating incidents.</sys:String>
+  <sys:String x:Key="Ops.RefreshLogMode" xml:space="preserve">Reading the current log mode. Please wait.</sys:String>
+  <sys:String x:Key="BackupSet.CheckDeletionFor" xml:space="preserve">Checking the backup deletion result for {0}</sys:String>
+  <sys:String x:Key="BackupSet.CheckDeletionResult" xml:space="preserve">Could not verify the deletion result. Check the record for this attempt.</sys:String>
+  <sys:String x:Key="Setup.CheckRollback" xml:space="preserve">Check rollback result</sys:String>
+  <sys:String x:Key="Setup.RepairRollbackEntry" xml:space="preserve">Repairing the system shortcuts for this rollback.</sys:String>
+  <sys:String x:Key="Setup.ReadRollbackResult" xml:space="preserve">Checking the result of this rollback.</sys:String>
+  <sys:String x:Key="First.RestoreHandoffHelp" xml:space="preserve">Keep the station isolated and paused after switching to the verified recovery directory. Check requests, parcels, devices and the last number used before enabling feeding.</sys:String>
+  <sys:String x:Key="First.CheckPreviousSave" xml:space="preserve">Select Reload configuration to check the previous save. Your entries are kept.</sys:String>
+  <sys:String x:Key="First.CheckPreviousSaveStatus" xml:space="preserve">Reload the configuration to check the save. Current configuration status: {0}.</sys:String>
+  <sys:String x:Key="First.ConfigurationSavePending" xml:space="preserve">Reload to check the save</sys:String>
+  <sys:String x:Key="Setup.PreviousMaintenanceDetails" xml:space="preserve">Previous operation:
+{0}
+Current check:
+{1}</sys:String>
+  <sys:String x:Key="Management.RecoveryCanRetry" xml:space="preserve">The previous reset did not complete. You can start a new one.</sys:String>
+  <sys:String x:Key="Management.LogAccessEnded" xml:space="preserve">Management access has ended. Unlock it to view logs.</sys:String>
+  <sys:String x:Key="Settings.PackageHashInvalid" xml:space="preserve">Enter the 64-character hexadecimal package SHA256.</sys:String>
+  <sys:String x:Key="Settings.DraftSourceChanged" xml:space="preserve">The settings version changed. Your input and draft are kept. Reload and compare them before saving.</sys:String>
 </ResourceDictionary>

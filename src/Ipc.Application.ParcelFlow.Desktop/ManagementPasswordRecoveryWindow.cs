@@ -1,3 +1,4 @@
+using Ipc.Presentation.Wpf;
 using System.IO;
 using Ipc.Platform;
 using System.Windows;
@@ -47,7 +48,7 @@ public sealed class ManagementPasswordRecoveryWindow : Window
             {
                 var result = await inspect();
                 feedback.Text = result is null ? "没有需要核对的本次重置。" : result.Completed ? "上次密码重置已完成，请使用该次新密码重新进入管理模式。" :
-                    result.CanRetry ? "上次未完成且确认已失效，可以重新发起。" : "尚未取得完成事实，请等待后再次核对；不要重复重置。";
+                    result.CanRetry ? UiText.Get("Management.RecoveryCanRetry") : "尚未取得完成事实，请等待后再次核对；不要重复重置。";
             }
             catch (Exception error) { feedback.Text = ChineseInterfaceText.Message(error.Message); }
             finally { busy = false; body.IsEnabled = actions.IsEnabled = true; }

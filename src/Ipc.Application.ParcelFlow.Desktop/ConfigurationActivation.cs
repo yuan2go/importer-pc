@@ -1,3 +1,4 @@
+using Ipc.Presentation.Wpf;
 using Ipc.Application.Contracts;
 
 namespace Ipc.Application.ParcelFlow.Desktop;
@@ -5,8 +6,8 @@ namespace Ipc.Application.ParcelFlow.Desktop;
 public partial class ParcelViewModel
 {
     public Func<bool, Task>? RequestActivationAsync { get; set; }
-    public string BackupStatusText => !IsManagementMode ? "进入管理模式后查看备份状态。" : Snapshot?.BackupScheduleStatus is not { } status ? "尚未取得备份运行状态；计划保存不等于备份成功。" :
-        "当前运行计划：" + (status.Enabled ? "已启用" : "已关闭") + " · " + (status.Outcome == "BackupCreated" ? "最近检查成功" : status.Outcome == "ScheduleStateFault" ? "计划状态故障，已停止" : status.Outcome == "ResultUnconfirmed" ? "结果未确认" : status.Outcome == "Rejected" ? "本次备份未受理" : status.Outcome == "Cancelled" ? "本次备份已取消" : status.Outcome.StartsWith("Running:", StringComparison.Ordinal) ? "正在备份" : status.Outcome.StartsWith("Failed:", StringComparison.Ordinal) ? "最近检查失败" : status.Outcome.StartsWith("Pending:", StringComparison.Ordinal) ? "等待执行条件" : "尚未执行") +
+    public string BackupStatusText => !IsManagementMode ? "进入管理模式后查看备份状态。" : Snapshot?.BackupScheduleStatus is not { } status ? UiText.Get("Ops.BackupStatusLoading") :
+        "当前运行计划：" + (status.Enabled ? "已启用" : "已关闭") + " · " + (status.Outcome == "BackupCreated" ? "最近检查成功" : status.Outcome == "ScheduleStateFault" ? "计划状态故障，已停止" : status.Outcome == "ResultUnconfirmed" ? UiText.Get("Ops.BackupAwaitingResult") : status.Outcome == "Rejected" ? "本次备份未受理" : status.Outcome == "Cancelled" ? "本次备份已取消" : status.Outcome.StartsWith("Running:", StringComparison.Ordinal) ? "正在备份" : status.Outcome.StartsWith("Failed:", StringComparison.Ordinal) ? "最近检查失败" : status.Outcome.StartsWith("Pending:", StringComparison.Ordinal) ? "等待执行条件" : "尚未执行") +
         "\n最近检查：" + (status.CheckedAt?.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss zzz") ?? "无") + " · 下次到期：" + (status.NextDue?.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss zzz") ?? "无") +
         "\n最近成功：" + (status.LastSuccessfulAt?.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss zzz") ?? "尚无成功记录") + "\n成功位置：" + (status.LastSuccessfulBackup ?? "尚无") +
         "\n当前目录：" + status.Directory + " · 份数上限：" + status.MaximumSets + "；达到上限停止新增，保留原恢复集。\n" + status.Detail;
@@ -14,13 +15,13 @@ public partial class ParcelViewModel
     public async Task CheckActivationAsync()
     {
         await RequireManagementModeAsync(); RequireFreshSnapshot();
-        if (Snapshot?.Configuration.Pending is null || HasUnconfirmedConfigurationSubmission) throw new InvalidOperationException("先核对原保存结果，只有已保存候选可进入生效流程。");
+        if (Snapshot?.Configuration.Pending is null || HasUnconfirmedConfigurationSubmission) throw new InvalidOperationException(UiText.Get("Settings.ActivateAfterSave"));
         await PauseAsync("应用待生效配置前暂停"); await RefreshAsync(); await RequireManagementModeAsync();
         if (!Fresh || Snapshot?.Paused != true || Snapshot.Availability?.Configure != true) throw new InvalidOperationException("暂停或外呼排空尚未确认。原实例继续保有资源，请稍后核对。");
     }
     public int ExitVisibleOperationCount => Operations.Length;
     public int ExitUnknownStageCount => Operations.Sum(o => new[] { o.Wcs?.State, o.Plc?.State, o.Upload?.State, o.Capture?.State }.Count(s => s == StageState.Unknown));
-    public string ExitSnapshotStatus => Fresh ? "有效" : "已失效，请核对原记录";
+    public string ExitSnapshotStatus => UiText.Get(Fresh ? "Work.StatusCurrent" : "Work.StateExpired");
     public string ExitPendingConfiguration => Snapshot?.HasPendingConfiguration is { } pending ? pending ? "已保存，重启后生效" : "无" :
         IsManagementMode && Snapshot is not null ? Snapshot.Configuration.Pending is null ? "无" : "已保存，重启后生效" : "待确认";
     public string ExitImpact(bool activation) =>

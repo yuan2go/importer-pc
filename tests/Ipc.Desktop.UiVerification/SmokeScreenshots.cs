@@ -22,6 +22,15 @@ static partial class Program
     static void Press(Button button) =>
         button.Dispatcher.BeginInvoke(new Action(() => button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent))));
 
+    static async Task AssertSinglePreferenceToast(StationSettingsWindow station, WorkstationToastHost toast)
+    {
+        await AwaitUi(() => toast.IsVisible &&
+            ById<TextBlock>(toast, "Workstation.ToastMessage").Text == UiText.Get("Settings.LocalPreferencesApplied"));
+        if (((TextBlock)station.FindName("SettingsFeedback")).Text.Length != 0 ||
+            !ReferenceEquals(((Border)toast.FindName("Toast")).Style, toast.FindResource("StatusPillSuccess")))
+            throw new InvalidOperationException("A successful local preference save must show the success toast and leave the footer empty.");
+    }
+
     static async Task SmokeScreenshots(string root, string evidence, List<string> lines)
     {
         await VerifyToastLifetime(lines);
@@ -388,8 +397,7 @@ static partial class Program
                 !Equals(window.FindResource("Common.SetupDisplay"), UiText.Get("Common.SetupDisplay")))
                 throw new InvalidOperationException("The normal settings save did not apply Russian to both open windows.");
             var appearanceToast = ById<WorkstationToastHost>(station, "Technical.TemplateToast");
-            await AwaitUi(() => appearanceToast.IsVisible &&
-                ById<TextBlock>(appearanceToast, "Workstation.ToastMessage").Text == UiText.Get("Settings.LocalPreferencesApplied"));
+            await AssertSinglePreferenceToast(station, appearanceToast);
             await Capture(station, 1220, 800, evidence, "settings-preferences-lang-theme-ru", lines);
             lines.Add("PASS THEME AND LANGUAGE normal settings save updates both open windows without advancing business configuration or pausing");
             PresentationPreferences.SaveLanguage("sportmaster", "zh-CN");

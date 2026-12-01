@@ -1,3 +1,4 @@
+using Ipc.Presentation.Wpf;
 using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
@@ -300,11 +301,10 @@ public sealed partial class SoftwareLogControl : UserControl
         catch (Exception) when (version != viewVersion) { /* A revoked page cannot publish an old failure. */ }
         catch (OperationCanceledException) { status.Text = "操作已取消或超时，请重试。"; }
         catch (System.Text.RegularExpressions.RegexMatchTimeoutException) { status.Text = "正则执行超时，请缩短表达式或改用普通关键词。"; }
-        catch (UnauthorizedAccessException) { Revoke(); status.Text = "管理权限已失效，请重新进入管理模式。"; }
+        catch (UnauthorizedAccessException) { Revoke(); status.Text = UiText.Get("Management.LogAccessEnded"); }
         catch (Exception error)
         {
-            status.Text = error is UnauthorizedAccessException ? "管理权限已失效，请重新进入管理模式。"
-                : error.Message is "请修正开始和结束时间，结束时间必须晚于开始时间。" or "上下文条数须为0～200。" ? error.Message
+            status.Text = error.Message is "请修正开始和结束时间，结束时间必须晚于开始时间。" or "上下文条数须为0～200。" ? error.Message
                 : "查询未完成，请检查筛选条件后重试。";
             diagnosticText.Text = Ipc.Platform.DiagnosticText.Protect(error.ToString()); diagnostics.Visibility = Visibility.Visible;
         }

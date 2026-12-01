@@ -62,7 +62,7 @@ public partial class SupplyStationWindow : Window
         Grid.SetColumn(right, 1); work.Children.Add(left); work.Children.Add(right);
         BuildOperatorWorkspace();
         try { compact = layout is null ? Ipc.Platform.PresentationPreferences.Read("sportmaster", "supply-station") ?? false : layout == "compact"; }
-        catch (Exception error) when (error is System.IO.IOException or System.IO.InvalidDataException or System.Text.Json.JsonException or UnauthorizedAccessException) { ViewModel.SetPreferenceNotice("layout", "布局偏好未能读取，原文件保留；请检查本机设置文件与访问权限。"); }
+        catch (Exception error) when (error is System.IO.IOException or System.IO.InvalidDataException or System.Text.Json.JsonException or UnauthorizedAccessException) { ViewModel.SetPreferenceNotice("layout", UiText.Get("Settings.LayoutReadFailed")); }
         ApplyLayout();
         var initialPage = view?.EndsWith("-history", StringComparison.Ordinal) == true ? "history" : "workstation";
         SetPage(initialPage);
@@ -90,6 +90,17 @@ public partial class SupplyStationWindow : Window
         Closed += (_, _) => { closed = true; timer.Stop(); windows.Remove(this); };
         var progress = new DispatcherProgressMonitor(application, Dispatcher); Closed += (_, _) => progress.Dispose();
     }
+    internal bool CanRetryWorkstationStatus => !closing && !closed && !ViewModel.Fresh && pendingRefresh.IsCompleted;
+
+    internal async Task RetryWorkstationStatusAsync()
+    {
+        if (!CanRetryWorkstationStatus) return;
+        var read = pendingRefresh = RefreshAsync();
+        RefreshWorkstationContent();
+        await read;
+        if (!closing && !closed) RefreshWorkstationContent();
+    }
+
     async Task RefreshAsync()
     {
         try { await ViewModel.RefreshDisplayAsync(); EnforceManagementModeView(); }

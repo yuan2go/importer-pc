@@ -33,7 +33,7 @@ public sealed class OperationsClient(OperationsInstallation installation)
         var overview = reply.Overview ?? throw new InvalidDataException("工作站没有提供有效状态。");
         if (overview.RuntimeId != reply.RuntimeId || overview.CapturedAt > DateTimeOffset.UtcNow.AddSeconds(1) ||
             DateTimeOffset.UtcNow - overview.CapturedAt > OperationsProtocol.Freshness)
-            throw new InvalidDataException("工作站状态已失效，请重新读取。");
+            throw new InvalidDataException("工作站连接已中断，请稍候自动重连。");
         return overview;
     }
 }

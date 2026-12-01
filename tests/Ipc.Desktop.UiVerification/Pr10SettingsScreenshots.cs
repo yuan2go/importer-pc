@@ -51,6 +51,8 @@ static partial class Program
         await AwaitUi(() => apply.IsEnabled);
         Press(apply);
         await AwaitUi(() => !model.Busy && !model.HasUnsavedDisplayPreferences && UiText.Language == "ru-RU");
+        await AssertSinglePreferenceToast(station, (WorkstationToastHost)station.FindName("ToastHost"));
+        await Capture(station, 1220, 760, evidence, "pr12-settings-prefs-single-toast-ru", lines);
         var saved = new SmDisplayPreferenceDraft();
         var afterPreferences = await fixture.App.SnapshotAsync();
         if (saved.Language != "ru-RU" || saved.ThemeId != WorkstationThemeManager.IndustrialDarkId || saved.CueVolume != 40 ||
@@ -67,7 +69,10 @@ static partial class Program
         await AwaitUi(() => apply.IsEnabled);
         Press(apply);
         await AwaitUi(() => !model.Busy && !model.HasUnsavedDisplayPreferences && UiText.Language == "zh-CN");
+        await AssertSinglePreferenceToast(station, (WorkstationToastHost)station.FindName("ToastHost"));
         lines.Add("PASS PR10 password-free local language, theme, window mode, pace and volume leave business revision and pause state unchanged");
+        await Capture(station, 1220, 760, evidence, "pr12-settings-prefs-single-toast-zh", lines);
+        lines.Add("PASS PR12 readonly preferences show a success toast with an empty footer in Chinese and Russian");
 
         Press((Button)station.FindName("EditSettings"));
         await AwaitUi(() => Application.Current.Windows.OfType<ManagementModeWindow>().Any(item => item.IsVisible));

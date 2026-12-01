@@ -62,7 +62,7 @@ public sealed partial class SupplyStationPositionViewModel
                 new(Ipc.Platform.Wire.Id(), snapshot.Revision, "ConfirmPlacementRemoval", PositionId, target)));
             if (receipt.Status != "Persisted") owner.Message = "本位状态已变化，请查看当前提示。";
         }
-        catch (Exception) { owner.Message = "未能确认取下，请按当前轮次核对原结果，不重复提交。"; }
+        catch (Exception) { owner.Message = UiText.Get("Work.CheckRemovalResult"); }
         finally
         {
             removalBusy = false;

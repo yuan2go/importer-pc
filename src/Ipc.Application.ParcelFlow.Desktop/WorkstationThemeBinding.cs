@@ -29,7 +29,7 @@ public sealed class WorkstationThemeBinding : IDisposable
         catch (Exception error) when (error is IOException or InvalidDataException or UnauthorizedAccessException)
         {
             themeId = profile.DefaultThemeId;
-            report("本机界面主题未能读取，原文件保留。已使用默认主题。 " + DiagnosticText.Protect(error.Message));
+            report(UiText.Get("Settings.ThemeReadFailed") + "\n" + DiagnosticText.Protect(error.Message));
         }
         Apply(themeId);
         PresentationPreferences.ThemeChanged += Saved;

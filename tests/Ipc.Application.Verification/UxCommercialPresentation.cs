@@ -65,7 +65,7 @@ static class UxCommercialPresentation
         Check(Wire.Encode(a.Wcs!.Request) == original, "presentation never changes original request bytes or identity");
         var colors = new[] { ParcelPresentation.Neutral(""), ParcelPresentation.Pending(""), ParcelPresentation.Accepted(""), ParcelPresentation.Rejected(""), ParcelPresentation.Unknown(""), ParcelPresentation.Stale() };
         Check(colors.Select(x => x.Background).Distinct().Count() == 6 && colors.All(x => x.Icon.Length > 0), "normal, pending, accepted, rejected, unknown and stale have separate semantic backgrounds and text icons");
-        Check(ParcelPresentation.Health(new("rcs", true, DateTimeOffset.UtcNow.AddMilliseconds(-20), DateTimeOffset.UtcNow.AddSeconds(2), "RCS client local lifecycle/configuration readiness only; upstream health endpoint is not supplied"), DateTimeOffset.UtcNow).Contains("客户端已启动，上游未确认"), "RCS lifecycle evidence never claims upstream readiness");
+        Check(ParcelPresentation.Health(new("rcs", true, DateTimeOffset.UtcNow.AddMilliseconds(-20), DateTimeOffset.UtcNow.AddSeconds(2), "RCS client local lifecycle/configuration readiness only; upstream health endpoint is not supplied"), DateTimeOffset.UtcNow).Contains(Ipc.Presentation.Wpf.UiText.Get("Runtime.ClientStartedUnconfirmed"), StringComparison.Ordinal), "RCS lifecycle evidence never claims upstream readiness");
         await VerifySelectionInterleaving(probe, baseline, a, b);
         await VerifyHistory(probe, baseline, a, b);
         await VerifyOpenDetails(probe, baseline, a, b);

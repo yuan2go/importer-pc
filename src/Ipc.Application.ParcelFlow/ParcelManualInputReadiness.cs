@@ -50,7 +50,7 @@ public sealed partial class ParcelRuntime
             if (ParcelConnectionSetup.IsDeferred(Effective, binding.InstanceId)) { if (binding.InstanceId != Effective.Wcs?.InstanceId) reasons.Add(label + "尚未配置。"); }
             else if (!capabilityHealth.TryGetValue(binding.InstanceId, out var health)) reasons.Add(label + "状态尚未确认。");
             else if (!health.Ready) reasons.Add(label + "离线，请恢复连接后提交。");
-            else if (health.ConfirmedAt > now || health.ValidUntil <= now) reasons.Add(label + "状态已过期，请等待重新确认。");
+            else if (health.ConfirmedAt > now || health.ValidUntil <= now) reasons.Add(label + "连接状态待刷新，请稍候。");
         }
         if (HasIdentityConflict(position)) reasons.Add("本位存在身份冲突，需先核对原包裹。");
         if (interruptedPositions.ContainsKey(position)) reasons.Add("本位存在未核对的中断输入责任。");

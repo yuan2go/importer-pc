@@ -1,3 +1,4 @@
+using Ipc.Presentation.Wpf;
 using System.Windows;
 using System.Windows.Input;
 using Ipc.Platform;
@@ -36,7 +37,7 @@ public static class WindowOpeningPreference
         {
             try { SetFullScreen(PresentationPreferences.ReadWindowMode(application) == PresentationPreferences.WindowOpeningMode.FullScreen); }
             catch (Exception error) when (error is System.IO.IOException or System.IO.InvalidDataException or UnauthorizedAccessException or System.Text.Json.JsonException)
-            { report("窗口偏好读取失败，原文件保留：" + error.Message); }
+            { report(UiText.Get("Settings.OpeningModeReadFailed") + "\n" + DiagnosticText.Protect(error.Message)); }
         };
         void PreferenceChanged(string id, PresentationPreferences.WindowOpeningMode mode)
         {

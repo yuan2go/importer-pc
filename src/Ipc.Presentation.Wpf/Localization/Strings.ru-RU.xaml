@@ -1457,7 +1457,7 @@
   <sys:String x:Key="Ops.ExportDiagnostics" xml:space="preserve">Экспорт диагностики…</sys:String>
   <sys:String x:Key="Ops.DiagnosticsFile" xml:space="preserve">Пакет диагностики</sys:String>
   <sys:String x:Key="Ops.Exporting" xml:space="preserve">Экспорт диагностики…</sys:String>
-  <sys:String x:Key="Ops.ExportHelp" xml:space="preserve">Экспорт событий работы, обезличенного состояния станции и последних результатов обслуживания.</sys:String>
+  <sys:String x:Key="Ops.ExportHelp" xml:space="preserve">Экспорт журналов, конфигурации станции и текущего состояния для диагностики.</sys:String>
   <sys:String x:Key="Ops.BackupPauseHint" xml:space="preserve">Перед копированием приём посылок приостанавливается.</sys:String>
   <sys:String x:Key="Ops.ManageBackups" xml:space="preserve">Управление резервными копиями</sys:String>
   <sys:String x:Key="Ops.BackupHelp" xml:space="preserve">Проверка, экспорт и удаление резервных копий.</sys:String>

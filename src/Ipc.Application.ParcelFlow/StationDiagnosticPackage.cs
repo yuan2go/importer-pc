@@ -10,7 +10,7 @@ public sealed partial class ParcelRuntime : IDiagnosticPackageApplication
 {
     readonly SemaphoreSlim diagnosticExportOwnership = new(1, 1);
     const int DiagnosticEventLimit = 2000;
-    const int DiagnosticByteLimit = 8 * 1024 * 1024;
+    internal const int DiagnosticByteLimit = 8 * 1024 * 1024;
 
     public Task<DiagnosticProductInformation> ReadDiagnosticProductInformationAsync(CancellationToken token)
         => OwnedRead(owned =>
@@ -58,11 +58,12 @@ public sealed partial class ParcelRuntime : IDiagnosticPackageApplication
             var projection = new StationDiagnosticProjection();
             var files = new Dictionary<string, byte[]>(StringComparer.Ordinal);
             var entries = new List<object>();
-            var notices = new List<string> { "诊断包不是备份，不含原始日志正文、业务库、条码、图片、凭据或原始报文；对外分享仍需授权。" };
+            var notices = new List<string>();
             void Add(string name, string source, string status, object value)
+                => AddBytes(name, source, status, Encoding.UTF8.GetBytes(Wire.Encode(value)));
+            void AddBytes(string name, string source, string status, byte[] bytes)
             {
                 cancellation.ThrowIfCancellationRequested();
-                var bytes = Encoding.UTF8.GetBytes(Wire.Encode(value));
                 if (bytes.Length > DiagnosticByteLimit || files.Values.Sum(b => (long)b.Length) + bytes.Length > DiagnosticByteLimit)
                     throw new IOException("诊断内容超过8MiB预算，未发布文件。");
                 files.Add(name, bytes);
@@ -78,12 +79,16 @@ public sealed partial class ParcelRuntime : IDiagnosticPackageApplication
             }
             if (detailed)
             {
-                notices.Add("仅包含当前保留范围内的白名单摘要；不能证明最近24小时日志完整。");
+                notices.Add("包含当前保留范围内最近 24 小时的日志。");
+                foreach (var (name, bytes) in ReadDiagnosticConfiguration(launch.ConfigurationDirectory, directory))
+                    AddBytes(name, "StationConfiguration", "Collected", bytes);
                 var snapshot = await SnapshotAsync(cancellation).ConfigureAwait(false);
                 cancellation.ThrowIfCancellationRequested();
                 Add("station.json", "RuntimeSnapshot", "Collected", projection.Station(snapshot));
                 if (snapshot.Operations.Length > 100) notices.Add("作业索引仅收集最近100条；完整业务记录未进入诊断包。");
                 var events = new List<object>();
+                var logs = new StringBuilder();
+                var logBytes = 0;
                 var query = new SoftwareLogQuery(from, cutoff);
                 var truncated = false;
                 for (var page = 0; page < DiagnosticEventLimit / 200; page++)
@@ -95,11 +100,15 @@ public sealed partial class ParcelRuntime : IDiagnosticPackageApplication
                     {
                         cancellation.ThrowIfCancellationRequested();
                         events.Add(projection.Event(entry));
+                        logBytes += Encoding.UTF8.GetByteCount(entry.Text) + 1;
+                        if (logBytes <= DiagnosticByteLimit / 2) logs.Append(entry.Text).Append('\n');
                     }
                     truncated = result.HasMore;
                     if (!result.HasMore) break;
                 }
-                if (truncated) notices.Add("日志摘要达到2000条上限，后续记录未收集。");
+                truncated |= logBytes > DiagnosticByteLimit / 2;
+                if (truncated) notices.Add("达到诊断包的日志条数或大小上限。");
+                AddBytes("runtime-logs.jsonl", "PinnedRetainedLogs", truncated ? "Partial" : "Collected", Encoding.UTF8.GetBytes(logs.ToString()));
                 Add("event-index.json", "PinnedRetainedLogs", "Partial", new
                 {
                     From = from,
@@ -123,12 +132,12 @@ public sealed partial class ParcelRuntime : IDiagnosticPackageApplication
                 Add("installation.json", "ProtectedRegistrationAndReceipts", "Collected", StationDiagnosticProjection.Installation(Id));
                 notices.Add("安装项含登记摘要和每类安装回执（安装、静默部署、卸载、回退、旧版本清理、永久删除）的最近状态；不含路径、账户、哈希和文件清单。");
             }
-            notices.Add("多个来源有各自采集时间，不是一致性备份；健康计数不证明设备实际联通或业务可用。");
+
             var hashes = files.ToDictionary(p => p.Key, p => Convert.ToHexString(SHA256.HashData(p.Value)), StringComparer.Ordinal);
             files.Add("manifest.json", Encoding.UTF8.GetBytes(Wire.Encode(new
             {
                 Schema = detailed ? 2 : 3,
-                Privacy = detailed ? "allowlist-v2" : "overview-v1",
+                Privacy = detailed ? "station-diagnostics" : "overview-v1",
                 Authority = detailed ? "ManagementMode" : "Operator",
                 GeneratorVersion = 3,
                 ProductAssemblySha256 = Wire.FileHash(typeof(ParcelRuntime).Assembly.Location),
@@ -188,6 +197,31 @@ public sealed partial class ParcelRuntime : IDiagnosticPackageApplication
             finally { diagnosticExportOwnership.Release(); }
         }
     }, token);
+
+    internal static Dictionary<string, byte[]> ReadDiagnosticConfiguration(string configuration, string? runtime)
+    {
+        var files = new Dictionary<string, byte[]>(StringComparer.Ordinal);
+        void Add(string directory, string name)
+        {
+            var path = Path.Combine(directory, name);
+            if (!File.Exists(path)) return;
+            RecoveryFiles.RequireOrdinaryAncestors(path);
+            using var source = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete);
+            if (source.Length > DiagnosticByteLimit / 2) throw new InvalidDataException("Configuration exceeds diagnostic budget: " + path);
+            var bytes = new byte[(int)source.Length];
+            source.ReadExactly(bytes);
+            var text = Encoding.UTF8.GetString(bytes);
+            var safe = DiagnosticText.Protect(text);
+            files.Add(name, safe == text ? bytes : Encoding.UTF8.GetBytes(safe));
+        }
+        Add(configuration, "business.json");
+        if (runtime is not null)
+        {
+            Add(runtime, "configuration.json");
+            Add(runtime, "config.last-good.json");
+        }
+        return files;
+    }
 
     // Do not build the detailed snapshot: it reads receipt/configuration originals.
     // Only fixed booleans/counts leave the short business gate; no disk/ZIP I/O here.

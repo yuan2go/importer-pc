@@ -1457,7 +1457,7 @@
   <sys:String x:Key="Ops.ExportDiagnostics" xml:space="preserve">导出诊断包…</sys:String>
   <sys:String x:Key="Ops.DiagnosticsFile" xml:space="preserve">诊断包</sys:String>
   <sys:String x:Key="Ops.Exporting" xml:space="preserve">正在导出诊断包…</sys:String>
-  <sys:String x:Key="Ops.ExportHelp" xml:space="preserve">导出运行事件、脱敏站点状态和最近的维护结果。</sys:String>
+  <sys:String x:Key="Ops.ExportHelp" xml:space="preserve">导出运行日志、站点配置与当前状态，便于快速排查问题。</sys:String>
   <sys:String x:Key="Ops.BackupPauseHint" xml:space="preserve">备份前会暂停接收新包裹。</sys:String>
   <sys:String x:Key="Ops.ManageBackups" xml:space="preserve">管理备份</sys:String>
   <sys:String x:Key="Ops.BackupHelp" xml:space="preserve">核验、导出或清理备份。</sys:String>

@@ -1457,7 +1457,7 @@ Startup configuration · {3}</sys:String>
   <sys:String x:Key="Ops.ExportDiagnostics" xml:space="preserve">Export Diagnostics…</sys:String>
   <sys:String x:Key="Ops.DiagnosticsFile" xml:space="preserve">Diagnostic bundle</sys:String>
   <sys:String x:Key="Ops.Exporting" xml:space="preserve">Exporting diagnostics…</sys:String>
-  <sys:String x:Key="Ops.ExportHelp" xml:space="preserve">Export runtime events, redacted station status, and recent maintenance results.</sys:String>
+  <sys:String x:Key="Ops.ExportHelp" xml:space="preserve">Export runtime logs, station configuration, and current status for troubleshooting.</sys:String>
   <sys:String x:Key="Ops.BackupPauseHint" xml:space="preserve">New parcels are paused before backup.</sys:String>
   <sys:String x:Key="Ops.ManageBackups" xml:space="preserve">Manage Backups</sys:String>
   <sys:String x:Key="Ops.BackupHelp" xml:space="preserve">Verify, export, or remove backups.</sys:String>

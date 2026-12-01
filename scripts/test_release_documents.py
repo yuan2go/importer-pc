@@ -12,7 +12,7 @@ class ReleaseDocumentTests(unittest.TestCase):
     def test_all_parcel_products_ship_only_current_operation_entry(self):
         root = Path(__file__).resolve().parent.parent
         self.assertEqual(docs.PARCEL_GUIDES['docs/runtime/lifecycle-ux-current-guidance-01.md'], 'LIFECYCLE-OPERATIONS.md')
-        for product, mapping in [('direct-plc', docs.PARCEL_GUIDES), ('wcs-to-plc', docs.PARCEL_GUIDES), ('sportmaster', docs.SPORTMASTER_GUIDES)]:
+        for product, mapping in [('sportmaster', docs.SPORTMASTER_GUIDES)]:
             self.assertEqual(len(mapping), len(set(mapping.values())))
             with tempfile.TemporaryDirectory() as temporary:
                 output = Path(temporary)
@@ -46,7 +46,7 @@ class ReleaseDocumentTests(unittest.TestCase):
             (root / 'docs/guide.md').write_text('[Local](other.md#start) [Evidence](../scripts/proof.py) [Online](https://example.invalid/test) [Anchor](#local)')
             (root / 'docs/other.md').write_text('# start')
             (root / 'scripts/proof.py').write_text('# proof')
-            with patch.dict(docs.GUIDES, {'docs/other.md':'OTHER.md'}, clear=True):
+            with patch.dict(docs.SPORTMASTER_GUIDES, {'docs/other.md':'OTHER.md'}, clear=True):
                 result = docs.render(root, 'docs/guide.md', 'a' * 40)
             self.assertIn('[Local](OTHER.md#start)', result)
             self.assertIn('/blob/' + 'a' * 40 + '/scripts/proof.py', result)

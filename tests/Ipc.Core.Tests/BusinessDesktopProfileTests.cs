@@ -14,8 +14,6 @@ public sealed class BusinessDesktopProfileTests
 {
     [TestMethod]
     [DataRow("sportmaster", true, true)]
-    [DataRow("direct-plc", false, true)]
-    [DataRow("wcs-to-plc", false, true)]
     [DataRow("unknown-app", false, false)]
     public void DesktopCatalogPreservesBusinessBoundaries(string id, bool station, bool registered)
     {
@@ -56,7 +54,7 @@ public sealed class BusinessDesktopProfileTests
     public void ReadSaveAndRefreshThemeAreUserAndProductScoped()
     {
         using var user = new IsolatedUser();
-        const string app = "direct-plc";
+        const string app = "sportmaster";
         const string light = WorkstationThemeManager.IndustrialLightId;
         const string dark = WorkstationThemeManager.IndustrialDarkId;
         Assert.AreEqual(light, PresentationPreferences.ReadTheme(app, light));
@@ -72,7 +70,7 @@ public sealed class BusinessDesktopProfileTests
             var bytes = File.ReadAllBytes(user.ThemePath(app));
             PresentationPreferences.RefreshSaved(app, "theme");
             Assert.AreEqual(dark, PresentationPreferences.ReadTheme(app, light));
-            Assert.AreEqual(light, PresentationPreferences.ReadTheme("wcs-to-plc", light));
+            Assert.AreEqual(light, PresentationPreferences.ReadTheme("other-business", light));
             CollectionAssert.AreEqual(new[] { (app, dark), (app, dark) }, changes.ToArray());
             CollectionAssert.AreEqual(bytes, File.ReadAllBytes(user.ThemePath(app)));
 
@@ -91,7 +89,7 @@ public sealed class BusinessDesktopProfileTests
     public void ThemeDamageIsReadableAndOriginalIsPreserved()
     {
         using var user = new IsolatedUser();
-        const string app = "direct-plc";
+        const string app = "sportmaster";
         const string dark = WorkstationThemeManager.IndustrialDarkId;
         var path = user.ThemePath(app);
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);

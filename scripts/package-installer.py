@@ -68,7 +68,7 @@ def inspect_medium(path, source, test_instance=False, default_page=None):
         releases = [json.loads(archive.read(area + '/application-release.json')) for area in ('app', 'desktop')]
         if any(r['SourceCommit'] != source for r in releases) or any(releases[0][key] != releases[1][key] for key in ('ApplicationId', 'BusinessVersion')):
             raise ValueError('Installer and embedded medium must use the same frozen source')
-        if releases[0]['ApplicationId'] not in ('sportmaster', 'direct-plc', 'wcs-to-plc') or ('desktop/ipc.desktop.test.exe' if test_instance else 'desktop/ipc.desktop.exe') not in names:
+        if releases[0]['ApplicationId'] not in APPLICATIONS or ('desktop/ipc.desktop.test.exe' if test_instance else 'desktop/ipc.desktop.exe') not in names:
             raise ValueError('Expected a complete supported Windows Application')
         if 'build-info.json' not in names or archive.getinfo(names['build-info.json']).file_size > 65536:
             raise ValueError('Expected the packaged BUILD-INFO source record')

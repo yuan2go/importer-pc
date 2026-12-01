@@ -60,7 +60,7 @@ public sealed class FieldOperabilityTests : CoreRegression
         Assert.ThrowsExactly<InvalidDataException>(() => StationTemplateCodec.Decode(Encoding.UTF8.GetBytes(json.Replace("\"SchemaVersion\": 1", "\"SchemaVersion\": 1, \"SchemaVersion\": 1", StringComparison.Ordinal))));
         Assert.ThrowsExactly<InvalidDataException>(() => StationTemplateCodec.Decode(Encoding.UTF8.GetBytes(json.Replace("\"SchemaVersion\": 1", "\"SchemaVersion\": 2", StringComparison.Ordinal))));
         var template = StationTemplateCodec.Decode(Encoding.UTF8.GetBytes(json));
-        Assert.ThrowsExactly<InvalidDataException>(() => StationTemplateCodec.ApplyToDraft(current with { ApplicationId = "direct-plc" }, template, SmParameterAudience.Technical));
+        Assert.ThrowsExactly<InvalidDataException>(() => StationTemplateCodec.ApplyToDraft(current with { ApplicationId = "unknown-business" }, template, SmParameterAudience.Technical));
         template.CameraSharedParameters["device.ip"] = "192.0.2.99";
         Assert.ThrowsExactly<InvalidDataException>(() => StationTemplateCodec.ApplyToDraft(current, template, SmParameterAudience.Complete));
         template.CameraSharedParameters.Remove("device.ip");

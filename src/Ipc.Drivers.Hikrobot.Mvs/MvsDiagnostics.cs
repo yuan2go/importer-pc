@@ -3,9 +3,7 @@ using Ipc.Platform;
 namespace Ipc.Drivers.Hikrobot.Mvs;
 
 internal sealed partial class MvsAcquisition : IObservationDiagnosticsSource
-#if !MVS_ACQUISITION_EXTENSION
     , IObservationPerformanceSource
-#endif
 {
     long acquireCalls, noData, decodeStarted, decodeCompleted, decodedCandidates, rejected, lastFrameTicks;
     DateTimeOffset? lastFrameAt, lastDecodeAt;
@@ -78,16 +76,13 @@ internal sealed partial class MvsAcquisition : IObservationDiagnosticsSource
                 emptyFrames, decodedCandidates, recognized, rejected, decodePaused, lastFrameAt, age, lastDecodeAt,
                 failure.Length == 0 ? null : failure)
             {
-#if !MVS_ACQUISITION_EXTENSION
                 ExposureTimeUs = exposureTimeUs,
                 GainDb = gainDb,
                 DeviceFrameRateFps = deviceFrameRateFps,
                 MeasuredFrameRateFps = age is <= 3000 ? measuredFrameRateFps : null,
-#endif
                 Window = decodeWindow.Read(),
                 DecodeMedianMs = Timings.Median("decode"),
                 SupersededDecodeFrames = Interlocked.Read(ref supersededDecodeFrames)
-#if !MVS_ACQUISITION_EXTENSION
                 ,
                 RejectedFrames = rejectedFrames,
                 LastFrameRejection = lastFrameRejection,
@@ -99,11 +94,9 @@ internal sealed partial class MvsAcquisition : IObservationDiagnosticsSource
                 TrayPresenceModel = trayPresence.Snapshot(),
                 NativeBufferBorrowed = api.HasFrame,
                 RetainedNativeFrameBytes = Volatile.Read(ref retainedNativeWork)?.Length ?? 0
-#endif
             };
         }
     }
-#if !MVS_ACQUISITION_EXTENSION
     public object ReadPerformance()
     {
         lock (gate) return new
@@ -117,5 +110,4 @@ internal sealed partial class MvsAcquisition : IObservationDiagnosticsSource
             DecoderConfiguration = (decoder as SoftwareDecoder)?.DiagnosticConfiguration
         };
     }
-#endif
 }

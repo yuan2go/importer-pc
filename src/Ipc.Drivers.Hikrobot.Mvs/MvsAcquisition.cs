@@ -16,9 +16,7 @@ public sealed class MvsAcquisitionModule : IObservationExtension
 
 // One capture session supplies preview frames and, when enabled, software or native barcode candidates.
 internal sealed partial class MvsAcquisition : IAutomaticReconnectObservationSource, IOriginalFrameSource, IObservationPreviewSource, IObservationPreviewLeaseSource
-#if !MVS_ACQUISITION_EXTENSION
     , ITrayPresenceSource
-#endif
 
 {
     readonly MvsPreview preview = new();

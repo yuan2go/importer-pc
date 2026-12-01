@@ -19,12 +19,11 @@ from release_build import (
 )
 from composition import resolve
 from application_compatibility import read_business, read_storage_format, read_deployment_compatibility
-from application_bundles import read_packages, publish_packages
 from release_documents import SOURCE_PATHS, publish as publish_guides
 from release_dependencies import publish as publish_dependencies
 from release_provenance import capture as capture_provenance, publish as publish_provenance
 
-APPLICATIONS = {'sportmaster': 'Sportmaster', 'direct-plc': 'DirectPlc', 'wcs-to-plc': 'WcsToPlc'}
+from application_compatibility import APPLICATIONS
 p = argparse.ArgumentParser()
 p.add_argument('--application', choices=APPLICATIONS, required=True)
 p.add_argument('--target', choices=['portable', 'win-x64'], required=True)
@@ -35,9 +34,6 @@ p.add_argument('--channel', choices=INSTALLATION_CHANNELS, help='Installation ch
 p.add_argument('--default-page', help='Workstation view built into the package')
 p.add_argument('--source-branch', help='Verifiable branch for detached release builds; otherwise detached CI records DETACHED')
 p.add_argument('--composition', help='Existing composition matching the selected Application; defaults to its reference core')
-p.add_argument('--extension-package', type=Path, action='append', default=[], help='Exact signed offline Driver/Component package; repeat for its complete dependency closure')
-p.add_argument('--extension-trust', type=Path, help='Independent trust used only for static acceptance; never copied into the candidate')
-p.add_argument('--extension-check-host', type=Path, help='Runnable Assembly with byte-identical public DLLs for a Windows target')
 p.add_argument('--mvs-runtime', type=Path, default=os.environ.get('IPC_MVS_RUNTIME'), help='Build input: reviewed current x64 MVS GigE runtime; never an operator step')
 p.add_argument('--mvid-runtime', type=Path, default=os.environ.get('IPC_MVID_RUNTIME'), help='Optional reviewed x64 MVIDCodeReader runtime and vendor notice for the native recognition choice')
 p.add_argument('--vc-redist', type=Path, default=os.environ.get('IPC_SM_VC_REDIST'), help='Directory with pinned Microsoft VC++ 2008 and 2010 SP1 x64 installers')
@@ -79,9 +75,6 @@ extraction = frozen_export(root, source, build_source)
 selection = resolve(build_source / 'config/compositions.json', a.composition or a.application + '-reference')
 if selection['product']['business'] != a.application:
     raise ValueError('Composition must select the requested Application')
-bundles = read_packages(a.extension_package, selection)
-if bundles and a.extension_trust is None:
-    raise ValueError('Selected offline packages require independent trust for target-host acceptance')
 business, compatibility_source = read_business(build_source, a.application, selection)
 database_format = read_storage_format(build_source)
 provenance['BusinessVersion'] = business['BusinessVersion']
@@ -104,17 +97,6 @@ if a.target == 'portable':
     compiled = json.loads(subprocess.check_output([a.dotnet, str(output / 'app/Ipc.Assembly.dll'), '--action', 'business-identity'], text=True))
     if compiled['ApplicationId'] != a.application or any(compiled[key] != value for key, value in business.items()):
         raise ValueError('Compiled business version/declaration differs from publication inputs')
-# Portable uses the framework-dependent DLL entry; a Windows build may also emit an apphost.
-# The self-contained Windows candidate always contains
-# the actual selected Application-owned WPF page and shared window/navigation/maintenance.
-for base in [output / 'app', output / 'desktop']:
-    if not base.exists(): continue
-    binaries = {f.name for f in base.glob('Ipc.Application.*.dll')}
-    others = {name for key, name in APPLICATIONS.items() if key != a.application}
-    if any(f'Ipc.Application.{name}.dll' in binaries or f'Ipc.Application.{name}.Desktop.dll' in binaries for name in others):
-        raise ValueError('Unselected Application leaked into candidate')
-    if a.application == 'direct-plc' and (base / 'Ipc.Integrations.dll').exists():
-        raise ValueError('DirectPlc must not depend on a WCS implementation')
 if a.target == 'win-x64' and not (output / 'desktop' / f'Ipc.Application.{module}.Desktop.dll').is_file():
     raise ValueError('Selected WPF presentation was not delivered')
 if a.target == 'win-x64':
@@ -127,7 +109,6 @@ if a.application == 'sportmaster' and a.target == 'win-x64':
     provenance['MvidRuntime'] = publish_mvid(build_source, output, a.mvid_runtime, a.verification_without_vendor_runtime)
     if a.vc_redist:
         provenance['VcRuntimeInstallers'] = publish_vc_runtime(build_source, output, a.vc_redist)
-publish_packages(bundles, selection, output, a.dotnet, a.extension_trust, a.extension_check_host)
 publish_provenance(output, provenance)
 selection.update(business)
 for directory in [output / 'app', output / 'desktop']:
@@ -163,8 +144,6 @@ if a.application == 'sportmaster':
     shutil.copyfile(build_source / 'scripts/diagnose-camera-network.ps1', output / 'diagnose-camera-network.ps1')
 if a.target == 'win-x64':
     bootstrap = ['application.ps1', 'application.cmd', 'Setup.cmd', 'Maintenance.cmd']
-    if a.application != 'sportmaster':
-        bootstrap = ['protect-release.ps1', 'provision-runtime.ps1', 'provision-extensions.ps1', *bootstrap]
     for script in bootstrap:
         script_text = (build_source / 'scripts' / script).read_text(encoding='utf-8')
         if a.test_instance:
@@ -177,7 +156,7 @@ cleanup(build_source, extraction, artifacts, workspace)
 (output / 'APPLICATION-START.txt').write_text(
     ('Sportmaster: current Production SDK configuration; cameras/RCS remain deferred until explicitly configured. Synthetic verification uses its separate test fixture.\n' if a.application == 'sportmaster' else 'Use the selected Application configuration.\n')
     + 'Console: dotnet app/Ipc.Assembly.dll --config app/config --data-root <new-isolated-root>\n'
-    + ('Windows: double-click Setup.cmd; first launch from an unpacked package also opens the native installation wizard (no PowerShell required).\nChoose install/data folders and shortcuts; review then approve Windows UAC. Initial drivers are selected by the verified medium; no account name or trust-file entry is required. Program files are installed side by side and data is retained.\nStart from the installed Start Menu shortcut. Offline startup repair: Maintenance.cmd or the installed startup-repair shortcut; business/devices do not need to start.\nNew SM stations default to D:\\CainiaoSupplyStation for programs and D:\\ProgramData\\ImporterPc\\data for business data; other Applications use their configured defaults. Same-format updates retain the registered program and data roots and configuration. Non-current data formats are refused before writing. See PARCEL14-OPERATIONS.md for current-format backup and restore.\n' if a.target == 'win-x64' else '')
+    + ('Windows: double-click Setup.cmd; first launch from an unpacked package also opens the native installation wizard (no PowerShell required).\nChoose install/data folders and shortcuts; review then approve Windows UAC. Camera drivers and RCS are included in the verified medium. Program files are installed side by side and data is retained.\nStart from the installed Start Menu shortcut. Offline startup repair: Maintenance.cmd or the installed startup-repair shortcut; business/devices do not need to start.\nNew SM stations default to D:\\CainiaoSupplyStation for programs and D:\\ProgramData\\ImporterPc\\data for business data. Same-format updates retain the registered program and data roots and configuration. Non-current data formats are refused before writing. See PARCEL14-OPERATIONS.md for current-format backup and restore.\n' if a.target == 'win-x64' else '')
     + (f'Sportmaster default native UI: desktop/Ipc.Desktop.exe ({default_page})\nUse LIFECYCLE-OPERATIONS.md for current native workflows and validation boundaries.\n' if a.target == 'win-x64' and a.application == 'sportmaster' else '')
     )
 if a.test_instance:

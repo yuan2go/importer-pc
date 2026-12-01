@@ -15,13 +15,14 @@ import subprocess
 import sys
 import zipfile
 from release_documents import SOURCE_PATHS
+from application_compatibility import APPLICATIONS
 
 ROOT = Path(__file__).resolve().parents[1]
 MERGES = {'44': 'fea535c94c12a50c9559928a2de0bf680e09dba7',
           '45': 'dbf53853eadd65c284fcd648d36096e4c0a69b38',
           '46': 'b8f449ec91f8f7efd8bc5079ca38e19bc877ebf5'}
-PARCEL = ('sportmaster', 'direct-plc', 'wcs-to-plc')
-MATRIX = [(a, t) for a in PARCEL for t in ('portable', 'win-x64')] + [('supply', 'portable'), ('inspection', 'portable')]
+
+MATRIX = [(application, target) for application in APPLICATIONS for target in ('portable', 'win-x64')]
 PROFILES = {'complete': MATRIX, 'sportmaster': [('sportmaster', 'portable'), ('sportmaster', 'win-x64')]}
 
 
@@ -131,64 +132,53 @@ def verify_package(directory, application, target, source):
     identity = read(directory / 'ASSEMBLY.json')
     if identity.get('SourceCommit') != source or identity.get('ApplicationId', identity.get('Business')) != application:
         raise ValueError('Wrong package source/application')
+    if application not in APPLICATIONS or identity.get('offline_bundles'):
+        raise ValueError('Unsupported application or external bundle in package')
     dependencies = read(directory / 'DEPENDENCIES.json')
     if dependencies['SourceCommit'] != source:
         raise ValueError('Wrong dependency provenance')
     result = dict(Application=application, Target=target, File=archive.name, Sha256=sha(archive), Bytes=archive.stat().st_size,
                   Files=len(actual), SourceCommit=source, OfflineBundles=identity.get('offline_bundles', []))
-    if application in PARCEL:
-        lock = read(directory / 'composition.lock.json')
-        if lock != identity or identity['Target'] != target:
-            raise ValueError('Composition identity differs')
-        result.update({k: identity[k] for k in ('BusinessVersion', 'ApplicationContractVersion', 'DatabaseFormat', 'CompatibilitySha256') if k in identity})
-        components = {c['id']: c['version'] for c in identity['components']}
-        if components['application.' + application] != identity['BusinessVersion']:
-            raise ValueError('Business version and composition differ')
-        result['ApplicationContractVersion'] = components['application-contracts']
-        for area in ('app', 'desktop') if target == 'win-x64' else ('app',):
-            base = directory / area
-            release = read(base / 'application-release.json')
-            if release['SourceCommit'] != source or release['ApplicationId'] != application:
-                raise ValueError('Wrong executable release identity')
-            if any(release.get(k) != identity.get(k) for k in ('BusinessVersion', 'BusinessAssembly', 'CompatibilitySha256')):
-                raise ValueError('Host identity differs')
-            if {p.relative_to(base).as_posix() for p in base.rglob('*') if p.is_file()} != set(release['Files']) | {'application-release.json'}:
-                raise ValueError('Incomplete executable release')
-            for n, digest in release['Files'].items():
-                safe_name(n)
-                if sha(base / n) != digest.upper():
-                    raise ValueError('Executable release hash differs')
-            if sha(base / 'application-compatibility.json') != release['CompatibilitySha256']:
-                raise ValueError('Compatibility identity differs')
-            deps = read(base / ('Ipc.Assembly.deps.json' if area == 'app' else 'Ipc.Desktop.deps.json'))
-            if 'Ipc.Application.Contracts/' + components['application-contracts'] not in deps['libraries'] or 'Ipc.Application.' + {'sportmaster': 'Sportmaster', 'direct-plc': 'DirectPlc', 'wcs-to-plc': 'WcsToPlc'}[application] + '/' + identity['BusinessVersion'] not in deps['libraries']:
-                raise ValueError('Compiled deps business/contract differs')
-        if target == 'win-x64':
-            for name in ('Setup.cmd', 'Maintenance.cmd', 'application.cmd', 'app/Ipc.Assembly.exe', 'desktop/Ipc.Desktop.exe'):
-                if name not in inventory:
-                    raise ValueError('Missing native entry: ' + name)
-            if '--setup' not in (directory / 'Setup.cmd').read_text(encoding='utf-8') or '--maintenance' not in (directory / 'Maintenance.cmd').read_text(encoding='utf-8'):
-                raise ValueError('Wrong native entry dispatch')
-            peers = []
-            for dll in (directory / 'app').glob('Ipc.*.dll'):
-                peer = directory / 'desktop' / dll.name
-                if peer.exists():
-                    if sha(dll) != sha(peer):
-                        raise ValueError('Helper/desktop bytes differ: ' + dll.name)
-                    peers.append(dll.name)
-            result['IdenticalSharedDlls'] = peers
-    else:
-        if target != 'portable':
-            raise ValueError('Legacy assembly does not have this Windows installer')
-        deps = read(directory / 'app/Ipc.Assembly.deps.json')['libraries']
-        assembly = 'Ipc.Supply' if application == 'supply' else 'Ipc.Inspection'
-        versions = [n.rsplit('/', 1)[1] for n in deps if n.startswith(assembly + '/')]
-        expected = next(c['version'] for c in read(directory / 'composition.lock.json')['components'] if c['id'] == application)
-        if versions != [expected]:
-            raise ValueError('Legacy compiled business and composition version differ')
-        result['BusinessVersion'] = versions[0]
-    if any(not bundle for bundle in identity.get('offline_bundles', [])):
-        raise ValueError('Empty extension identity')
+    lock = read(directory / 'composition.lock.json')
+    if lock != identity or identity['Target'] != target:
+        raise ValueError('Composition identity differs')
+    result.update({k: identity[k] for k in ('BusinessVersion', 'ApplicationContractVersion', 'DatabaseFormat', 'CompatibilitySha256') if k in identity})
+    components = {c['id']: c['version'] for c in identity['components']}
+    if components['application.' + application] != identity['BusinessVersion']:
+        raise ValueError('Business version and composition differ')
+    result['ApplicationContractVersion'] = components['application-contracts']
+    for area in ('app', 'desktop') if target == 'win-x64' else ('app',):
+        base = directory / area
+        release = read(base / 'application-release.json')
+        if release['SourceCommit'] != source or release['ApplicationId'] != application:
+            raise ValueError('Wrong executable release identity')
+        if any(release.get(k) != identity.get(k) for k in ('BusinessVersion', 'BusinessAssembly', 'CompatibilitySha256')):
+            raise ValueError('Host identity differs')
+        if {p.relative_to(base).as_posix() for p in base.rglob('*') if p.is_file()} != set(release['Files']) | {'application-release.json'}:
+            raise ValueError('Incomplete executable release')
+        for n, digest in release['Files'].items():
+            safe_name(n)
+            if sha(base / n) != digest.upper():
+                raise ValueError('Executable release hash differs')
+        if sha(base / 'application-compatibility.json') != release['CompatibilitySha256']:
+            raise ValueError('Compatibility identity differs')
+        deps = read(base / ('Ipc.Assembly.deps.json' if area == 'app' else 'Ipc.Desktop.deps.json'))
+        if 'Ipc.Application.Contracts/' + components['application-contracts'] not in deps['libraries'] or 'Ipc.Application.' + APPLICATIONS[application] + '/' + identity['BusinessVersion'] not in deps['libraries']:
+            raise ValueError('Compiled deps business/contract differs')
+    if target == 'win-x64':
+        for name in ('Setup.cmd', 'Maintenance.cmd', 'application.cmd', 'app/Ipc.Assembly.exe', 'desktop/Ipc.Desktop.exe'):
+            if name not in inventory:
+                raise ValueError('Missing native entry: ' + name)
+        if '--setup' not in (directory / 'Setup.cmd').read_text(encoding='utf-8') or '--maintenance' not in (directory / 'Maintenance.cmd').read_text(encoding='utf-8'):
+            raise ValueError('Wrong native entry dispatch')
+        peers = []
+        for dll in (directory / 'app').glob('Ipc.*.dll'):
+            peer = directory / 'desktop' / dll.name
+            if peer.exists():
+                if sha(dll) != sha(peer):
+                    raise ValueError('Helper/desktop bytes differ: ' + dll.name)
+                peers.append(dll.name)
+        result['IdenticalSharedDlls'] = peers
     return result
 
 
@@ -298,7 +288,7 @@ def main():
                 print('REUSED_VERIFIED ' + original.name, flush=True)
                 continue
             name = application + '-' + target + '-' + source[:12]
-            command = [sys.executable, str(build_root / 'scripts/package-application.py'), '--application', application] if application in PARCEL else [sys.executable, str(build_root / 'scripts/package-business.py'), '--composition', 'supply-assembly' if application == 'supply' else 'inspection-reference']
+            command = [sys.executable, str(build_root / 'scripts/package-application.py'), '--application', application]
             command += ['--target', target, '--output', str(output / name), '--dotnet', a.dotnet]
             record['Commands'].append(command)
             write(output / 'build-record.json', record)

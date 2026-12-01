@@ -138,16 +138,6 @@ return 0;
                 else:
                     self.assertEqual(calls[-1][1:3], ['--action', operation])
 
-    def test_supply_offline_maintenance_keeps_its_separate_authority_entry(self):
-        # Offline maintenance branches return before ProductHost/StartAsync and retain
-        # their own authority checks; a daily-runtime gate must not be moved above them.
-        program = (ROOT/'src/Ipc.Product/Program.cs').read_text()
-        maintenance = program.index('if (action is "backup" or "preflight" or "restore")')
-        host = program.index('var host = ProductHost.Build(')
-        self.assertNotIn('RequireRuntimeIdentity', program[:host])
-        self.assertLess(program.index('MachineRuntimePolicy.ResolveLeaseRoot(null);', maintenance),
-                        program.index('Directory.CreateDirectory(directory)', maintenance))
-        self.assertIn('return;', program[maintenance:host])
 
 if __name__ == '__main__':
     unittest.main()

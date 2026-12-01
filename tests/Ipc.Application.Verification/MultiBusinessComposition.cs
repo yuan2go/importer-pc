@@ -99,7 +99,7 @@ internal static class MultiBusinessComposition
 
     static ParcelRuntime NewRuntime(BusinessLaunch launch, FlowDefinition flow)
     {
-        var registry = new BuiltInCapabilityRegistry([new DemoCameraProvider(), .. BuiltInReferenceProviders.Create(null)]);
+        var registry = BuiltInCapabilityRegistry.FromModules([new DemoCameraModule(), new ReferenceCapabilitiesModule()]);
         var policy = new ProductCapabilityPolicy(flow.Id, supportsLiveReload: false);
         var factory = new ParcelCapabilityFactory(launch, registry, policy)
         {
@@ -131,6 +131,12 @@ internal static class MultiBusinessComposition
     {
         if (!condition) throw new InvalidOperationException("FAIL composition: " + description);
         Console.WriteLine("PASS composition: " + description);
+    }
+
+    sealed class DemoCameraModule : ICapabilityModule
+    {
+        public string ModuleId => DemoCameraProvider.Id;
+        public IEnumerable<IBuiltInProvider> CreateProviders() => [new DemoCameraProvider()];
     }
 
     sealed class DemoCameraProvider : IBuiltInReaderProvider

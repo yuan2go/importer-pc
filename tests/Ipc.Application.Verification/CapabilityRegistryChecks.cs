@@ -40,6 +40,59 @@ internal static class CapabilityRegistryChecks
         };
     }
 
+    sealed record Module(string ModuleId, IBuiltInProvider Provider) : ICapabilityModule
+    {
+        public IEnumerable<IBuiltInProvider> CreateProviders() => [Provider];
+    }
+
+    internal static void DuplicateModules()
+    {
+        foreach (var (modules, requiredMessage) in new (ICapabilityModule[], string)[]
+        {
+            ([new HikrobotMvsDriverModule(), new HikrobotMvsDriverModule()], "duplicate capability module ID"),
+            ([new SportmasterRcsComponentModule(), new SportmasterRcsComponentModule()], "duplicate capability module ID"),
+            ([new Module("left", new ReaderProvider("same")), new Module("right", new ReaderProvider("same"))], "duplicate capability driver ID"),
+            ([new Module("first", new WcsProvider()), new Module("second", new WcsProvider())], "duplicate capability implementation ID")
+        })
+        {
+            try
+            {
+                _ = BuiltInCapabilityRegistry.FromModules(modules);
+                throw new InvalidOperationException("Duplicate entry accepted: " + requiredMessage);
+            }
+            catch (ArgumentException error) { Check(error.Message.Contains(requiredMessage, StringComparison.Ordinal), requiredMessage); }
+        }
+    }
+
+    internal static async Task RefuseExternalPackage(string workspace, string root)
+    {
+        var left = new ReaderProvider("local-reader-left");
+        var right = new ReaderProvider("local-reader-right");
+        var component = new WcsProvider();
+        var config = Config(workspace, left, right, component);
+        await using var factory = new ParcelCapabilityFactory(Launch(root),
+            BuiltInCapabilityRegistry.FromModules([new Module("left", left), new Module("right", right), new Module("wcs", component)]),
+            ParcelAssembly.CreateCapabilityPolicy());
+        factory.ValidateStructure(config);
+        var externalBinding = config.Wcs! with { Package = new("retired-package", "1.0.0", new string('A', 64)) };
+        var candidate = config with { Wcs = externalBinding };
+        var inventoryCandidate = config with { CapabilityInstances = [externalBinding] };
+        foreach (var check in new Action[] { () => factory.Normalize(candidate), () => factory.Create(candidate), () => factory.ValidateStructure(inventoryCandidate) })
+        {
+            try
+            {
+                check();
+                throw new InvalidOperationException("Retired package accepted");
+            }
+            catch (InvalidDataException error)
+            {
+                Check(error.Message.Contains("已移除外部动态插件加载", StringComparison.Ordinal), "retired package is rejected with explicit guidance");
+            }
+        }
+        Check(left.Created.Count == 0 && right.Created.Count == 0 && component.Created.Count == 0,
+            "retired package rejection performs no hardware or transport construction");
+    }
+
     internal static async Task Routing(string workspace, string root)
     {
         var left = new ReaderProvider("synthetic-reader-a");

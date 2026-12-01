@@ -129,6 +129,8 @@ if (args.Contains("--industrial-recovery")) { IndustrialRecovery.Run(root); retu
 if (args.Contains("--lifecycle-restore")) { await LifecycleRestore.Run(workspace, root); return; }
 if (args.Contains("--sm-runtime-responsibility")) { await SmRuntimeResponsibility.Run(workspace, root); return; }
 if (args.Contains("--multi-business-composition")) { await MultiBusinessComposition.Run(root); return; }
+if (args.Contains("--capability-registry-duplicate-modules")) { CapabilityRegistryChecks.DuplicateModules(); return; }
+if (args.Contains("--capability-registry-refuse-external-package")) { await CapabilityRegistryChecks.RefuseExternalPackage(workspace, root); return; }
 if (args.Contains("--capability-registry-routing")) { await CapabilityRegistryChecks.Routing(workspace, root); return; }
 if (args.Contains("--capability-registry-discovery")) { await CapabilityRegistryChecks.Discovery(root); return; }
 if (args.Contains("--capability-registry-live")) { await CapabilityRegistryChecks.Live(workspace, root); return; }

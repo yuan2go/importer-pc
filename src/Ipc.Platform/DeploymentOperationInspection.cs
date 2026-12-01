@@ -76,8 +76,6 @@ public static partial class WindowsDeploymentSetup
 
     public static void RequireCurrentInstallationRequest(WindowsDeploymentRequest request)
     {
-        if (request.TrustFile is not null || request.TrustSha256 is not null || request.Packages is not { Count: 0 })
-            throw new InvalidDataException("已移除外部动态插件加载，请使用内置驱动和组件模块。");
         if (!IsInstallationOperationId(request.OperationId) || request.Shortcuts is null)
             throw new InvalidDataException("部署计划必须包含原操作标识和明确的快捷方式选择。");
     }

@@ -89,8 +89,10 @@ def selected_providers(configuration):
         driver = reader['Driver']
         if driver == 'hikrobot-mvs-reader':
             implementation, contract = driver, 'HIKROBOT-MVS-READRESULT-v1'
-        elif driver in ('manual', 'tcp-line'):
+        elif driver == 'manual':
             implementation, contract = driver, 'CONTROLLED-OBSERVATION-v1'
+        elif driver == 'tcp-line':
+            implementation, contract = driver, 'TCP-LINE-OBSERVATION-v1'
         else:
             raise ValueError('Unknown registered reader: ' + driver)
         providers.append(dict(Kind='observation', Implementation=implementation, Version='1.0.0', Contract=contract,

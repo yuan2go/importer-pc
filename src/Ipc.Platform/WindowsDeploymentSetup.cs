@@ -106,6 +106,8 @@ public static partial class WindowsDeploymentSetup
         execution?.Checkpoint(); execution?.Report(MaintenanceStage.Checking);
         MachineRuntimePolicy.RequireExtensionInstallerAuthority();
         RequireCurrentInstallationRequest(request);
+        if (request.TrustFile is not null || request.TrustSha256 is not null || request.Packages is not { Count: 0 })
+            throw new InvalidDataException("已移除外部动态插件加载，请使用内置驱动和组件模块。");
         var profile = ProductDeploymentCatalog.Find(request.ApplicationId);
         if (profile?.UsesStrictWindowsStorage == true) ApplicationRootOwnership.RequireWindowsStorage(request.DataRoot, request.ProgramRoot);
         request.Recovery?.Validate();

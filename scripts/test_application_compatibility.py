@@ -74,6 +74,10 @@ class CompatibilityTests(unittest.TestCase):
         config = json.loads((root / 'config/sportmaster/business.json').read_bytes())
         providers = selected_providers(config)
         self.assertTrue(require_combination(policy, providers))
+        tcp = copy.deepcopy(config)
+        tcp['Topology']['Readers'][0]['Driver'] = 'tcp-line'
+        self.assertEqual(next(p['Contract'] for p in selected_providers(tcp) if p['Implementation'] == 'tcp-line'),
+                         'TCP-LINE-OBSERVATION-v1')
         config['Wcs']['Version'] = '9.0.0'
         with self.assertRaisesRegex(ValueError, 'not declared compatible'):
             require_combination(policy, selected_providers(config))

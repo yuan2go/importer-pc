@@ -1,4 +1,5 @@
 extern alias Fixture;
+using System.Reflection;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
@@ -13,6 +14,32 @@ using ManagementModeFixture = Fixture::ManagementModeFixture;
 
 static partial class Program
 {
+    static async Task CaptureWorkstationSyncing(SupplyStationWindow window, ToteSupplyStationWindow page, string evidence, List<string> lines)
+    {
+        var surface = (FrameworkElement)window.Content;
+        await NativeClientSize.Set(window, surface, 1366, 768);
+        await AwaitUi(() => window.ViewModel.Fresh && window.ViewModel.Left.CanSubmitBarcode);
+        var refresh = typeof(ToteSupplyStationWindow).GetMethod("Refresh", BindingFlags.Instance | BindingFlags.NonPublic)!;
+        window.ViewModel.RefreshFreshness(DateTimeOffset.UtcNow.AddSeconds(4));
+        try
+        {
+            refresh.Invoke(page, null);
+            window.UpdateLayout();
+            if (window.ViewModel.Fresh || window.ViewModel.Left.CanSubmitBarcode ||
+                !Visuals<TextBlock>(page).Any(item => item.IsVisible &&
+                    AutomationProperties.GetAutomationId(item) == "Tote.BlockedReason" && item.Text == UiText.Get("Work.StateExpired")))
+                throw new InvalidOperationException("An overdue snapshot must stop submissions and show the syncing banner.");
+            CaptureInternal(evidence, "pr12-workstation-syncing-zh", surface, lines);
+        }
+        finally
+        {
+            window.ViewModel.RefreshFreshness();
+            refresh.Invoke(page, null);
+        }
+        await AwaitUi(() => window.ViewModel.Fresh && window.ViewModel.Left.CanSubmitBarcode);
+        lines.Add("PASS PR12 the tote workstation shows syncing while its snapshot is overdue and restores readiness with fresh status");
+    }
+
     static async Task CaptureToteStation(string root, string evidence, List<string> lines)
     {
         const string chuteCode = "Wi-08";
@@ -59,6 +86,7 @@ static partial class Program
             switched.RuntimeId != original.RuntimeId || !Devices(switched).SequenceEqual(Devices(original)))
             throw new InvalidOperationException("Idle hot-swap replaced an application, view model, or device session.");
         var page = Visuals<ToteSupplyStationWindow>(window).Single();
+        await CaptureWorkstationSyncing(window, page, evidence, lines);
         var container = Visuals<TextBox>(page).Single(box => AutomationProperties.GetAutomationId(box) == "Tote.ContainerInput");
         container.Text = "TC-2024-0091";
         var plan = (TextBox)page.FindName("PlanInput");

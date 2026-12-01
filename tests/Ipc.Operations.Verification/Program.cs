@@ -84,11 +84,16 @@ internal static partial class Program
             {
                 var finished = capture.WaitForExitAsync();
                 using var budget = new CancellationTokenSource(TimeSpan.FromSeconds(140));
-                var trigger = Path.Combine(root, "pr11-request-unknown");
-                while (!finished.IsCompleted && !File.Exists(trigger)) await Task.Delay(50, budget.Token);
-                if (!finished.IsCompleted)
+                foreach (var (file, command) in new[]
                 {
-                    await server.StandardInput.WriteLineAsync("maintenance-unknown");
+                    ("pr12-request-stale", "stale"), ("pr12-request-reconnect", "reconnect"),
+                    ("pr11-request-unknown", "maintenance-unknown")
+                })
+                {
+                    var trigger = Path.Combine(root, file);
+                    while (!finished.IsCompleted && !File.Exists(trigger)) await Task.Delay(50, budget.Token);
+                    if (finished.IsCompleted) break;
+                    await server.StandardInput.WriteLineAsync(command);
                     await server.StandardInput.FlushAsync();
                 }
                 await finished.WaitAsync(budget.Token);

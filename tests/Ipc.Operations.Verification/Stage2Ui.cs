@@ -95,8 +95,19 @@ internal static partial class Program
                 Capture("operations-overview");
                 if (smoke)
                 {
+                    var connection = (TextBlock)window.FindName("ConnectionText");
+                    var connectionDetails = (TextBlock)window.FindName("ConnectionDetails");
+                    File.WriteAllText(Path.Combine(root, "pr12-request-stale"), "fixture");
+                    await Until(() => connection.Text == UiText.Get("Ops.StatusExpired") &&
+                        connectionDetails.Text == UiText.Get("Ops.Reconnecting"));
+                    Capture("pr12-ops-reconnecting-zh");
+                    File.WriteAllText(Path.Combine(root, "pr12-request-reconnect"), "fixture");
+                    await Until(() => connection.Text == UiText.Get("Ops.Connected"));
+                    Check(connectionDetails.Text != UiText.Get("Ops.Reconnecting"),
+                        "a connected observer shows reconnecting during an interrupted read and recovers after fresh status arrives");
+
                     PresentationPreferences.SaveLanguage(installation.Location.ApplicationId, "ru-RU");
-                    await Until(() => ((TextBlock)window.FindName("ConnectionText")).Text == "Станция подключена");
+                    await Until(() => connection.Text == UiText.Get("Ops.Connected"));
                     Capture("operations-overview-ru");
                     PresentationPreferences.SaveLanguage(installation.Location.ApplicationId, "zh-CN");
                     await Until(() => Visuals(window).OfType<TextBlock>().Any(text => AutomationProperties.GetAutomationId(text) == "Operations.ConnectionStatus" && text.Text == UiText.Get("Ops.Connected")));
@@ -150,6 +161,34 @@ internal static partial class Program
                 }
                 var editor = Visuals(window).OfType<MaintenancePage>().Single();
                 Check(editor.Audience == Ipc.Application.Contracts.SmParameterAudience.Technical, "operations reuses the existing complete editor in technical scope");
+                if (smoke)
+                {
+                    var rcs = model.ParameterEditor!.Components.Single(ParameterOwnership.IsRcs);
+                    Check(editor.NavigateToParameter(rcs.InstanceId + "/heartbeat-interval-ms"), "technical heartbeat settings and the live RCS card are reachable");
+                    foreach (var locale in new[] { "zh-CN", "ru-RU" })
+                    {
+                        PresentationPreferences.SaveLanguage(installation.Location.ApplicationId, locale);
+                        TextBlock? runtime = null;
+                        await Until(() => UiText.Language == locale && model.Fresh &&
+                            (runtime = Visuals(editor).OfType<TextBlock>().SingleOrDefault(text => text.IsVisible &&
+                                AutomationProperties.GetAutomationId(text) == rcs.InstanceId + "/RuntimeSummary")) is not null);
+                        var scroll = Visuals(editor).OfType<ScrollViewer>().First(view => view.IsVisible && Visuals(view).Contains(runtime!));
+                        await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                        scroll.ScrollToTop();
+                        await Until(() => scroll.VerticalOffset == 0);
+                        var runtimeText = UiText.Format("Runtime.ConnectionStatus", UiText.Get("Runtime.ServiceReady"), "");
+                        await Until(() => runtime!.Text == runtimeText && Visuals(scroll).OfType<TextBlock>()
+                            .Any(text => text.IsVisible && text.Text == UiText.Get("Runtime.CheckServiceHeartbeat")));
+                        var caption = Visuals(scroll).OfType<TextBlock>().Single(text => text.IsVisible && text.Text == UiText.Get("Runtime.CheckServiceHeartbeat"));
+                        Check(caption.TranslatePoint(new Point(0, caption.ActualHeight), scroll).Y <= scroll.ViewportHeight &&
+                            Visuals(scroll).OfType<TextBox>().Any(box => box.Text == UiText.Format("Runtime.Address", rcs.Target)) &&
+                            Visuals(scroll).OfType<Button>().Any(button => Equals(button.Content, UiText.Get("Runtime.ConnectionDiagnostics"))),
+                            $"{locale} shows the live RCS address, status and diagnostics within the initial viewport");
+                        Capture("pr12-ops-params-rcs-runtime-" + locale[..2]);
+                    }
+                    PresentationPreferences.SaveLanguage(installation.Location.ApplicationId, "zh-CN");
+                    await Until(() => UiText.Language == "zh-CN");
+                }
                 bool PageChoiceVisible() => Visuals(window).OfType<ComboBox>().Any(choice =>
                     AutomationProperties.GetAutomationId(choice) == "Technical.WorkstationPage" && choice.IsVisible);
                 ComboBox PageChoice() => Visuals(window).OfType<ComboBox>().Single(choice =>

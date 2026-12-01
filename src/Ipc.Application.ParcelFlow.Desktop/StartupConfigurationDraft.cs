@@ -8,8 +8,8 @@ public sealed class StartupConfigurationDraft
     static string ProviderKey(CapabilityDescriptor p) => Wire.Encode(new { p.Kind, p.Implementation, p.Version, p.Contract, p.Package, p.Module });
     readonly ParcelConfiguration original;
     readonly Dictionary<string, CapabilityBinding> bindings;
-    readonly CapabilityCatalog catalog;
     readonly bool initializeDefaults;
+    readonly CapabilityCatalog catalog;
     public CapabilityDraft[] Readers { get; }
     public string ResidentHistory { get => Policy.ResidentHistory; set => Policy.ResidentHistory = value; }
     public string MinimumFreeMiB { get => Policy.MinimumFreeMiB; set => Policy.MinimumFreeMiB = value; }
@@ -23,6 +23,7 @@ public sealed class StartupConfigurationDraft
     public StartupConfigurationDraft(ParcelConfiguration configuration, CapabilityCatalog catalog, bool initializeDefaults)
     {
         this.initializeDefaults = initializeDefaults;
+        ParcelBindings.RequireRegisteredConfiguration(configuration);
         original = configuration; this.catalog = catalog; Policy = ConfigurationPolicyDraft.From(configuration);
         if (initializeDefaults)
         {
@@ -31,12 +32,6 @@ public sealed class StartupConfigurationDraft
         }
         var c = configuration;
         var all = (c.CapabilityInstances ?? []).Concat(new[] { c.Login, c.Scale, c.Wcs, c.Plc, c.Images?.Camera, c.Images?.Uploader }.OfType<CapabilityBinding>());
-        var readers = c.Extensions?.Instances.Select(instance =>
-        {
-            var package = c.Extensions.Packages.Single(p => p.Id == instance.PackageId);
-            return new CapabilityBinding("observation", "extension:" + package.Id + "/" + instance.ModuleId, package.Version, instance.Id,
-                instance.DeviceId, "CONTROLLED-OBSERVATION-v1", instance.Parameters, package, instance.ModuleId, instance.Enabled);
-        }) ?? [];
         bindings = all.DistinctBy(b => b.InstanceId).ToDictionary(b => b.InstanceId);
         var capabilities = bindings.Values.Select(b => new CapabilityDraft(b.Kind, catalog.Providers, b, true,
             b.InstanceId == c.Login?.InstanceId ? "operator-login" : b.InstanceId == c.Scale?.InstanceId ? "default-scale" : b.Kind)).ToList();
@@ -48,8 +43,7 @@ public sealed class StartupConfigurationDraft
         Capabilities = capabilities.ToArray();
         Readers = ParcelBindings.Readers(c).Select((reader, index) =>
         {
-            var binding = readers.SingleOrDefault(b => "extension:" + b.InstanceId == reader.Driver) ??
-                CapabilityDraft.BuiltInReaderBinding(reader, "reader." + index, catalog);
+            var binding = CapabilityDraft.BuiltInReaderBinding(reader, "reader." + index, catalog);
             return new CapabilityDraft("observation", catalog.Providers, binding, true, ParcelBindings.Positions(c).Single(p => p.ReaderDeviceId == reader.DeviceId).Id);
         }).ToArray();
         foreach (var item in Readers.Concat(Capabilities)) item.ConfigureLater = ParcelConnectionSetup.IsDeferred(c, item.Kind == "observation" ? item.Target : item.InstanceId) ||
@@ -68,16 +62,13 @@ public sealed class StartupConfigurationDraft
         CapabilityBinding? Map(CapabilityBinding? b) => b is null ? null : replacements[b.InstanceId];
         var c = original;
         var readerBindings = Readers.Select(d => d.BuildReader(c.ApplicationId)).ToArray();
+        foreach (var binding in replacements.Values.Concat(readerBindings)) ParcelBindings.RequireRegisteredBinding(binding);
         var devices = ParcelBindings.Readers(c).Select((r, i) => r with
         {
             DeviceId = readerBindings[i].Target,
-            Driver = readerBindings[i].Package is null ? readerBindings[i].Implementation : "extension:" + readerBindings[i].InstanceId,
+            Driver = readerBindings[i].Implementation,
             Parameters = readerBindings[i].Implementation is "tcp-line" or "hikrobot-mvs" or "hikrobot-idmvs" or "hikrobot-mvs-reader" ? readerBindings[i].Parameters : null
         }).ToArray();
-        var instances = readerBindings.Where(b => b.Package is not null).Select(b => new ExtensionInstance(b.InstanceId, b.Package!.Id, b.Module!, b.Target, b.Enabled, b.Parameters)).ToArray();
-        var roots = replacements.Values.Concat(readerBindings).Select(b => b.Package).OfType<PackageReference>().Distinct().ToArray();
-        var packages = roots.Length == 0 ? [] : ParcelViewModel.ResolvePackageClosure(roots, catalog.Packages ?? []);
-        var extensions = c.Extensions is null && packages.Length == 0 ? null : new DeploymentExtensions(packages, instances, c.Extensions?.Services, c.Extensions?.Ports);
         return Policy.ApplyParameters(c) with
         {
             DeferredConnections = DeferredConnectionIds(Readers, Capabilities),
@@ -91,7 +82,6 @@ public sealed class StartupConfigurationDraft
             Plc = Map(c.Plc),
             CapabilityInstances = c.CapabilityInstances?.Select(b => Map(b)!).ToArray(),
             Images = c.Images is { } image ? image with { Camera = Map(image.Camera)!, Uploader = Map(image.Uploader)! } : null,
-            Extensions = extensions
         };
     }
     internal static string[]? DeferredConnectionIds(IEnumerable<CapabilityDraft> readers, IEnumerable<CapabilityDraft> components)

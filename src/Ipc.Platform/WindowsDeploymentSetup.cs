@@ -1,6 +1,5 @@
 using System.Runtime.Versioning;
 using System.Security.AccessControl;
-using System.Security.Cryptography;
 using System.Security.Principal;
 
 namespace Ipc.Platform;
@@ -37,24 +36,6 @@ public static partial class WindowsDeploymentSetup
             InstallationIdentity.RequireIndependentPath(current.ConfigurationDirectory);
         }
         return current;
-    }
-    public static ExtensionTrust ReadTrust(string path, RunMode mode)
-    {
-        DeploymentPaths.RequireOrdinaryAncestors(path);
-        if (new FileInfo(path).Length > ExtensionPackages.MaximumManifestBytes) throw new InvalidDataException("Trust policy quota exceeded");
-        var text = File.ReadAllText(path);
-        if (text.Contains("PRIVATE KEY", StringComparison.Ordinal)) throw new InvalidDataException("Private keys must not be deployed");
-        var trust = Wire.Decode<ExtensionTrust>(text);
-        if (trust.SchemaVersion != 1 || trust.Publishers is not { Length: > 0 } || trust.Publishers.Length > 128 ||
-            trust.Publishers.Select(p => p.Id).Distinct().Count() != trust.Publishers.Length) throw new InvalidDataException("Invalid independent trust policy");
-        foreach (var publisher in trust.Publishers)
-        {
-            if (!ExtensionSchema.IsId(publisher.Id) || mode == RunMode.Production && publisher.TestOnly || !publisher.PublicKeyPem.StartsWith("-----BEGIN PUBLIC KEY-----", StringComparison.Ordinal))
-                throw new InvalidDataException("Invalid publisher or Production test policy");
-            using var rsa = RSA.Create(); rsa.ImportFromPem(publisher.PublicKeyPem);
-            if (rsa.KeySize < 3072) throw new InvalidDataException("Publisher RSA key must be at least 3072 bits");
-        }
-        return trust;
     }
     [SupportedOSPlatform("windows")]
     public static void PreviewDataAccess(string dataRoot, string runtimeSid)
@@ -107,20 +88,20 @@ public static partial class WindowsDeploymentSetup
     }
     [SupportedOSPlatform("windows")]
     public static DeploymentLocation Install(WindowsDeploymentRequest request, Action<WindowsDeploymentRequest> validateConfiguration,
-        Action<WindowsDeploymentRequest> installPackages, Action<DeploymentLocation> createShortcuts, Action<WindowsInstallationStage>? progress = null)
-        => Install(request, validateConfiguration, installPackages, createShortcuts, progress, null);
+        Action<DeploymentLocation> createShortcuts, Action<WindowsInstallationStage>? progress = null)
+        => Install(request, validateConfiguration, createShortcuts, progress, null);
     [SupportedOSPlatform("windows")]
     public static DeploymentLocation Install(WindowsDeploymentRequest request, Action<WindowsDeploymentRequest> validateConfiguration,
-        Action<WindowsDeploymentRequest> installPackages, Action<DeploymentLocation> createShortcuts, Action<WindowsInstallationStage>? progress, MaintenanceExecution? execution)
+        Action<DeploymentLocation> createShortcuts, Action<WindowsInstallationStage>? progress, MaintenanceExecution? execution)
     {
-        var installed = InstallCore(request, validateConfiguration, installPackages, createShortcuts, progress, execution);
+        var installed = InstallCore(request, validateConfiguration, createShortcuts, progress, execution);
         if (installed.PreviousDeployment is not null) TryAutoPruneOldVersions(request.ApplicationId);
         return installed;
     }
 
     [SupportedOSPlatform("windows")]
     static DeploymentLocation InstallCore(WindowsDeploymentRequest request, Action<WindowsDeploymentRequest> validateConfiguration,
-        Action<WindowsDeploymentRequest> installPackages, Action<DeploymentLocation> createShortcuts, Action<WindowsInstallationStage>? progress, MaintenanceExecution? execution)
+        Action<DeploymentLocation> createShortcuts, Action<WindowsInstallationStage>? progress, MaintenanceExecution? execution)
     {
         execution?.Checkpoint(); execution?.Report(MaintenanceStage.Checking);
         MachineRuntimePolicy.RequireExtensionInstallerAuthority();
@@ -145,11 +126,6 @@ public static partial class WindowsDeploymentSetup
         var vendor = TrustedProgramRoots.Normalize(request.ProgramRoot ?? TrustedProgramRoots.Default, data);
         if (data.StartsWith(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles) + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
             throw new InvalidDataException("Data must be outside Program Files");
-        if (request.TrustFile is { } trust)
-        {
-            if (Wire.FileHash(trust) != request.TrustSha256) throw new InvalidDataException("Selected independent trust policy changed");
-            _ = ReadTrust(trust, request.Mode);
-        }
         using var programUse = profile?.UsesProgramUseLock == true ? DeploymentProgramUse.Maintain(Current(request.ApplicationId)) : null;
         if (execution is { Committing: false }) execution.BeginCommit(MaintenanceStage.InstallingMachine);
         else execution?.Report(MaintenanceStage.InstallingMachine);
@@ -218,9 +194,7 @@ public static partial class WindowsDeploymentSetup
             else { MachineRuntimePolicy.RequireProtectedEvidence(Path.Combine(config, "business.json")); validateConfiguration(request with { ConfigurationSource = config }); }
 
             if (!Directory.Exists(data)) new DirectoryInfo(data).Create(MachineRuntimeSetup.DirectoryAcl(sid, FileSystemRights.Modify));
-            if (request.TrustFile is not null) ProvisionTrust(request, sid);
             progress?.Invoke(WindowsInstallationStage.InstallingComponents);
-            installPackages(request);
             var location = new DeploymentLocation(request.ApplicationId, media.SourceCommit, releaseRoot, config, data, request.RuntimeAccountSid,
                 RestoreHandoffHash: before?.RestoreHandoffHash, DeploymentPlanIdentity: Wire.Hash(Wire.Encode(request)), Shortcuts: request.Shortcuts)
             { Recovery = request.Recovery ?? before?.Recovery ?? (profile?.UsesRecoveryEntry == true ? new() : null) };
@@ -326,30 +300,5 @@ public static partial class WindowsDeploymentSetup
         if (Directory.Exists(path)) { MachineRuntimePolicy.RequireProtectedAcl(new DirectoryInfo(path), null); return; }
         new DirectoryInfo(path).Create(MachineRuntimeSetup.DirectoryAcl(sid, FileSystemRights.ReadAndExecute));
         MachineRuntimePolicy.RequireProtectedAcl(new DirectoryInfo(path), null);
-    }
-    [SupportedOSPlatform("windows")]
-    static void ProvisionTrust(WindowsDeploymentRequest request, SecurityIdentifier sid)
-    {
-        var target = Path.Combine(MachineRoot, "extension-trust." + request.Mode + ".json");
-        if (File.Exists(target))
-        {
-            MachineRuntimePolicy.RequireProtectedEvidence(target);
-            if (Wire.FileHash(target) != request.TrustSha256) throw new InvalidDataException("Existing trust retained; trust rotation needs a separately reviewed policy");
-            return;
-        }
-        ProtectedDirectory(Path.Combine(MachineRoot, "extensions"), sid);
-        var store = Path.Combine(MachineRoot, "extensions", request.Mode.ToString()); ProtectedDirectory(store, sid);
-        ProtectedDirectory(Path.Combine(store, "usage"), sid);
-        var fence = Path.Combine(store, "usage", "consumers.lease");
-        if (!File.Exists(fence))
-        {
-            var legacy = Directory.Exists(Path.Combine(store, "registrations")) && Directory.EnumerateFiles(Path.Combine(store, "registrations")).Any();
-            File.WriteAllText(fence, legacy ? "LegacyConsumersUnverified: offline consumer scope predates registration; uninstall refused" : "Extension consumer registration and inspection fence v1");
-        }
-        var temporary = target + "." + Wire.Id() + ".new";
-        File.Copy(request.TrustFile!, temporary, false);
-        new FileInfo(temporary).SetAccessControl(MachineRuntimeSetup.FileAcl(sid));
-        if (Wire.FileHash(temporary) != request.TrustSha256) throw new InvalidDataException("Trust bytes changed");
-        File.Move(temporary, target, false);
     }
 }

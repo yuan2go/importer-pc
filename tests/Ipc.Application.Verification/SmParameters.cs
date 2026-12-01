@@ -96,7 +96,7 @@ static class SmParameters
     {
         var seed = Wire.Decode<ParcelConfiguration>(File.ReadAllText(Path.Combine(workspace, "tests/Ipc.Application.Verification/sportmaster.synthetic.json")));
         seed = seed with { MaximumOperations = 1, Retention = (seed.Retention ?? new()) with { ResidentHistory = 3 } };
-        var cfg = Path.Combine(root,"runtime"); Directory.CreateDirectory(cfg); ExtensionStore.AtomicWrite(Path.Combine(cfg,"business.json"),seed);
+        var cfg = Path.Combine(root,"runtime"); Directory.CreateDirectory(cfg); Wire.AtomicWrite(Path.Combine(cfg,"business.json"),seed);
         var launch = new BusinessLaunch(cfg,Path.Combine(cfg,"data"),null,null);
         await using var app = new ParcelRuntime(launch,new SportmasterFlow(),new P0SimulationFactory(launch)) { RuntimeIdentityPreflight=()=>{} };
         await app.StartAsync(default); await ManagementModeFixture.Authorize(app);

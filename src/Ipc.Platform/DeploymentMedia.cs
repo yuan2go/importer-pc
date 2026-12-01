@@ -38,7 +38,7 @@ public sealed record DeploymentMedia(string Root, string ApplicationId, string S
             source = release.SourceCommit;
             foreach (var entry in release.Files.Append(new("application-release.json", Wire.FileHash(registration, token))))
             {
-                if (!ExtensionPackages.SafePath(entry.Key) || !ExtensionSchema.IsHash(entry.Value)) throw new InvalidDataException("Unsafe media entry");
+                if (!DeploymentPaths.SafePath(entry.Key) || !ExtensionSchema.IsHash(entry.Value)) throw new InvalidDataException("Unsafe media entry");
                 var path = Path.Combine(directory, entry.Key); DeploymentPaths.RequireOrdinaryAncestors(path);
                 if (new FileInfo(path).Length > 256L * 1024 * 1024 || Wire.FileHash(path, token) != entry.Value) throw new InvalidDataException("Media integrity failed: " + entry.Key);
                 files.Add(area + "/" + entry.Key, entry.Value);
@@ -64,7 +64,7 @@ public sealed record DeploymentMedia(string Root, string ApplicationId, string S
             foreach (var line in entries)
             {
                 token.ThrowIfCancellationRequested();
-                if (line.Length < 67 || line[64..66] != "  " || !ExtensionSchema.IsHash(line[..64]) || !ExtensionPackages.SafePath(line[66..]) || !names.Add(line[66..]))
+                if (line.Length < 67 || line[64..66] != "  " || !ExtensionSchema.IsHash(line[..64]) || !DeploymentPaths.SafePath(line[66..]) || !names.Add(line[66..]))
                     throw new InvalidDataException("Invalid or duplicate media inventory entry");
                 var name = line[66..]; var path = Path.Combine(root, name); DeploymentPaths.RequireOrdinaryAncestors(path);
                 var hash = line[..64].ToUpperInvariant();

@@ -15,7 +15,7 @@ internal static class SmContinuousInductionChecks
     public static async Task Run(string workspace, string root)
     {
         await using var h = new ManualSupplyHarness(workspace, Path.Combine(root, "continuous"), deferred: false, mode: RunMode.Simulation);
-        ExtensionStore.AtomicWrite(Path.Combine(h.Launch.ConfigurationDirectory, "business.json"), h.Config with
+        Wire.AtomicWrite(Path.Combine(h.Launch.ConfigurationDirectory, "business.json"), h.Config with
         { BarcodeFilter = new("GOOD-[0-9]+", "BOTTOM-[0-9]+"), ReadTimeoutMs = 1000, TimeoutMs = 30000 });
         await h.StartAsync();
         foreach (var camera in h.Factory.Cameras.Values) camera.ConfirmConnected();

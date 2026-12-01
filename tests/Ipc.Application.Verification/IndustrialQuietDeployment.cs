@@ -18,7 +18,7 @@ static class IndustrialQuietDeployment
                 var executable = area == "app" ? "Ipc.Assembly.exe" : "Ipc.Desktop.exe";
                 File.WriteAllText(Path.Combine(folder, executable), "SYNTHETIC " + payload);
                 File.WriteAllText(Path.Combine(folder, "config/business.json"), "SYNTHETIC frozen configuration");
-                ExtensionStore.AtomicWrite(Path.Combine(folder, "application-release.json"), new ApplicationRelease(2, "sportmaster", new string('a', 40), [], [], [], "1.0.0")
+                Wire.AtomicWrite(Path.Combine(folder, "application-release.json"), new ApplicationRelease(2, "sportmaster", new string('a', 40), [], [], [], "1.0.0")
                 { Files = new() { [executable] = Wire.FileHash(Path.Combine(folder, executable)), ["config/business.json"] = Wire.FileHash(Path.Combine(folder, "config/business.json")) } });
             }
         }

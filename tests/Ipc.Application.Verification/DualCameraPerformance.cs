@@ -15,7 +15,7 @@ internal static class DualCameraPerformance
         await using (var h = new CameraRoundHarness(workspace, Path.Combine(root, "dual-performance")))
         {
             foreach (var reader in h.Config.Topology!.Readers) reader.Parameters!["code.formats"] = "[\"Code128\"]";
-            ExtensionStore.AtomicWrite(Path.Combine(h.Launch.ConfigurationDirectory, "business.json"), h.Config);
+            Wire.AtomicWrite(Path.Combine(h.Launch.ConfigurationDirectory, "business.json"), h.Config);
             await h.StartAsync();
             var baseline = Progress(h);
             Check(baseline.GetProperty("SchemaVersion").GetInt32() == 2 && baseline.GetProperty("RuntimeElapsedMs").GetDouble() >= 0,
@@ -86,7 +86,7 @@ internal static class DualCameraPerformance
     {
         await using var h = new CameraRoundHarness(workspace, Path.Combine(root, "same-position-independent"), maximumOperations: 1);
         h.Config.Wcs!.Parameters["request-timeout-ms"] = "12000";
-        ExtensionStore.AtomicWrite(Path.Combine(h.Launch.ConfigurationDirectory, "business.json"), h.Config);
+        Wire.AtomicWrite(Path.Combine(h.Launch.ConfigurationDirectory, "business.json"), h.Config);
         await h.StartAsync(); await h.WaitForCameraAdmissionAsync();
         var hold = h.Peer.Hold = new(TaskCreationOptions.RunContinuationsAsynchronously);
         h.Peer.HoldWhen = body => body.Contains("SYNTH-FIRST-HELD", StringComparison.Ordinal);

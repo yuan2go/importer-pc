@@ -109,7 +109,7 @@ public static partial class WindowsDeploymentSetup
         var files = value.GetProperty("Files").EnumerateObject().Take(16385).ToArray();
         // The release may already have been removed. Validate the recorded names
         // without probing that tree; the deleter checks ordinary paths before I/O.
-        if (files.Length is 0 or > 16384 || files.Any(p => !ExtensionPackages.SafePath(p.Name) ||
+        if (files.Length is 0 or > 16384 || files.Any(p => !DeploymentPaths.SafePath(p.Name) ||
                 p.Value.ValueKind != System.Text.Json.JsonValueKind.String || !ExtensionSchema.IsHash(p.Value.GetString()!)) ||
             files.Select(p => p.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count() != files.Length)
             throw new InvalidDataException("原安装库存路径、字节身份或数量无效。");

@@ -33,7 +33,7 @@ internal static class BuiltInReferenceProviders
         public string DriverId => "manual";
         public bool IsSimulationOnly => true;
         public bool SupportsLiveReload => false;
-        public bool AllowedInBuiltInOnlyMode => false;
+        public bool IsAvailableInProduction => false;
         public CapabilityDescriptor Descriptor => new("observation", DriverId, "1.0.0", "CONTROLLED-OBSERVATION-v1", [], new());
         public void ValidateBinding(ParcelConfiguration config, DeviceBinding binding) { }
         public IControlledObservationSource Create(DeviceBinding binding) => new ManualObservationSource(binding.DeviceId);
@@ -44,7 +44,7 @@ internal static class BuiltInReferenceProviders
         public string DriverId => "tcp-line";
         public bool IsSimulationOnly => false;
         public bool SupportsLiveReload => false;
-        public bool AllowedInBuiltInOnlyMode => false;
+        public bool IsAvailableInProduction => false;
         public bool SupportsSharedImageCapture => false;
         public CapabilityDescriptor Descriptor => TcpLineObservationSource.Descriptor;
         public void ValidateBinding(ParcelConfiguration config, DeviceBinding binding) => TcpLineObservationSource.Validate(binding);
@@ -71,9 +71,9 @@ internal static class BuiltInReferenceProviders
             return binding with { Parameters = parameters };
         }
 
-        public void Validate(ParcelConfiguration config, CapabilityBinding binding, bool requireActiveQualification, DeploymentQualification? qualification)
+        public void Validate(ParcelConfiguration config, CapabilityBinding binding, bool validateProduction)
         {
-            if (requireActiveQualification && config.Mode == RunMode.Production && binding.Enabled)
+            if (validateProduction && config.Mode == RunMode.Production && binding.Enabled)
                 throw new InvalidDataException("Production NotReady: reference capability " + binding.InstanceId);
             if (!(binding.Kind == "camera" && ParcelBindings.Readers(config).Any(r => r.DeviceId == binding.Target)) &&
                 (!Uri.TryCreate(binding.Target, UriKind.Absolute, out var target) || target.Scheme != "reference"))
@@ -125,4 +125,10 @@ internal static class BuiltInReferenceProviders
         public bool SupportsLiveReload => false;
         public IWcsPort Create(ParcelConfiguration config, CapabilityBinding binding) => create(binding);
     }
+}
+
+public sealed class ReferenceCapabilitiesModule : ICapabilityModule
+{
+    public string ModuleId => "reference";
+    public IEnumerable<IBuiltInProvider> CreateProviders() => BuiltInReferenceProviders.Create(b => new Ipc.Integrations.ReferenceWcs(b, BuiltInReferenceProviders.PeerDirectory(b)));
 }

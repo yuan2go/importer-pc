@@ -18,7 +18,7 @@ public sealed partial class ParcelRuntime
     string AutomaticCleanupFile => Path.Combine(directory!, "automatic-cleanup.json");
     bool PersistAutomaticCleanup()
     {
-        try { ExtensionStore.AtomicWrite(AutomaticCleanupFile, automaticCleanup!); return true; }
+        try { Wire.AtomicWrite(AutomaticCleanupFile, automaticCleanup!); return true; }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
             cleanupStateFault = true;

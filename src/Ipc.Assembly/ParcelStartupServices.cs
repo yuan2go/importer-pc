@@ -102,8 +102,8 @@ public static partial class ParcelStartupServices
         var source = Path.GetFullPath(configurationSource);
         var files = WindowsDeploymentSetup.ConfigurationFiles(source);
         var seed = Wire.Decode<ParcelConfiguration>(File.ReadAllText(Path.Combine(source, "business.json")));
-        var trust = string.IsNullOrWhiteSpace(trustFile) ? null : Path.GetFullPath(trustFile);
-        if (trust is not null) _ = WindowsDeploymentSetup.ReadTrust(trust, seed.Mode);
+        if (!string.IsNullOrWhiteSpace(trustFile) || packages.Length != 0)
+            throw new InvalidDataException("已移除外部动态插件加载，请使用内置驱动和组件模块。");
         var data = Path.GetFullPath(dataRoot);
         using var caller = WindowsIdentity.GetCurrent();
         if ((caller.User?.Value != sid.Value || sid.Value == MachineRuntimePolicy.SharedUsersSid) && data.StartsWith(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile) + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
@@ -111,8 +111,7 @@ public static partial class ParcelStartupServices
             if (Directory.Exists(data)) throw new InvalidDataException("其他运行账户无法保证访问当前用户的原数据；保留原根，选择原运行账户或先完整恢复到共享卷。");
             throw new InvalidDataException("所选目录属于当前维护账户的用户目录，不能保证指定运行账户访问；请明确选择受支持的共享数据目录。不会自动改道。");
         }
-        var request = new WindowsDeploymentRequest(media.Root, ApplicationId, media.SourceCommit, sid.Value, data, source, seed.Mode, trust,
-            trust is null ? null : Wire.FileHash(trust, token), packages.ToDictionary(p => p, p => Wire.FileHash(p, token)), repairSeed,
+        var request = new WindowsDeploymentRequest(media.Root, ApplicationId, media.SourceCommit, sid.Value, data, source, seed.Mode, null, null, [], repairSeed,
             files.ToDictionary(p => Path.GetFileName(p), p => Wire.FileHash(p, token)), TrustedProgramRoots.Normalize(programRoot ?? TrustedProgramRoots.Default, data),
             File.Exists(WindowsDeploymentSetup.Registration(ApplicationId)) ? Wire.FileHash(WindowsDeploymentSetup.Registration(ApplicationId)) : null, OperationId: operationId);
         ValidateSeed(request);
@@ -148,7 +147,7 @@ public static partial class ParcelStartupServices
     public static async Task RepairRegistrationAsync(string expectedRegistrationHash, WindowsDeploymentRequest? original, IProgress<MaintenanceProgress>? progress, CancellationToken token)
         => _ = await ElevateAsync(new("RepairSystem", ExpectedHash: expectedRegistrationHash, Deployment: original), maintenanceProgress: progress, cancellationToken: token);
     static ParcelStartupMaintenance Core(BusinessLaunch launch, bool installer = false) => new(launch, ParcelAssembly.Definition(), () => new ParcelCapabilityFactory(launch,
-        BusinessCompatibility.Read(ParcelAssembly.Definition().GetType().Assembly), ParcelAssembly.Definition().GetType().Assembly, installer), installer ? () => { MachineRuntimePolicy.RequireExtensionInstallerAuthority(); delegatedAuthority.Value?.Invoke(); }
+        BusinessCompatibility.Read(ParcelAssembly.Definition().GetType().Assembly)), installer ? () => { MachineRuntimePolicy.RequireExtensionInstallerAuthority(); delegatedAuthority.Value?.Invoke(); }
     : () => { LocalManagementMode.ForRoot(launch.DataRoot).Require(); }, () => delegatedPrincipal.Value ?? LocalManagementMode.ForRoot(launch.DataRoot).Evidence?.AuditActor);
     public static async Task ExportOfflineDiagnosticsAsync(BusinessLaunch launch, string destination, CancellationToken token)
     {
@@ -316,13 +315,12 @@ public static partial class ParcelStartupServices
                 if (install.ApplicationId != ParcelAssembly.Definition().Id) throw new InvalidDataException("Helper belongs to another Application");
                 if (DeploymentProfile.UsesStrictWindowsStorage) ApplicationRootOwnership.RequireWindowsStorage(install.DataRoot, install.ProgramRoot);
                 RequireMatchingMedia(install, execution?.Token ?? default);
-                _ = DeploymentComponentReviewing.Inspect(install, execution?.Token ?? default);
                 ValidateSeed(install); // Validate bounded source/identity and ordinary paths before creating even an owner lease.
                 progress?.Invoke(WindowsInstallationStage.CheckingInstallation);
                 var previous = WindowsDeploymentSetup.Current(install.ApplicationId);
                 // Installation replaces programs only. Runtime history and original requests
                 // stay in place; the platform holds the application lifetime ownership throughout.
-                _ = WindowsDeploymentSetup.Install(install, ValidateSeed, InstallPackages, location => { if (!OperatingSystem.IsWindows()) throw new PlatformNotSupportedException(); CreateShortcuts(location, previous); }, progress, execution);
+                _ = WindowsDeploymentSetup.Install(install, ValidateSeed, location => { if (!OperatingSystem.IsWindows()) throw new PlatformNotSupportedException(); CreateShortcuts(location, previous); }, progress, execution);
                 break;
             default: throw new InvalidDataException("Unknown maintenance action");
         }
@@ -386,25 +384,6 @@ public static partial class ParcelStartupServices
             var selected = Path.GetFullPath(Path.Combine(request.DataRoot, c.Mode.ToString(), c.StationId, c.ApplicationId));
             if (existing.Count > 0 && !existing.Contains(selected, StringComparer.OrdinalIgnoreCase))
                 throw new InvalidDataException("所选数据根已有其他站/模式的原应用；选择匹配原身份的种子，不能用新种子创建空账绕过。");
-        }
-    }
-    static void InstallPackages(WindowsDeploymentRequest request)
-    {
-        if (request.Packages.Count == 0) return;
-        if (request.Packages.Count > 128) throw new InvalidDataException("Extension selection quota exceeded");
-        ParcelCapabilityFactory.RegisterContracts();
-        var paths = MachineRuntimePolicy.ExtensionPaths(request.Mode);
-        var trust = WindowsDeploymentSetup.ReadTrust(paths.TrustFile, request.Mode);
-        var store = new ExtensionStore(paths.Root, trust, request.Mode, MachineRuntimePolicy.InstallerLeaseRoot(""));
-        // Dependencies must be selected before dependants. No module/SDK is loaded during installation.
-        var pending = request.Packages.ToList();
-        while (pending.Count > 0)
-        {
-            var progressed = false; Exception? last = null;
-            foreach (var package in pending.ToArray())
-                try { store.Install(package.Key, package.Value); pending.Remove(package); progressed = true; }
-                catch (Exception ex) when (ex is InvalidDataException or IOException or System.Security.Cryptography.CryptographicException) { last = ex; }
-            if (!progressed) throw new InvalidDataException("Extension installation incomplete; existing store/receipts retained. " + last?.Message, last);
         }
     }
     [System.Runtime.Versioning.SupportedOSPlatform("windows")]

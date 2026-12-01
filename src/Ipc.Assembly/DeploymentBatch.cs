@@ -30,7 +30,7 @@ public static class DeploymentBatch
         if (args.FirstOrDefault() != "--deployment-plan") return false;
         string? receipt = null; bool ownsReceipt = false; int code = 2;
         void Result(object value)
-        { if (ownsReceipt) ExtensionStore.AtomicWrite(receipt!, value); }
+        { if (ownsReceipt) Wire.AtomicWrite(receipt!, value); }
         void FailureResult(object value)
         {
             try { Result(value); }
@@ -48,7 +48,7 @@ public static class DeploymentBatch
             ownsReceipt = true;
             if (new FileInfo(args[1]).Length > 8 * 1024 * 1024) throw new InvalidDataException("部署计划超出预算");
             var plan = Wire.Decode<WindowsDeploymentPlan>(File.ReadAllText(args[1])); var request = plan.Deployment ?? throw new InvalidDataException("缺少逐站部署参数");
-            if (plan.SchemaVersion != 1 || plan.PlanSha256 != Wire.Hash(Wire.Encode(request)) || request.ApplicationId != ParcelStartupServices.ApplicationId || request.Packages is null || request.Packages.Count > 128 || request.ConfigurationHashes is null || !WindowsDeploymentSetup.IsInstallationOperationId(request.OperationId ?? "") || request.Shortcuts is null)
+            if (plan.SchemaVersion != 1 || plan.PlanSha256 != Wire.Hash(Wire.Encode(request)) || request.ApplicationId != ParcelStartupServices.ApplicationId || request.Packages is null || request.Packages.Count != 0 || request.TrustFile is not null || request.TrustSha256 is not null || request.ConfigurationHashes is null || !WindowsDeploymentSetup.IsInstallationOperationId(request.OperationId ?? "") || request.Shortcuts is null)
                 throw new InvalidDataException("部署计划格式/身份不匹配");
             if (!OperatingSystem.IsWindows()) throw new PlatformNotSupportedException("Windows安装计划不能在portable运行");
             var media = DeploymentMedia.Inspect(request.MediaRoot, request.ApplicationId);
@@ -66,9 +66,8 @@ public static class DeploymentBatch
             }
             _ = ParcelStartupServices.RevalidateDeployment(media, request);
             RequireUnsubmittedOperation(WindowsDeploymentSetup.InstallationOperationFile(request));
-            var components = DeploymentComponentReviewing.Inspect(request);
             if (args.Length == 5)
-            { Result(new { Status = "PreflightPassed", PlanSha256 = plan.PlanSha256, request.OperationId, request.ApplicationId, request.SourceCommit, Components = components, DeviceOrBusinessStarted = false }); code = 0; }
+            { Result(new { Status = "PreflightPassed", PlanSha256 = plan.PlanSha256, request.OperationId, request.ApplicationId, request.SourceCommit, DeviceOrBusinessStarted = false }); code = 0; }
             else
             {
                 MachineRuntimePolicy.RequireExtensionInstallerAuthority();

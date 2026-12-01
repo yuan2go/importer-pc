@@ -123,7 +123,7 @@ public static class ParcelOfflineReceiptRecovery
         registerBackup?.Invoke(backup, envelope.Effective); if (envelope.Pending is { } pending) registerBackup?.Invoke(backup, pending);
         Directory.CreateDirectory(recovery); repository.Backup(backup);
         foreach (var name in names) { token.ThrowIfCancellationRequested(); var target = RecoveryFiles.Resolve(recovery, name); Directory.CreateDirectory(Path.GetDirectoryName(target)!); RecoveryFiles.CopyVerified(RecoveryFiles.Resolve(directory, name), target, hashes[name], token); }
-        ExtensionStore.AtomicWrite(Path.Combine(recovery, "COMPLETED.json"), new ParcelRecoveryManifest(envelope.Effective.ApplicationId, Path.GetFileName(backup), Wire.FileHash(backup), hashes, DateTimeOffset.UtcNow, "Before original Query; current format and original bytes retained"));
+        Wire.AtomicWrite(Path.Combine(recovery, "COMPLETED.json"), new ParcelRecoveryManifest(envelope.Effective.ApplicationId, Path.GetFileName(backup), Wire.FileHash(backup), hashes, DateTimeOffset.UtcNow, "Before original Query; current format and original bytes retained"));
         return Task.CompletedTask;
     }
 }

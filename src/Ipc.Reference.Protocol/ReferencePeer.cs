@@ -99,7 +99,7 @@ public sealed class ReferencePeer(CapabilityBinding binding, string root, string
             }
             var reply = new StageReply(Wire.Id(), request.Id, request.PayloadHash, true, true, accepted,
                 stage == "plc-submit" ? false : null, slot, "SIMULATION reference peer: durable " + (accepted ? "acceptance" : "rejection") + "; physical completion is independent", DateTimeOffset.UtcNow, image);
-            ExtensionStore.AtomicWrite(path, new PeerEntry(decoded, reply, 1));
+            Wire.AtomicWrite(path, new PeerEntry(decoded, reply, 1));
             if (binding.Parameters.GetValueOrDefault("reply-mode") == "lose-after-commit")
                 throw new IOException("SIMULATION: reply lost after peer committed; reconcile original command");
             return Wire.Decode<StageReply>(Wire.Encode(reply));
@@ -128,7 +128,7 @@ public sealed class ReferencePeer(CapabilityBinding binding, string root, string
                         Evidence = "SIMULATION: reference peer reports explicit physical completion; no real equipment operated"
                     }
                 };
-                ExtensionStore.AtomicWrite(path, entry);
+                Wire.AtomicWrite(path, entry);
             }
             VerifyImage(entry.Reply, request.Id);
             return Wire.Decode<StageReply>(Wire.Encode(entry.Reply));

@@ -36,7 +36,6 @@ public sealed class StartupSetupWindow : StartupWorkflowWindow
     DeploymentMedia? media;
     WindowsDeploymentRequest? reviewed;
     DeploymentLocation? reviewedLocation;
-    DeploymentComponentReview[] components = [];
     DeploymentLocation? installed;
     public DeploymentLocation? Installed => installed;
     public bool Launched { get; private set; }
@@ -297,7 +296,6 @@ public sealed class StartupSetupWindow : StartupWorkflowWindow
                     : UiText.Get("Setup.ActionLabel") + installationKind + UiText.Get("Setup.KeepStation"));
                 Note(UiText.Get("Setup.RequiresWindowsAdmin"));
                 Summary(UiText.Get("Setup.AutoStartShort"), reviewed!.Shortcuts!.AutoStart ? UiText.Get("Common.Enabled") : UiText.Get("Common.DisabledSetting"));
-                foreach (var component in components.Where(c => c.Prerequisites.Length > 0)) Note(UiText.Get("Setup.Dependencies") + string.Join("；", component.Prerequisites));
             }
             Section(UiText.Get("Setup.Location"));
             // New SM stations use independent D-drive locations. Existing deployments
@@ -389,7 +387,6 @@ public sealed class StartupSetupWindow : StartupWorkflowWindow
             Summary(UiText.Get("Setup.StartMenu"), r.Shortcuts!.StartMenu ? UiText.Get("Setup.CreateShortcut") : UiText.Get("Setup.NoShortcut")); Summary(UiText.Get("Setup.Desktop"), r.Shortcuts.Desktop ? UiText.Get("Setup.CreateShortcut") : UiText.Get("Setup.NoShortcut"));
             if (deploymentProfile.SupportsAutoStart) Summary(UiText.Get("Setup.AutoStartShort"), r.Shortcuts.AutoStart ? UiText.Get("Common.Enabled") : UiText.Get("Common.DisabledSetting"));
             Note(CurrentInstallation(ApplicationId)?.LifecycleState == "Purged" ? UiText.Get("Setup.PurgedData") : UiText.Get("Setup.CloseFirst"));
-            foreach (var component in components.Where(c => c.Prerequisites.Length > 0)) Note(UiText.Get("Setup.Dependencies") + string.Join("；", component.Prerequisites));
             Note(UiText.Get("Setup.Authority")); next.Content = UiText.Get("Setup.Install");
         }
         else
@@ -562,25 +559,23 @@ public sealed class StartupSetupWindow : StartupWorkflowWindow
                 configPath = await Task.Run(() => ParcelStartupServices.PrepareInstallationConfiguration(current, preparedConfigurationDirectory, enteredData));
             }
             else if (current is null) { var seedDirectory = Path.Combine(Path.GetTempPath(), "ipc-new-site-" + Wire.Id()); await Task.Run(() => ParcelStartupServices.CreateSiteSeed(media!, seedDirectory, newStation, RunMode.Production)); configPath = seedDirectory; }
-            var selected = media!.Files.Keys.Where(p => p.StartsWith("offline-extensions/", StringComparison.Ordinal) && p.EndsWith(".zip", StringComparison.OrdinalIgnoreCase)).Select(p => Path.Combine(media.Root, p)).ToArray();
             var preview = await RunMaintenance(UiText.Get("Setup.CheckOptionsDetails") + media!.Root + UiText.Get("Setup.ProgramDetails") + selectedProgram + UiText.Get("Setup.DataDetails") + enteredData + UiText.Get("Setup.PreflightCancelDetail"), (progress, token) =>
             {
                 try
                 {
                     progress.Report(new(MaintenanceStage.Verifying, null, null, true));
-                    var candidate = Review(media!, selectedAccount, enteredData!, configPath, null, selected, false, selectedProgram, token) with { Shortcuts = new(selectedStartMenu, selectedDesktop, selectedAutoStart) };
-                    var review = DeploymentComponentReviewing.Inspect(candidate, token); token.ThrowIfCancellationRequested(); return Task.FromResult((candidate, review));
+                    var candidate = Review(media!, selectedAccount, enteredData!, configPath, null, [], false, selectedProgram, token) with { Shortcuts = new(selectedStartMenu, selectedDesktop, selectedAutoStart) };
+                    token.ThrowIfCancellationRequested(); return Task.FromResult(candidate);
                 }
                 catch (OperationCanceledException) when (token.IsCancellationRequested) { throw new MaintenanceCancelledException(UiText.Get("Setup.PreflightStopped")); }
             }, readOnly: true);
-            var reviewedCandidate = preview.candidate;
+            var reviewedCandidate = preview;
             var seed = Wire.Decode<ParcelConfiguration>(File.ReadAllText(Path.Combine(reviewedCandidate.ConfigurationSource, "business.json")));
             // Publish UI readiness only after every preview/seed check succeeds.
             // The execution path still rechecks the original registration CAS and owners.
             if (deploymentProfile.UsesInlineInstallationReview) HideCompletedMaintenanceProgress();
             reviewedLocation = current;
             reviewed = reviewedCandidate;
-            components = preview.review;
             step = deploymentProfile.UsesInlineInstallationReview ? 1 : 2;
             Render();
         }

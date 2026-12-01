@@ -12,12 +12,9 @@ static class ParcelCli
         // links this deadline rather than granting another two hours after setup.
         using var maintenanceBudget = args.Any(a => a is "expire-history" or "expire-history-compact")
             ? new CancellationTokenSource(ParcelRepository.RetentionMaintenanceBudget) : null;
-        ParcelCapabilityFactory.RegisterContracts();
         var map = args.Chunk(2).ToDictionary(x => x[0], x => x.Length == 2 ? x[1] : throw new ArgumentException("Missing value"));
-        if (map.Keys.Any(x => x is not ("--action" or "--mode" or "--file" or "--extension-trust" or "--dependency-files" or "--extension-root" or "--sha256" or "--destination" or "--data-root" or "--package" or "--operation" or "--reason" or "--original-release" or "--occurrence" or "--wal-sha256"))) throw new ArgumentException("Unknown extension option");
-        var mode = Enum.Parse<RunMode>(map.GetValueOrDefault("--mode", "Simulation"));
-        if (!Enum.IsDefined(mode)) throw new InvalidDataException("Unknown extension management mode");
-        if (map["--action"].StartsWith("extension-", StringComparison.Ordinal) && !ParcelAssembly.CreateCapabilityPolicy().SupportsExternalExtensions)
+        if (map.Keys.Any(x => x is not ("--action" or "--file" or "--sha256" or "--destination" or "--data-root" or "--operation" or "--reason" or "--original-release" or "--occurrence" or "--wal-sha256"))) throw new ArgumentException("Unknown maintenance option");
+        if (map["--action"].StartsWith("extension-", StringComparison.Ordinal))
             throw new NotSupportedException("SM当前全部使用内置驱动和组件，外置扩展已停用。");
         if (map["--action"] == "verify-analysis-backup")
         {
@@ -74,7 +71,7 @@ static class ParcelCli
             var file = Path.GetFullPath(map["--file"]);
             var launch = new BusinessLaunch(Path.GetDirectoryName(file)!, map.GetValueOrDefault("--data-root", Path.Combine(Path.GetDirectoryName(file)!, "data")), null, null);
             var businessAssembly = ParcelAssembly.Definition().GetType().Assembly;
-            var factory = new ParcelCapabilityFactory(launch, BusinessCompatibility.Read(businessAssembly), businessAssembly);
+            var factory = new ParcelCapabilityFactory(launch, BusinessCompatibility.Read(businessAssembly));
             try
             {
                 var c = factory.Normalize(Wire.Decode<ParcelConfiguration>(File.ReadAllText(file)));
@@ -85,7 +82,7 @@ static class ParcelCli
                 {
                     Status = map["--action"] == "deployment-check" ? "PreflightPassed" : "IdentityOnly",
                     ConfigurationHash = Wire.Hash(Wire.Encode(c)),
-                    HostContractSha256 = Wire.FileHash(typeof(ExtensionStore).Assembly.Location),
+                    HostContractSha256 = Wire.FileHash(typeof(Wire).Assembly.Location),
                     ApplicationContractSha256 = Wire.FileHash(typeof(IParcelApplication).Assembly.Location),
                     NormalizedConfiguration = c,
                     ExternalCalls = 0,
@@ -108,9 +105,9 @@ static class ParcelCli
                 object result;
                 try
                 {
-                    void Register(string backup, ParcelConfiguration c) { factory.Normalize(c); factory.RegisterBackup(backup, c); }
-                    result = map["--action"] == "backup-offline" ? ParcelRepository.BackupOffline(database, map["--destination"], definition, Register) :
-                        ParcelRepository.ExpireHistory(database, map["--sha256"], map["--destination"], definition, Register, map["--action"] == "expire-history-compact", maintenanceBudget!.Token);
+                    void RequireConfiguration(string _, ParcelConfiguration c) => factory.Normalize(c);
+                    result = map["--action"] == "backup-offline" ? ParcelRepository.BackupOffline(database, map["--destination"], definition, RequireConfiguration) :
+                        ParcelRepository.ExpireHistory(database, map["--sha256"], map["--destination"], definition, RequireConfiguration, map["--action"] == "expire-history-compact", maintenanceBudget!.Token);
                 }
                 finally { factory.DisposeAsync().AsTask().GetAwaiter().GetResult(); }
                 maintenanceBudget?.Token.ThrowIfCancellationRequested();
@@ -131,7 +128,7 @@ static class ParcelCli
             {
                 Console.WriteLine(Wire.Encode(ParcelOfflineReceiptRecovery.RecoverAsync(map["--file"], map["--sha256"], map["--destination"], map["--occurrence"], map["--original-release"], map["--reason"], ParcelAssembly.Definition(),
                     (json, config, data, t) => OriginalParcelQuery.QueryAsync(map["--original-release"], json, "image-upload", config, data, t),
-                    (backup, c) => { factory.Normalize(c); factory.RegisterBackup(backup, c); }, cancellation.Token, map.GetValueOrDefault("--wal-sha256")).GetAwaiter().GetResult()));
+                    (_, c) => factory.Normalize(c), cancellation.Token, map.GetValueOrDefault("--wal-sha256")).GetAwaiter().GetResult()));
                 return true;
             }
             finally { factory.DisposeAsync().AsTask().GetAwaiter().GetResult(); }
@@ -143,34 +140,7 @@ static class ParcelCli
             ParcelRecovery.Restore(map["--file"], map["--destination"]);
             Console.WriteLine(Wire.Encode(new { Status = "RestoredIsolated", Admission = "Reconcile original external stages before resume" })); return true;
         }
-        var paths = MachineRuntimePolicy.ExtensionPaths(mode, map.GetValueOrDefault("--extension-root"), map.GetValueOrDefault("--extension-trust"));
-        if (map["--action"] is "extension-install" or "extension-recover" or "extension-uninstall")
-        {
-            MachineRuntimePolicy.RequireExtensionInstallerAuthority();
-            if (OperatingSystem.IsWindows())
-            {
-                var releaseFile = Path.Combine(AppContext.BaseDirectory, "application-release.json");
-                if (!File.Exists(releaseFile)) throw new UnauthorizedAccessException("Elevated Application helper requires a frozen protected release");
-                var release = Wire.Decode<ApplicationRelease>(File.ReadAllText(releaseFile));
-                ApplicationReleaseValidation.ValidateIfPublished(AppContext.BaseDirectory, release.ApplicationId, new(release.Views, release.Layouts), ParcelAssembly.Definition().GetType().Assembly);
-                MachineRuntimePolicy.RequireProtectedApplicationInstaller(AppContext.BaseDirectory, release.Files.Keys.Append("application-release.json").ToArray());
-            }
-        }
-        var leases = map["--action"] is "extension-install" or "extension-recover" or "extension-uninstall" ? MachineRuntimePolicy.InstallerLeaseRoot(Path.Combine(paths.Root, "reference-leases"))
-            : MachineRuntimePolicy.ResolveLeaseRoot(OperatingSystem.IsWindows() ? null : Path.Combine(paths.Root, "reference-leases"));
-        var store = new ExtensionStore(paths.Root, Wire.Decode<ExtensionTrust>(File.ReadAllText(paths.TrustFile)), mode, leases);
-        if (map["--action"] == "extension-install") Console.WriteLine(Wire.Encode(store.Install(map["--file"], map["--sha256"])));
-        else if (map["--action"] == "extension-recover") Console.WriteLine(Wire.Encode(store.Recover(map["--operation"], refreshReferences: () => store.InspectConsumers(Ipc.Assembly.ExtensionConsumerReaders.Inspect))));
-        else if (map["--action"] == "extension-uninstall")
-        {
-            var package = Wire.Decode<PackageReference>(map["--package"]);
-            store.Uninstall(package, () => store.InspectConsumers(Ipc.Assembly.ExtensionConsumerReaders.Inspect));
-            Console.WriteLine(Wire.Encode(store.Inventory().Single(x => x.Package == package)));
-        }
-        else if (map["--action"] == "extension-operations") Console.WriteLine(Wire.Encode(store.Operations()));
-        else if (map["--action"] == "extension-inspect") Console.WriteLine(Wire.Encode(ExtensionPackages.Inspect(map["--file"], store.Trust, mode)));
-        else throw new ArgumentException("Unsupported parcel extension action");
-        return true;
+        throw new ArgumentException("Unsupported parcel maintenance action");
     }
     static BusinessReceipt EmitAt(IParcelApplication app, BusinessCommand command)
     {
@@ -210,7 +180,6 @@ static class ParcelCli
             "Logout" => await app.LogoutAsync().ConfigureAwait(false),
             "Reconcile" => await app.ReconcileAsync(c.Owner!, c.Value).ConfigureAwait(false),
             "Reconnect" => await app.ReconnectAsync().ConfigureAwait(false),
-            "ManageExtension" => await app.ManageCapabilityAsync(c.Owner!, c.Value!).ConfigureAwait(false),
             "ValidateConfiguration" => await app.ValidateConfigurationAsync(Wire.Decode<ParcelConfiguration>(c.Value!)).ConfigureAwait(false),
             "StageConfiguration" => await app.StageConfigurationAsync(c.ExpectedRevision, Wire.Decode<ParcelConfiguration>(c.Value!), c.Owner).ConfigureAwait(false),
             "Backup" => await app.BackupAsync(c.Value!).ConfigureAwait(false),

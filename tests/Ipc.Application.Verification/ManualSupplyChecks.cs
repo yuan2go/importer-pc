@@ -160,7 +160,7 @@ internal sealed partial class ManualSupplyHarness : IAsyncDisposable
             DeferredConnections = deferred ? readers.Select(r => r.DeviceId).ToArray() : []
         };
         var config = Path.Combine(folder, "config"); Directory.CreateDirectory(config);
-        ExtensionStore.AtomicWrite(Path.Combine(config, "business.json"), Config);
+        Wire.AtomicWrite(Path.Combine(config, "business.json"), Config);
         Launch = new(config, Path.Combine(folder, "data"), null, null);
     }
     public async Task StartAsync(bool ready = true, string? rcsImplementationFingerprint = null)

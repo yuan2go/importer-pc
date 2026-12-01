@@ -92,7 +92,7 @@ static partial class SportmasterRcs
                 Samples = samples,
                 Boundary = "Includes first-call cold sample; input file IO and copying excluded from DecodeMs; no camera exposure/transport/SDK or Application timings"
             };
-            ExtensionStore.AtomicWriteBytes(output, System.Text.Encoding.UTF8.GetBytes(Wire.Encode(result)), overwrite: false);
+            Wire.AtomicWriteBytes(output, System.Text.Encoding.UTF8.GetBytes(Wire.Encode(result)), overwrite: false);
             Console.WriteLine("MVS_LATENCY_MEASURED images=" + images.Length + "; repeats=" + repeats + "; no live camera/production acceptance");
             Console.WriteLine("TimingOutput=" + output);
         }

@@ -222,9 +222,6 @@ public sealed class CapabilityDraft : INotifyPropertyChanged
 public partial class ParcelViewModel
 {
     public ObservableCollection<CapabilityDraft> CapabilityDrafts { get; } = [];
-    public string InstalledPackages { get; private set; } = "尚未读取安装清单";
-    public string PackagePath { get; set; } = "";
-    public string PackageSha256 { get; set; } = "";
     public string InspectionReason { get; set; } = "";
     public Task LoadCapabilitiesAsync() => LoadCapabilitiesAsync(recoverAfterRestart: false);
 
@@ -253,9 +250,10 @@ public partial class ParcelViewModel
         if (c.SchemaVersion != 3 || c.Topology is null || c.MaintenanceLogin is not null)
             throw new InvalidOperationException("配置格式不受支持，原文件已保留。请使用当前版本的配置。");
         SetConfigurationDraft(c, loaded.Configuration.Revision, loaded.RuntimeId);
-        ApplyInstalledCatalog(catalog);
         CapabilityDrafts.Clear();
         LoadStructuredConfiguration(c, catalog);
+        installedCatalog = catalog;
+        Changed(nameof(NewCapabilityKinds));
         // An explicit reload on a new owner adopts its authoritative revision.
         // It neither reinterprets the old receipt nor submits the old candidate.
         unconfirmedSubmission = null;
@@ -268,16 +266,6 @@ public partial class ParcelViewModel
     {
         RequireFreshSnapshot(); RequireFormConfigurationAuthority();
         if (Snapshot is not null) await SaveStructuredConfigurationAsync();
-    }
-    public async Task InstallAsync()
-    {
-        RequireFreshSnapshot();
-        if (string.IsNullOrWhiteSpace(PackagePath) || !System.IO.Path.IsPathFullyQualified(PackagePath)) throw new InvalidOperationException("填写离线签名包的完整路径");
-        if (!ExtensionSchema.IsHash(PackageSha256)) throw new InvalidOperationException(UiText.Get("Settings.PackageHashInvalid"));
-        var path = PackagePath; var sha = PackageSha256;
-        var r = await ServiceAsync(() => application.InstallCapabilityAsync(path, sha));
-        ApplyInstalledCatalog(await ServiceAsync(() => application.CapabilitiesAsync()));
-        Message = r.Status + " · " + r.Reason + "；安装清单已刷新，当前草稿保留。需要新提供者时显式重新读取配置。";
     }
     public async Task ContinueUploadAsync() { var op = Selected ?? throw new InvalidOperationException("选择作业"); await CommandAsync("ContinueUpload", op.Id); }
     public async Task AbandonAsync()

@@ -257,7 +257,6 @@ public sealed partial class ParcelRuntime
             var errors = definition.Validate(candidate);
             if (errors.Length != 0) throw new InvalidDataException(string.Join("; ", errors));
             RequireSameIdentity(Effective, candidate); candidate = factory.Normalize(candidate);
-            using var configurationUse = factory.ProtectConfiguration(candidate);
             audit = audit with { CandidateHash = Wire.Hash(Wire.Encode(candidate)), Candidate = candidate };
             repository.Commit(null, "ConfigurationCandidateNormalized", Wire.Encode(audit), configurationAudit: audit);
             factory.ValidateStructure(candidate);

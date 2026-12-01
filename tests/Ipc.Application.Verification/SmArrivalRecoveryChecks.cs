@@ -20,7 +20,7 @@ internal static class SmArrivalRecoveryChecks
     {
         var clock = new ManualTimeProvider();
         await using var h = new ManualSupplyHarness(workspace, Path.Combine(root, "same-car-recovery"), deferred: false, mode: RunMode.Simulation) { StationClock = clock };
-        ExtensionStore.AtomicWrite(Path.Combine(h.Launch.ConfigurationDirectory, "business.json"), h.Config with { BarcodeFilter = new("", "BOTTOM-[0-9]+"), ReadTimeoutMs = 1000 });
+        Wire.AtomicWrite(Path.Combine(h.Launch.ConfigurationDirectory, "business.json"), h.Config with { BarcodeFilter = new("", "BOTTOM-[0-9]+"), ReadTimeoutMs = 1000 });
         await h.StartAsync();
         foreach (var camera in h.Factory.Cameras.Values) camera.ConfirmConnected();
         await CameraRoundHarness.Until(async () => Lane(await h.App.SnapshotAsync()).Arrival?.CameraBoundaryReady == true);
@@ -189,7 +189,7 @@ internal static class SmArrivalRecoveryChecks
     {
         await using var h = new ManualSupplyHarness(workspace, Path.Combine(root, "unconfigured-lane"), deferred: false, mode: RunMode.Simulation);
         var blank = h.Config with { Wcs = h.Config.Wcs! with { Parameters = new(h.Config.Wcs.Parameters) { ["left-bcr-code"] = "" } } };
-        ExtensionStore.AtomicWrite(Path.Combine(h.Launch.ConfigurationDirectory, "business.json"), blank);
+        Wire.AtomicWrite(Path.Combine(h.Launch.ConfigurationDirectory, "business.json"), blank);
         await h.StartAsync(); var s = await h.App.SnapshotAsync();
         Check(Lane(s) is { SupplyControl.Mode: StationPositionMode.Disabled, Arrival.Configured: false } && h.Factory.Cameras[h.Config.Topology!.Readers[0].DeviceId].Epoch.Length == 0,
             "empty camera code disables that lane without starting even its configured camera");

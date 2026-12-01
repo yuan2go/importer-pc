@@ -417,7 +417,7 @@ static partial class Program
         await using var unconfigured = new ManualSupplyHarness(root, Path.Combine(evidence, "empty"), deferred: true);
         unconfigured.Config.Wcs!.Parameters["left-bcr-code"] = "";
         unconfigured.Config.Wcs.Parameters["right-bcr-code"] = "";
-        ExtensionStore.AtomicWrite(Path.Combine(unconfigured.Launch.ConfigurationDirectory, "business.json"), unconfigured.Config);
+        Wire.AtomicWrite(Path.Combine(unconfigured.Launch.ConfigurationDirectory, "business.json"), unconfigured.Config);
         await unconfigured.StartAsync(ready: false);
         var empty = new SupplyStationWindow(unconfigured.App, null, "standard");
         await using var emptyOwner = new NativeWindowOwner(empty);

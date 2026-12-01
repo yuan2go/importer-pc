@@ -256,9 +256,6 @@ public partial class ParcelViewModel
     public ObservableCollection<PositionConfigurationDraft> PositionDrafts { get; } = [];
     public ObservableCollection<CapabilityRoleDraft> ConfigurationRoles { get; } = [];
     public ConfigurationPolicyDraft? StructuredPolicy { get; private set; }
-    public PackageReference[] InstalledPackageReferences { get; private set; } = [];
-    public PackageReference? SelectedInstalledPackage { get; set; }
-    public string OriginalRecoveryOperationId { get; set; } = "";
     bool SupportsNewKind(string kind)
     {
         var id = structuredBase?.ApplicationId ?? Snapshot?.ApplicationId;
@@ -290,18 +287,11 @@ public partial class ParcelViewModel
         }
     }
     void EditorChanged() { SetConfigurationCheckSummary(null); validationState = "修改后需重新校验"; Changed(nameof(ConfigurationEditorState)); Changed(nameof(ParameterConfigurationSummary)); Changed(nameof(HasUnsavedConfiguration)); }
-    void ApplyInstalledCatalog(CapabilityCatalog catalog)
-    {
-        installedCatalog = catalog;
-        InstalledPackages = (catalog.InventoryDiagnostic is null ? "" : catalog.InventoryDiagnostic + "\n") + UiText.Get("Param.InstalledSignedPackages") + string.Join(" · ", catalog.InstalledPackages); Changed(nameof(InstalledPackages));
-        InstalledPackageReferences = (catalog.Packages?.Select(x => x.Package) ?? catalog.Providers.Select(x => x.Package).OfType<PackageReference>()).Distinct().ToArray();
-        if (SelectedInstalledPackage is null || !InstalledPackageReferences.Contains(SelectedInstalledPackage)) SelectedInstalledPackage = InstalledPackageReferences.FirstOrDefault();
-        Changed(nameof(InstalledPackageReferences)); Changed(nameof(SelectedInstalledPackage)); Changed(nameof(NewCapabilityKinds));
-    }
     public void NotifyConfigurationEditorState()
     { Changed(nameof(HasConfigurationActivationNotice)); Changed(nameof(ConfigurationActivationOutcome)); Changed(nameof(ConfigurationActivationBannerText)); Changed(nameof(HasUnsavedConfiguration)); Changed(nameof(HasLoadedConfiguration)); Changed(nameof(CanEditFormConfiguration)); Changed(nameof(CanEditStructuredConfiguration)); Changed(nameof(HasStructuredConfiguration)); Changed(nameof(AdvancedConfigurationReadOnly)); Changed(nameof(StructuredPolicy)); Changed(nameof(ImageSettingsVisibility)); Changed(nameof(ConfigurationEditorState)); Changed(nameof(ParameterConfigurationSummary)); }
     void LoadStructuredConfiguration(ParcelConfiguration c, CapabilityCatalog catalog)
     {
+        ParcelBindings.RequireRegisteredConfiguration(c);
         // Construct every reference and selection before changing the current editing
         // authority. A malformed JSON draft must remain intact and editable on failure.
         var drafts = (c.CapabilityInstances ?? []).Concat(ParcelBindings.All(c)).DistinctBy(x => x.InstanceId)
@@ -316,11 +306,7 @@ public partial class ParcelViewModel
         var readers = new List<ReaderConfigurationDraft>(); var readerIndex = 0;
         foreach (var reader in ParcelBindings.Readers(c))
         {
-            var instance = c.Extensions?.Instances.SingleOrDefault(x => reader.Driver == "extension:" + x.Id);
-            var package = instance is null ? null : c.Extensions!.Packages.Single(x => x.Id == instance.PackageId);
-            var descriptor = package is null ? null : catalog.Providers.SingleOrDefault(x => x.Package == package && x.Module == instance!.ModuleId);
-            var binding = instance is null ? CapabilityDraft.BuiltInReaderBinding(reader, "reader." + (++readerIndex), catalog)
-                : new("observation", "extension:" + package!.Id + "/" + instance.ModuleId, package.Version, instance.Id, reader.DeviceId, descriptor?.Contract ?? "CONTROLLED-OBSERVATION-v1", instance.Parameters, package, instance.ModuleId, instance.Enabled);
+            var binding = CapabilityDraft.BuiltInReaderBinding(reader, "reader." + (++readerIndex), catalog);
             readers.Add(new(reader, new("observation", catalog.Providers, binding, true, ParcelBindings.Positions(c).Single(p => p.ReaderDeviceId == reader.DeviceId).Id)));
         }
         CapabilityRoleDraft[] roles = [LocalRole("登录", "login", c.Login), LocalRole("默认秤", "weight", c.Scale),
@@ -353,26 +339,6 @@ public partial class ParcelViewModel
         var choices = Choices(kind); var selected = choices.Single(x => x.Capability?.InstanceId == binding?.InstanceId);
         var item = new CapabilityRoleDraft(role, kind, choices, selected); item.PropertyChanged += (_, _) => EditorChanged(); ConfigurationRoles.Add(item);
     }
-    public static PackageReference[] ResolvePackageClosure(IEnumerable<PackageReference> roots, CapabilityPackage[] catalog)
-    {
-        var selected = new Dictionary<string, PackageReference>(StringComparer.Ordinal);
-        var visited = new HashSet<PackageReference>(); var visiting = new HashSet<PackageReference>();
-        var ordered = new List<PackageReference>();
-        void Visit(PackageReference package)
-        {
-            if (!ExtensionSchema.IsId(package.Id) || !ExtensionSchema.IsVersion(package.Version) || !ExtensionSchema.IsHash(package.ManifestSha256)) throw new InvalidOperationException("扩展包精确身份格式不合法");
-            if (selected.TryGetValue(package.Id, out var other) && other != package) throw new InvalidOperationException("依赖闭包中同ID存在冲突版本或清单SHA256：" + package.Id);
-            selected[package.Id] = package;
-            if (visited.Contains(package)) return;
-            if (!visiting.Add(package)) throw new InvalidOperationException("已安装包目录存在循环依赖：" + package.Id);
-            var matches = catalog.Where(x => x.Package == package).ToArray();
-            if (matches.Length != 1) throw new InvalidOperationException("安装目录缺少唯一精确包/依赖记录：" + package.Id + " @ " + package.Version + " / " + package.ManifestSha256);
-            foreach (var dependency in matches[0].Dependencies) Visit(dependency);
-            visiting.Remove(package); visited.Add(package); ordered.Add(package);
-        }
-        foreach (var root in roots) Visit(root);
-        return ordered.ToArray();
-    }
     public ParcelConfiguration BuildStructuredConfiguration()
     {
         var c = structuredBase ?? throw new InvalidOperationException("请先读取当前配置");
@@ -381,20 +347,13 @@ public partial class ParcelViewModel
         if (bindings.Select(x => x.InstanceId).Distinct().Count() != bindings.Length) throw new InvalidOperationException("能力实例身份不能重复");
         CapabilityBinding? Role(string name) => ConfigurationRoles.Single(x => x.Role == name).Selection.Capability is { } draft ? bindings.Single(x => x.InstanceId == draft.InstanceId) : null;
         var readerBindings = ReaderDrafts.Select(x => x.Capability.BuildReader(c.ApplicationId)).ToArray();
+        foreach (var binding in bindings.Concat(readerBindings)) ParcelBindings.RequireRegisteredBinding(binding);
         var readers = ReaderDrafts.Select((x, i) =>
         {
             var b = readerBindings[i];
             if (b.Target != x.Original.DeviceId || !b.Enabled) throw new InvalidOperationException("相机设备标识（DeviceId）不可修改且必须启用；更换相机需按换机流程处理");
-            return x.Original with { Driver = b.Package is null ? b.Implementation : "extension:" + b.InstanceId, Parameters = b.Implementation is "tcp-line" or "hikrobot-mvs" or "hikrobot-idmvs" or "hikrobot-mvs-reader" ? b.Parameters : null };
+            return x.Original with { Driver = b.Implementation, Parameters = b.Implementation is "tcp-line" or "hikrobot-mvs" or "hikrobot-idmvs" or "hikrobot-mvs-reader" ? b.Parameters : null };
         }).ToArray();
-        var oldReaderIds = ReaderDrafts.Select(x => x.Original.Driver).Where(x => x.StartsWith("extension:", StringComparison.Ordinal)).Select(x => x[10..]).ToHashSet();
-        var instances = (c.Extensions?.Instances ?? []).Where(x => !oldReaderIds.Contains(x.Id)).Concat(readerBindings.Where(x => x.Package is not null).Select(x => new ExtensionInstance(x.InstanceId, x.Package!.Id, x.Module!, x.Target, x.Enabled, x.Parameters))).ToArray();
-        var selectedRoots = bindings.Concat(readerBindings).Select(x => x.Package).OfType<PackageReference>().Distinct().ToArray();
-        var closure = ResolvePackageClosure(selectedRoots, installedCatalog?.Packages ?? []);
-        // Preserve the order of unchanged exact references; remove obsolete roots and
-        // their now-unused dependencies without uninstalling the original store package.
-        var packages = (c.Extensions?.Packages ?? []).Where(closure.Contains).Concat(closure).Distinct().ToArray();
-        var extensions = c.Extensions is null && packages.Length == 0 ? null : new DeploymentExtensions(packages, instances, c.Extensions?.Services, c.Extensions?.Ports);
         var policy = StructuredPolicy ?? throw new InvalidOperationException("策略草稿未加载");
         var camera = Role("默认相机"); var uploader = Role("图片上传");
         if (camera is null && uploader is not null) throw new InvalidOperationException("图片上传绑定需要默认相机与图像策略");
@@ -420,7 +379,6 @@ public partial class ParcelViewModel
             Weight = !BusinessDesktopCatalog.For(c.ApplicationId).UsesLegacyWeightAndQueueFields ? c.Weight : policy.BuildWeight(),
             WeightValidity = !BusinessDesktopCatalog.For(c.ApplicationId).UsesLegacyWeightAndQueueFields ? c.WeightValidity : policy.Validity,
             Images = image,
-            Extensions = extensions
         };
         return SmParameterOwnership.ProjectCandidate(configurationReviewBaseline ?? c, edited, ParameterAudience);
     }
@@ -512,16 +470,5 @@ public partial class ParcelViewModel
     { if (!CanEditFormConfiguration) throw new InvalidOperationException("表单当前不是编辑来源；请显式加载JSON到表单，或重新读取当前配置"); }
     void RequireAdvancedConfigurationAuthority()
     { if (configurationAuthority != "高级JSON") throw new InvalidOperationException("高级JSON当前只读；先显式切换编辑来源，避免覆盖表单草稿"); }
-    public async Task UninstallSelectedPackageAsync()
-    {
-        RequireFreshSnapshot(); var package = SelectedInstalledPackage ?? throw new InvalidOperationException("先选择已安装包的精确身份");
-        if (!InstalledPackageReferences.Contains(package)) throw new InvalidOperationException("所选精确包不在本次安装清单；重新读取");
-        var r = await ServiceAsync(() => application.ManageCapabilityAsync("extension-uninstall", Wire.Encode(package))); ApplyInstalledCatalog(await ServiceAsync(() => application.CapabilitiesAsync())); Message = r.Status + " · " + r.Reason;
-    }
-    public async Task RecoverOriginalInstallationAsync()
-    {
-        RequireFreshSnapshot(); if (string.IsNullOrWhiteSpace(OriginalRecoveryOperationId)) throw new InvalidOperationException("高级恢复必须从原安装日志复制确切操作ID；应用没有枚举该日志，不可猜测");
-        var operationId = OriginalRecoveryOperationId;
-        var r = await ServiceAsync(() => application.ManageCapabilityAsync("extension-recover", operationId)); ApplyInstalledCatalog(await ServiceAsync(() => application.CapabilitiesAsync())); Message = r.Status + " · " + r.Reason;
-    }
+
 }

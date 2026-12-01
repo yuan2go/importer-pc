@@ -85,7 +85,7 @@ public sealed partial class ParcelStartupMaintenance
             proof = new StartupRestoreHandoff(intent?.OperationId ?? Wire.Id(), source, target, expectedBackupHash, configurationHash,
                 Wire.FileHash(Path.Combine(target, "RESTORED-ISOLATED.json")), evidence.PolicyIdentity(), DateTimeOffset.UtcNow)
             { PurgedSource = purged, MinimumIntegrationId = minimum };
-            ExtensionStore.AtomicWrite(proofFile, proof);
+            Wire.AtomicWrite(proofFile, proof);
         }
         if (purged is null)
         {
@@ -95,7 +95,7 @@ public sealed partial class ParcelStartupMaintenance
                 if (Wire.Encode(Wire.Decode<StartupRestoreHandoff>(ParcelRestoreEvidence.Read(fence))) != Wire.Encode(proof))
                     throw new InvalidDataException("原根已有不同退役围栏；保留原交接，不覆盖。");
             }
-            else ExtensionStore.AtomicWrite(fence, proof);
+            else Wire.AtomicWrite(fence, proof);
         }
         try { Authorize(); await commit(proof); }
         catch (Exception error) { throw new InstallationOutcomeUnknownException("恢复接管结果未确认；原交接、隔离副本和退役证据保留，请核对同一原次。", error); }
@@ -133,7 +133,7 @@ public sealed partial class ParcelRuntime
         using var sourceOwner = proof.PurgedSource is null ? new ResourceLease(proof.SourceDirectory, ["application-owner"]) : null;
         repository.AdmitCommand(command);
         var confirmation = new ParcelRestoreEvidence.Confirmation(proof.Id, ManagementEvidence!.AuditActor, reason, DateTimeOffset.UtcNow, input.VerifiedRequestIdHighWater);
-        ExtensionStore.AtomicWrite(Path.Combine(directory!, "RESTORE-CONFIRMED.json"), confirmation);
+        Wire.AtomicWrite(Path.Combine(directory!, "RESTORE-CONFIRMED.json"), confirmation);
         repository!.Commit(null, "RestoreHandoffConfirmed", Wire.Encode(new { HandoffId = proof.Id, ConfirmationHash = Wire.Hash(Wire.Encode(confirmation)), Actor = confirmation.Actor, Reason = reason, confirmation.VerifiedRequestIdHighWater }), paused: true, command: command,
             restoreFloor: new RestoreNumberFloor(proof.Id, input.VerifiedRequestIdHighWater));
     }

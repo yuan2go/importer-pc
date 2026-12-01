@@ -107,10 +107,7 @@ public interface IParcelCapabilityFactory : IAsyncDisposable
     bool SimulationIdentity(CapabilityBinding binding) => true;
     string? AdmissionFailure(ParcelConfiguration configuration) => null;
     CapabilityCatalog Catalog() => new([], []);
-    IDisposable? ProtectConfiguration(ParcelConfiguration configuration) => null;
     void RegisterBackup(string database, ParcelConfiguration configuration) { }
-    Task<BusinessReceipt> ManageAsync(string action, string identity) => throw new InvalidOperationException("Extension maintenance unavailable");
-    Task<BusinessReceipt> InstallAsync(string file, string sha256) => throw new InvalidOperationException("Installation unavailable");
     ParcelConfiguration Normalize(ParcelConfiguration configuration);
     void Validate(ParcelConfiguration configuration);
     void ValidateStructure(ParcelConfiguration configuration) => Validate(configuration);

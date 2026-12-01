@@ -68,7 +68,7 @@ static class ParameterGuidanceStartup
         c = c with { Reader = oldReaders[0], Topology = c.Topology with { Readers = oldReaders } };
         try { factory.ValidateStructure(c with { Wcs = c.Wcs! with { Parameters = new(c.Wcs.Parameters) { ["quantity"] = "7" } } }); throw new Exception("旧数量参数被待配置状态绕过"); }
         catch (InvalidDataException) { Check(true, "deferred RCS refuses obsolete quantity before opening resources"); }
-        Directory.CreateDirectory(launch.ConfigurationDirectory); ExtensionStore.AtomicWrite(Path.Combine(launch.ConfigurationDirectory, "business.json"), c);
+        Directory.CreateDirectory(launch.ConfigurationDirectory); Wire.AtomicWrite(Path.Combine(launch.ConfigurationDirectory, "business.json"), c);
         await using (var app = new ParcelRuntime(launch, flow, new ParcelCapabilityFactory(launch)) { RuntimeIdentityPreflight = () => { } })
         {
             await app.StartAsync(default);

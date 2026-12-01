@@ -56,35 +56,4 @@ public sealed partial class ParcelRuntime
         await gate.WaitAsync().ConfigureAwait(false);
         try { Management.Require(); return factory.Catalog(); } finally { gate.Release(); }
     }
-    public async Task<BusinessReceipt> ManageCapabilityAsync(string action, string identity)
-    {
-        await gate.WaitAsync().ConfigureAwait(false);
-        try
-        {
-            if (stopped || !CanConfigure) return new("Rejected", "Pause and authenticate maintenance after active calls drain", repository?.Revision ?? 0);
-            var actor = ManagementEvidence!;
-            repository!.Commit(null, "ExtensionMaintenanceStarted", Wire.Encode(new { Action = action, Identity = identity, Actor = actor }));
-            var result = await ExternalAsync(() => factory.ManageAsync(action, identity)).ConfigureAwait(false);
-            repository.Commit(null, "ExtensionMaintenanceResult", Wire.Encode(new { Action = action, Identity = identity, Actor = actor, Result = result }));
-            return result with { Revision = repository.Revision };
-        }
-        catch (Exception ex) when (ex is InvalidDataException or IOException or UnauthorizedAccessException or InvalidOperationException or Microsoft.Data.Sqlite.SqliteException)
-        { repository!.Commit(null, "ExtensionMaintenanceFailed", ex.GetType().Name + ": " + ex.Message); return new("Rejected", ex.Message, repository.Revision); }
-        finally { gate.Release(); }
-    }
-    public async Task<BusinessReceipt> InstallCapabilityAsync(string file, string sha256)
-    {
-        await gate.WaitAsync().ConfigureAwait(false);
-        try
-        {
-            if (stopped || repository?.Paused != true || !MaintenanceAuthorized || externalWaits != 0) return new("Rejected", "Pause and authenticate maintenance before installation", repository?.Revision ?? 0);
-            var actor = ManagementEvidence;
-            repository.Commit(null, "ExtensionInstallStarted", Wire.Encode(new { Actor = actor, Sha256 = sha256 }));
-            var result = await ExternalAsync(() => factory.InstallAsync(file, sha256)).ConfigureAwait(false);
-            repository.Commit(null, "ExtensionInstallResult", Wire.Encode(new { Actor = actor, Sha256 = sha256, Result = result }));
-            return result with { Revision = repository.Revision };
-        }
-        catch (Exception ex) when (ex is InvalidDataException or IOException or UnauthorizedAccessException) { repository!.Commit(null, "ExtensionInstallFailed", ex.GetType().Name + ": " + ex.Message); return new("Rejected", ex.Message, repository.Revision); }
-        finally { gate.Release(); }
-    }
 }

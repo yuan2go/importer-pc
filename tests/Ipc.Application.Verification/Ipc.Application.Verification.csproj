@@ -5,8 +5,6 @@
  <ProjectReference Include="../../src/Ipc.Integrations.SportmasterRcs/Ipc.Integrations.SportmasterRcs.csproj"/>
  <Compile Include="../../src/Ipc.Assembly/OriginalParcelQuery.cs" Link="OriginalParcelQuery.cs"/>
  <Compile Include="../../src/Ipc.Assembly/InstallationConfiguration.cs" Link="InstallationConfiguration.cs"/>
- <Compile Include="../../src/Ipc.Assembly/DeploymentComponentReview.cs" Link="DeploymentComponentReview.cs"/>
- <Compile Include="../../src/Ipc.Assembly/ExtensionConsumerReaders.cs" Link="ExtensionConsumerReaders.cs"/>
  <Compile Include="../../src/Ipc.Assembly/ParcelCapabilityFactory.cs" Link="ParcelCapabilityFactory.cs"/>
  <Compile Include="../../src/Ipc.Assembly/ParcelAssembly.cs" Link="ParcelAssembly.cs"/>
  <Compile Include="../../src/Ipc.Assembly/CapabilityRegistry.cs" Link="CapabilityRegistry.cs"/>

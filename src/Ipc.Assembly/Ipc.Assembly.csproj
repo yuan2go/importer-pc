@@ -12,7 +12,7 @@
  <PropertyGroup Condition="'$(BusinessModule)' == 'Sportmaster'"><DefineConstants>$(DefineConstants);SPORTMASTER</DefineConstants></PropertyGroup>
  <ItemGroup Condition="'$(BusinessModule)' == 'Sportmaster'">
   <Compile Include="CapabilityRegistry.cs"/><Compile Include="BuiltInReferenceProviders.cs"/><Compile Include="HikrobotReaderBindings.cs"/>
-  <Compile Include="ExtensionConsumerReaders.cs"/>
+  <Compile Include="DeploymentBatch.cs"/>
   <Compile Include="ParcelAssembly.cs"/><Compile Include="ParcelRuntimeSetup.cs"/><Compile Include="ParcelStartupServices.cs"/><Compile Include="ParcelStartupServices.InstallationContinuation.cs"/><Compile Include="InstallationConfiguration.cs"/><Compile Include="ParcelStartupServices.PasswordRecovery.cs"/><Compile Include="ParcelStartupServices.Quiet.cs"/><Compile Include="ParcelStartupServices.MaintenanceProtocol.cs"/><Compile Include="ParcelStartupServices.Rollback.cs"/><Compile Include="ParcelStartupServices.VersionPruning.cs"/><Compile Include="ParcelStartupServices.DataPurge.cs"/><Compile Include="ParcelStartupServices.VersionTransport.cs"/><Compile Include="ParcelStartupServices.MaintenanceFrames.cs"/><Compile Include="ParcelCapabilityFactory.cs"/><Compile Include="DeferredConnectionPorts.cs"/><Compile Include="OriginalParcelQuery.cs" /><Compile Include="ParcelCli.cs"/>
   <ProjectReference Include="../Ipc.Application.$(BusinessModule)/Ipc.Application.$(BusinessModule).csproj"/>
   <ProjectReference Include="../Ipc.Components/Ipc.Components.csproj"/><ProjectReference Include="../Ipc.Drivers/Ipc.Drivers.csproj"/><ProjectReference Include="../Ipc.Integrations/Ipc.Integrations.csproj"/>
@@ -26,5 +26,4 @@
   <ProjectReference Include="../Ipc.Integrations.SportmasterRcs/Ipc.Integrations.SportmasterRcs.csproj"/>
  </ItemGroup>
  <Target Name="CheckBusinessSelection" BeforeTargets="PrepareForBuild" Condition="'$(BusinessModule)' != 'Sportmaster'"><Error Text="No assembly is registered for BusinessModule $(BusinessModule)."/></Target>
- <ItemGroup Condition="'$(BusinessModule)' == 'Sportmaster'"><Compile Include="DeploymentBatch.cs"/><Compile Include="DeploymentComponentReview.cs"/></ItemGroup>
 </Project>

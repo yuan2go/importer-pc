@@ -15,11 +15,11 @@ static class CurrentStorageChecks
             var folder = Path.Combine(root, "unsupported-storage-" + version);
             var config = new SportmasterFlow().InitialConfiguration() with { Mode = RunMode.Simulation };
             var configDir = Path.Combine(folder, "config"); Directory.CreateDirectory(configDir);
-            ExtensionStore.AtomicWrite(Path.Combine(configDir, "business.json"), config);
+            Wire.AtomicWrite(Path.Combine(configDir, "business.json"), config);
             var launch = new BusinessLaunch(configDir, Path.Combine(folder, "data"), null, null);
             var directory = Path.Combine(launch.DataRoot, config.Mode.ToString(), config.StationId, "sportmaster");
             Directory.CreateDirectory(directory);
-            ExtensionStore.AtomicWrite(Path.Combine(directory, "configuration.json"), CurrentConfigurationFixture.Create<ParcelConfiguration>(3, config, null, "Effective", null));
+            Wire.AtomicWrite(Path.Combine(directory, "configuration.json"), CurrentConfigurationFixture.Create<ParcelConfiguration>(3, config, null, "Effective", null));
             var database = Path.Combine(directory, "sportmaster.db");
             // Capture the writer's actual DB/WAL pair; tests open the copied closed snapshot, as after an interrupted writer.
             using var db = new SqliteConnection("Data Source=" + database + ";Pooling=False"); db.Open();

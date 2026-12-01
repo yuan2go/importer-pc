@@ -32,7 +32,7 @@ static partial class SportmasterRcs
                 Wcs = binding,
                 DeferredConnections = Enumerable.Range(0, 3).Where(i => (mask & (1 << i)) != 0).Select(i => i == 2 ? binding.InstanceId : readers[i].DeviceId).ToArray()
             };
-            var folder = Path.Combine(root, "single-" + mask); Directory.CreateDirectory(folder); ExtensionStore.AtomicWrite(Path.Combine(folder, "business.json"), c);
+            var folder = Path.Combine(root, "single-" + mask); Directory.CreateDirectory(folder); Wire.AtomicWrite(Path.Combine(folder, "business.json"), c);
             var launch = new BusinessLaunch(folder, Path.Combine(folder, "data"), null, null);
             await using var app = new ParcelRuntime(launch, new SportmasterFlow(), new P0SimulationFactory(launch)) { RuntimeIdentityPreflight = () => { } };
             await app.StartAsync(default);

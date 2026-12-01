@@ -19,7 +19,7 @@ internal static class SmRuntimeResponsibility
         {
             Wcs = station.Config.Wcs! with { Parameters = new(station.Config.Wcs.Parameters) { ["request-timeout-ms"] = "1500" } }
         };
-        ExtensionStore.AtomicWrite(Path.Combine(station.Launch.ConfigurationDirectory, "business.json"), seed);
+        Wire.AtomicWrite(Path.Combine(station.Launch.ConfigurationDirectory, "business.json"), seed);
         var password = "Synthetic-" + Wire.Id();
         var flow = new SportmasterFlow();
         var localManagement = LocalManagementMode.ForRoot(station.Launch.DataRoot);
@@ -27,7 +27,7 @@ internal static class SmRuntimeResponsibility
         localManagement.Exit();
 
         ParcelRuntime NewRuntime() => new(station.Launch, flow,
-            new ParcelCapabilityFactory(station.Launch, BusinessCompatibility.Read(typeof(SportmasterFlow).Assembly), typeof(SportmasterFlow).Assembly)
+            new ParcelCapabilityFactory(station.Launch, BusinessCompatibility.Read(typeof(SportmasterFlow).Assembly))
             {
                 RequireProductionManagement = root =>
                 {

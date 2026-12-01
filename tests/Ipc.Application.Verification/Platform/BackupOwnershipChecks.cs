@@ -29,17 +29,17 @@ internal static class BackupOwnershipChecks
         var recovery = Directory.CreateDirectory(backup + ".recovery").FullName;
         var completion = Path.Combine(recovery, "COMPLETED.json");
         var manifest = new ParcelRecoveryManifest(owner, Path.GetFileName(backup), Wire.FileHash(backup), [], default, "Synthetic incomplete foreign backup");
-        ExtensionStore.AtomicWrite(completion, manifest);
+        Wire.AtomicWrite(completion, manifest);
         var databaseHash = Wire.FileHash(backup); var completionHash = Wire.FileHash(completion);
         try { _ = ParcelRecovery.PlanSetDeletion(backup, owner, () => { }, default); throw new Exception("Self-declared manifest granted foreign database deletion"); }
         catch (InvalidDataException) { }
         Check(Wire.FileHash(backup) == databaseHash && Wire.FileHash(completion) == completionHash && !File.Exists(backup + ".deleting.json"),
             "an incomplete manifest cannot turn another application's database into the local deletion inventory");
-        ExtensionStore.AtomicWrite(completion, manifest with { Application = foreignOwner });
+        Wire.AtomicWrite(completion, manifest with { Application = foreignOwner });
         var foreign = ParcelRecovery.PlanSetDeletion(backup, foreignOwner, () => { }, default);
         foreach (var status in new[] { "NotStarted", "Partial" })
         {
-            ExtensionStore.AtomicWrite(backup + ".deleting.json", foreign with { Status = status });
+            Wire.AtomicWrite(backup + ".deleting.json", foreign with { Status = status });
             var originals = new[] { backup, completion, backup + ".deleting.json" }.ToDictionary(p => p, Wire.FileHash);
             using var execution = new MaintenanceExecution();
             try { _ = ParcelRecovery.DeleteSet(backup, foreign.Identity, owner, () => { }, _ => { }, execution); throw new Exception("Foreign deletion receipt bypassed current business ownership"); }

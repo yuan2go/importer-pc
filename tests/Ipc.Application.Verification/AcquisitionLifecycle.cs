@@ -137,7 +137,7 @@ static class AcquisitionLifecycle
             Images = c.Images! with { Uploader = null },
             Topology = c.Topology! with { Positions = c.Topology.Positions.Select(x => x with { ScaleInstanceId = null }).ToArray() }
         };
-        var path = Path.Combine(root, "runtime"); Directory.CreateDirectory(path); ExtensionStore.AtomicWrite(Path.Combine(path, "business.json"), c);
+        var path = Path.Combine(root, "runtime"); Directory.CreateDirectory(path); Wire.AtomicWrite(Path.Combine(path, "business.json"), c);
         var launch = new BusinessLaunch(path, Path.Combine(path, "data"), null, null);
         var factory = new SlowFactory(launch);
         await using var app = new ParcelRuntime(launch, new SportmasterFlow(), factory) { RuntimeIdentityPreflight = () => { if (c.Mode != RunMode.Simulation) throw new InvalidOperationException("Simulation fixture only"); } };

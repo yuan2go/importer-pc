@@ -45,7 +45,7 @@ internal static class CapabilityRegistryChecks
         var left = new ReaderProvider("synthetic-reader-a");
         var right = new ReaderProvider("synthetic-reader-b");
         var wcs = new WcsProvider();
-        var unapproved = new ReaderProvider("unapproved-reader") { AllowedInBuiltInOnlyMode = false };
+        var unapproved = new ReaderProvider("unapproved-reader") { IsAvailableInProduction = false };
         var registry = new BuiltInCapabilityRegistry([left, right, unapproved, wcs]);
         var config = Config(workspace, left, right, wcs);
         var checks = 0;
@@ -119,7 +119,7 @@ internal static class CapabilityRegistryChecks
             var right = new ReaderProvider("restart-reader");
             var wcs = new WcsProvider();
             var config = Config(workspace, left, right, wcs);
-            var policy = new ProductCapabilityPolicy(config.ApplicationId, builtInOnly: true, supportsExternalExtensions: false, supportsLiveReload: policyAllowsLive);
+            var policy = new ProductCapabilityPolicy(config.ApplicationId, supportsLiveReload: policyAllowsLive);
             var launch = Launch(Path.Combine(root, policyAllowsLive.ToString()));
             await using var factory = new ParcelCapabilityFactory(launch, new([left, right, wcs]), policy)
             {
@@ -163,7 +163,7 @@ internal static class CapabilityRegistryChecks
         public CapabilityDescriptor Descriptor => new("observation", id, "1.0.0", "CONTROLLED-OBSERVATION-v1", [], new());
         public bool IsSimulationOnly => false;
         public bool SupportsLiveReload { get; init; }
-        public bool AllowedInBuiltInOnlyMode { get; init; } = true;
+        public bool IsAvailableInProduction { get; init; } = true;
         public ICameraDiscoveryProvider? Discovery { get; init; }
         internal bool FailNextRelease { get; set; }
         internal List<string> Validated { get; } = [];
@@ -197,7 +197,7 @@ internal static class CapabilityRegistryChecks
         public bool SupportsLiveReload => true;
         internal List<string> Validated { get; } = [];
         internal List<WcsPort> Created { get; } = [];
-        public void Validate(ParcelConfiguration config, CapabilityBinding binding, bool requireActiveQualification, DeploymentQualification? qualification) =>
+        public void Validate(ParcelConfiguration config, CapabilityBinding binding, bool validateProduction) =>
             Validated.Add(binding.InstanceId);
         public IWcsPort Create(ParcelConfiguration config, CapabilityBinding binding)
         {

@@ -9,8 +9,8 @@ INTERFACES = ['IBusinessApplication', 'IParcelApplication', 'IWorkstationAdminis
               'IStationOperations', 'IDiagnosticPackageApplication', 'IStationDiagnostics',
               'ISmRemoteRecovery', 'IManagementWorkspace', 'IParcelHistoryApplication',
               'IParcelHistorySessionApplication', 'IParcelHistoryBatchApplication', 'ICompleteBackupSetMaintenance']
-REFUSED = {'LoginAsync', 'LogoutAsync', 'AuthorizeMaintenanceAsync', 'ManageCapabilityAsync',
-           'InstallCapabilityAsync', 'ReconnectAsync', 'QueryAsync', 'EmitReference',
+REFUSED = {'LoginAsync', 'LogoutAsync', 'AuthorizeMaintenanceAsync',
+           'ReconnectAsync', 'QueryAsync', 'EmitReference',
            'EmitReferenceAt', 'EmitReferenceWeight', 'EnterManagementModeAsync'}
 
 def split_parameters(text):

@@ -14,7 +14,7 @@ internal static class SmPlacementIndependenceChecks
     {
         await using var h = new ManualSupplyHarness(workspace, Path.Combine(root, "placement-independence"), deferred: true, mode: RunMode.Simulation);
         h.Config.Wcs!.Parameters["request-timeout-ms"] = "30000";
-        ExtensionStore.AtomicWrite(Path.Combine(h.Launch.ConfigurationDirectory, "business.json"), h.Config);
+        Wire.AtomicWrite(Path.Combine(h.Launch.ConfigurationDirectory, "business.json"), h.Config);
         await h.StartAsync();
         var vehicle = Lane(await h.App.SnapshotAsync()).Arrival!.Generation;
 

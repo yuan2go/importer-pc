@@ -367,7 +367,7 @@ public sealed partial class ParcelRepository : IDisposable
             original.Parameters.AddWithValue("$id", occurrence);
             if (original.ExecuteScalar() as string != "Awaiting") throw new InvalidDataException("Receipt occurrence cannot be reused");
         }
-        ExtensionStore.AtomicWriteBytes(Path.Combine(rawRoot, occurrence + ".json"), System.Text.Encoding.UTF8.GetBytes(Wire.Encode(reply)), overwrite: false);
+        Wire.AtomicWriteBytes(Path.Combine(rawRoot, occurrence + ".json"), System.Text.Encoding.UTF8.GetBytes(Wire.Encode(reply)), overwrite: false);
         if (Boundary is not null)
         {
             using var hook = db.CreateCommand(); hook.CommandText = "SELECT stage FROM parcel_receipts WHERE id=$id"; hook.Parameters.AddWithValue("$id", occurrence);

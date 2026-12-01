@@ -29,7 +29,7 @@ internal static class SmRoundLifecycle
             ReadTimeoutMs = 1000,
             Retention = h.Config.Retention! with { HistoryDays = 7 }
         };
-        ExtensionStore.AtomicWrite(Path.Combine(h.Launch.ConfigurationDirectory, "business.json"), config);
+        Wire.AtomicWrite(Path.Combine(h.Launch.ConfigurationDirectory, "business.json"), config);
         await h.StartAsync();
         foreach (var camera in h.Factory.Cameras.Values) camera.ConfirmConnected();
         await CameraRoundHarness.Until(async () => (await h.App.SnapshotAsync()).Positions!.All(p => p.BarcodeInput?.Camera == true));
@@ -445,7 +445,7 @@ internal static class SmRoundLifecycle
     {
         var clock = new ManualTimeProvider();
         await using var h = new ManualSupplyHarness(workspace, Path.Combine(root, "admission-deadline"), deferred: false, mode: RunMode.Simulation) { StationClock = clock };
-        ExtensionStore.AtomicWrite(Path.Combine(h.Launch.ConfigurationDirectory, "business.json"), h.Config with
+        Wire.AtomicWrite(Path.Combine(h.Launch.ConfigurationDirectory, "business.json"), h.Config with
         { BarcodeFilter = new("", MultiCodeSeparator: "|"), ReadTimeoutMs = 1000 });
         await h.StartAsync();
         foreach (var camera in h.Factory.Cameras.Values) camera.ConfirmConnected();

@@ -14,7 +14,7 @@ internal static partial class StabilityAnalysis
     {
         var configPath = Path.Combine(root, "config"); Directory.CreateDirectory(configPath);
         var config = Wire.Decode<ParcelConfiguration>(File.ReadAllText(Path.Combine(workspace, "tests/Ipc.Application.Verification/sportmaster.synthetic.json"))) with { BackupSchedule = null, Login = null };
-        ExtensionStore.AtomicWrite(Path.Combine(configPath, "business.json"), config);
+        Wire.AtomicWrite(Path.Combine(configPath, "business.json"), config);
         var launch = new BusinessLaunch(configPath, Path.Combine(root, "data"), null, null);
         var directory = Path.Combine(launch.DataRoot, config.Mode.ToString(), config.StationId, config.ApplicationId);
         var collection = Path.Combine(root, "collection"); Directory.CreateDirectory(collection);
@@ -30,8 +30,8 @@ internal static partial class StabilityAnalysis
             app.EmitReferenceAt("left", "synth-two", "SYNTH-INPUT-1", "event-two");
             await CameraRoundHarness.Until(() => Task.FromResult(app.WorkerProgress().Sum(w => w.Processed + w.ObservedOnly) >= 2));
             var ended = DateTimeOffset.UtcNow; var last = app.RuntimeProgress(); var snapshot = await app.SnapshotAsync();
-            ExtensionStore.AtomicWrite(Path.Combine(collection, "identity.json"), new { RuntimeId = snapshot.RuntimeId, SourceCommit = new string('a', 40) });
-            ExtensionStore.AtomicWrite(Path.Combine(collection, "collection.json"), new
+            Wire.AtomicWrite(Path.Combine(collection, "identity.json"), new { RuntimeId = snapshot.RuntimeId, SourceCommit = new string('a', 40) });
+            Wire.AtomicWrite(Path.Combine(collection, "collection.json"), new
             {
                 RuntimeId = snapshot.RuntimeId,
                 SourceCommit = new string('a', 40),

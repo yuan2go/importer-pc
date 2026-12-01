@@ -100,7 +100,7 @@ internal static class MultiBusinessComposition
     static ParcelRuntime NewRuntime(BusinessLaunch launch, FlowDefinition flow)
     {
         var registry = new BuiltInCapabilityRegistry([new DemoCameraProvider(), .. BuiltInReferenceProviders.Create(null)]);
-        var policy = new ProductCapabilityPolicy(flow.Id, builtInOnly: true, supportsExternalExtensions: false, supportsLiveReload: false);
+        var policy = new ProductCapabilityPolicy(flow.Id, supportsLiveReload: false);
         var factory = new ParcelCapabilityFactory(launch, registry, policy)
         {
             ResolveDeviceLeaseRoot = _ => Path.Combine(launch.DataRoot, "device-leases")
@@ -139,7 +139,7 @@ internal static class MultiBusinessComposition
         public string DriverId => Id;
         public bool IsSimulationOnly => true;
         public bool SupportsLiveReload => false;
-        public bool AllowedInBuiltInOnlyMode => true;
+        public bool IsAvailableInProduction => true;
         public CapabilityDescriptor Descriptor => new("observation", Id, "1.0.0", "CONTROLLED-OBSERVATION-v1", [], new());
         public void ValidateBinding(ParcelConfiguration configuration, DeviceBinding binding)
         {

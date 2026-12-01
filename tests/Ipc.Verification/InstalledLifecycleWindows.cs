@@ -25,7 +25,7 @@ static class InstalledLifecycleWindows
         if (!denied) throw new Exception("Ordinary child changed a protected program file");
         var source = File.ReadAllText(options["--program"]);
         var data = File.ReadAllText(options["--data"]);
-        ExtensionStore.AtomicWrite(options["--receipt"], new ChildReceipt(admin, denied,
+        Wire.AtomicWrite(options["--receipt"], new ChildReceipt(admin, denied,
             !OrdinaryRuntimeProcess.RelaunchCurrentIfElevated([]), source, data));
     }
     static void VerifyProtectedPruningAndSupersession(string evidence, string dataParent, string programRoot, SecurityIdentifier sid)
@@ -52,9 +52,9 @@ static class InstalledLifecycleWindows
                 var compatibility = new DeploymentRuntimeCompatibility(1, 14, 3, LocalManagementMode.CredentialSchemaVersion,
                     ManagementModeBroker.ProtocolVersion, RecoverySecurityPolicy.CurrentEpoch, DeploymentRuntimeCompatibility.CurrentLifecycleProtocol,
                     "1.0.0", contract, DeploymentRuntimeCompatibility.DependencyHash(files));
-                ExtensionStore.AtomicWrite(Path.Combine(directory, DeploymentRuntimeCompatibility.FileName), compatibility);
+                Wire.AtomicWrite(Path.Combine(directory, DeploymentRuntimeCompatibility.FileName), compatibility);
                 files.Add(DeploymentRuntimeCompatibility.FileName, Wire.FileHash(Path.Combine(directory, DeploymentRuntimeCompatibility.FileName)));
-                ExtensionStore.AtomicWrite(Path.Combine(directory, "application-release.json"), new ApplicationRelease(2, application, new string(source, 40), ["synthetic"], ["standard"], files, "1.0.0", CompatibilitySha256: contract));
+                Wire.AtomicWrite(Path.Combine(directory, "application-release.json"), new ApplicationRelease(2, application, new string(source, 40), ["synthetic"], ["standard"], files, "1.0.0", CompatibilitySha256: contract));
             }
             return DeploymentMedia.Inspect(root, application);
         }
@@ -63,7 +63,7 @@ static class InstalledLifecycleWindows
             ExpectedRegistrationHash: File.Exists(WindowsDeploymentSetup.Registration(application)) ? Wire.FileHash(WindowsDeploymentSetup.Registration(application)) : null,
             Shortcuts: new(false, false), OperationId: Wire.Id())
         { Recovery = new() };
-        DeploymentLocation Install(WindowsDeploymentRequest request, Action<DeploymentLocation>? projection = null) => WindowsDeploymentSetup.Install(request, _ => { }, _ => { }, projection ?? (_ => { }));
+        DeploymentLocation Install(WindowsDeploymentRequest request, Action<DeploymentLocation>? projection = null) => WindowsDeploymentSetup.Install(request, _ => { }, projection ?? (_ => { }));
         var oldest = Install(Request(Media('c'))); var previous = Install(Request(Media('a'))); var current = Install(Request(Media('b')));
         var plan = WindowsDeploymentSetup.PlanVersionPruning(application, Wire.Id(), true);
         Check(plan.Allowed && plan.Delete.Any(a => a.Root == oldest.ReleaseRoot) && !plan.Delete.Any(a => a.Root == previous.ReleaseRoot || a.Root == current.ReleaseRoot),
@@ -159,7 +159,7 @@ static class InstalledLifecycleWindows
             Shortcuts: new(true, true), OperationId: Wire.Id())
         { Recovery = new() };
         DeploymentLocation Install(WindowsDeploymentRequest request, Action<DeploymentLocation>? project = null, Action<WindowsInstallationStage>? progress = null)
-            => WindowsDeploymentSetup.Install(request, _ => { }, _ => { }, project ?? Project, progress);
+            => WindowsDeploymentSetup.Install(request, _ => { }, project ?? Project, progress);
         var firstRequest = Request(mediaA); var first = Install(firstRequest); prior = first;
         Check(WindowsDeploymentSetup.InspectInstallation(firstRequest).Status == "Completed" && first.LifecycleState == "Installed", "fresh protected install commits one authoritative deployment and complete receipt");
         VerifyMaintenanceHelper(first);
@@ -305,7 +305,7 @@ static class InstalledLifecycleWindows
                     var destination = Path.Combine(folder, file); Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
                     if (file == "config/business.json") File.Copy(seed, destination); else File.WriteAllText(destination, "SYNTHETIC NEVER EXECUTED " + source);
                 }
-                ExtensionStore.AtomicWrite(Path.Combine(folder, "application-release.json"), new ApplicationRelease(2, appId, source, ["synthetic"], ["standard"], names.ToDictionary(n => n, n => Wire.FileHash(Path.Combine(folder, n))), name == "a" ? "1.0.0" : "1.0.1"));
+                Wire.AtomicWrite(Path.Combine(folder, "application-release.json"), new ApplicationRelease(2, appId, source, ["synthetic"], ["standard"], names.ToDictionary(n => n, n => Wire.FileHash(Path.Combine(folder, n))), name == "a" ? "1.0.0" : "1.0.1"));
             }
             return DeploymentMedia.Inspect(root, appId);
         }

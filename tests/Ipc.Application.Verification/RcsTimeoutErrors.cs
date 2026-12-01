@@ -75,7 +75,7 @@ static partial class SportmasterRcs
         async Task<ParcelRuntime> Open(string name, CapabilityBinding selected)
         {
             var directory = Path.Combine(root, name); Directory.CreateDirectory(directory);
-            ExtensionStore.AtomicWrite(Path.Combine(directory, "business.json"), template with { Wcs = selected, TimeoutMs = genericRuntimeBudget });
+            Wire.AtomicWrite(Path.Combine(directory, "business.json"), template with { Wcs = selected, TimeoutMs = genericRuntimeBudget });
             var launch = new BusinessLaunch(directory, Path.Combine(directory, "data"), null, null);
             // Isolated Simulation only; production entry points retain the machine identity check.
             var app = new ParcelRuntime(launch, new SportmasterFlow(), new P0SimulationFactory(launch)) { RuntimeIdentityPreflight = () => { } };

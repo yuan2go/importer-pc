@@ -38,7 +38,7 @@ static class IndustrialRollback
             var dataHash = Wire.FileHash(database);
             var registration = Path.Combine(area, "registration.json"); var journal = Path.Combine(area, "rollback.json");
             var before = new DeploymentLocation("sportmaster", new string('a', 40), Path.Combine(area, "current"), Path.Combine(area, "config"), Path.Combine(area, "data"), "synthetic");
-            ExtensionStore.AtomicWrite(registration, before);
+            Wire.AtomicWrite(registration, before);
             var plan = new DeploymentRollbackPlan(new string('f', 64), Wire.Id(), Wire.FileHash(registration), before,
                 before with { ReleaseRoot = Path.Combine(area, "previous"), SourceCommit = new string('b', 40) }, true, "synthetic compatibility");
             var target = plan.Target! with { DeploymentPlanIdentity = plan.Identity, LifecycleOperation = journal, PreviousDeployment = before };
@@ -47,11 +47,11 @@ static class IndustrialRollback
             void Apply() => WindowsDeploymentSetup.ApplyRollback(record, Observe, next =>
             {
                 if (cut == "before-commit") throw new IOException("synthetic precommit interruption");
-                ExtensionStore.AtomicWrite(registration, next);
+                Wire.AtomicWrite(registration, next);
             }, state =>
             {
                 if (state.Status == "Completed" && cut == "receipt") throw new IOException("synthetic final receipt loss");
-                ExtensionStore.AtomicWrite(journal, state);
+                Wire.AtomicWrite(journal, state);
             }, _ => { if (cut == "projection") throw new IOException("synthetic projection interruption"); });
             if (cut == "success") Apply();
             else if (cut == "before-commit") Reject<IOException>(Apply, "precommit failure preserved: " + cut);
@@ -70,7 +70,7 @@ static class IndustrialRollback
                     var backPlan = new DeploymentRollbackPlan(Wire.Hash("return-current-format-A"), Wire.Id(), Observe().Item2, target, before, true, "same 1.0.0 current protocol", "1.0.0", "1.0.0");
                     var backTarget = before with { LifecycleOperation = returnJournal, DeploymentPlanIdentity = backPlan.Identity, PreviousDeployment = target };
                     var backRecord = new DeploymentRollbackRecord(1, "Prepared", DateTimeOffset.UtcNow, backPlan, backTarget);
-                    WindowsDeploymentSetup.ApplyRollback(backRecord, Observe, next => ExtensionStore.AtomicWrite(registration, next), state => ExtensionStore.AtomicWrite(returnJournal, state), _ => { });
+                    WindowsDeploymentSetup.ApplyRollback(backRecord, Observe, next => Wire.AtomicWrite(registration, next), state => Wire.AtomicWrite(returnJournal, state), _ => { });
                     var final = Wire.Decode<DeploymentRollbackRecord>(File.ReadAllText(returnJournal));
                     WindowsDeploymentSetup.RequireRollbackReady(Observe().Item1, final);
                     Check(Observe().Item1.SourceCommit == before.SourceCommit && Observe().Item1.ReleaseRoot == before.ReleaseRoot && final.Status == "Completed" && Wire.FileHash(database) == dataHash,

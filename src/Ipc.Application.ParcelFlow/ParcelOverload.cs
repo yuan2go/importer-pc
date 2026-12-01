@@ -38,7 +38,7 @@ public sealed partial class ParcelRuntime
                 if (write.Body is { } body)
                 {
                     Boundary?.Invoke("BeforeOverloadPersist");
-                    ExtensionStore.AtomicWrite(overloadMarker!, System.Text.Json.JsonSerializer.Deserialize<System.Text.Json.JsonElement>(body));
+                    Wire.AtomicWrite(overloadMarker!, System.Text.Json.JsonSerializer.Deserialize<System.Text.Json.JsonElement>(body));
                     Volatile.Write(ref persistedOverloadIdentity, Wire.Hash(File.ReadAllText(overloadMarker!)));
                 }
                 else if (write.Acknowledged == Volatile.Read(ref persistedOverloadIdentity))

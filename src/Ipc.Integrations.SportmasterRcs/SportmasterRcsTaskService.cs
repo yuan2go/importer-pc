@@ -9,11 +9,6 @@ using Ipc.Platform;
 
 namespace Ipc.Integrations.SportmasterRcs;
 
-public sealed class SportmasterRcsTaskExtension : IWcsExtension
-{
-    public IWcsPort Create(CapabilityBinding binding) => new SportmasterRcsTaskService(binding);
-}
-
 /// <summary>RCS destination requests and station heartbeat. Heartbeat never resolves a business request.</summary>
 public sealed partial class SportmasterRcsTaskService : IWcsPort, IWcsRequestPreparer, IWcsRuntimeConfiguration, IWcsHeartbeat
 {

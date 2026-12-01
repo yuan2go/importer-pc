@@ -217,7 +217,7 @@ internal static class SmArrivalCameraChecks
         var measurement = new { Native = native, Scope = "Synthetic SDK and physical frames; actual acquisition pipeline, SQLite and loopback HTTP; short sample, not field throughput or 24h qualification",
             CaptureToDurableResultMs = Percentiles(captureToResult), RcsCallMs = Percentiles(rcs), Samples = samples };
         var output = Path.Combine(root, native ? "continuous-native-performance.json" : "continuous-software-performance.json");
-        ExtensionStore.AtomicWrite(output, measurement);
+        Wire.AtomicWrite(output, measurement);
         Console.WriteLine("MEASURE " + output + " " + Wire.Encode(measurement.CaptureToDurableResultMs));
 
         // A refusal must not close acquisition/decoding for later parcels.

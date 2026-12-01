@@ -21,8 +21,6 @@ public sealed class OperationsRemoteApplication(OperationsControlClient channel,
     Task<BusinessReceipt> IParcelApplication.LogoutAsync() => throw new NotSupportedException("此能力不属于运维控制契约。");
     Task<BusinessReceipt> IParcelApplication.AuthorizeMaintenanceAsync(string proof) => throw new NotSupportedException("此能力不属于运维控制契约。");
     Task<CapabilityCatalog> IParcelApplication.CapabilitiesAsync() => channel.CallAsync<CapabilityCatalog>("IParcelApplication.CapabilitiesAsync/0", [], CancellationToken.None);
-    Task<BusinessReceipt> IParcelApplication.ManageCapabilityAsync(string action, string identity) => throw new NotSupportedException("此能力不属于运维控制契约。");
-    Task<BusinessReceipt> IParcelApplication.InstallCapabilityAsync(string file, string sha256) => throw new NotSupportedException("此能力不属于运维控制契约。");
     Task<BusinessReceipt> IParcelApplication.ValidateConfigurationAsync(ParcelConfiguration candidate) => channel.CallAsync<BusinessReceipt>("IParcelApplication.ValidateConfigurationAsync/1", [candidate], CancellationToken.None);
     Task<BusinessReceipt> IParcelApplication.StageConfigurationAsync(long expectedRevision, ParcelConfiguration candidate, string? reason) => channel.CallAsync<BusinessReceipt>("IParcelApplication.StageConfigurationAsync/3", [expectedRevision, candidate, reason], CancellationToken.None);
     Task<BusinessReceipt> IParcelApplication.ReconcileAsync(string operationId, string? stage) => channel.CallAsync<BusinessReceipt>("IParcelApplication.ReconcileAsync/2", [operationId, stage], CancellationToken.None);

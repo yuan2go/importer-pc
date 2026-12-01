@@ -38,7 +38,7 @@ public sealed class ConfigurationRevisions<T> where T : class
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         { persistenceFailure?.Invoke(error); throw; }
     }
-    void Save(ConfigurationRevision<T> next) => Persistence(() => { ExtensionStore.AtomicWrite(path, next); return true; });
+    void Save(ConfigurationRevision<T> next) => Persistence(() => { Wire.AtomicWrite(path, next); return true; });
     static ConfigurationRevision<T> ReadCurrentEnvelope(byte[] bytes)
     {
         try { return ReadCurrentEnvelope(DecodeEnvelope(bytes)); }

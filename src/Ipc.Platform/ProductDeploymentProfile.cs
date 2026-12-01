@@ -27,7 +27,6 @@ public sealed class ProductDeploymentProfile
     public bool PreservesInstallationConfiguration { get; init; }
     public bool UsesInlineInstallationReview { get; init; }
     public bool UsesInstallationContinuation { get; init; }
-    public bool ShowsAdvancedDeploymentMaintenance { get; init; }
     public string? MissingReleaseRepairVersion { get; init; }
     internal string? SameVersionRollbackVersion { get; init; }
 
@@ -59,7 +58,6 @@ public static class ProductDeploymentCatalog
         PreservesInstallationConfiguration = true,
         UsesInlineInstallationReview = true,
         UsesInstallationContinuation = true,
-        ShowsAdvancedDeploymentMaintenance = true,
         MissingReleaseRepairVersion = "1.0.0",
         SameVersionRollbackVersion = "1.0.0"
     };

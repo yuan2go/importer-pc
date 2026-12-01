@@ -256,7 +256,7 @@ public partial class App : System.Windows.Application
 #if !SPORTMASTER
             window.StopOwnerAsync = StopAsync;
 #endif
-            if (window is Ipc.Application.ParcelFlow.Desktop.ShellWindow shell) { shell.ReopenOwnerAsync = ReopenStopped; shell.OpenRetentionOwnerAsync = OpenRetentionStopped; }
+            if (window is Ipc.Application.ParcelFlow.Desktop.ShellWindow shell) shell.ReopenOwnerAsync = ReopenStopped;
 #if SPORTMASTER
             if (window is Ipc.Application.Sportmaster.Desktop.SupplyStationWindow station)
             {
@@ -292,7 +292,6 @@ public partial class App : System.Windows.Application
         var repair = new StartupRepairWindow(selected.Business, failure, initialConfiguration);
         startup.Hide(); repair.ShowDialog();
         if (repair.RestoreAdopted) selected = selected with { Business = repair.SelectedLaunch };
-        if (repair.ReplacementLaunched) { startup.AllowClose = true; Shutdown(); return; }
         if (repair.RetryRequested) { selected = selected with { Business = repair.SelectedLaunch }; await StartSelected(firstConfigurationReviewed: initialConfiguration); }
         else if (initialConfiguration)
         {
@@ -325,30 +324,6 @@ public partial class App : System.Windows.Application
         ShutdownMode = ShutdownMode.OnExplicitShutdown; startup = new ParcelStartupWindow(); MainWindow = startup;
         Dispatcher.BeginInvoke(new Action(async () => await StartSelected()));
         return Task.CompletedTask;
-    }
-    Task OpenRetentionStopped()
-    {
-        if (runtime is not null) throw new InvalidOperationException("原实例尚未释放，不能进入离线维护");
-        ShutdownMode = ShutdownMode.OnExplicitShutdown; startup = new ParcelStartupWindow(); MainWindow = startup;
-        Dispatcher.BeginInvoke(new Action(() =>
-        {
-            try
-            {
-            var service = (IStartupRetentionMaintenance)ParcelStartupServices.Maintenance(selected!.Business);
-            new HistoryRetentionWindow(service, ParcelStartupServices.ManagementMode(selected.Business)).ShowDialog();
-            startup.AfterMaintenance(() => { startup.AllowClose = true; Shutdown(); return Task.CompletedTask; }, () => StartSelected()); startup.Show();
-            }
-            catch (Exception error) { ShowStoppedFailure(error); }
-        }));
-        return Task.CompletedTask;
-    }
-    void ShowStoppedFailure(Exception error)
-    {
-        crashDiagnostics.Report("StoppedMaintenance.OpenFailed", error);
-        MainWindow = startup;
-        startup.Fail("离线维护入口未能打开：" + ChineseInterfaceText.ParameterMessage(error.Message),
-            () => { startup.AllowClose = true; Shutdown(2); return Task.CompletedTask; }, () => StartSelected(), () => Repair(), ShowSetup);
-        startup.Show();
     }
     async Task StopAsync()
     {

@@ -1929,4 +1929,43 @@ Startup configuration · {3}</sys:String>
   <sys:String x:Key="BackupSet.InspectExport" xml:space="preserve">Check original export</sys:String>
   <sys:String x:Key="BackupSet.InspectDeletion" xml:space="preserve">Check original deletion</sys:String>
   <sys:String x:Key="BackupSet.ContinueDeletion" xml:space="preserve">Continue original deletion…</sys:String>
+  <sys:String x:Key="Maintenance.Title" xml:space="preserve">Offline maintenance</sys:String>
+  <sys:String x:Key="Maintenance.RepairConfig" xml:space="preserve">Repair configuration and startup</sys:String>
+  <sys:String x:Key="Maintenance.RepairConfigHelp" xml:space="preserve">Check this station’s configuration. Restore the last effective settings if needed, then retry startup.</sys:String>
+  <sys:String x:Key="Maintenance.CheckStartup" xml:space="preserve">Open startup repair</sys:String>
+  <sys:String x:Key="Maintenance.RestoreOrRollback" xml:space="preserve">Restore a backup or roll back</sys:String>
+  <sys:String x:Key="Maintenance.RestoreOrRollbackHelp" xml:space="preserve">Restore this station from a complete backup or switch to the previous installed release.</sys:String>
+  <sys:String x:Key="Maintenance.RestoreBackup" xml:space="preserve">Restore a backup</sys:String>
+  <sys:String x:Key="Maintenance.RestoreBackupHelp" xml:space="preserve">Select a complete backup and verify the restore destination.</sys:String>
+  <sys:String x:Key="Maintenance.RollbackPrevious" xml:space="preserve">Roll back to previous release</sys:String>
+  <sys:String x:Key="Maintenance.ExportLogs" xml:space="preserve">Export diagnostic logs</sys:String>
+  <sys:String x:Key="Maintenance.ExportLogsHelp" xml:space="preserve">Save a ZIP with a runtime log summary and recent maintenance results.</sys:String>
+  <sys:String x:Key="Maintenance.ExportZip" xml:space="preserve">Export ZIP…</sys:String>
+  <sys:String x:Key="Maintenance.Uninstall" xml:space="preserve">Uninstall software</sys:String>
+  <sys:String x:Key="Maintenance.UninstallHelp" xml:space="preserve">Open the standalone uninstaller to review what will be removed.</sys:String>
+  <sys:String x:Key="Maintenance.OpenUninstaller" xml:space="preserve">Open uninstaller</sys:String>
+  <sys:String x:Key="Maintenance.StartSoftware" xml:space="preserve">Start software</sys:String>
+  <sys:String x:Key="Maintenance.OpeningUninstaller" xml:space="preserve">Checking the uninstaller…</sys:String>
+  <sys:String x:Key="Maintenance.Exporting" xml:space="preserve">Exporting diagnostic logs…</sys:String>
+  <sys:String x:Key="Maintenance.Exported" xml:space="preserve">Diagnostic ZIP saved</sys:String>
+  <sys:String x:Key="Maintenance.ExportCancelled" xml:space="preserve">Diagnostic export canceled</sys:String>
+  <sys:String x:Key="Maintenance.ActionFailed" xml:space="preserve">Maintenance could not finish. {0}</sys:String>
+  <sys:String x:Key="Maintenance.CheckConfig" xml:space="preserve">Check configuration</sys:String>
+  <sys:String x:Key="Maintenance.CheckPassed" xml:space="preserve">The current configuration passed validation.</sys:String>
+  <sys:String x:Key="Maintenance.CheckFailed" xml:space="preserve">Could not read the configuration. Check the paths and error details or restore a complete backup through offline maintenance.</sys:String>
+  <sys:String x:Key="Maintenance.ResetDefault" xml:space="preserve">Restore baseline settings</sys:String>
+  <sys:String x:Key="Maintenance.ResetDefaultHelp" xml:space="preserve">Replace pending changes with this station’s last effective settings. Existing configuration records and business data are preserved.</sys:String>
+  <sys:String x:Key="Maintenance.ResetComplete" xml:space="preserve">The station’s startup baseline is ready. The configuration will be checked when startup is retried.</sys:String>
+  <sys:String x:Key="Maintenance.RetryStartup" xml:space="preserve">Retry startup</sys:String>
+  <sys:String x:Key="Maintenance.ConfigDirectory" xml:space="preserve">Configuration folder</sys:String>
+  <sys:String x:Key="Maintenance.DataDirectory" xml:space="preserve">Data folder</sys:String>
+  <sys:String x:Key="Maintenance.ActionUnavailable" xml:space="preserve">This action is unavailable. First check the configuration or the previous operation result.</sys:String>
+  <sys:String x:Key="Maintenance.RollbackHelp" xml:space="preserve">A complete backup is created before rollback. Rollback switches the software and preserves the database, configuration, and original requests.</sys:String>
+  <sys:String x:Key="Maintenance.RollbackBackupDestination" xml:space="preserve">Complete backup before rollback</sys:String>
+  <sys:String x:Key="Maintenance.RollbackReady" xml:space="preserve">A default backup destination is selected. Review the previous release to proceed.</sys:String>
+  <sys:String x:Key="Maintenance.CheckRollback" xml:space="preserve">Check rollback readiness</sys:String>
+  <sys:String x:Key="Maintenance.RestoreBackupFile" xml:space="preserve">Complete backup database</sys:String>
+  <sys:String x:Key="Maintenance.SelectBackup" xml:space="preserve">Select complete backup…</sys:String>
+  <sys:String x:Key="Maintenance.RestoreDestination" xml:space="preserve">Restore to a new folder</sys:String>
+  <sys:String x:Key="Maintenance.RestoreChoosePaths" xml:space="preserve">Select a complete backup and a new folder, or check the previous restore result.</sys:String>
 </ResourceDictionary>

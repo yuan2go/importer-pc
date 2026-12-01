@@ -1929,4 +1929,43 @@
   <sys:String x:Key="BackupSet.InspectExport" xml:space="preserve">Проверить исходный экспорт</sys:String>
   <sys:String x:Key="BackupSet.InspectDeletion" xml:space="preserve">Проверить исходное удаление</sys:String>
   <sys:String x:Key="BackupSet.ContinueDeletion" xml:space="preserve">Продолжить исходное удаление…</sys:String>
+  <sys:String x:Key="Maintenance.Title" xml:space="preserve">Автономное обслуживание</sys:String>
+  <sys:String x:Key="Maintenance.RepairConfig" xml:space="preserve">Восстановление конфигурации и запуска</sys:String>
+  <sys:String x:Key="Maintenance.RepairConfigHelp" xml:space="preserve">Проверьте конфигурацию станции. При необходимости верните действовавшие настройки и повторите запуск.</sys:String>
+  <sys:String x:Key="Maintenance.CheckStartup" xml:space="preserve">Открыть восстановление запуска</sys:String>
+  <sys:String x:Key="Maintenance.RestoreOrRollback" xml:space="preserve">Восстановление из копии или откат</sys:String>
+  <sys:String x:Key="Maintenance.RestoreOrRollbackHelp" xml:space="preserve">Восстановите станцию из полной копии или вернитесь к предыдущей установленной версии.</sys:String>
+  <sys:String x:Key="Maintenance.RestoreBackup" xml:space="preserve">Восстановить из копии</sys:String>
+  <sys:String x:Key="Maintenance.RestoreBackupHelp" xml:space="preserve">Выберите полную копию и проверьте место восстановления.</sys:String>
+  <sys:String x:Key="Maintenance.RollbackPrevious" xml:space="preserve">Вернуться к предыдущей версии</sys:String>
+  <sys:String x:Key="Maintenance.ExportLogs" xml:space="preserve">Экспорт журнала диагностики</sys:String>
+  <sys:String x:Key="Maintenance.ExportLogsHelp" xml:space="preserve">Сохраните сводку журнала работы и результаты последних операций обслуживания в архив ZIP.</sys:String>
+  <sys:String x:Key="Maintenance.ExportZip" xml:space="preserve">Экспорт ZIP…</sys:String>
+  <sys:String x:Key="Maintenance.Uninstall" xml:space="preserve">Удаление программы</sys:String>
+  <sys:String x:Key="Maintenance.UninstallHelp" xml:space="preserve">Откройте отдельную программу удаления и проверьте, что будет удалено.</sys:String>
+  <sys:String x:Key="Maintenance.OpenUninstaller" xml:space="preserve">Открыть программу удаления</sys:String>
+  <sys:String x:Key="Maintenance.StartSoftware" xml:space="preserve">Запустить программу</sys:String>
+  <sys:String x:Key="Maintenance.OpeningUninstaller" xml:space="preserve">Проверка программы удаления…</sys:String>
+  <sys:String x:Key="Maintenance.Exporting" xml:space="preserve">Экспорт журнала диагностики…</sys:String>
+  <sys:String x:Key="Maintenance.Exported" xml:space="preserve">Архив диагностики сохранён</sys:String>
+  <sys:String x:Key="Maintenance.ExportCancelled" xml:space="preserve">Экспорт диагностики отменён</sys:String>
+  <sys:String x:Key="Maintenance.ActionFailed" xml:space="preserve">Операция обслуживания не завершена. {0}</sys:String>
+  <sys:String x:Key="Maintenance.CheckConfig" xml:space="preserve">Проверить конфигурацию</sys:String>
+  <sys:String x:Key="Maintenance.CheckPassed" xml:space="preserve">Текущая конфигурация прошла проверку.</sys:String>
+  <sys:String x:Key="Maintenance.CheckFailed" xml:space="preserve">Не удалось прочитать конфигурацию. Проверьте пути и подробности ошибки или восстановите полную копию через автономное обслуживание.</sys:String>
+  <sys:String x:Key="Maintenance.ResetDefault" xml:space="preserve">Восстановить исходные настройки</sys:String>
+  <sys:String x:Key="Maintenance.ResetDefaultHelp" xml:space="preserve">Замените ожидающие применения изменения действовавшими настройками станции. Записи конфигурации и рабочие данные сохранятся.</sys:String>
+  <sys:String x:Key="Maintenance.ResetComplete" xml:space="preserve">Исходные настройки станции готовы. При следующем запуске конфигурация будет проверена снова.</sys:String>
+  <sys:String x:Key="Maintenance.RetryStartup" xml:space="preserve">Повторить запуск</sys:String>
+  <sys:String x:Key="Maintenance.ConfigDirectory" xml:space="preserve">Папка конфигурации</sys:String>
+  <sys:String x:Key="Maintenance.DataDirectory" xml:space="preserve">Папка данных</sys:String>
+  <sys:String x:Key="Maintenance.ActionUnavailable" xml:space="preserve">Действие недоступно. Сначала проверьте конфигурацию или результат предыдущей операции.</sys:String>
+  <sys:String x:Key="Maintenance.RollbackHelp" xml:space="preserve">Перед откатом создаётся полная копия. Откат меняет версию программы и сохраняет базу данных, конфигурацию и исходные запросы.</sys:String>
+  <sys:String x:Key="Maintenance.RollbackBackupDestination" xml:space="preserve">Полная копия перед откатом</sys:String>
+  <sys:String x:Key="Maintenance.RollbackReady" xml:space="preserve">Выбрано место для копии по умолчанию. Проверьте предыдущую версию, чтобы продолжить.</sys:String>
+  <sys:String x:Key="Maintenance.CheckRollback" xml:space="preserve">Проверить возможность отката</sys:String>
+  <sys:String x:Key="Maintenance.RestoreBackupFile" xml:space="preserve">База данных полной копии</sys:String>
+  <sys:String x:Key="Maintenance.SelectBackup" xml:space="preserve">Выбрать полную копию…</sys:String>
+  <sys:String x:Key="Maintenance.RestoreDestination" xml:space="preserve">Восстановить в новую папку</sys:String>
+  <sys:String x:Key="Maintenance.RestoreChoosePaths" xml:space="preserve">Выберите полную копию и новую папку или проверьте результат предыдущего восстановления.</sys:String>
 </ResourceDictionary>

@@ -35,7 +35,6 @@ public sealed class ProductDeploymentProfileTests
         Assert.AreEqual(workstation, profile.PreservesInstallationConfiguration);
         Assert.AreEqual(workstation, profile.UsesInlineInstallationReview);
         Assert.AreEqual(workstation, profile.UsesInstallationContinuation);
-        Assert.AreEqual(workstation, profile.ShowsAdvancedDeploymentMaintenance);
         Assert.AreEqual(workstation ? "1.0.0" : null, profile.MissingReleaseRepairVersion);
         Assert.AreEqual(workstation, profile.AllowsSameVersionRollback("1.0.0", "1.0.0"));
         Assert.IsFalse(profile.AllowsSameVersionRollback("1.0.0", "1.0.1"));

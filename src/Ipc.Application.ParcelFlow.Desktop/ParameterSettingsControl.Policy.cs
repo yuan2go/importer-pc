@@ -46,13 +46,6 @@ public sealed partial class ParameterSettingsControl
             }
             else data.Body.Children.Add(Text("当前未启动；这里修改的是待保存的计划，不表示已执行自动清理。"));
         }
-        if (Audience == SmParameterAudience.Complete && RuntimeContext is { } retentionContext)
-        {
-            var maintain = new Button { MinHeight = 44, HorizontalAlignment = HorizontalAlignment.Left };
-            WorkstationLocalizationManager.Bind(maintain, ContentControl.ContentProperty, "Param.StopForCleanup");
-            maintain.Click += async (_, _) => { if (retentionContext.RequestRetentionAsync is { } request) await request(); else retentionContext.Message = "请先退出工作站，再从运维工具的维护中心清理到期记录。"; };
-            data.Body.Children.Add(maintain);
-        }
         data.Body.Children.Add(Text("存储位置", true));
         Readonly(data, "配置目录", m.Locations?.ConfigurationDirectory ?? "未取得配置目录。");
         Readonly(data, "数据目录", m.Locations?.DataDirectory ?? "未取得数据目录。");

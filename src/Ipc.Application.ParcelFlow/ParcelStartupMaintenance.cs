@@ -129,6 +129,14 @@ public sealed partial class ParcelStartupMaintenance(BusinessLaunch launch, Flow
     }
     public Task<StartupMaintenanceDocument> StageAsync(string expectedHash, ParcelConfiguration candidate, string reason) => StageCore(expectedHash, candidate, reason, false);
     public Task<StartupMaintenanceDocument> RepairInitialAsync(string expectedHash, ParcelConfiguration candidate, string reason) => StageCore(expectedHash, candidate, reason, true);
+    public Task<StartupMaintenanceDocument> ResetToStartupBaselineAsync(string expectedHash)
+    {
+        var state = ReadState();
+        if (state.Hash != expectedHash) throw new InvalidOperationException("配置已变化；请重新检查当前配置。");
+        var baseline = state.Envelope?.Effective ?? state.Seed;
+        if (state.Envelope?.Pending is null) return ReadAsync();
+        return StageCore(expectedHash, baseline, "恢复本站启动基线", state.Envelope.Confirmation?.Required != false);
+    }
     async Task<StartupMaintenanceDocument> StageCore(string expectedHash, ParcelConfiguration candidate, string reason, bool initialRepair)
     {
         Authorize();

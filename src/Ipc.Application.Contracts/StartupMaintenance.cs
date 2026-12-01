@@ -69,6 +69,7 @@ public interface IStartupMaintenance : IAsyncDisposable, ICompleteBackupSetMaint
     Task<StartupCheckReport> CheckAsync(ParcelConfiguration candidate);
     Task<StartupMaintenanceDocument> StageAsync(string expectedHash, ParcelConfiguration candidate, string reason);
     Task<StartupMaintenanceDocument> RepairInitialAsync(string expectedHash, ParcelConfiguration candidate, string reason);
+    Task<StartupMaintenanceDocument> ResetToStartupBaselineAsync(string expectedHash) => throw new NotSupportedException("Startup baseline reset is unavailable.");
     Task<StartupSavedDraft?> ReadDraftAsync();
     Task<StartupSavedDraft> SaveDraftAsync(string expectedConfigurationHash, string? expectedDraftHash, StartupEditorState editor);
     Task<StartupRecoveryPreview> PlanRestoreAsync(string backup, string destination);

@@ -36,7 +36,7 @@ public static partial class ParcelStartupServices
         password => ResetManagementPassword(launch, password), () => InspectManagementPasswordRecovery(launch));
     static readonly AsyncLocal<Action?> delegatedAuthority = new();
     static readonly AsyncLocal<string?> delegatedPrincipal = new();
-    static bool RequiresManagementMode(string action) => action is "Stage" or "RepairInitial" or "SaveDraft" or "PlanChange" or "PrepareChange" or "Backup" or "Restore" or "AdoptRestore" or "ExpireHistory";
+    static bool RequiresManagementMode(string action) => action is "Stage" or "RepairInitial" or "ResetStartupBaseline" or "SaveDraft" or "PlanChange" or "PrepareChange" or "Backup" or "Restore" or "AdoptRestore" or "ExpireHistory";
     static string ManagementRequestHash(StartupMaintenanceRequest r) => Wire.Hash(Wire.Encode(r with { ManagementGrant = null }));
     [DllImport("kernel32.dll", SetLastError = true)]
     static extern bool GetNamedPipeClientProcessId(Microsoft.Win32.SafeHandles.SafePipeHandle pipe, out uint processId);
@@ -152,6 +152,11 @@ public static partial class ParcelStartupServices
     static ParcelStartupMaintenance Core(BusinessLaunch launch, bool installer = false) => new(launch, ParcelAssembly.Definition(), () => new ParcelCapabilityFactory(launch,
         BusinessCompatibility.Read(ParcelAssembly.Definition().GetType().Assembly), ParcelAssembly.Definition().GetType().Assembly, installer), installer ? () => { MachineRuntimePolicy.RequireExtensionInstallerAuthority(); delegatedAuthority.Value?.Invoke(); }
     : () => { LocalManagementMode.ForRoot(launch.DataRoot).Require(); }, () => delegatedPrincipal.Value ?? LocalManagementMode.ForRoot(launch.DataRoot).Evidence?.AuditActor);
+    public static async Task ExportOfflineDiagnosticsAsync(BusinessLaunch launch, string destination, CancellationToken token)
+    {
+        await using var maintenance = Core(launch);
+        await OfflineDiagnosticPackage.ExportAsync(launch, ApplicationId, maintenance, destination, token);
+    }
     public static Task<DeploymentLocation> InstallAsync(WindowsDeploymentRequest request)
         => InstallAsync(request, null, CancellationToken.None);
     public static async Task<DeploymentLocation> InstallAsync(WindowsDeploymentRequest request, IProgress<MaintenanceProgress>? progress, CancellationToken token)
@@ -278,6 +283,7 @@ public static partial class ParcelStartupServices
                 await ExecuteAsync(new("Install", Deployment: request.Deployment), progress, execution);
                 break;
             case "Stage": await Core(request.Launch ?? throw new InvalidDataException("Missing launch"), installer: true).StageAsync(request.ExpectedHash!, request.Candidate!, request.Reason!); break;
+            case "ResetStartupBaseline": await Core(request.Launch ?? throw new InvalidDataException("Missing launch"), installer: true).ResetToStartupBaselineAsync(request.ExpectedHash!); break;
             case "RepairInitial": await Core(request.Launch ?? throw new InvalidDataException("Missing launch"), installer: true).RepairInitialAsync(request.ExpectedHash!, request.Candidate!, request.Reason!); break;
             case "SaveDraft": return Wire.Encode(await Core(request.Launch ?? throw new InvalidDataException("Missing launch"), installer: true).SaveDraftAsync(request.ExpectedHash!, request.DraftHash, request.Editor!));
             case "PlanChange": return Wire.Encode(await Core(request.Launch!, installer: true).PlanChangeAsync(request.Reason!, request.Destination, execution ?? throw new InvalidOperationException("Missing plan execution")));
@@ -629,6 +635,13 @@ public static partial class ParcelStartupServices
             RequireManagementMode();
             if (OperatingSystem.IsWindows()) await ElevateAsync(new("RepairInitial", launch, expectedHash, candidate, reason));
             else return await core.RepairInitialAsync(expectedHash, candidate, reason);
+            return await core.ReadAsync();
+        }
+        public async Task<StartupMaintenanceDocument> ResetToStartupBaselineAsync(string expectedHash)
+        {
+            RequireManagementMode();
+            if (OperatingSystem.IsWindows()) await ElevateAsync(new("ResetStartupBaseline", launch, expectedHash));
+            else return await core.ResetToStartupBaselineAsync(expectedHash);
             return await core.ReadAsync();
         }
         public Task<BusinessReceipt> ValidateAsync(ParcelConfiguration candidate) => core.ValidateAsync(candidate);

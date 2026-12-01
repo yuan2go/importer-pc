@@ -51,10 +51,14 @@ public sealed partial class ParameterSettingsControl
         return card;
     }
 
+    CheckBox? storageProtectionOption;
+    ParameterEditorModel? storageProtectionDefaultedFor;
+    public bool ExistingConfiguration { get; set; }
+
     FrameworkElement StorageProtectionCard(ParameterEditorModel model)
     {
         var content = new StackPanel { Margin = new(0, 8, 0, 0) };
-        var option = new CheckBox { MinHeight = 44, VerticalContentAlignment = VerticalAlignment.Center,
+        var option = storageProtectionOption = new CheckBox { MinHeight = 44, VerticalContentAlignment = VerticalAlignment.Center,
             IsChecked = model.Policy.StorageProtectionSelected };
         option.SetResourceReference(ContentControl.ContentProperty, "Field.StorageProtection");
         option.SetResourceReference(ToolTipProperty, "Field.StorageProtectionHelp");
@@ -120,6 +124,13 @@ public sealed partial class ParameterSettingsControl
     void RefreshReadiness()
     {
         if (!UsesFirstReadiness) return;
+        if (!ExistingConfiguration && Model is { } model && !ReferenceEquals(storageProtectionDefaultedFor, model) && storageProtectionOption is { } option)
+        {
+            storageProtectionDefaultedFor = model;
+            var root = model.Locations?.DataDirectory;
+            if (!model.Policy.AutomaticHistoryCleanup && !model.Policy.BackupEnabled && Path.IsPathFullyQualified(root ?? ""))
+                option.IsChecked = true;
+        }
         var cameras = CameraSlots(); var target = RcsTarget();
         if (sharedTargetNotice is { } notice) _ = RefreshSharedTargetNoticeAsync(notice, cameras, target);
         var lines = FirstConfigurationReadiness.Lines(cameras, target);

@@ -174,7 +174,6 @@ public sealed partial class OperationsWorkspaceControl : UserControl
         enterDebug.Click += async (_, _) => await Run(BeginDebug);
         leaveDebug.Click += async (_, _) => await Run(EndDebug);
         parameters.DiagnosticsRequested += (_, _) => Navigate("debug");
-        model.RequestRetentionAsync = offline;
         timer.Tick += (_, _) => { if (!polling && !closing) refresh = Refresh(); };
         timer.Start(); ShowPage(selected);
     }

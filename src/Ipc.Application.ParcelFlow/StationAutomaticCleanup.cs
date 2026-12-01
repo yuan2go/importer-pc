@@ -42,9 +42,9 @@ public sealed partial class ParcelRuntime
             return;
 
         var days = Effective.Retention?.HistoryDays ?? SystemParameterDefaults.HistoryDays;
+        foreach (var id in repository!.ArchiveExpiredSettled(definition, now.AddDays(-days))) operations.Remove(id);
         try
         {
-            foreach (var id in repository!.ArchiveExpiredSettled(definition, now.AddDays(-days))) operations.Remove(id);
             var result = repository.ExpireHistoryCore(definition, days, now, stopping.Token);
             lastCleanup = now;
             nextCleanup = result.Operations == 64 || result.Inputs == 256 ? now.AddMinutes(1) : now.AddDays(1);

@@ -11,7 +11,7 @@ public static partial class ParcelConfigurationRules
         var station = application == ParcelRepository.LegacyStationStorageId;
         return Validate(c, application, positionRoles, station, station, station, !station,
             page => WorkstationPages.IsAllowed(application, page),
-            configuration => ValidateBackupBoundary(configuration, configuration.ApplicationId == ParcelRepository.LegacyStationStorageId), station);
+            _ => [], station);
     }
 
     internal static string[] Validate(ParcelConfiguration c, FlowDefinition definition)
@@ -78,7 +78,6 @@ public static partial class ParcelConfigurationRules
             if (c.Weight.Source == WeightSource.Configured && c.Weight.ConfiguredValue is { } value && !WeightRules.WithinRange(value, range))
                 e.Add("WeightRange: 显式配置重量超出本业务允许范围");
         }
-        if (c.BackupSchedule is { } backup && (string.IsNullOrWhiteSpace(backup.Directory) || !Path.IsPathFullyQualified(backup.Directory) || backup.IntervalMinutes is < 15 or > 10080 || backup.MaximumSets is < 1 or > 1000)) e.Add("备份计划须指定绝对目录、15～10080分钟周期和1～1000份容量上限；不会自动删除原件");
         e.AddRange(validateFlowConfiguration(c));
         if (string.IsNullOrWhiteSpace(c.Reader.DeviceId) || c.Reader.Role != "parcel-reader" || string.IsNullOrWhiteSpace(c.Reader.Driver) || string.IsNullOrWhiteSpace(c.Reader.Revision)) e.Add("A stable parcel reader binding is required");
         var w = c.Weight;
@@ -94,13 +93,6 @@ public static partial class ParcelConfigurationRules
         if (c.Login is not null && c.Login.Kind != "login" || c.Images is { } i && (i.Camera.Kind != "camera" || i.Uploader is not null && i.Uploader.Kind != "upload")) e.Add("Wrong optional capability kind");
         if (c.Login is not null && c.SessionLifetimeMs is < 100 or > 86400000) e.Add("Invalid session lifetime");
         return e.ToArray();
-    }
-    internal static string[] ValidateBackupBoundary(ParcelConfiguration c, bool protectedStorage)
-    {
-        if (protectedStorage && c.BackupSchedule is { } schedule && !string.IsNullOrWhiteSpace(schedule.Directory) && Path.IsPathFullyQualified(schedule.Directory))
-            try { InstallationIdentity.RequireExternalFilePath(schedule.Directory); }
-            catch (Exception error) when (error is IOException or UnauthorizedAccessException) { return [error.Message]; }
-        return [];
     }
 
     static string[] ValidateTopology(ParcelConfiguration c, string[] positionRoles)

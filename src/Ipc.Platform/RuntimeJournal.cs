@@ -5,6 +5,16 @@ namespace Ipc.Platform;
 // Diagnostic metadata only; authoritative business facts remain in the transactional store.
 public sealed partial class RuntimeJournal : IAsyncDisposable
 {
+    static readonly System.Text.Json.JsonSerializerOptions journalJson = new()
+    {
+        Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+        Converters = { new System.Text.Json.Serialization.JsonStringEnumConverter() }
+    };
+    static readonly System.Text.Json.JsonSerializerOptions metadataJson = new()
+    {
+        Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping
+    };
+
     long dropped, written, writtenBytes;
     string? lastFailure, currentFailure;
     long progressTicks;
@@ -77,7 +87,7 @@ public sealed partial class RuntimeJournal : IAsyncDisposable
                         try
                         {
                             BeforeAppend?.Invoke();
-                            var line = System.Text.Json.JsonSerializer.Serialize(entry, new System.Text.Json.JsonSerializerOptions { Converters = { new System.Text.Json.Serialization.JsonStringEnumConverter() } });
+                            var line = System.Text.Json.JsonSerializer.Serialize(entry, journalJson);
                             var protectedLine = DiagnosticText.Protect(line);
                             Capture(directory, () =>
                             {
@@ -111,7 +121,7 @@ public sealed partial class RuntimeJournal : IAsyncDisposable
         DeploymentPaths.RequireOrdinaryAncestors(directory);
         if (createDirectory) Directory.CreateDirectory(directory);
         else if ((File.GetAttributes(directory) & FileAttributes.Directory) == 0) throw new IOException("Diagnostic directory unavailable");
-        var bytes = System.Text.Encoding.UTF8.GetBytes(DiagnosticText.Protect(System.Text.Json.JsonSerializer.Serialize(metadata)) + "\n");
+        var bytes = System.Text.Encoding.UTF8.GetBytes(DiagnosticText.Protect(System.Text.Json.JsonSerializer.Serialize(metadata, metadataJson)) + "\n");
         Capture(directory, () =>
         {
         MaintainFilesUnlocked(directory, null);

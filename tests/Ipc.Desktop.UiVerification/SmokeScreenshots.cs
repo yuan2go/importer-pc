@@ -88,6 +88,11 @@ static partial class Program
                 "pr11-offline-maintenance-center-zh", "pr11-offline-maintenance-center-ru" })
                 archive.CreateEntryFromFile(Path.Combine(evidence, name + ".png"), name + ".png", CompressionLevel.Optimal);
 
+        using (var archive = ZipFile.Open(Path.Combine(evidence, "PR15-minimal-closure-125dpi.zip"), ZipArchiveMode.Create))
+            foreach (var name in new[] { "pr15-ops-maintenance-zh", "pr15-ops-maintenance-ru", "pr15-ops-storage-zh",
+                "pr15-ops-storage-ru", "pr15-offline-maintenance-zh", "pr15-offline-maintenance-ru" })
+                archive.CreateEntryFromFile(Path.Combine(evidence, name + ".png"), name + ".png", CompressionLevel.Optimal);
+
         if (File.Exists(Path.Combine(evidence, "pr7a-installer-step1-ru.png")))
         {
             using var archive = ZipFile.Open(Path.Combine(evidence, "PR7A-commercial-ui-125dpi.zip"), ZipArchiveMode.Create);
@@ -541,6 +546,7 @@ static partial class Program
                 var cards = Visuals<Border>(window).Where(card => AutomationProperties.GetAutomationId(card)
                     .StartsWith("MaintenanceCard.", StringComparison.Ordinal)).ToArray();
                 var scroll = Visuals<ScrollViewer>(window).Single(view => view.Content is StackPanel);
+                await Capture(window, 862, 582, evidence, "pr15-offline-maintenance-" + language[..2], lines);
                 var expected = new[] { "RepairConfig", "RestoreLastGood", "ExportLogs", "Uninstall" }.Select(id => "MaintenanceCard." + id);
                 if (!cards.Select(AutomationProperties.GetAutomationId).SequenceEqual(expected) ||
                     cards.Any(card => card.TranslatePoint(new Point(0, card.ActualHeight), scroll).Y > scroll.ViewportHeight) ||

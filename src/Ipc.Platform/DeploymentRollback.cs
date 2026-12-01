@@ -117,7 +117,7 @@ public static partial class WindowsDeploymentSetup
             ? current.SourceCommit != target.SourceCommit
             : ReleaseVersionPolicy.Compare(target.BusinessVersion!, current.BusinessVersion!) < 0;
 
-    // Caller owns the application's offline lease and verified complete backup.
+    // Caller holds the application's offline lease through the program switch.
     [SupportedOSPlatform("windows")]
     public static DeploymentRollbackReceipt Rollback(DeploymentRollbackPlan reviewed,
         Action<DeploymentLocation> projectShortcuts, MaintenanceExecution? execution = null)

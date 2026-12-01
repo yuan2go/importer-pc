@@ -8,7 +8,7 @@ public static class StationShiftSchedule
         List<string> errors = [];
         try { _ = TimeZoneInfo.FindSystemTimeZoneById(policy.TimeZoneId); }
         catch (Exception e) when (e is TimeZoneNotFoundException or InvalidTimeZoneException or ArgumentException) { errors.Add("请选择有效的站点时区"); }
-        if (policy.CleanupHour is < 0 or > 23 || policy.MaximumBackupSets is < 1 or > 100) errors.Add("清理时刻须为0～23时，备份上限须为1～100份");
+        if (policy.CleanupHour is < 0 or > 23) errors.Add("清理时刻须为0～23时");
         if (policy.Shifts is not { Length: >= 1 and <= 12 } || policy.Shifts.Any(s => s is null)) return [.. errors, "请配置1～12个班次"];
         var coverage = new int[1440]; var names = new HashSet<string>(StringComparer.Ordinal);
         foreach (var shift in policy.Shifts)

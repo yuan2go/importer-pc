@@ -882,10 +882,7 @@
   <sys:String x:Key="Ops.ConnectionDiagnostics" xml:space="preserve">查看连接诊断</sys:String>
   <sys:String x:Key="Ops.BrowseDiagnostics" xml:space="preserve">浏览连接诊断</sys:String>
   <sys:String x:Key="Ops.CancelExport" xml:space="preserve">取消导出</sys:String>
-  <sys:String x:Key="Ops.BackupPlan" xml:space="preserve">备份计划与执行状态</sys:String>
   <sys:String x:Key="Ops.OfflineMaintenanceNotice" xml:space="preserve">离线维护前须先完全关闭工作站；点击后本工具将退出并启动独立维护程序。</sys:String>
-  <sys:String x:Key="Ops.ViewBackupResult" xml:space="preserve">查看备份结果</sys:String>
-  <sys:String x:Key="Ops.CreateBackup" xml:space="preserve">创建完整备份…</sys:String>
   <sys:String x:Key="Ops.TechnicalDetails" xml:space="preserve">技术详情</sys:String>
   <sys:String x:Key="Ops.CalibrateEmpty" xml:space="preserve">确认空托盘并校准</sys:String>
   <sys:String x:Key="Ops.WaitRead" xml:space="preserve">等待读取</sys:String>
@@ -963,12 +960,8 @@
   <sys:String x:Key="Param.ConfigurationDir" xml:space="preserve">配置目录</sys:String>
   <sys:String x:Key="Param.StorageLocation" xml:space="preserve">存储位置</sys:String>
   <sys:String x:Key="Param.AutoBackup" xml:space="preserve">自动备份</sys:String>
-  <sys:String x:Key="Param.EnableBackup" xml:space="preserve">启用自动备份</sys:String>
-  <sys:String x:Key="Param.BackupPlan" xml:space="preserve">备份计划</sys:String>
   <sys:String x:Key="Param.BackupDirectory" xml:space="preserve">备份目录</sys:String>
   <sys:String x:Key="Param.BackupInterval" xml:space="preserve">备份间隔</sys:String>
-  <sys:String x:Key="Param.BackupLimit" xml:space="preserve">计划备份份数上限</sys:String>
-  <sys:String x:Key="Param.FullBackup" xml:space="preserve">手动备份</sys:String>
   <sys:String x:Key="Param.CleanupZone" xml:space="preserve">清理时区</sys:String>
   <sys:String x:Key="Param.CleanupTime" xml:space="preserve">清理时刻</sys:String>
   <sys:String x:Key="Param.Advanced" xml:space="preserve">高级</sys:String>
@@ -1452,15 +1445,11 @@
   <sys:String x:Key="Ops.OpenCameraView" xml:space="preserve">查看相机画面</sys:String>
   <sys:String x:Key="Ops.DebugEnded" xml:space="preserve">调试已结束。请查看工作站状态。</sys:String>
   <sys:String x:Key="Ops.RoutineMaintenance" xml:space="preserve">日常维护与诊断</sys:String>
-  <sys:String x:Key="Ops.BackupResult" xml:space="preserve">查看备份结果</sys:String>
   <sys:String x:Key="Ops.CancelExporting" xml:space="preserve">正在取消导出…</sys:String>
   <sys:String x:Key="Ops.ExportDiagnostics" xml:space="preserve">导出诊断包…</sys:String>
   <sys:String x:Key="Ops.DiagnosticsFile" xml:space="preserve">诊断包</sys:String>
   <sys:String x:Key="Ops.Exporting" xml:space="preserve">正在导出诊断包…</sys:String>
   <sys:String x:Key="Ops.ExportHelp" xml:space="preserve">导出运行日志、站点配置与当前状态，便于快速排查问题。</sys:String>
-  <sys:String x:Key="Ops.BackupPauseHint" xml:space="preserve">备份前会暂停接收新包裹。</sys:String>
-  <sys:String x:Key="Ops.ManageBackups" xml:space="preserve">管理备份</sys:String>
-  <sys:String x:Key="Ops.BackupHelp" xml:space="preserve">核验、导出或清理备份。</sys:String>
   <sys:String x:Key="Ops.ResumeSupplyAction" xml:space="preserve">检查并恢复供包</sys:String>
   <sys:String x:Key="Ops.ResumeSupplyHelp" xml:space="preserve">核对现场和待处理任务后恢复供包。</sys:String>
   <sys:String x:Key="Ops.ReviewWork" xml:space="preserve">异常与任务核对</sys:String>
@@ -1475,19 +1464,7 @@
   <sys:String x:Key="Ops.TraceTaskHelp" xml:space="preserve">用任务号查找作业记录和日志。</sys:String>
   <sys:String x:Key="Ops.OfflineMaintenanceTitle" xml:space="preserve">打开离线维护</sys:String>
   <sys:String x:Key="Ops.OfflineMaintenanceGroup" xml:space="preserve">离线维护</sys:String>
-  <sys:String x:Key="Ops.OfflineMaintenanceScope" xml:space="preserve">修复启动、恢复或回退、导出诊断、卸载软件。</sys:String>
-  <sys:String x:Key="Ops.BackupFile" xml:space="preserve">完整备份数据库</sys:String>
-  <sys:String x:Key="Ops.BackupConfirm" xml:space="preserve">备份会暂停接收新包裹。完成后，请检查工作站并恢复供包。</sys:String>
-  <sys:String x:Key="Ops.BackupNotStarted" xml:space="preserve">尚未确认暂停。请检查工作站后再创建备份。</sys:String>
-  <sys:String x:Key="Ops.BackupTarget" xml:space="preserve">备份目标 · </sys:String>
-  <sys:String x:Key="Ops.BackupWaiting" xml:space="preserve">正在创建备份。完成前请保持暂停。</sys:String>
-  <sys:String x:Key="Ops.BackupNotSubmitted" xml:space="preserve">备份命令尚未提交 · </sys:String>
-  <sys:String x:Key="Ops.BackupUnconfirmed" xml:space="preserve">备份结果待确认。请查看结果，勿重复创建。</sys:String>
-  <sys:String x:Key="Ops.BackupNoEvidence" xml:space="preserve">尚未找到完整备份，请查看本次备份结果。</sys:String>
-  <sys:String x:Key="Ops.BackupIdentity" xml:space="preserve">备份编号 · </sys:String>
-  <sys:String x:Key="Ops.BackupCompleteUnconfirmed" xml:space="preserve">备份文件完整，创建结果仍待确认。</sys:String>
-  <sys:String x:Key="Ops.BackupSetVerified" xml:space="preserve">备份文件已核验，可在管理备份中处理。核对工作站后再恢复供包。</sys:String>
-  <sys:String x:Key="Ops.BackupSetNotVerified" xml:space="preserve">请先在「管理备份」中验证这份备份。</sys:String>
+  <sys:String x:Key="Ops.OfflineMaintenanceScope" xml:space="preserve">修复启动、恢复上次生效配置、回退程序、导出诊断或卸载。</sys:String>
   <sys:String x:Key="Ops.TaskDetailsUnavailable" xml:space="preserve">无法打开作业详情。请按任务号查询记录。</sys:String>
   <sys:String x:Key="Ops.TaskDetails" xml:space="preserve">作业记录 · </sys:String>
   <sys:String x:Key="Ops.ActionStillRunning" xml:space="preserve">运维操作仍在进行。请等待结果或结束调试。</sys:String>
@@ -1500,7 +1477,6 @@
   <sys:String x:Key="Advanced.Bindings" xml:space="preserve">设备与工位分配…</sys:String>
   <sys:String x:Key="Advanced.DataEditor" xml:space="preserve">编辑完整配置…</sys:String>
   <sys:String x:Key="Advanced.ConfigurationRecords" xml:space="preserve">查看设置记录…</sys:String>
-  <sys:String x:Key="Advanced.ReviewBackup" xml:space="preserve">核对备份恢复…</sys:String>
   <sys:String x:Key="Advanced.ReviewExceptionsMenu" xml:space="preserve">处理异常作业…</sys:String>
   <sys:String x:Key="Advanced.Access" xml:space="preserve">管理授权…</sys:String>
   <sys:String x:Key="Advanced.BindingTitle" xml:space="preserve">设备分配</sys:String>
@@ -1539,7 +1515,6 @@
   <sys:String x:Key="Advanced.ConfirmRestore" xml:space="preserve">确认检查并保持暂停</sys:String>
   <sys:String x:Key="Advanced.RequestIdHelp" xml:space="preserve">已核实的最大请求编号（整数，至少等于原记录中的最大值）</sys:String>
   <sys:String x:Key="Advanced.RequestId" xml:space="preserve">已核实的最大请求编号</sys:String>
-  <sys:String x:Key="Advanced.RestoreNotes" xml:space="preserve">恢复检查说明</sys:String>
   <sys:String x:Key="Advanced.PackageTitle" xml:space="preserve">组件安装</sys:String>
   <sys:String x:Key="Advanced.PackagePath" xml:space="preserve">已签名安装包路径</sys:String>
   <sys:String x:Key="Advanced.PackageHash" xml:space="preserve">安装包校验值</sys:String>
@@ -1569,11 +1544,6 @@
   <sys:String x:Key="Advanced.ScanDetails" xml:space="preserve">扫码详情</sys:String>
   <sys:String x:Key="Advanced.ReviewNotes" xml:space="preserve">核对说明</sys:String>
   <sys:String x:Key="Advanced.ConfirmScan" xml:space="preserve">确认已核对</sys:String>
-  <sys:String x:Key="Advanced.BackupTitle" xml:space="preserve">完整备份</sys:String>
-  <sys:String x:Key="Advanced.BackupLocation" xml:space="preserve">备份保存位置</sys:String>
-  <sys:String x:Key="Advanced.BackupContents" xml:space="preserve">请将数据库文件和同名 .recovery 文件夹一起保管，在维护工具中恢复。</sys:String>
-  <sys:String x:Key="Advanced.CreateBackup" xml:space="preserve">创建完整备份</sys:String>
-  <sys:String x:Key="Advanced.BackupPath" xml:space="preserve">新备份路径</sys:String>
   <sys:String x:Key="Advanced.TemplatesAndDisplay" xml:space="preserve">模板与显示</sys:String>
   <sys:String x:Key="Advanced.Templates" xml:space="preserve">设置模板</sys:String>
   <sys:String x:Key="Advanced.TemplateHelp" xml:space="preserve">用模板把通用设置复制到另一台供包台；现场参数和数据需单独配置。</sys:String>
@@ -1618,9 +1588,9 @@
   <sys:String x:Key="Field.TemplateExported" xml:space="preserve">站点模板已导出</sys:String>
   <sys:String x:Key="Field.TemplateImportFailed" xml:space="preserve">无法导入模板。请核对文件、应用和保存位置。</sys:String>
   <sys:String x:Key="Field.TemplateExportFailed" xml:space="preserve">无法导出模板。请检查站点状态和目标文件夹。</sys:String>
-  <sys:String x:Key="Field.StorageProtection" xml:space="preserve">启用推荐存储保护（14 天自动清理 + 每日自动备份）</sys:String>
+  <sys:String x:Key="Field.StorageProtection" xml:space="preserve">启用推荐存储保护（14 天自动清理）</sys:String>
   <sys:String x:Key="Field.StorageProtectionHelp" xml:space="preserve">自动清理超过 14 天的已结记录与抓拍图片，诊断日志保留 14 天。</sys:String>
-  <sys:String x:Key="Field.StorageProtectionPath" xml:space="preserve">备份位置不可用。请先核对本站数据文件夹。</sys:String>
+  <sys:String x:Key="Field.StorageProtectionPath" xml:space="preserve">无法读取本站数据目录，请检查后重试。</sys:String>
   <sys:String x:Key="Field.FaultGuide" xml:space="preserve">故障速查</sys:String>
   <sys:String x:Key="Field.FaultSearch" xml:space="preserve">搜索故障码或现象</sys:String>
   <sys:String x:Key="Field.FaultNoResults" xml:space="preserve">未找到故障。请试试其他关键词。</sys:String>
@@ -1633,10 +1603,6 @@
   <sys:String x:Key="Field.Fault.CONFIG.Symptom" xml:space="preserve">已保存的设置仍待确认或生效。</sys:String>
   <sys:String x:Key="Field.Fault.CONFIG.Actions" xml:space="preserve">1 打开设置　2 核对这次保存　3 无法启动时打开独立启动修复。</sys:String>
   <sys:String x:Key="Field.Fault.CONFIG.Escalate" xml:space="preserve">生效失败、配置损坏或结果不明时，保留原文件并联系维护人员。</sys:String>
-  <sys:String x:Key="Field.Fault.RESTORE.Title" xml:space="preserve">恢复交接待完成</sys:String>
-  <sys:String x:Key="Field.Fault.RESTORE.Symptom" xml:space="preserve">数据已恢复，原机或换机交接尚未完成。</sys:String>
-  <sys:String x:Key="Field.Fault.RESTORE.Actions" xml:space="preserve">1 保持隔离　2 核对完整恢复集　3 按实施手册核对接管条件。</sys:String>
-  <sys:String x:Key="Field.Fault.RESTORE.Escalate" xml:space="preserve">需要原机退役或外部交接证明时，请交实施负责人。</sys:String>
   <sys:String x:Key="Field.Fault.STORAGE.Title" xml:space="preserve">存储或写入受限</sys:String>
   <sys:String x:Key="Field.Fault.STORAGE.Symptom" xml:space="preserve">记录空间不足、业务写入失败或实际执行资源暂不可用。</sys:String>
   <sys:String x:Key="Field.Fault.STORAGE.Actions" xml:space="preserve">1 查看运维连接诊断　2 检查 D 盘　3 核对在途调用，保留业务记录。</sys:String>
@@ -1647,8 +1613,6 @@
   <sys:String x:Key="Field.Fault.HEALTH.Escalate" xml:space="preserve">序列号或 SDK 不符、反复离线、RCS 设置或协议有问题时，交实施人员。</sys:String>
   <sys:String x:Key="Field.StorageOn" xml:space="preserve">开启</sys:String>
   <sys:String x:Key="Field.StorageOff" xml:space="preserve">关闭</sys:String>
-  <sys:String x:Key="Field.StoragePriorSchedule" xml:space="preserve">每 {0} 分钟，最多 {1} 份，目录 {2}</sys:String>
-  <sys:String x:Key="Field.StorageProtectionChanges" xml:space="preserve">已结记录 {0} → 14 天 · 诊断日志 {1} → 14 天 · 自动清理 {2} → 开启&#10;备份 {3} → 每日，最多 7 份&#10;新备份目录 {4}</sys:String>
   <sys:String x:Key="Debug.CalibratingStatus" xml:space="preserve">校准中…</sys:String>
   <sys:String x:Key="Debug.CaptureDiagnostics" xml:space="preserve">取帧与解码诊断</sys:String>
   <sys:String x:Key="Debug.LiveFrameAt" xml:space="preserve">实时视频 · 帧 {0} · {1}</sys:String>
@@ -1877,7 +1841,6 @@
   <sys:String x:Key="Settings.SaveFailedReason" xml:space="preserve">保存未完成：{0}</sys:String>
   <sys:String x:Key="Settings.StationCodeRequired" xml:space="preserve">请填写供包台编号。</sys:String>
   <sys:String x:Key="Settings.StationCodeInvalid" xml:space="preserve">供包台编号须为 1～256 个字符，且不能含控制字符。</sys:String>
-  <sys:String x:Key="Settings.BackupDirectoryInvalid" xml:space="preserve">请选择本站有权限使用的完整备份目录路径。</sys:String>
   <sys:String x:Key="Settings.RcsTargetInvalid" xml:space="preserve">RCS 服务地址格式无效。请填写带有 /rcs/sorter/api 路径的完整 HTTP 或 HTTPS 地址。</sys:String>
   <sys:String x:Key="Settings.CameraCodeInvalid" xml:space="preserve">请输入有效的 {0}，左右相机编码须不同。</sys:String>
   <sys:String x:Key="Settings.CameraIpInvalid" xml:space="preserve">请填写相机的完整 IPv4 地址，左右地址须不同。</sys:String>
@@ -1911,35 +1874,17 @@
   <sys:String x:Key="Settings.ChangeActivation" xml:space="preserve">生效方式</sys:String>
   <sys:String x:Key="Management.MinutesLeft" xml:space="preserve">授权剩余 {0} 分钟</sys:String>
   <sys:String x:Key="Settings.BusinessReadOnly" xml:space="preserve">业务参数只读</sys:String>
-  <sys:String x:Key="Ops.BackupAndRestore" xml:space="preserve">备份与还原</sys:String>
-  <sys:String x:Key="Ops.BackupAndRestoreHelp" xml:space="preserve">创建完整备份。可核验、导出或删除备份，恢复请进入离线维护。</sys:String>
-  <sys:String x:Key="Ops.BackupNow" xml:space="preserve">立即备份</sys:String>
-  <sys:String x:Key="Ops.ChooseBackupDirectory" xml:space="preserve">更改目录…</sys:String>
-  <sys:String x:Key="Ops.BackupPausing" xml:space="preserve">正在暂停供包并等待在途工作完成，随后创建备份。</sys:String>
   <sys:String x:Key="Ops.ActiveExceptions" xml:space="preserve">待核对的异常</sys:String>
   <sys:String x:Key="Ops.RecoverLeft" xml:space="preserve">解除左工位拦截</sys:String>
   <sys:String x:Key="Ops.RecoverRight" xml:space="preserve">解除右工位拦截</sys:String>
   <sys:String x:Key="Ops.ConfirmRestoreHandoff" xml:space="preserve">确认恢复交接</sys:String>
-  <sys:String x:Key="BackupSet.Directory" xml:space="preserve">完整备份目录</sys:String>
-  <sys:String x:Key="BackupSet.Time" xml:space="preserve">时间</sys:String>
-  <sys:String x:Key="BackupSet.Size" xml:space="preserve">大小（字节）</sys:String>
-  <sys:String x:Key="BackupSet.Status" xml:space="preserve">完整性</sys:String>
-  <sys:String x:Key="BackupSet.ExportTo" xml:space="preserve">导出到…</sys:String>
-  <sys:String x:Key="BackupSet.Delete" xml:space="preserve">删除…</sys:String>
-  <sys:String x:Key="BackupSet.InspectExport" xml:space="preserve">查看导出结果</sys:String>
-  <sys:String x:Key="BackupSet.InspectDeletion" xml:space="preserve">查看删除结果</sys:String>
-  <sys:String x:Key="BackupSet.ContinueDeletion" xml:space="preserve">继续原删除…</sys:String>
   <sys:String x:Key="Maintenance.Title" xml:space="preserve">离线维护</sys:String>
   <sys:String x:Key="Maintenance.RepairConfig" xml:space="preserve">修复配置与启动</sys:String>
   <sys:String x:Key="Maintenance.RepairConfigHelp" xml:space="preserve">检查本站配置。必要时恢复上次生效的设置，再重试启动。</sys:String>
   <sys:String x:Key="Maintenance.CheckStartup" xml:space="preserve">打开启动修复</sys:String>
-  <sys:String x:Key="Maintenance.RestoreOrRollback" xml:space="preserve">恢复备份 / 回退上一版本</sys:String>
-  <sys:String x:Key="Maintenance.RestoreOrRollbackHelp" xml:space="preserve">切换到上一安装版本。</sys:String>
-  <sys:String x:Key="Maintenance.RestoreBackup" xml:space="preserve">恢复备份</sys:String>
-  <sys:String x:Key="Maintenance.RestoreBackupHelp" xml:space="preserve">选择完整备份并核验恢复目标。</sys:String>
   <sys:String x:Key="Maintenance.RollbackPrevious" xml:space="preserve">回退上一版本</sys:String>
   <sys:String x:Key="Maintenance.ExportLogs" xml:space="preserve">导出诊断日志</sys:String>
-  <sys:String x:Key="Maintenance.ExportLogsHelp" xml:space="preserve">将运行日志摘要与最近维护结果打包为 ZIP。</sys:String>
+  <sys:String x:Key="Maintenance.ExportLogsHelp" xml:space="preserve">将运行日志、站点配置和最近维护结果打包为 ZIP。</sys:String>
   <sys:String x:Key="Maintenance.ExportZip" xml:space="preserve">导出 ZIP…</sys:String>
   <sys:String x:Key="Maintenance.Uninstall" xml:space="preserve">卸载程序</sys:String>
   <sys:String x:Key="Maintenance.UninstallHelp" xml:space="preserve">打开独立卸载程序，核对卸载范围。</sys:String>
@@ -1952,7 +1897,7 @@
   <sys:String x:Key="Maintenance.ActionFailed" xml:space="preserve">维护操作未完成。{0}</sys:String>
   <sys:String x:Key="Maintenance.CheckConfig" xml:space="preserve">检查配置</sys:String>
   <sys:String x:Key="Maintenance.CheckPassed" xml:space="preserve">当前配置检查通过。</sys:String>
-  <sys:String x:Key="Maintenance.CheckFailed" xml:space="preserve">无法读取配置。请核对目录与错误详情，或通过离线维护恢复完整备份。</sys:String>
+  <sys:String x:Key="Maintenance.CheckFailed" xml:space="preserve">无法读取配置。请核对目录与错误详情，或在离线维护恢复上次生效配置。</sys:String>
   <sys:String x:Key="Maintenance.ResetDefault" xml:space="preserve">恢复默认配置</sys:String>
   <sys:String x:Key="Maintenance.ResetDefaultHelp" xml:space="preserve">使用本站当前已生效的配置替换待生效修改。原配置记录和业务数据保留。</sys:String>
   <sys:String x:Key="Maintenance.ResetComplete" xml:space="preserve">本站启动基线已确认。重试启动时将重新检查配置。</sys:String>
@@ -1961,13 +1906,8 @@
   <sys:String x:Key="Maintenance.DataDirectory" xml:space="preserve">数据目录</sys:String>
   <sys:String x:Key="Maintenance.ActionUnavailable" xml:space="preserve">当前无法执行此操作。请先检查原配置或原操作结果。</sys:String>
   <sys:String x:Key="Maintenance.RollbackHelp" xml:space="preserve">回退只切换程序，保留业务库、配置和原请求。</sys:String>
-  <sys:String x:Key="Maintenance.RollbackBackupDestination" xml:space="preserve">回退前的完整备份</sys:String>
   <sys:String x:Key="Maintenance.RollbackReady" xml:space="preserve">已选择默认备份位置。检查通过后可回退。</sys:String>
   <sys:String x:Key="Maintenance.CheckRollback" xml:space="preserve">检查回退条件</sys:String>
-  <sys:String x:Key="Maintenance.RestoreBackupFile" xml:space="preserve">完整备份数据库</sys:String>
-  <sys:String x:Key="Maintenance.SelectBackup" xml:space="preserve">选择完整备份…</sys:String>
-  <sys:String x:Key="Maintenance.RestoreDestination" xml:space="preserve">恢复到新目录</sys:String>
-  <sys:String x:Key="Maintenance.RestoreChoosePaths" xml:space="preserve">选择完整备份和新目录，或核对上次恢复结果。</sys:String>
   <sys:String x:Key="Ops.ReviewLeftTitle" xml:space="preserve">核对左位未决请求</sys:String>
   <sys:String x:Key="Ops.ReviewRightTitle" xml:space="preserve">核对右位未决请求</sys:String>
   <sys:String x:Key="Ops.LaneStillDisabling" xml:space="preserve">请在工作站停用该投递位。停用完成后，可在此记录原请求的核对结果。</sys:String>
@@ -2103,8 +2043,6 @@
   <sys:String x:Key="Settings.PreferenceSaveReadFailed" xml:space="preserve">无法读取已保存的偏好，请修复文件或访问权限后再保存。</sys:String>
   <sys:String x:Key="Work.PauseTimeout" xml:space="preserve">暂停指令发送超时，请刷新确认当前状态。</sys:String>
   <sys:String x:Key="Work.PauseCheckStatus" xml:space="preserve">暂时无法确认是否已暂停，请刷新查看当前状态。</sys:String>
-  <sys:String x:Key="Ops.BackupAwaitingResult" xml:space="preserve">请查看本次备份结果</sys:String>
-  <sys:String x:Key="Ops.BackupStatusLoading" xml:space="preserve">正在读取备份运行状态，请稍候。</sys:String>
   <sys:String x:Key="Settings.ActivateAfterSave" xml:space="preserve">请确认配置已保存，再应用待生效设置。</sys:String>
   <sys:String x:Key="Work.StatusCurrent" xml:space="preserve">状态已更新</sys:String>
   <sys:String x:Key="Settings.ActivationIncompleteWork" xml:space="preserve">还有作业、扫码或设备维护待处理。请查看记录后再启动。</sys:String>
@@ -2116,12 +2054,9 @@
   <sys:String x:Key="Ops.LogRangePrefix" xml:space="preserve">可查询的日志（本机时间）：</sys:String>
   <sys:String x:Key="Ops.LogRangeHelp" xml:space="preserve">。这段时间以外的日志可能不完整，请结合现场记录核实异常。</sys:String>
   <sys:String x:Key="Ops.RefreshLogMode" xml:space="preserve">正在读取当前日志模式，请稍候。</sys:String>
-  <sys:String x:Key="BackupSet.CheckDeletionFor" xml:space="preserve">正在查看备份删除结果：{0}</sys:String>
-  <sys:String x:Key="BackupSet.CheckDeletionResult" xml:space="preserve">暂时无法核实删除结果，请先查看本次删除记录。</sys:String>
   <sys:String x:Key="Setup.CheckRollback" xml:space="preserve">查看回滚结果</sys:String>
   <sys:String x:Key="Setup.RepairRollbackEntry" xml:space="preserve">正在修复此次回滚对应的系统入口。</sys:String>
   <sys:String x:Key="Setup.ReadRollbackResult" xml:space="preserve">正在查看此次回滚结果。</sys:String>
-  <sys:String x:Key="First.RestoreHandoffHelp" xml:space="preserve">切换到已核验的恢复目录后保持隔离和暂停。请先核对请求、包裹、设备和最后使用的编号，再启用供包。</sys:String>
   <sys:String x:Key="First.CheckPreviousSave" xml:space="preserve">请先选择「重新读取配置」确认上次保存结果。已填写的内容会保留。</sys:String>
   <sys:String x:Key="First.CheckPreviousSaveStatus" xml:space="preserve">请重新读取配置确认保存结果。当前配置状态：{0}。</sys:String>
   <sys:String x:Key="First.ConfigurationSavePending" xml:space="preserve">请重新读取确认保存结果</sys:String>
@@ -2138,4 +2073,25 @@
   <sys:String x:Key="Maintenance.NoLastGood" xml:space="preserve">暂无可恢复的上次生效配置。</sys:String>
   <sys:String x:Key="Maintenance.ConfirmLastGood" xml:space="preserve">恢复上次生效配置？未生效的更改将被清除。</sys:String>
   <sys:String x:Key="Maintenance.LastGoodRestored" xml:space="preserve">已恢复上次生效配置。请重启供包台。</sys:String>
+  <sys:String x:Key="Param.RetentionDaysHelp" xml:space="preserve">设置已结记录与抓拍图片的保留天数，7～30 天。</sys:String>
+  <sys:String x:Key="Param.RetentionScheduleHelp" xml:space="preserve">保留设置重启后生效。软件每天检查已结记录。</sys:String>
+  <sys:String x:Key="Param.RetentionEnabledHelp" xml:space="preserve">启用后自动清理过期的已结记录和对应图片。</sys:String>
+  <sys:String x:Key="Field.Fault.RESTORE.Title" xml:space="preserve">恢复记录待核对</sys:String>
+  <sys:String x:Key="Field.Fault.RESTORE.Symptom" xml:space="preserve">本站仍有关联的历史恢复记录。</sys:String>
+  <sys:String x:Key="Field.Fault.RESTORE.Actions" xml:space="preserve">保持停机，请实施人员检查本站数据和安装登记。</sys:String>
+  <sys:String x:Key="Field.Fault.RESTORE.Escalate" xml:space="preserve">请向实施人员提供诊断包和原恢复记录。</sys:String>
+  <sys:String x:Key="Param.StorageLocations" xml:space="preserve">存储位置</sys:String>
+  <sys:String x:Key="Param.StorageConfigFolder" xml:space="preserve">配置目录</sys:String>
+  <sys:String x:Key="Param.StorageDataFolder" xml:space="preserve">数据目录</sys:String>
+  <sys:String x:Key="Param.StorageRecordsUnit" xml:space="preserve">条</sys:String>
+  <sys:String x:Key="Param.StorageDaysUnit" xml:space="preserve">天</sys:String>
+  <sys:String x:Key="Param.StorageHourUnit" xml:space="preserve">时</sys:String>
+  <sys:String x:Key="Param.StorageArchiveHint" xml:space="preserve">默认 200 条，范围 1～10000。超过阈值时归档已处理记录，归档后仍可查询。</sys:String>
+  <sys:String x:Key="Param.StorageReserveHint" xml:space="preserve">新站默认 512 MiB，范围 1～1048576 MiB。空间低于预留时暂停接收新包裹。</sys:String>
+  <sys:String x:Key="Param.StorageReserveSimpleHint" xml:space="preserve">剩余空间低于此值时暂停接收新包裹，1～1048576 MiB。</sys:String>
+  <sys:String x:Key="Param.StorageLogsHint" xml:space="preserve">默认 7 天，范围 1～3650 天。留空时按日志容量轮替。</sys:String>
+  <sys:String x:Key="Param.StorageCleanup" xml:space="preserve">自动清理</sys:String>
+  <sys:String x:Key="Param.StorageSchedule" xml:space="preserve">自动清理时间</sys:String>
+  <sys:String x:Key="Param.StorageTimeZoneHint" xml:space="preserve">只用于安排每日清理，不改变业务时间或当前班次。</sys:String>
+  <sys:String x:Key="Param.StorageHourHint" xml:space="preserve">默认3时，0～23时；当前时区下每日检查，条件不满足不强制清理。</sys:String>
 </ResourceDictionary>

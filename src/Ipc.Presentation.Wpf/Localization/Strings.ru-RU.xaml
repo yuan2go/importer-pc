@@ -882,10 +882,7 @@
   <sys:String x:Key="Ops.ConnectionDiagnostics" xml:space="preserve">Диагностика связи</sys:String>
   <sys:String x:Key="Ops.BrowseDiagnostics" xml:space="preserve">Просмотр диагностики связи</sys:String>
   <sys:String x:Key="Ops.CancelExport" xml:space="preserve">Отменить экспорт</sys:String>
-  <sys:String x:Key="Ops.BackupPlan" xml:space="preserve">Расписание и состояние копирования</sys:String>
   <sys:String x:Key="Ops.OfflineMaintenanceNotice" xml:space="preserve">Полностью закройте станцию перед автономным обслуживанием. Эта команда закроет текущую программу и откроет средство обслуживания.</sys:String>
-  <sys:String x:Key="Ops.ViewBackupResult" xml:space="preserve">Результат копирования</sys:String>
-  <sys:String x:Key="Ops.CreateBackup" xml:space="preserve">Создать полную резервную копию…</sys:String>
   <sys:String x:Key="Ops.TechnicalDetails" xml:space="preserve">Технические подробности</sys:String>
   <sys:String x:Key="Ops.CalibrateEmpty" xml:space="preserve">Подтвердить пустой лоток и откалибровать</sys:String>
   <sys:String x:Key="Ops.WaitRead" xml:space="preserve">Ожидание данных</sys:String>
@@ -963,12 +960,8 @@
   <sys:String x:Key="Param.ConfigurationDir" xml:space="preserve">Папка конфигурации</sys:String>
   <sys:String x:Key="Param.StorageLocation" xml:space="preserve">Расположение хранилища</sys:String>
   <sys:String x:Key="Param.AutoBackup" xml:space="preserve">Автокопирование</sys:String>
-  <sys:String x:Key="Param.EnableBackup" xml:space="preserve">Включить автокопирование</sys:String>
-  <sys:String x:Key="Param.BackupPlan" xml:space="preserve">Расписание копирования</sys:String>
   <sys:String x:Key="Param.BackupDirectory" xml:space="preserve">Папка резервных копий</sys:String>
   <sys:String x:Key="Param.BackupInterval" xml:space="preserve">Интервал копирования</sys:String>
-  <sys:String x:Key="Param.BackupLimit" xml:space="preserve">Лимит плановых копий</sys:String>
-  <sys:String x:Key="Param.FullBackup" xml:space="preserve">Ручное копирование</sys:String>
   <sys:String x:Key="Param.CleanupZone" xml:space="preserve">Часовой пояс очистки</sys:String>
   <sys:String x:Key="Param.CleanupTime" xml:space="preserve">Время очистки</sys:String>
   <sys:String x:Key="Param.Advanced" xml:space="preserve">Дополнительно</sys:String>
@@ -1452,15 +1445,11 @@
   <sys:String x:Key="Ops.OpenCameraView" xml:space="preserve">Открыть изображение с камер</sys:String>
   <sys:String x:Key="Ops.DebugEnded" xml:space="preserve">Диагностика завершена. Проверьте состояние станции.</sys:String>
   <sys:String x:Key="Ops.RoutineMaintenance" xml:space="preserve">Плановое обслуживание</sys:String>
-  <sys:String x:Key="Ops.BackupResult" xml:space="preserve">Результат резервного копирования</sys:String>
   <sys:String x:Key="Ops.CancelExporting" xml:space="preserve">Отмена экспорта…</sys:String>
   <sys:String x:Key="Ops.ExportDiagnostics" xml:space="preserve">Экспорт диагностики…</sys:String>
   <sys:String x:Key="Ops.DiagnosticsFile" xml:space="preserve">Пакет диагностики</sys:String>
   <sys:String x:Key="Ops.Exporting" xml:space="preserve">Экспорт диагностики…</sys:String>
   <sys:String x:Key="Ops.ExportHelp" xml:space="preserve">Экспорт журналов, конфигурации станции и текущего состояния для диагностики.</sys:String>
-  <sys:String x:Key="Ops.BackupPauseHint" xml:space="preserve">Перед копированием приём посылок приостанавливается.</sys:String>
-  <sys:String x:Key="Ops.ManageBackups" xml:space="preserve">Управление резервными копиями</sys:String>
-  <sys:String x:Key="Ops.BackupHelp" xml:space="preserve">Проверка, экспорт и удаление резервных копий.</sys:String>
   <sys:String x:Key="Ops.ResumeSupplyAction" xml:space="preserve">Возобновить подачу</sys:String>
   <sys:String x:Key="Ops.ResumeSupplyHelp" xml:space="preserve">Проверьте станцию и открытые задания.</sys:String>
   <sys:String x:Key="Ops.ReviewWork" xml:space="preserve">Сбои и проверка задач</sys:String>
@@ -1475,19 +1464,7 @@
   <sys:String x:Key="Ops.TraceTaskHelp" xml:space="preserve">Найдите записи и журналы по номеру задачи.</sys:String>
   <sys:String x:Key="Ops.OfflineMaintenanceTitle" xml:space="preserve">Открыть автономное обслуживание</sys:String>
   <sys:String x:Key="Ops.OfflineMaintenanceGroup" xml:space="preserve">Автономное обслуживание</sys:String>
-  <sys:String x:Key="Ops.OfflineMaintenanceScope" xml:space="preserve">Восстановите запуск или данные, выполните откат, экспортируйте диагностику или удалите программу.</sys:String>
-  <sys:String x:Key="Ops.BackupFile" xml:space="preserve">База данных полной резервной копии</sys:String>
-  <sys:String x:Key="Ops.BackupConfirm" xml:space="preserve">Копирование приостанавливает приём посылок. После завершения проверьте станцию и возобновите подачу.</sys:String>
-  <sys:String x:Key="Ops.BackupNotStarted" xml:space="preserve">Пауза не подтверждена. Проверьте станцию перед созданием копии.</sys:String>
-  <sys:String x:Key="Ops.BackupTarget" xml:space="preserve">Место копирования · </sys:String>
-  <sys:String x:Key="Ops.BackupWaiting" xml:space="preserve">Выполняется копирование. Сохраняйте паузу до завершения.</sys:String>
-  <sys:String x:Key="Ops.BackupNotSubmitted" xml:space="preserve">Команда копирования не отправлена · </sys:String>
-  <sys:String x:Key="Ops.BackupUnconfirmed" xml:space="preserve">Результат копирования уточняется. Проверьте результат перед созданием новой копии.</sys:String>
-  <sys:String x:Key="Ops.BackupNoEvidence" xml:space="preserve">Полная резервная копия не найдена. Проверьте результат этой попытки.</sys:String>
-  <sys:String x:Key="Ops.BackupIdentity" xml:space="preserve">Номер резервной копии · </sys:String>
-  <sys:String x:Key="Ops.BackupCompleteUnconfirmed" xml:space="preserve">Файлы копии целы. Результат операции ещё уточняется.</sys:String>
-  <sys:String x:Key="Ops.BackupSetVerified" xml:space="preserve">Файлы проверены и доступны в разделе резервных копий. Перед возобновлением проверьте станцию.</sys:String>
-  <sys:String x:Key="Ops.BackupSetNotVerified" xml:space="preserve">Сначала проверьте эту копию в разделе «Управление копиями».</sys:String>
+  <sys:String x:Key="Ops.OfflineMaintenanceScope" xml:space="preserve">Восстановите запуск или конфигурацию, вернитесь к предыдущей версии, экспортируйте диагностику или удалите программу.</sys:String>
   <sys:String x:Key="Ops.TaskDetailsUnavailable" xml:space="preserve">Сведения об операции недоступны. Найдите её по номеру задачи в журнале.</sys:String>
   <sys:String x:Key="Ops.TaskDetails" xml:space="preserve">Запись операции · </sys:String>
   <sys:String x:Key="Ops.ActionStillRunning" xml:space="preserve">Выполняется операция обслуживания. Дождитесь результата или завершите диагностику.</sys:String>
@@ -1500,7 +1477,6 @@
   <sys:String x:Key="Advanced.Bindings" xml:space="preserve">Назначение устройств и постов…</sys:String>
   <sys:String x:Key="Advanced.DataEditor" xml:space="preserve">Редактировать файл конфигурации…</sys:String>
   <sys:String x:Key="Advanced.ConfigurationRecords" xml:space="preserve">История настроек…</sys:String>
-  <sys:String x:Key="Advanced.ReviewBackup" xml:space="preserve">Проверить восстановление из копии…</sys:String>
   <sys:String x:Key="Advanced.ReviewExceptionsMenu" xml:space="preserve">Обработать сбои операций…</sys:String>
   <sys:String x:Key="Advanced.Access" xml:space="preserve">Доступ к управлению…</sys:String>
   <sys:String x:Key="Advanced.BindingTitle" xml:space="preserve">Назначение устройств</sys:String>
@@ -1539,7 +1515,6 @@
   <sys:String x:Key="Advanced.ConfirmRestore" xml:space="preserve">Подтвердить проверку и сохранить паузу</sys:String>
   <sys:String x:Key="Advanced.RequestIdHelp" xml:space="preserve">Наибольший подтверждённый номер запроса (целое число не ниже прежнего максимума)</sys:String>
   <sys:String x:Key="Advanced.RequestId" xml:space="preserve">Максимальный подтверждённый номер запроса</sys:String>
-  <sys:String x:Key="Advanced.RestoreNotes" xml:space="preserve">Примечания к проверке восстановления</sys:String>
   <sys:String x:Key="Advanced.PackageTitle" xml:space="preserve">Установка компонентов</sys:String>
   <sys:String x:Key="Advanced.PackagePath" xml:space="preserve">Путь к подписанному пакету</sys:String>
   <sys:String x:Key="Advanced.PackageHash" xml:space="preserve">Контрольная сумма пакета</sys:String>
@@ -1569,11 +1544,6 @@
   <sys:String x:Key="Advanced.ScanDetails" xml:space="preserve">Подробности сканирования</sys:String>
   <sys:String x:Key="Advanced.ReviewNotes" xml:space="preserve">Примечания к проверке</sys:String>
   <sys:String x:Key="Advanced.ConfirmScan" xml:space="preserve">Подтвердить проверку</sys:String>
-  <sys:String x:Key="Advanced.BackupTitle" xml:space="preserve">Полная резервная копия</sys:String>
-  <sys:String x:Key="Advanced.BackupLocation" xml:space="preserve">Расположение резервной копии</sys:String>
-  <sys:String x:Key="Advanced.BackupContents" xml:space="preserve">Храните файл базы данных вместе с одноимённой папкой .recovery. Восстановление выполняется в разделе обслуживания.</sys:String>
-  <sys:String x:Key="Advanced.CreateBackup" xml:space="preserve">Создать полную резервную копию</sys:String>
-  <sys:String x:Key="Advanced.BackupPath" xml:space="preserve">Путь к новой копии</sys:String>
   <sys:String x:Key="Advanced.TemplatesAndDisplay" xml:space="preserve">Шаблоны и оформление</sys:String>
   <sys:String x:Key="Advanced.Templates" xml:space="preserve">Шаблоны настроек</sys:String>
   <sys:String x:Key="Advanced.TemplateHelp" xml:space="preserve">Используйте шаблоны для переноса общих настроек. Параметры объекта и данные настраиваются отдельно.</sys:String>
@@ -1618,9 +1588,9 @@
   <sys:String x:Key="Field.TemplateExported" xml:space="preserve">Шаблон станции экспортирован</sys:String>
   <sys:String x:Key="Field.TemplateImportFailed" xml:space="preserve">Не удалось импортировать шаблон. Проверьте файл, приложение и папку.</sys:String>
   <sys:String x:Key="Field.TemplateExportFailed" xml:space="preserve">Не удалось экспортировать шаблон. Проверьте состояние станции и папку назначения.</sys:String>
-  <sys:String x:Key="Field.StorageProtection" xml:space="preserve">Включить защиту хранилища (очистка через 14 дней и ежедневная копия)</sys:String>
+  <sys:String x:Key="Field.StorageProtection" xml:space="preserve">Включить рекомендуемую очистку через 14 дней</sys:String>
   <sys:String x:Key="Field.StorageProtectionHelp" xml:space="preserve">Закрытые записи и снимки удаляются через 14 дней. Диагностические журналы хранятся 14 дней.</sys:String>
-  <sys:String x:Key="Field.StorageProtectionPath" xml:space="preserve">Папка для копий недоступна. Проверьте папку данных станции.</sys:String>
+  <sys:String x:Key="Field.StorageProtectionPath" xml:space="preserve">Проверьте папку данных станции и повторите попытку.</sys:String>
   <sys:String x:Key="Field.FaultGuide" xml:space="preserve">Справка CP</sys:String>
   <sys:String x:Key="Field.FaultSearch" xml:space="preserve">Поиск по коду или признаку</sys:String>
   <sys:String x:Key="Field.FaultNoResults" xml:space="preserve">Ничего не найдено. Уточните код или признак.</sys:String>
@@ -1633,10 +1603,6 @@
   <sys:String x:Key="Field.Fault.CONFIG.Symptom" xml:space="preserve">Сохранённые настройки ожидают применения или подтверждения.</sys:String>
   <sys:String x:Key="Field.Fault.CONFIG.Actions" xml:space="preserve">1 Откройте настройки.  2 Проверьте сохранённые изменения.  3 При сбое запуска откройте восстановление запуска.</sys:String>
   <sys:String x:Key="Field.Fault.CONFIG.Escalate" xml:space="preserve">При сбое применения, повреждении или неизвестном результате сохраните файлы и обратитесь к технику.</sys:String>
-  <sys:String x:Key="Field.Fault.RESTORE.Title" xml:space="preserve">Передача после восстановления не завершена</sys:String>
-  <sys:String x:Key="Field.Fault.RESTORE.Symptom" xml:space="preserve">Данные восстановлены, передача станции ещё не завершена.</sys:String>
-  <sys:String x:Key="Field.Fault.RESTORE.Actions" xml:space="preserve">1 Сохраните изоляцию.  2 Проверьте комплект копии.  3 Сверьте условия передачи по руководству внедрения.</sys:String>
-  <sys:String x:Key="Field.Fault.RESTORE.Escalate" xml:space="preserve">Если нужно подтвердить вывод прежней станции или внешнюю передачу, обратитесь к руководителю внедрения.</sys:String>
   <sys:String x:Key="Field.Fault.STORAGE.Title" xml:space="preserve">Проблема хранения или записи</sys:String>
   <sys:String x:Key="Field.Fault.STORAGE.Symptom" xml:space="preserve">Мало места, произошёл сбой записи или недоступен ресурс выполнения.</sys:String>
   <sys:String x:Key="Field.Fault.STORAGE.Actions" xml:space="preserve">1 Откройте диагностику подключения.  2 Проверьте диск D.  3 Проверьте активные вызовы и сохраните записи.</sys:String>
@@ -1647,8 +1613,6 @@
   <sys:String x:Key="Field.Fault.HEALTH.Escalate" xml:space="preserve">При расхождении номера или SDK, повторных отключениях либо проблемах RCS обратитесь к специалисту внедрения.</sys:String>
   <sys:String x:Key="Field.StorageOn" xml:space="preserve">Включено</sys:String>
   <sys:String x:Key="Field.StorageOff" xml:space="preserve">Выключено</sys:String>
-  <sys:String x:Key="Field.StoragePriorSchedule" xml:space="preserve">Каждые {0} мин, до {1} копий, папка {2}</sys:String>
-  <sys:String x:Key="Field.StorageProtectionChanges" xml:space="preserve">Записи {0} → 14 дней · Журналы {1} → 14 дней · Очистка {2} → включено&#10;Копирование {3} → ежедневно, до 7 копий&#10;Новая папка копий {4}</sys:String>
   <sys:String x:Key="Debug.CalibratingStatus" xml:space="preserve">Калибровка…</sys:String>
   <sys:String x:Key="Debug.CaptureDiagnostics" xml:space="preserve">Диагностика кадров и декодирования</sys:String>
   <sys:String x:Key="Debug.LiveFrameAt" xml:space="preserve">Видео · Кадр {0} · {1}</sys:String>
@@ -1877,7 +1841,6 @@
   <sys:String x:Key="Settings.SaveFailedReason" xml:space="preserve">Сохранение не завершено: {0}</sys:String>
   <sys:String x:Key="Settings.StationCodeRequired" xml:space="preserve">Введите код станции.</sys:String>
   <sys:String x:Key="Settings.StationCodeInvalid" xml:space="preserve">Код станции должен содержать от 1 до 256 символов. Удалите управляющие символы.</sys:String>
-  <sys:String x:Key="Settings.BackupDirectoryInvalid" xml:space="preserve">Укажите полный путь к папке резервных копий, доступной этой станции.</sys:String>
   <sys:String x:Key="Settings.RcsTargetInvalid" xml:space="preserve">Неверный адрес службы RCS. Укажите полный адрес HTTP или HTTPS с путём /rcs/sorter/api.</sys:String>
   <sys:String x:Key="Settings.CameraCodeInvalid" xml:space="preserve">Введите допустимое значение поля «{0}». У каждой камеры должен быть свой код.</sys:String>
   <sys:String x:Key="Settings.CameraIpInvalid" xml:space="preserve">Укажите полный IPv4-адрес камеры. У каждой камеры должен быть свой адрес.</sys:String>
@@ -1911,35 +1874,17 @@
   <sys:String x:Key="Settings.ChangeActivation" xml:space="preserve">Когда применяется</sys:String>
   <sys:String x:Key="Management.MinutesLeft" xml:space="preserve">Осталось минут доступа: {0}</sys:String>
   <sys:String x:Key="Settings.BusinessReadOnly" xml:space="preserve">Рабочие параметры только для чтения</sys:String>
-  <sys:String x:Key="Ops.BackupAndRestore" xml:space="preserve">Резервное копирование и восстановление</sys:String>
-  <sys:String x:Key="Ops.BackupAndRestoreHelp" xml:space="preserve">Создайте, проверьте, экспортируйте или удалите полную копию. Восстановление доступно в автономном обслуживании.</sys:String>
-  <sys:String x:Key="Ops.BackupNow" xml:space="preserve">Создать копию</sys:String>
-  <sys:String x:Key="Ops.ChooseBackupDirectory" xml:space="preserve">Изменить папку…</sys:String>
-  <sys:String x:Key="Ops.BackupPausing" xml:space="preserve">Станция приостанавливается. Копирование начнётся после завершения текущих операций.</sys:String>
   <sys:String x:Key="Ops.ActiveExceptions" xml:space="preserve">Исключения для проверки</sys:String>
   <sys:String x:Key="Ops.RecoverLeft" xml:space="preserve">Снять блокировку слева</sys:String>
   <sys:String x:Key="Ops.RecoverRight" xml:space="preserve">Снять блокировку справа</sys:String>
   <sys:String x:Key="Ops.ConfirmRestoreHandoff" xml:space="preserve">Подтвердить передачу после восстановления</sys:String>
-  <sys:String x:Key="BackupSet.Directory" xml:space="preserve">Папка полных резервных копий</sys:String>
-  <sys:String x:Key="BackupSet.Time" xml:space="preserve">Время</sys:String>
-  <sys:String x:Key="BackupSet.Size" xml:space="preserve">Размер (байт)</sys:String>
-  <sys:String x:Key="BackupSet.Status" xml:space="preserve">Целостность</sys:String>
-  <sys:String x:Key="BackupSet.ExportTo" xml:space="preserve">Экспортировать в…</sys:String>
-  <sys:String x:Key="BackupSet.Delete" xml:space="preserve">Удалить…</sys:String>
-  <sys:String x:Key="BackupSet.InspectExport" xml:space="preserve">Проверить результат экспорта</sys:String>
-  <sys:String x:Key="BackupSet.InspectDeletion" xml:space="preserve">Проверить результат удаления</sys:String>
-  <sys:String x:Key="BackupSet.ContinueDeletion" xml:space="preserve">Продолжить исходное удаление…</sys:String>
   <sys:String x:Key="Maintenance.Title" xml:space="preserve">Автономное обслуживание</sys:String>
   <sys:String x:Key="Maintenance.RepairConfig" xml:space="preserve">Восстановление конфигурации и запуска</sys:String>
   <sys:String x:Key="Maintenance.RepairConfigHelp" xml:space="preserve">Проверьте конфигурацию станции. При необходимости верните действовавшие настройки и повторите запуск.</sys:String>
   <sys:String x:Key="Maintenance.CheckStartup" xml:space="preserve">Открыть восстановление запуска</sys:String>
-  <sys:String x:Key="Maintenance.RestoreOrRollback" xml:space="preserve">Восстановление из копии или откат</sys:String>
-  <sys:String x:Key="Maintenance.RestoreOrRollbackHelp" xml:space="preserve">Перейти на предыдущую установленную версию.</sys:String>
-  <sys:String x:Key="Maintenance.RestoreBackup" xml:space="preserve">Восстановить из копии</sys:String>
-  <sys:String x:Key="Maintenance.RestoreBackupHelp" xml:space="preserve">Выберите полную копию и проверьте место восстановления.</sys:String>
   <sys:String x:Key="Maintenance.RollbackPrevious" xml:space="preserve">Вернуться к предыдущей версии</sys:String>
   <sys:String x:Key="Maintenance.ExportLogs" xml:space="preserve">Экспорт журнала диагностики</sys:String>
-  <sys:String x:Key="Maintenance.ExportLogsHelp" xml:space="preserve">Сохраните сводку журнала работы и результаты последних операций обслуживания в архив ZIP.</sys:String>
+  <sys:String x:Key="Maintenance.ExportLogsHelp" xml:space="preserve">Сохраните журналы, конфигурацию станции и результаты последних операций обслуживания в ZIP.</sys:String>
   <sys:String x:Key="Maintenance.ExportZip" xml:space="preserve">Экспорт ZIP…</sys:String>
   <sys:String x:Key="Maintenance.Uninstall" xml:space="preserve">Удаление программы</sys:String>
   <sys:String x:Key="Maintenance.UninstallHelp" xml:space="preserve">Откройте отдельную программу удаления и проверьте, что будет удалено.</sys:String>
@@ -1952,7 +1897,7 @@
   <sys:String x:Key="Maintenance.ActionFailed" xml:space="preserve">Операция обслуживания не завершена. {0}</sys:String>
   <sys:String x:Key="Maintenance.CheckConfig" xml:space="preserve">Проверить конфигурацию</sys:String>
   <sys:String x:Key="Maintenance.CheckPassed" xml:space="preserve">Текущая конфигурация прошла проверку.</sys:String>
-  <sys:String x:Key="Maintenance.CheckFailed" xml:space="preserve">Не удалось прочитать конфигурацию. Проверьте пути и подробности ошибки или восстановите полную копию через автономное обслуживание.</sys:String>
+  <sys:String x:Key="Maintenance.CheckFailed" xml:space="preserve">Не удалось прочитать конфигурацию. Проверьте папку и ошибку или восстановите рабочую конфигурацию в автономном обслуживании.</sys:String>
   <sys:String x:Key="Maintenance.ResetDefault" xml:space="preserve">Восстановить исходные настройки</sys:String>
   <sys:String x:Key="Maintenance.ResetDefaultHelp" xml:space="preserve">Замените ожидающие применения изменения действовавшими настройками станции. Записи конфигурации и рабочие данные сохранятся.</sys:String>
   <sys:String x:Key="Maintenance.ResetComplete" xml:space="preserve">Исходные настройки станции готовы. При следующем запуске конфигурация будет проверена снова.</sys:String>
@@ -1961,13 +1906,8 @@
   <sys:String x:Key="Maintenance.DataDirectory" xml:space="preserve">Папка данных</sys:String>
   <sys:String x:Key="Maintenance.ActionUnavailable" xml:space="preserve">Действие недоступно. Сначала проверьте конфигурацию или результат предыдущей операции.</sys:String>
   <sys:String x:Key="Maintenance.RollbackHelp" xml:space="preserve">Меняется версия программы. База данных, конфигурация и исходные запросы сохраняются.</sys:String>
-  <sys:String x:Key="Maintenance.RollbackBackupDestination" xml:space="preserve">Полная копия перед откатом</sys:String>
   <sys:String x:Key="Maintenance.RollbackReady" xml:space="preserve">Выбрано место для копии по умолчанию. Проверьте предыдущую версию, чтобы продолжить.</sys:String>
   <sys:String x:Key="Maintenance.CheckRollback" xml:space="preserve">Проверить возможность отката</sys:String>
-  <sys:String x:Key="Maintenance.RestoreBackupFile" xml:space="preserve">База данных полной копии</sys:String>
-  <sys:String x:Key="Maintenance.SelectBackup" xml:space="preserve">Выбрать полную копию…</sys:String>
-  <sys:String x:Key="Maintenance.RestoreDestination" xml:space="preserve">Восстановить в новую папку</sys:String>
-  <sys:String x:Key="Maintenance.RestoreChoosePaths" xml:space="preserve">Выберите полную копию и новую папку или проверьте результат предыдущего восстановления.</sys:String>
   <sys:String x:Key="Ops.ReviewLeftTitle" xml:space="preserve">Проверить неподтверждённый запрос слева</sys:String>
   <sys:String x:Key="Ops.ReviewRightTitle" xml:space="preserve">Проверить неподтверждённый запрос справа</sys:String>
   <sys:String x:Key="Ops.LaneStillDisabling" xml:space="preserve">Отключите эту позицию на рабочей станции. Когда отключение завершится, здесь можно записать результат проверки исходного запроса.</sys:String>
@@ -2103,8 +2043,6 @@
   <sys:String x:Key="Settings.PreferenceSaveReadFailed" xml:space="preserve">Не удалось прочитать сохранённую настройку. Исправьте файл или права доступа перед сохранением.</sys:String>
   <sys:String x:Key="Work.PauseTimeout" xml:space="preserve">Истекло время ожидания команды паузы. Обновите состояние для проверки.</sys:String>
   <sys:String x:Key="Work.PauseCheckStatus" xml:space="preserve">Не удалось подтвердить паузу. Обновите состояние для проверки.</sys:String>
-  <sys:String x:Key="Ops.BackupAwaitingResult" xml:space="preserve">Проверьте результат резервного копирования</sys:String>
-  <sys:String x:Key="Ops.BackupStatusLoading" xml:space="preserve">Получаем состояние резервного копирования. Подождите.</sys:String>
   <sys:String x:Key="Settings.ActivateAfterSave" xml:space="preserve">Перед применением подтвердите сохранение настроек.</sys:String>
   <sys:String x:Key="Work.StatusCurrent" xml:space="preserve">Состояние обновлено</sys:String>
   <sys:String x:Key="Settings.ActivationIncompleteWork" xml:space="preserve">Остались задания, сканирования или работы с оборудованием. Перед запуском проверьте записи.</sys:String>
@@ -2116,12 +2054,9 @@
   <sys:String x:Key="Ops.LogRangePrefix" xml:space="preserve">Доступные журналы (местное время): </sys:String>
   <sys:String x:Key="Ops.LogRangeHelp" xml:space="preserve">. Журналы за пределами этого периода могут быть неполными. При расследовании сверяйтесь с записями объекта.</sys:String>
   <sys:String x:Key="Ops.RefreshLogMode" xml:space="preserve">Получаем текущий режим журналирования. Подождите.</sys:String>
-  <sys:String x:Key="BackupSet.CheckDeletionFor" xml:space="preserve">Проверяем результат удаления копии: {0}</sys:String>
-  <sys:String x:Key="BackupSet.CheckDeletionResult" xml:space="preserve">Не удалось подтвердить удаление. Проверьте запись этой операции.</sys:String>
   <sys:String x:Key="Setup.CheckRollback" xml:space="preserve">Проверить результат отката</sys:String>
   <sys:String x:Key="Setup.RepairRollbackEntry" xml:space="preserve">Восстанавливаем системные ярлыки для этого отката.</sys:String>
   <sys:String x:Key="Setup.ReadRollbackResult" xml:space="preserve">Проверяем результат этого отката.</sys:String>
-  <sys:String x:Key="First.RestoreHandoffHelp" xml:space="preserve">После перехода к проверенному каталогу восстановления оставьте станцию изолированной на паузе. Перед включением подачи проверьте запросы, посылки, устройства и последний использованный номер.</sys:String>
   <sys:String x:Key="First.CheckPreviousSave" xml:space="preserve">Выберите «Перечитать конфигурацию», чтобы проверить предыдущее сохранение. Введённые данные сохраняются.</sys:String>
   <sys:String x:Key="First.CheckPreviousSaveStatus" xml:space="preserve">Перечитайте конфигурацию для проверки сохранения. Текущее состояние: {0}.</sys:String>
   <sys:String x:Key="First.ConfigurationSavePending" xml:space="preserve">Перечитайте для проверки сохранения</sys:String>
@@ -2138,4 +2073,25 @@
   <sys:String x:Key="Maintenance.NoLastGood" xml:space="preserve">Предыдущая рабочая конфигурация недоступна.</sys:String>
   <sys:String x:Key="Maintenance.ConfirmLastGood" xml:space="preserve">Восстановить рабочую конфигурацию и отменить ожидающие изменения?</sys:String>
   <sys:String x:Key="Maintenance.LastGoodRestored" xml:space="preserve">Конфигурация восстановлена. Перезапустите станцию, чтобы применить её.</sys:String>
+  <sys:String x:Key="Param.RetentionDaysHelp" xml:space="preserve">Храните закрытые записи и снимки от 7 до 30 дней.</sys:String>
+  <sys:String x:Key="Param.RetentionScheduleHelp" xml:space="preserve">Перезапустите станцию, чтобы применить срок хранения. Закрытые записи проверяются ежедневно.</sys:String>
+  <sys:String x:Key="Param.RetentionEnabledHelp" xml:space="preserve">Автоматически удалять просроченные закрытые записи и связанные снимки.</sys:String>
+  <sys:String x:Key="Field.Fault.RESTORE.Title" xml:space="preserve">Требуется проверка восстановления</sys:String>
+  <sys:String x:Key="Field.Fault.RESTORE.Symptom" xml:space="preserve">На станции осталась запись о восстановлении, которую нужно проверить.</sys:String>
+  <sys:String x:Key="Field.Fault.RESTORE.Actions" xml:space="preserve">Оставьте станцию выключенной. Попросите техническую службу проверить данные и запись установки.</sys:String>
+  <sys:String x:Key="Field.Fault.RESTORE.Escalate" xml:space="preserve">Передайте технической службе пакет диагностики и запись о восстановлении.</sys:String>
+  <sys:String x:Key="Param.StorageLocations" xml:space="preserve">Расположение файлов</sys:String>
+  <sys:String x:Key="Param.StorageConfigFolder" xml:space="preserve">Папка конфигурации</sys:String>
+  <sys:String x:Key="Param.StorageDataFolder" xml:space="preserve">Папка данных</sys:String>
+  <sys:String x:Key="Param.StorageRecordsUnit" xml:space="preserve">зап.</sys:String>
+  <sys:String x:Key="Param.StorageDaysUnit" xml:space="preserve">дн.</sys:String>
+  <sys:String x:Key="Param.StorageHourUnit" xml:space="preserve">ч</sys:String>
+  <sys:String x:Key="Param.StorageArchiveHint" xml:space="preserve">По умолчанию 200 записей. Диапазон 1–10 000. Записи в архиве доступны для поиска.</sys:String>
+  <sys:String x:Key="Param.StorageReserveHint" xml:space="preserve">По умолчанию 512 МиБ. Диапазон 1–1 048 576 МиБ. При нехватке места приём посылок приостанавливается.</sys:String>
+  <sys:String x:Key="Param.StorageReserveSimpleHint" xml:space="preserve">При нехватке места приём посылок приостанавливается. Диапазон 1–1 048 576 МиБ.</sys:String>
+  <sys:String x:Key="Param.StorageLogsHint" xml:space="preserve">По умолчанию 7 дней. Диапазон 1–3 650 дней. Если поле пустое, журналы удаляются по объёму.</sys:String>
+  <sys:String x:Key="Param.StorageCleanup" xml:space="preserve">Автоматическая очистка</sys:String>
+  <sys:String x:Key="Param.StorageSchedule" xml:space="preserve">Время ежедневной очистки</sys:String>
+  <sys:String x:Key="Param.StorageTimeZoneHint" xml:space="preserve">Расписание очистки не меняет время смены.</sys:String>
+  <sys:String x:Key="Param.StorageHourHint" xml:space="preserve">По умолчанию 03:00. Диапазон от 0 до 23 часов в выбранном часовом поясе.</sys:String>
 </ResourceDictionary>

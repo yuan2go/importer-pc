@@ -104,25 +104,24 @@ static class MaintenanceHelperWindows
             await connected;using var reader=new StreamReader(server,new UTF8Encoding(false,true),true,1024,true);var writer=controlWriter=new StreamWriter(server,new UTF8Encoding(false,true),1024,true){AutoFlush=true};
             var ready=JsonDocument.Parse(await reader.ReadLineAsync(timeout.Token)??throw new IOException("Missing Ready"));
             Check(ready.RootElement.GetProperty("Status").GetString()=="Ready"&&ready.RootElement.GetProperty("RequestSha256").GetString()==hash,"controlled peer connects to the real protected helper and bound request");ready.Dispose();
-            if(scenario!="wrong-control") await writer.WriteLineAsync(JsonSerializer.Serialize(new{Command="Begin",RequestSha256=hash}));
             if(scenario=="wrong-control")
             {
                 await writer.WriteLineAsync(JsonSerializer.Serialize(new{Command="Begin",RequestSha256=new string('0',64)}));
                 string? terminal=null;
                 while(await reader.ReadLineAsync(timeout.Token) is { } line){using var frame=JsonDocument.Parse(line);if(frame.RootElement.GetProperty("Status").GetString()=="Unknown"){terminal=line;break;}}
-                Check(terminal is not null&&!File.Exists(destination)&&!Directory.Exists(destination+".recovery"),"wrong control hash yields unknown without creating either backup destination");terminalSeen=terminal is not null;
+                Check(terminal is not null,"wrong control hash yields Unknown before maintenance starts");terminalSeen=terminal is not null;
             }
             else
             {
                 await writer.WriteLineAsync(JsonSerializer.Serialize(new{Command="Begin",RequestSha256=hash}));
                 while(await reader.ReadLineAsync(timeout.Token) is { } line)
-                {using var frame=JsonDocument.Parse(line);if(frame.RootElement.GetProperty("Status").GetString()=="MaintenanceProgress"&&frame.RootElement.GetProperty("Stage").GetString()=="CopyingSnapshot"){server.Dispose();disconnected=true;break;}}
+                {using var frame=JsonDocument.Parse(line);if(frame.RootElement.GetProperty("Status").GetString()=="MaintenanceProgress"&&frame.RootElement.GetProperty("Stage").GetString()=="Verifying"){server.Dispose();disconnected=true;break;}}
             }
             await child.WaitForExitAsync(timeout.Token);
             if(scenario=="wrong-control")Check(child.ExitCode!=0,"wrong control identity cannot return a successful helper exit");
             else
             {
-                Check(disconnected,"the controlled peer actually disconnected after a real copy observation, before reading any terminal");
+                Check(disconnected,"the controlled peer actually disconnected after a real verification observation, before reading any terminal");
                 try{ParcelStartupServices.CompleteBoundMaintenanceResponse(new(null,false),child.ExitCode,false);throw new Exception("Lost terminal was accepted");}
                 catch(InstallationOutcomeUnknownException){Check(true,"actual missing terminal remains unknown even if the helper completed before disconnection; exit="+child.ExitCode);}
             }

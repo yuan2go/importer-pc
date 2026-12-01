@@ -882,10 +882,7 @@ Select Scan to start.</sys:String>
   <sys:String x:Key="Ops.ConnectionDiagnostics" xml:space="preserve">Connection diagnostics</sys:String>
   <sys:String x:Key="Ops.BrowseDiagnostics" xml:space="preserve">Browse connection diagnostics</sys:String>
   <sys:String x:Key="Ops.CancelExport" xml:space="preserve">Cancel export</sys:String>
-  <sys:String x:Key="Ops.BackupPlan" xml:space="preserve">Backup schedule and status</sys:String>
   <sys:String x:Key="Ops.OfflineMaintenanceNotice" xml:space="preserve">Close the workstation completely before offline maintenance. Selecting this action closes this tool and opens the offline maintenance program.</sys:String>
-  <sys:String x:Key="Ops.ViewBackupResult" xml:space="preserve">View backup result</sys:String>
-  <sys:String x:Key="Ops.CreateBackup" xml:space="preserve">Create Full Backup…</sys:String>
   <sys:String x:Key="Ops.TechnicalDetails" xml:space="preserve">Technical details</sys:String>
   <sys:String x:Key="Ops.CalibrateEmpty" xml:space="preserve">Confirm an empty tray and calibrate</sys:String>
   <sys:String x:Key="Ops.WaitRead" xml:space="preserve">Waiting for a reading</sys:String>
@@ -963,12 +960,8 @@ Select Scan to start.</sys:String>
   <sys:String x:Key="Param.ConfigurationDir" xml:space="preserve">Configuration directory</sys:String>
   <sys:String x:Key="Param.StorageLocation" xml:space="preserve">Storage location</sys:String>
   <sys:String x:Key="Param.AutoBackup" xml:space="preserve">Automatic backup</sys:String>
-  <sys:String x:Key="Param.EnableBackup" xml:space="preserve">Enable automatic backups</sys:String>
-  <sys:String x:Key="Param.BackupPlan" xml:space="preserve">Backup schedule</sys:String>
   <sys:String x:Key="Param.BackupDirectory" xml:space="preserve">Backup directory</sys:String>
   <sys:String x:Key="Param.BackupInterval" xml:space="preserve">Backup interval</sys:String>
-  <sys:String x:Key="Param.BackupLimit" xml:space="preserve">Scheduled backup limit</sys:String>
-  <sys:String x:Key="Param.FullBackup" xml:space="preserve">Manual backup</sys:String>
   <sys:String x:Key="Param.CleanupZone" xml:space="preserve">Cleanup time zone</sys:String>
   <sys:String x:Key="Param.CleanupTime" xml:space="preserve">Cleanup time</sys:String>
   <sys:String x:Key="Param.Advanced" xml:space="preserve">Advanced</sys:String>
@@ -1452,15 +1445,11 @@ Startup configuration · {3}</sys:String>
   <sys:String x:Key="Ops.OpenCameraView" xml:space="preserve">Open Camera View</sys:String>
   <sys:String x:Key="Ops.DebugEnded" xml:space="preserve">Diagnostics ended. Check the workstation status.</sys:String>
   <sys:String x:Key="Ops.RoutineMaintenance" xml:space="preserve">Routine Maintenance</sys:String>
-  <sys:String x:Key="Ops.BackupResult" xml:space="preserve">View Backup Result</sys:String>
   <sys:String x:Key="Ops.CancelExporting" xml:space="preserve">Cancelling export…</sys:String>
   <sys:String x:Key="Ops.ExportDiagnostics" xml:space="preserve">Export Diagnostics…</sys:String>
   <sys:String x:Key="Ops.DiagnosticsFile" xml:space="preserve">Diagnostic bundle</sys:String>
   <sys:String x:Key="Ops.Exporting" xml:space="preserve">Exporting diagnostics…</sys:String>
   <sys:String x:Key="Ops.ExportHelp" xml:space="preserve">Export runtime logs, station configuration, and current status for troubleshooting.</sys:String>
-  <sys:String x:Key="Ops.BackupPauseHint" xml:space="preserve">New parcels are paused before backup.</sys:String>
-  <sys:String x:Key="Ops.ManageBackups" xml:space="preserve">Manage Backups</sys:String>
-  <sys:String x:Key="Ops.BackupHelp" xml:space="preserve">Verify, export, or remove backups.</sys:String>
   <sys:String x:Key="Ops.ResumeSupplyAction" xml:space="preserve">Review and Resume Feeding</sys:String>
   <sys:String x:Key="Ops.ResumeSupplyHelp" xml:space="preserve">Check the workstation and pending tasks before resuming.</sys:String>
   <sys:String x:Key="Ops.ReviewWork" xml:space="preserve">Exceptions and Task Review</sys:String>
@@ -1475,19 +1464,7 @@ Startup configuration · {3}</sys:String>
   <sys:String x:Key="Ops.TraceTaskHelp" xml:space="preserve">Use a task ID to find records and logs.</sys:String>
   <sys:String x:Key="Ops.OfflineMaintenanceTitle" xml:space="preserve">Open Offline Maintenance</sys:String>
   <sys:String x:Key="Ops.OfflineMaintenanceGroup" xml:space="preserve">Offline Maintenance</sys:String>
-  <sys:String x:Key="Ops.OfflineMaintenanceScope" xml:space="preserve">Repair startup, restore or roll back, export diagnostics, or uninstall.</sys:String>
-  <sys:String x:Key="Ops.BackupFile" xml:space="preserve">Full backup database</sys:String>
-  <sys:String x:Key="Ops.BackupConfirm" xml:space="preserve">Backup pauses new parcels. When it finishes, check the workstation and resume feeding.</sys:String>
-  <sys:String x:Key="Ops.BackupNotStarted" xml:space="preserve">The pause was not confirmed. Check the workstation before creating the backup.</sys:String>
-  <sys:String x:Key="Ops.BackupTarget" xml:space="preserve">Backup destination · </sys:String>
-  <sys:String x:Key="Ops.BackupWaiting" xml:space="preserve">Backup is in progress. Keep the workstation paused until it finishes.</sys:String>
-  <sys:String x:Key="Ops.BackupNotSubmitted" xml:space="preserve">Backup command was not submitted · </sys:String>
-  <sys:String x:Key="Ops.BackupUnconfirmed" xml:space="preserve">The backup result is pending. Check the result before creating another backup.</sys:String>
-  <sys:String x:Key="Ops.BackupNoEvidence" xml:space="preserve">No complete backup was found. Check the result of this backup attempt.</sys:String>
-  <sys:String x:Key="Ops.BackupIdentity" xml:space="preserve">Backup ID · </sys:String>
-  <sys:String x:Key="Ops.BackupCompleteUnconfirmed" xml:space="preserve">The backup files are complete. The operation result is still pending.</sys:String>
-  <sys:String x:Key="Ops.BackupSetVerified" xml:space="preserve">The backup files are verified and available in Manage Backups. Check the workstation before resuming.</sys:String>
-  <sys:String x:Key="Ops.BackupSetNotVerified" xml:space="preserve">Verify this backup in Manage Backups first.</sys:String>
+  <sys:String x:Key="Ops.OfflineMaintenanceScope" xml:space="preserve">Repair startup, restore configuration, roll back the program, export diagnostics, or uninstall.</sys:String>
   <sys:String x:Key="Ops.TaskDetailsUnavailable" xml:space="preserve">Job details are unavailable. Look up the task ID in Records.</sys:String>
   <sys:String x:Key="Ops.TaskDetails" xml:space="preserve">Job record · </sys:String>
   <sys:String x:Key="Ops.ActionStillRunning" xml:space="preserve">A maintenance action is running. Wait for the result or end diagnostics.</sys:String>
@@ -1500,7 +1477,6 @@ Startup configuration · {3}</sys:String>
   <sys:String x:Key="Advanced.Bindings" xml:space="preserve">Device and Station Assignments…</sys:String>
   <sys:String x:Key="Advanced.DataEditor" xml:space="preserve">Edit Full Configuration…</sys:String>
   <sys:String x:Key="Advanced.ConfigurationRecords" xml:space="preserve">Settings History…</sys:String>
-  <sys:String x:Key="Advanced.ReviewBackup" xml:space="preserve">Review Restored Backup…</sys:String>
   <sys:String x:Key="Advanced.ReviewExceptionsMenu" xml:space="preserve">Resolve Job Exceptions…</sys:String>
   <sys:String x:Key="Advanced.Access" xml:space="preserve">Management Access…</sys:String>
   <sys:String x:Key="Advanced.BindingTitle" xml:space="preserve">Device Assignments</sys:String>
@@ -1539,7 +1515,6 @@ Startup configuration · {3}</sys:String>
   <sys:String x:Key="Advanced.ConfirmRestore" xml:space="preserve">Confirm Review and Keep Paused</sys:String>
   <sys:String x:Key="Advanced.RequestIdHelp" xml:space="preserve">Highest verified request ID (integer, at least the prior recorded maximum)</sys:String>
   <sys:String x:Key="Advanced.RequestId" xml:space="preserve">Highest Verified Request ID</sys:String>
-  <sys:String x:Key="Advanced.RestoreNotes" xml:space="preserve">Restore Review Notes</sys:String>
   <sys:String x:Key="Advanced.PackageTitle" xml:space="preserve">Component Installation</sys:String>
   <sys:String x:Key="Advanced.PackagePath" xml:space="preserve">Signed Package Path</sys:String>
   <sys:String x:Key="Advanced.PackageHash" xml:space="preserve">Package Checksum</sys:String>
@@ -1569,11 +1544,6 @@ Startup configuration · {3}</sys:String>
   <sys:String x:Key="Advanced.ScanDetails" xml:space="preserve">Scan Details</sys:String>
   <sys:String x:Key="Advanced.ReviewNotes" xml:space="preserve">Review Notes</sys:String>
   <sys:String x:Key="Advanced.ConfirmScan" xml:space="preserve">Confirm Review</sys:String>
-  <sys:String x:Key="Advanced.BackupTitle" xml:space="preserve">Full Backup</sys:String>
-  <sys:String x:Key="Advanced.BackupLocation" xml:space="preserve">Backup Location</sys:String>
-  <sys:String x:Key="Advanced.BackupContents" xml:space="preserve">Keep the database file and its matching .recovery folder together. Restore them in Maintenance.</sys:String>
-  <sys:String x:Key="Advanced.CreateBackup" xml:space="preserve">Create Full Backup</sys:String>
-  <sys:String x:Key="Advanced.BackupPath" xml:space="preserve">New Backup Path</sys:String>
   <sys:String x:Key="Advanced.TemplatesAndDisplay" xml:space="preserve">Templates and Display</sys:String>
   <sys:String x:Key="Advanced.Templates" xml:space="preserve">Settings Templates</sys:String>
   <sys:String x:Key="Advanced.TemplateHelp" xml:space="preserve">Use templates to copy common settings to another workstation. Configure site settings and data separately.</sys:String>
@@ -1618,9 +1588,9 @@ Startup configuration · {3}</sys:String>
   <sys:String x:Key="Field.TemplateExported" xml:space="preserve">Station template exported</sys:String>
   <sys:String x:Key="Field.TemplateImportFailed" xml:space="preserve">Could not import the template. Check the file, application, and location.</sys:String>
   <sys:String x:Key="Field.TemplateExportFailed" xml:space="preserve">Could not export the template. Check the station status and destination folder.</sys:String>
-  <sys:String x:Key="Field.StorageProtection" xml:space="preserve">Enable recommended storage protection (14-day cleanup + daily backup)</sys:String>
+  <sys:String x:Key="Field.StorageProtection" xml:space="preserve">Use recommended storage protection (14-day cleanup)</sys:String>
   <sys:String x:Key="Field.StorageProtectionHelp" xml:space="preserve">Automatically remove completed records and images after 14 days. Keep diagnostic logs for 14 days.</sys:String>
-  <sys:String x:Key="Field.StorageProtectionPath" xml:space="preserve">The backup location is unavailable. Check this station’s data folder.</sys:String>
+  <sys:String x:Key="Field.StorageProtectionPath" xml:space="preserve">Check this station’s data folder and try again.</sys:String>
   <sys:String x:Key="Field.FaultGuide" xml:space="preserve">Fault Guide</sys:String>
   <sys:String x:Key="Field.FaultSearch" xml:space="preserve">Search by code or symptom</sys:String>
   <sys:String x:Key="Field.FaultNoResults" xml:space="preserve">No matches. Try another code or symptom.</sys:String>
@@ -1633,10 +1603,6 @@ Startup configuration · {3}</sys:String>
   <sys:String x:Key="Field.Fault.CONFIG.Symptom" xml:space="preserve">Saved settings are waiting to be applied or confirmed.</sys:String>
   <sys:String x:Key="Field.Fault.CONFIG.Actions" xml:space="preserve">1 Open Settings.  2 Review the saved changes.  3 Use Startup Repair if launch fails.</sys:String>
   <sys:String x:Key="Field.Fault.CONFIG.Escalate" xml:space="preserve">Keep the original files and contact maintenance if settings fail to apply, appear damaged, or remain unconfirmed.</sys:String>
-  <sys:String x:Key="Field.Fault.RESTORE.Title" xml:space="preserve">Restore handover pending</sys:String>
-  <sys:String x:Key="Field.Fault.RESTORE.Symptom" xml:space="preserve">Data has been restored and the station handover is pending.</sys:String>
-  <sys:String x:Key="Field.Fault.RESTORE.Actions" xml:space="preserve">1 Keep the station isolated.  2 Check the complete backup set.  3 Follow the implementation guide for handover checks.</sys:String>
-  <sys:String x:Key="Field.Fault.RESTORE.Escalate" xml:space="preserve">Ask the implementation lead to verify retirement or external handover evidence.</sys:String>
   <sys:String x:Key="Field.Fault.STORAGE.Title" xml:space="preserve">Storage or write issue</sys:String>
   <sys:String x:Key="Field.Fault.STORAGE.Symptom" xml:space="preserve">Storage is low, a write failed, or an execution resource is unavailable.</sys:String>
   <sys:String x:Key="Field.Fault.STORAGE.Actions" xml:space="preserve">1 Open connection diagnostics.  2 Check drive D.  3 Review in-flight calls and keep the records.</sys:String>
@@ -1647,8 +1613,6 @@ Startup configuration · {3}</sys:String>
   <sys:String x:Key="Field.Fault.HEALTH.Escalate" xml:space="preserve">Contact the implementation team for serial or SDK mismatches, repeated disconnects, or RCS setup and protocol issues.</sys:String>
   <sys:String x:Key="Field.StorageOn" xml:space="preserve">On</sys:String>
   <sys:String x:Key="Field.StorageOff" xml:space="preserve">Off</sys:String>
-  <sys:String x:Key="Field.StoragePriorSchedule" xml:space="preserve">Every {0} min, up to {1} copies, folder {2}</sys:String>
-  <sys:String x:Key="Field.StorageProtectionChanges" xml:space="preserve">Completed records {0} → 14 days · Logs {1} → 14 days · Cleanup {2} → On&#10;Backup {3} → daily, up to 7 copies&#10;New backup folder {4}</sys:String>
   <sys:String x:Key="Debug.CalibratingStatus" xml:space="preserve">Calibrating…</sys:String>
   <sys:String x:Key="Debug.CaptureDiagnostics" xml:space="preserve">Capture and decoding diagnostics</sys:String>
   <sys:String x:Key="Debug.LiveFrameAt" xml:space="preserve">Live video · Frame {0} · {1}</sys:String>
@@ -1877,7 +1841,6 @@ Startup configuration · {3}</sys:String>
   <sys:String x:Key="Settings.SaveFailedReason" xml:space="preserve">Save incomplete: {0}</sys:String>
   <sys:String x:Key="Settings.StationCodeRequired" xml:space="preserve">Enter the workstation code.</sys:String>
   <sys:String x:Key="Settings.StationCodeInvalid" xml:space="preserve">Use 1 to 256 characters in the workstation code and remove any control characters.</sys:String>
-  <sys:String x:Key="Settings.BackupDirectoryInvalid" xml:space="preserve">Select the full path to a backup folder this workstation can access.</sys:String>
   <sys:String x:Key="Settings.RcsTargetInvalid" xml:space="preserve">The RCS service address is invalid. Enter a full HTTP or HTTPS address ending in /rcs/sorter/api.</sys:String>
   <sys:String x:Key="Settings.CameraCodeInvalid" xml:space="preserve">Enter a valid value for {0}. Use a different code for each camera.</sys:String>
   <sys:String x:Key="Settings.CameraIpInvalid" xml:space="preserve">Enter the camera’s full IPv4 address. Use a different address for each camera.</sys:String>
@@ -1911,35 +1874,17 @@ Startup configuration · {3}</sys:String>
   <sys:String x:Key="Settings.ChangeActivation" xml:space="preserve">When it applies</sys:String>
   <sys:String x:Key="Management.MinutesLeft" xml:space="preserve">{0} minutes of access remaining</sys:String>
   <sys:String x:Key="Settings.BusinessReadOnly" xml:space="preserve">Business parameters are read-only</sys:String>
-  <sys:String x:Key="Ops.BackupAndRestore" xml:space="preserve">Backup and restore</sys:String>
-  <sys:String x:Key="Ops.BackupAndRestoreHelp" xml:space="preserve">Create, verify, export or delete a complete backup. Restore from offline maintenance.</sys:String>
-  <sys:String x:Key="Ops.BackupNow" xml:space="preserve">Back up now</sys:String>
-  <sys:String x:Key="Ops.ChooseBackupDirectory" xml:space="preserve">Change folder…</sys:String>
-  <sys:String x:Key="Ops.BackupPausing" xml:space="preserve">Pausing the workstation and waiting for active work to finish before backing up.</sys:String>
   <sys:String x:Key="Ops.ActiveExceptions" xml:space="preserve">Exceptions to review</sys:String>
   <sys:String x:Key="Ops.RecoverLeft" xml:space="preserve">Clear left position block</sys:String>
   <sys:String x:Key="Ops.RecoverRight" xml:space="preserve">Clear right position block</sys:String>
   <sys:String x:Key="Ops.ConfirmRestoreHandoff" xml:space="preserve">Confirm restore handoff</sys:String>
-  <sys:String x:Key="BackupSet.Directory" xml:space="preserve">Complete backup folder</sys:String>
-  <sys:String x:Key="BackupSet.Time" xml:space="preserve">Time</sys:String>
-  <sys:String x:Key="BackupSet.Size" xml:space="preserve">Size (bytes)</sys:String>
-  <sys:String x:Key="BackupSet.Status" xml:space="preserve">Integrity</sys:String>
-  <sys:String x:Key="BackupSet.ExportTo" xml:space="preserve">Export to…</sys:String>
-  <sys:String x:Key="BackupSet.Delete" xml:space="preserve">Delete…</sys:String>
-  <sys:String x:Key="BackupSet.InspectExport" xml:space="preserve">Check export result</sys:String>
-  <sys:String x:Key="BackupSet.InspectDeletion" xml:space="preserve">Check deletion result</sys:String>
-  <sys:String x:Key="BackupSet.ContinueDeletion" xml:space="preserve">Continue original deletion…</sys:String>
   <sys:String x:Key="Maintenance.Title" xml:space="preserve">Offline maintenance</sys:String>
   <sys:String x:Key="Maintenance.RepairConfig" xml:space="preserve">Repair configuration and startup</sys:String>
   <sys:String x:Key="Maintenance.RepairConfigHelp" xml:space="preserve">Check this station’s configuration. Restore the last effective settings if needed, then retry startup.</sys:String>
   <sys:String x:Key="Maintenance.CheckStartup" xml:space="preserve">Open startup repair</sys:String>
-  <sys:String x:Key="Maintenance.RestoreOrRollback" xml:space="preserve">Restore a backup or roll back</sys:String>
-  <sys:String x:Key="Maintenance.RestoreOrRollbackHelp" xml:space="preserve">Switch to the previous installed version.</sys:String>
-  <sys:String x:Key="Maintenance.RestoreBackup" xml:space="preserve">Restore a backup</sys:String>
-  <sys:String x:Key="Maintenance.RestoreBackupHelp" xml:space="preserve">Select a complete backup and verify the restore destination.</sys:String>
   <sys:String x:Key="Maintenance.RollbackPrevious" xml:space="preserve">Roll back to previous release</sys:String>
   <sys:String x:Key="Maintenance.ExportLogs" xml:space="preserve">Export diagnostic logs</sys:String>
-  <sys:String x:Key="Maintenance.ExportLogsHelp" xml:space="preserve">Save a ZIP with a runtime log summary and recent maintenance results.</sys:String>
+  <sys:String x:Key="Maintenance.ExportLogsHelp" xml:space="preserve">Save runtime logs, station configuration, and recent maintenance results in a ZIP.</sys:String>
   <sys:String x:Key="Maintenance.ExportZip" xml:space="preserve">Export ZIP…</sys:String>
   <sys:String x:Key="Maintenance.Uninstall" xml:space="preserve">Uninstall software</sys:String>
   <sys:String x:Key="Maintenance.UninstallHelp" xml:space="preserve">Open the standalone uninstaller to review what will be removed.</sys:String>
@@ -1952,7 +1897,7 @@ Startup configuration · {3}</sys:String>
   <sys:String x:Key="Maintenance.ActionFailed" xml:space="preserve">Maintenance could not finish. {0}</sys:String>
   <sys:String x:Key="Maintenance.CheckConfig" xml:space="preserve">Check configuration</sys:String>
   <sys:String x:Key="Maintenance.CheckPassed" xml:space="preserve">The current configuration passed validation.</sys:String>
-  <sys:String x:Key="Maintenance.CheckFailed" xml:space="preserve">Could not read the configuration. Check the paths and error details or restore a complete backup through offline maintenance.</sys:String>
+  <sys:String x:Key="Maintenance.CheckFailed" xml:space="preserve">Configuration could not be read. Check the folder and error details, or restore the last working configuration in Offline Maintenance.</sys:String>
   <sys:String x:Key="Maintenance.ResetDefault" xml:space="preserve">Restore baseline settings</sys:String>
   <sys:String x:Key="Maintenance.ResetDefaultHelp" xml:space="preserve">Replace pending changes with this station’s last effective settings. Existing configuration records and business data are preserved.</sys:String>
   <sys:String x:Key="Maintenance.ResetComplete" xml:space="preserve">The station’s startup baseline is ready. The configuration will be checked when startup is retried.</sys:String>
@@ -1961,13 +1906,8 @@ Startup configuration · {3}</sys:String>
   <sys:String x:Key="Maintenance.DataDirectory" xml:space="preserve">Data folder</sys:String>
   <sys:String x:Key="Maintenance.ActionUnavailable" xml:space="preserve">This action is unavailable. First check the configuration or the previous operation result.</sys:String>
   <sys:String x:Key="Maintenance.RollbackHelp" xml:space="preserve">Switch the program version and keep the database, configuration, and original requests.</sys:String>
-  <sys:String x:Key="Maintenance.RollbackBackupDestination" xml:space="preserve">Complete backup before rollback</sys:String>
   <sys:String x:Key="Maintenance.RollbackReady" xml:space="preserve">A default backup destination is selected. Review the previous release to proceed.</sys:String>
   <sys:String x:Key="Maintenance.CheckRollback" xml:space="preserve">Check rollback readiness</sys:String>
-  <sys:String x:Key="Maintenance.RestoreBackupFile" xml:space="preserve">Complete backup database</sys:String>
-  <sys:String x:Key="Maintenance.SelectBackup" xml:space="preserve">Select complete backup…</sys:String>
-  <sys:String x:Key="Maintenance.RestoreDestination" xml:space="preserve">Restore to a new folder</sys:String>
-  <sys:String x:Key="Maintenance.RestoreChoosePaths" xml:space="preserve">Select a complete backup and a new folder, or check the previous restore result.</sys:String>
   <sys:String x:Key="Ops.ReviewLeftTitle" xml:space="preserve">Review the unresolved left-lane request</sys:String>
   <sys:String x:Key="Ops.ReviewRightTitle" xml:space="preserve">Review the unresolved right-lane request</sys:String>
   <sys:String x:Key="Ops.LaneStillDisabling" xml:space="preserve">Disable this lane on the workstation. You can record the original request review here once the lane is disabled.</sys:String>
@@ -2103,8 +2043,6 @@ Source evidence: {3}</sys:String>
   <sys:String x:Key="Settings.PreferenceSaveReadFailed" xml:space="preserve">Could not read the saved preference. Fix the file or its permissions before saving.</sys:String>
   <sys:String x:Key="Work.PauseTimeout" xml:space="preserve">The pause command timed out. Refresh to check the current status.</sys:String>
   <sys:String x:Key="Work.PauseCheckStatus" xml:space="preserve">Could not confirm the pause. Refresh to check the current status.</sys:String>
-  <sys:String x:Key="Ops.BackupAwaitingResult" xml:space="preserve">Check the backup result</sys:String>
-  <sys:String x:Key="Ops.BackupStatusLoading" xml:space="preserve">Reading backup status. Please wait.</sys:String>
   <sys:String x:Key="Settings.ActivateAfterSave" xml:space="preserve">Confirm the configuration was saved before applying pending settings.</sys:String>
   <sys:String x:Key="Work.StatusCurrent" xml:space="preserve">Status current</sys:String>
   <sys:String x:Key="Settings.ActivationIncompleteWork" xml:space="preserve">Jobs, scans or device maintenance are still pending. Check the records before starting.</sys:String>
@@ -2116,12 +2054,9 @@ Source evidence: {3}</sys:String>
   <sys:String x:Key="Ops.LogRangePrefix" xml:space="preserve">Available logs (local time): </sys:String>
   <sys:String x:Key="Ops.LogRangeHelp" xml:space="preserve">. Logs outside this range may be incomplete. Check site records when investigating incidents.</sys:String>
   <sys:String x:Key="Ops.RefreshLogMode" xml:space="preserve">Reading the current log mode. Please wait.</sys:String>
-  <sys:String x:Key="BackupSet.CheckDeletionFor" xml:space="preserve">Checking the backup deletion result for {0}</sys:String>
-  <sys:String x:Key="BackupSet.CheckDeletionResult" xml:space="preserve">Could not verify the deletion result. Check the record for this attempt.</sys:String>
   <sys:String x:Key="Setup.CheckRollback" xml:space="preserve">Check rollback result</sys:String>
   <sys:String x:Key="Setup.RepairRollbackEntry" xml:space="preserve">Repairing the system shortcuts for this rollback.</sys:String>
   <sys:String x:Key="Setup.ReadRollbackResult" xml:space="preserve">Checking the result of this rollback.</sys:String>
-  <sys:String x:Key="First.RestoreHandoffHelp" xml:space="preserve">Keep the station isolated and paused after switching to the verified recovery directory. Check requests, parcels, devices and the last number used before enabling feeding.</sys:String>
   <sys:String x:Key="First.CheckPreviousSave" xml:space="preserve">Select Reload configuration to check the previous save. Your entries are kept.</sys:String>
   <sys:String x:Key="First.CheckPreviousSaveStatus" xml:space="preserve">Reload the configuration to check the save. Current configuration status: {0}.</sys:String>
   <sys:String x:Key="First.ConfigurationSavePending" xml:space="preserve">Reload to check the save</sys:String>
@@ -2138,4 +2073,25 @@ Current check:
   <sys:String x:Key="Maintenance.NoLastGood" xml:space="preserve">No previous working configuration is available.</sys:String>
   <sys:String x:Key="Maintenance.ConfirmLastGood" xml:space="preserve">Restore the last working configuration and discard pending changes?</sys:String>
   <sys:String x:Key="Maintenance.LastGoodRestored" xml:space="preserve">Configuration restored. Restart the workstation to apply it.</sys:String>
+  <sys:String x:Key="Param.RetentionDaysHelp" xml:space="preserve">Keep completed records and images for 7–30 days.</sys:String>
+  <sys:String x:Key="Param.RetentionScheduleHelp" xml:space="preserve">Restart to apply retention settings. Cleanup checks completed records daily.</sys:String>
+  <sys:String x:Key="Param.RetentionEnabledHelp" xml:space="preserve">Automatically remove expired completed records and their images.</sys:String>
+  <sys:String x:Key="Field.Fault.RESTORE.Title" xml:space="preserve">Recovery record needs review</sys:String>
+  <sys:String x:Key="Field.Fault.RESTORE.Symptom" xml:space="preserve">This station has a historical recovery record that needs review.</sys:String>
+  <sys:String x:Key="Field.Fault.RESTORE.Actions" xml:space="preserve">Keep the station stopped. Ask support to check its data and installation registration.</sys:String>
+  <sys:String x:Key="Field.Fault.RESTORE.Escalate" xml:space="preserve">Send support the diagnostic package and the original recovery record.</sys:String>
+  <sys:String x:Key="Param.StorageLocations" xml:space="preserve">Storage locations</sys:String>
+  <sys:String x:Key="Param.StorageConfigFolder" xml:space="preserve">Configuration folder</sys:String>
+  <sys:String x:Key="Param.StorageDataFolder" xml:space="preserve">Data folder</sys:String>
+  <sys:String x:Key="Param.StorageRecordsUnit" xml:space="preserve">records</sys:String>
+  <sys:String x:Key="Param.StorageDaysUnit" xml:space="preserve">days</sys:String>
+  <sys:String x:Key="Param.StorageHourUnit" xml:space="preserve">h</sys:String>
+  <sys:String x:Key="Param.StorageArchiveHint" xml:space="preserve">Default 200 records. Range 1–10,000. Archived records remain searchable.</sys:String>
+  <sys:String x:Key="Param.StorageReserveHint" xml:space="preserve">Default 512 MiB. Range 1–1,048,576 MiB. The station pauses new admissions below this reserve.</sys:String>
+  <sys:String x:Key="Param.StorageReserveSimpleHint" xml:space="preserve">The station pauses new admissions below this reserve. Range 1–1,048,576 MiB.</sys:String>
+  <sys:String x:Key="Param.StorageLogsHint" xml:space="preserve">Default 7 days. Range 1–3,650 days. Leave blank to rotate logs by size.</sys:String>
+  <sys:String x:Key="Param.StorageCleanup" xml:space="preserve">Automatic cleanup</sys:String>
+  <sys:String x:Key="Param.StorageSchedule" xml:space="preserve">Daily cleanup schedule</sys:String>
+  <sys:String x:Key="Param.StorageTimeZoneHint" xml:space="preserve">Schedules daily cleanup without changing shift times.</sys:String>
+  <sys:String x:Key="Param.StorageHourHint" xml:space="preserve">Default 03:00. Range 0–23 hours in the selected time zone.</sys:String>
 </ResourceDictionary>

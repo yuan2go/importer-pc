@@ -255,6 +255,10 @@ internal static partial class Program
                 if (smoke)
                 {
                     Capture("operations-workstation-page-switch-zh");
+                    Check(editor.NavigateToParameter("HistoryDays") && !editor.NavigateToParameter("BackupEnabled"),
+                        "storage parameters retain the history policy without a scheduled-backup page");
+                    await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                    Capture("pr15-ops-storage-zh");
                     PresentationPreferences.SaveLanguage(installation.Location.ApplicationId, "ru-RU");
                     await Until(() => UiText.Language == "ru-RU");
                     Check(editor.NavigateToParameter("WorkstationPage"), "localized technical page selector is reachable");
@@ -263,6 +267,11 @@ internal static partial class Program
                     await Until(() => Visuals(PageChoice()).OfType<TextBlock>().Any(text => text.Text == localeDefault) &&
                         Visuals(window).OfType<TextBlock>().Any(text => text.IsVisible && text.Text == UiText.Get("Page.WhenIdle")));
                     Capture("operations-workstation-page-switch-ru");
+                    Check(editor.NavigateToParameter("HistoryDays"), "localized history policy remains reachable");
+                    await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                    Capture("pr15-ops-storage-ru");
+                    Check(editor.NavigateToParameter("WorkstationPage"), "return to the workstation page preference");
+                    await Until(PageChoiceVisible);
                     var footer = Visuals(window).OfType<TextBlock>().Single(text =>
                         AutomationProperties.GetAutomationId(text) == "Parameters.FooterStatus");
                     var searchHint = Visuals(window).OfType<TextBlock>().Single(text =>
@@ -446,7 +455,11 @@ internal static partial class Program
                     if (smoke)
                     {
                         Capture("pr8-operations-maintenance-" + locale);
-                        if (locale is "zh-CN" or "ru-RU") Capture("pr11-ops-maintenance-clean-" + locale[..2]);
+                        if (locale is "zh-CN" or "ru-RU")
+                        {
+                            Capture("pr11-ops-maintenance-clean-" + locale[..2]);
+                            Capture("pr15-ops-maintenance-" + locale[..2]);
+                        }
                     }
                     Check(view.VerticalOffset == 0 && offline.ActualHeight >= 64 && footerText.Length == 2 &&
                         footerText[0].Text == UiText.Get("Ops.OpenOfflineAction") && footerText[1].Text == UiText.Get("Ops.OfflineMaintenanceScope") &&

@@ -25,17 +25,19 @@ public sealed partial class ParameterSettingsControl
         Input(form, "供包台编码 *", m.Policy, "StationCode", "StationCode", station, UiText.Get("Param.StationCodeHint"));
         var data = Page(0, "数据与记录", ""); form = Form(data);
         Input(form, "运行记录归档阈值", m.Policy, "ResidentHistory", "ResidentHistory", data, "默认 200 条，范围 1～10000。超过阈值时归档已处理记录，归档后仍可查询。");
-        Input(form, "磁盘预留", m.Policy, "MinimumFreeMiB", "MinimumFreeMiB", data, m.DesktopProfile.ShowsCompactDiskReserveHint ? "新站默认512 MiB，1～1048576 MiB；低于此值拒绝新件并保留原责任。备份、原图及诊断仍分别核对实际所需空间，512 MiB不是长期容量配额。" : "剩余空间低于此值时暂停接收新包裹，1～1048576 MiB。");
-        Input(form, "日志最长保留时间", m.Policy, "DiagnosticLogDays", "DiagnosticLogDays", data, "默认7天，1～3650天；容量轮替可能更早删除日志，不保证至少保留7天。留空只按容量轮替，不删除业务库、原请求或回执。");
-        Input(form, "已结记录清理期限", m.Policy, "HistoryDays", "HistoryDays", data, "设置已结记录与抓拍图片的保留天数，7～30天。");
-        data.Body.Children.Add(Text("保留天数保存并重启后生效。启用自动清理后，后台每天检查已结记录。"));
+        Input(form, "磁盘预留", m.Policy, "MinimumFreeMiB", "MinimumFreeMiB", data, m.DesktopProfile.ShowsCompactDiskReserveHint ? "新站默认 512 MiB，范围 1～1048576 MiB。空间低于预留时暂停接收新包裹。" : "剩余空间低于此值时暂停接收新包裹，1～1048576 MiB。");
+        Input(form, "日志最长保留时间", m.Policy, "DiagnosticLogDays", "DiagnosticLogDays", data, "默认 7 天，范围 1～3650 天。留空时按日志容量轮替。");
+        Input(form, "已结记录清理期限", m.Policy, "HistoryDays", "HistoryDays", data, UiText.Get("Param.RetentionDaysHelp"));
+        var retentionHelp = Text("");
+        WorkstationLocalizationManager.Bind(retentionHelp, TextBlock.TextProperty, "Param.RetentionScheduleHelp");
+        data.Body.Children.Add(retentionHelp);
         if (m.DesktopProfile.UsesScanAndBarcodePolicy)
         {
             var cleanup = new CheckBox { MinHeight = 44 };
             WorkstationLocalizationManager.Bind(cleanup, ContentControl.ContentProperty, "Param.EnableCleanup");
             cleanup.SetBinding(CheckBox.IsCheckedProperty, new Binding(nameof(m.Policy.AutomaticHistoryCleanup)) { Source = m.Policy, Mode = BindingMode.TwoWay });
-            Field(Form(data), "自动清理", cleanup, "启用后自动清理过期的已结记录。", "AutomaticHistoryCleanup", data);
-            var schedule = AdvancedForm(data, "自动清理计划与执行预算");
+            Field(Form(data), "自动清理", cleanup, UiText.Get("Param.RetentionEnabledHelp"), "AutomaticHistoryCleanup", data);
+            var schedule = AdvancedForm(data, "自动清理时间");
             Choice(schedule, "清理时区", m.Policy, "CleanupTimeZoneId", TimeZoneInfo.GetSystemTimeZones().Select(z => z.Id).ToArray(), "CleanupTimeZoneId", data, "只用于安排每日清理，不改变业务时间或当前班次。");
             Input(schedule, "清理时刻", m.Policy, "CleanupHour", "CleanupHour", data, "默认3时，0～23时；当前时区下每日检查，条件不满足不强制清理。");
             if (RuntimeContext is { } cleanupContext)
@@ -46,7 +48,9 @@ public sealed partial class ParameterSettingsControl
             }
             else data.Body.Children.Add(Text(UiText.Get("Param.CleanupPlanNotRunning")));
         }
-        data.Body.Children.Add(Text("存储位置", true));
+        var locationHeading = Text("", true);
+        WorkstationLocalizationManager.Bind(locationHeading, TextBlock.TextProperty, "Param.StorageLocations");
+        data.Body.Children.Add(locationHeading);
         Readonly(data, "配置目录", m.Locations?.ConfigurationDirectory ?? "未取得配置目录。");
         Readonly(data, "数据目录", m.Locations?.DataDirectory ?? "未取得数据目录。");
         var display = Page(0, "显示偏好", m.DesktopProfile.UsesStationDisplayPreferences ? "设置本机窗口的打开方式和布局。" : "仅影响本机显示。");

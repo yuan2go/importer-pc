@@ -70,14 +70,14 @@ public sealed partial class ParcelStartupMaintenance(BusinessLaunch launch, Flow
         // Reading an editor cannot require all runtime parameters to be valid.
         // Only the identity needed to locate the original authority is required here.
         if (seed.ApplicationId != definition.Id || !ExtensionSchema.IsId(seed.StationId) || !Enum.IsDefined(seed.Mode))
-            throw new InvalidDataException("配置身份无法定位；可选择原配置/完整备份，不能猜测原业务目录");
+            throw new InvalidDataException("配置身份无法定位；请检查本站启动配置");
         var directory = Path.GetFullPath(Path.Combine(launch.DataRoot, seed.Mode.ToString(), seed.StationId, definition.Id));
         RecoveryFiles.RequireOrdinaryAncestors(directory);
         var file = Path.Combine(directory, "configuration.json");
         if (!File.Exists(file))
         {
             if (File.Exists(Path.Combine(directory, definition.Id + ".db")))
-                throw new InvalidDataException("原数据库存在但配置账缺失；保留原目录，通过完整备份恢复，不创建新账");
+                throw new InvalidDataException("原数据库存在但配置账缺失；请从离线维护恢复上次生效配置");
             return (seed, null, directory, file, seedHash);
         }
         var bytes = ReadBytes(file);
@@ -223,7 +223,7 @@ public sealed partial class ParcelStartupMaintenance(BusinessLaunch launch, Flow
             using var missingOwner = new ResourceLease(Path.GetFullPath(launch.ConfigurationDirectory), ["initial-configuration"]);
             if (ReadState().Hash != expectedHash) throw new InvalidOperationException("配置已由其他窗口改变；输入保留，重新读取比较");
             if (Directory.Exists(launch.DataRoot) && Directory.EnumerateFiles(launch.DataRoot, "*.db", SearchOption.AllDirectories).Any())
-                throw new InvalidOperationException("数据根已有原业务库，缺少原种子不能创建新身份；选择原配置或恢复完整备份，当前参数输入保留");
+                throw new InvalidOperationException("数据根已有原业务库，缺少原种子不能创建新身份；选择原配置或恢复上次生效配置，当前参数输入保留");
             var bootstrapErrors = definition.Validate(candidate);
             if (bootstrapErrors.Length != 0) throw new InvalidDataException(string.Join("; ", bootstrapErrors));
             await using var bootstrapFactory = factory(); candidate = bootstrapFactory.Normalize(candidate);
@@ -280,7 +280,7 @@ public sealed partial class ParcelStartupMaintenance(BusinessLaunch launch, Flow
         try
         {
             if (!ParcelStorageVolume.Plan(scratch, sources.Sum(p => new FileInfo(p).Length), 67108864).Fits)
-                throw new IOException("维护临时卷空间不足以无写入检查原库；保留原库，可先选择完整备份恢复到容量充足的新卷");
+                throw new IOException("维护临时卷空间不足以无写入检查原库；请释放维护卷空间后重试");
             foreach (var source in sources) File.Copy(source, Path.Combine(scratch, Path.GetFileName(source)), false);
             if (sources.Any(p => Wire.FileHash(p) != originalHashes[p]) || File.Exists(database + "-wal") != originalHashes.ContainsKey(database + "-wal"))
                 throw new IOException("读取期间原库发生变化；请关闭供包台后重新读取，原文件保留。");

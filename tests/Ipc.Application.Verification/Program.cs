@@ -79,6 +79,8 @@ if (args.Contains("--runtime-identity-boundary")) { await RuntimeIdentityBoundar
 if (args.Contains("--ordinary-runtime-startup")) { OrdinaryRuntimeStartup.Run(root); return; }
 if (args.Contains("--maintenance-launch-fence")) { if (!OperatingSystem.IsWindows()) throw new PlatformNotSupportedException("Windows named-pipe boundary required"); await MaintenanceLaunchFence.Run(); return; }
 if (args.Contains("--management-status-ownership")) { await StabilityRemediation.OwnedManagementStatus(workspace, root); return; }
+if (args.Contains("--last-good-configuration")) { await LastGoodConfigurationChecks.Run(root); return; }
+if (args.Contains("--retention-cleanup")) { await StabilityRemediation.Retention(workspace, root); return; }
 if (args.Contains("--state-journal")) { await StateJournalChecks.Run(workspace, root); return; }
 if (args.Contains("--read-cadence")) { await ReadCadenceChecks.Run(workspace, root); return; }
 if (args.Contains("--interrupted-scan-skip")) { await InterruptedScanSkipChecks.Run(workspace, root); return; }

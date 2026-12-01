@@ -15,7 +15,7 @@ internal static class ConfigurationAndPreferences
         var flow = new Ipc.Application.Sportmaster.SportmasterFlow();
         Check(flow.Validate(config with { Topology = config.Topology! with { Readers = null! }, DeferredConnections = [config.Reader.DeviceId] }).Length > 0,
             "missing topology collection returns configuration errors before connection validation");
-        Check(flow.Validate(config with { BackupSchedule = new(null!, 15, 5) }).Length > 0, "missing backup directory is a configuration error, not a null dereference");
+        Check(flow.Validate(config with { BackupSchedule = new(null!, 15, 5) }).Length == 0, "retired backup settings do not block the station configuration");
 
         await using var h = new ManualSupplyHarness(workspace, root, deferred: false, mode: RunMode.Simulation);
         await h.StartAsync(); await ManagementModeFixture.Authorize(h.App);

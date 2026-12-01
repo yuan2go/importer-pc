@@ -295,13 +295,13 @@ public sealed partial class ParameterSettingsControl : UserControl
         var draft = Model?.Readers.Concat(Model.Components).FirstOrDefault(d => path.StartsWith(d.InstanceId + "/", StringComparison.Ordinal));
         var line = new DockPanel { LastChildFill = true, VerticalAlignment = VerticalAlignment.Center };
         var unit = fieldKey switch { "ReadTimeoutMs" or "TimeoutMs" or "SessionLifetimeMs" or "request-timeout-ms" or "heartbeat-interval-ms" or "motion.still-ms" => "毫秒", "TargetEfficiencyDraft" => "件/小时", "ResidentHistory" or "QueueCapacity" => "条", "MaximumOperations" => "个", "MinimumFreeMiB" => "MiB", "DiagnosticLogDays" or "HistoryDays" => "天", "BackupIntervalMinutes" => "分钟", "BackupMaximumSets" or "CleanupMaximumBackupSets" => "份", "CleanupHour" => "时", _ => SectionLayout ? draft?.Parameters.FirstOrDefault(p => p.Field.Key == fieldKey)?.Field.Unit ?? "" : "" };
-        if (unit.Length > 0) { var suffix = Text(unit); suffix.Margin = new(8, 0, 0, 0); suffix.VerticalAlignment = VerticalAlignment.Center; DockPanel.SetDock(suffix, Dock.Right); line.Children.Add(suffix); }
+        if (unit.Length > 0) { var suffix = Text(unit); WorkstationLocalizationManager.BindAuthored(suffix, TextBlock.TextProperty, unit); suffix.Margin = new(8, 0, 0, 0); suffix.VerticalAlignment = VerticalAlignment.Center; DockPanel.SetDock(suffix, Dock.Right); line.Children.Add(suffix); }
         line.Children.Add(control);
         FrameworkElement entry = line;
         if (SectionLayout && unit.Length > 0 && control is TextBox number)
         {
             var suffix = (TextBlock)line.Children[0]; line.Children.Remove(suffix);
-            suffix.Text = unit == "毫秒" ? "ms" : unit;
+            if (unit == "毫秒") suffix.Text = "ms";
             suffix.Margin = new(0, 0, 12, 0); suffix.HorizontalAlignment = HorizontalAlignment.Right;
             suffix.IsHitTestVisible = false;
             number.Padding = new(10, 0, 58, 0);
@@ -424,7 +424,7 @@ public sealed partial class ParameterSettingsControl : UserControl
     void Readonly(ObjectPage page, string label, string value)
     {
         var row = new StackPanel();
-        var caption = Text(label); caption.Margin = new(0, 0, 0, 4); row.Children.Add(caption);
+        var caption = Text(label); WorkstationLocalizationManager.BindAuthored(caption, TextBlock.TextProperty, label); caption.Margin = new(0, 0, 0, 4); row.Children.Add(caption);
         var box = new TextBox { Text = value, IsReadOnly = true, TextWrapping = TextWrapping.Wrap, MinHeight = 28, Padding = new(0), BorderThickness = new(0), Background = Brushes.Transparent };
         AutomationProperties.SetName(box, label); row.Children.Add(box); page.Body.Children.Add(Card(row));
     }

@@ -147,11 +147,12 @@ internal static class CustodyAndIsolationChecks
     }
     static void TextAndSchemas(string workspace)
     {
-        foreach (var key in new[] { "private_key", "private-key", "privatekey", "token" })
-            Check(!DiagnosticText.Protect(key + "=SYNTHETIC_SECRET").Contains("SYNTHETIC_SECRET", StringComparison.Ordinal), "plain diagnostic masks " + key);
-        Check(!DiagnosticText.Protect("{\"token\":\"FIRST_SECRET\",\"token\":\"SECOND_SECRET\"}").Contains("SECRET", StringComparison.Ordinal), "duplicate JSON keys neither crash redaction nor expose their values");
-        var uri = "https://synthetic-user:" + new string('s', 17000) + "@example.invalid/failure";
-        Check(!WindowsInstallationError.Capture(new IOException(uri)).Message.Contains("synthetic-user", StringComparison.Ordinal), "installation diagnostic redacts complete credential syntax before applying its length limit");
+        const string url = "http://synthetic-user:keep@192.0.2.35:18849/rcs?token=keep";
+        Check(DiagnosticText.Protect(url) == url, "plain diagnostics preserve complete service URLs");
+        Check(!DiagnosticText.Protect("{\"password\":\"FIRST_SECRET\",\"password\":\"SECOND_SECRET\"}").Contains("SECRET", StringComparison.Ordinal),
+            "duplicate password keys neither crash logging nor expose a password");
+        Check(WindowsInstallationError.Capture(new IOException(url)).Message.Contains(url, StringComparison.Ordinal),
+            "installation diagnostics retain the endpoint and error text");
         Check(ChineseInterfaceText.Notice("remote-id=UntrustedObservation-42") == "remote-id=UntrustedObservation-42", "translation preserves opaque remote identifiers");
         Check(!ChineseInterfaceText.Notice("Transport/protocol facts do not establish business acceptance").Contains("RCS", StringComparison.Ordinal), "generic uncertain transport evidence does not claim a specific subsystem");
         Check(!QueryTime.DisplayNotice("现存日志记录时间：。早于首条/晚于末条的请求范围无法证明完整；无记录不等于无异常。").Contains("已清理", StringComparison.Ordinal), "missing logs remain unconfirmed instead of being declared deleted");

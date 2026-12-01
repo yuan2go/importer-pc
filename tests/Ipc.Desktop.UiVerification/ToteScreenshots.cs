@@ -36,6 +36,7 @@ static partial class Program
             var taskValues = Visuals<TextBlock>(page).Where(text =>
                 text.GetBindingExpression(TextBlock.TextProperty)?.ParentBinding.Path?.Path
                     is nameof(SupplyStationPositionViewModel.WaveNo) or nameof(SupplyStationPositionViewModel.TaskId)).ToArray();
+            foreach (var value in taskValues) value.GetBindingExpression(TextBlock.TextProperty)!.UpdateTarget();
             if (taskValues.Length != 4 || taskValues.Any(text => !text.IsVisible || text.Text != UiText.Get("Common.Expired")) ||
                 retries.Any(button => !button.IsVisible || !button.IsEnabled || !Equals(button.Content, UiText.Get("Work.RetryConnection"))) ||
                 Visuals<Button>(page).Any(button => button.IsVisible &&

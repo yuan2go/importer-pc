@@ -1,7 +1,6 @@
 using Ipc.Application.Contracts;
 using Ipc.Application.ParcelFlow;
 using Ipc.Platform;
-using Ipc.Product;
 namespace Ipc.Assembly;
 
 static class ParcelCli
@@ -143,11 +142,6 @@ static class ParcelCli
         {
             ParcelRecovery.Restore(map["--file"], map["--destination"]);
             Console.WriteLine(Wire.Encode(new { Status = "RestoredIsolated", Admission = "Reconcile original external stages before resume" })); return true;
-        }
-        if (map["--action"] == "extension-check")
-        {
-            var dependencies = map.TryGetValue("--dependency-files", out var file) ? Wire.Decode<string[]>(File.ReadAllText(file)) : [];
-            Console.WriteLine(Wire.Encode(ExtensionBuildCheck.Inspect(map["--file"], map["--extension-trust"], mode, dependencies))); return true;
         }
         var paths = MachineRuntimePolicy.ExtensionPaths(mode, map.GetValueOrDefault("--extension-root"), map.GetValueOrDefault("--extension-trust"));
         if (map["--action"] is "extension-install" or "extension-recover" or "extension-uninstall")

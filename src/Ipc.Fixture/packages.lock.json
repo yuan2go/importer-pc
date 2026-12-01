@@ -64,8 +64,7 @@
       "ipc.integrations": {
         "type": "Project",
         "dependencies": {
-          "Ipc.Reference.Protocol": "[1.0.0, )",
-          "Ipc.Supply.Contracts": "[1.0.0, )"
+          "Ipc.Reference.Protocol": "[1.0.0, )"
         }
       },
       "ipc.platform": {
@@ -75,12 +74,6 @@
         "type": "Project",
         "dependencies": {
           "Ipc.Application.Contracts": "[1.0.0, )"
-        }
-      },
-      "Ipc.Supply.Contracts": {
-        "type": "Project",
-        "dependencies": {
-          "Ipc.Platform": "[1.0.0, )"
         }
       }
     }

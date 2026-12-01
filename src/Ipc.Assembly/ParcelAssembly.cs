@@ -5,13 +5,7 @@ namespace Ipc.Assembly;
 public static class ParcelAssembly
 {
     public static Ipc.Application.ParcelFlow.FlowDefinition Definition() =>
-#if SPORTMASTER
         new Ipc.Application.Sportmaster.SportmasterFlow();
-#elif DIRECTPLC
-        new Ipc.Application.DirectPlc.DirectPlcFlow();
-#else
-        new Ipc.Application.WcsToPlc.WcsToPlcFlow();
-#endif
 
     public static ProductCapabilityPolicy CreateCapabilityPolicy() => CreateCapabilityPolicy(Definition().Id);
 
@@ -19,7 +13,6 @@ public static class ParcelAssembly
     {
         if (!string.Equals(applicationId, Definition().Id, StringComparison.Ordinal))
             throw new ArgumentException("Capability policy belongs to another Application", nameof(applicationId));
-#if SPORTMASTER
         return new(applicationId, builtInOnly: true, supportsExternalExtensions: false, supportsLiveReload: true,
             allowedSimulationReaderDrivers: ["manual", "tcp-line"], excludedReferenceCatalogProviders: ["tcp-line"])
         {
@@ -27,18 +20,11 @@ public static class ParcelAssembly
             AllowsMixedVerificationProducts = true
 #endif
         };
-#else
-        return new(applicationId, builtInOnly: false, supportsExternalExtensions: true, supportsLiveReload: false);
-#endif
     }
 
     public static BuiltInCapabilityRegistry CreateCapabilityRegistry()
     {
-#if DIRECTPLC
-        var providers = BuiltInReferenceProviders.Create(null).ToList();
-#else
         var providers = BuiltInReferenceProviders.Create(b => new Ipc.Integrations.ReferenceWcs(b, BuiltInReferenceProviders.PeerDirectory(b))).ToList();
-#endif
 #if INCLUDE_HIKROBOT_MVS
         providers.Add(new BuiltInHikrobotReaderProvider());
 #endif
@@ -61,15 +47,7 @@ public static class ParcelAssembly
         var businessAssembly = Definition().GetType().Assembly;
         var compatibility = BusinessCompatibility.Read(businessAssembly);
         var factory = new ParcelCapabilityFactory(launch, compatibility, businessAssembly);
-#if SPORTMASTER
         var runtime = Ipc.Application.Sportmaster.SportmasterApplication.Create(launch, factory);
-#elif DIRECTPLC
-        var runtime = Ipc.Application.DirectPlc.DirectPlcApplication.Create(launch, factory);
-#elif WCSTOPLC
-        var runtime = Ipc.Application.WcsToPlc.WcsToPlcApplication.Create(launch, factory);
-#else
-#error A registered Application must be selected at build time.
-#endif
         runtime.ManagementPasswordSetupApproval = password => ParcelStartupServices.ManagementMode(launch).ConfigureManagementPasswordAsync(password);
         if (ProductDeploymentCatalog.Require(runtime.Id).UsesStrictWindowsStorage)
         {
@@ -91,13 +69,7 @@ public static class ParcelAssembly
 static class InstalledBusiness
 {
     public static BusinessAssembly Create() => new(
-#if SPORTMASTER
         "sportmaster",
-#elif DIRECTPLC
-        "direct-plc",
-#else
-        "wcs-to-plc",
-#endif
         ParcelAssembly.Create);
 }
 #endif

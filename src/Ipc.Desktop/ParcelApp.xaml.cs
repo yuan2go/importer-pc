@@ -11,27 +11,18 @@ namespace Ipc.Desktop;
 public partial class App : System.Windows.Application
 {
     IBusinessRuntime? runtime;
-#if SPORTMASTER
     Ipc.Operations.OperationsServer? operations;
-#endif
     ParcelStartupWindow startup = null!;
     DesktopLaunchOptions? selected;
     bool recoveryChild;
     string? languageNotice;
     CancellationTokenSource? fatalObservationStop;
     Task? fatalObservation;
-#if SPORTMASTER
     const string ApplicationId = "sportmaster";
-#elif DIRECTPLC
-    const string ApplicationId = "direct-plc";
-#else
-    const string ApplicationId = "wcs-to-plc";
-#endif
     static ProductDeploymentProfile DeploymentProfile { get; } = ProductDeploymentCatalog.Require(ApplicationId);
 
     protected override async void OnStartup(StartupEventArgs e)
     {
-#if SPORTMASTER
         if (DeploymentProfile.SupportsStandaloneOperationsTool && e.Args.Contains(InstallationIdentity.OperationsArgument, StringComparer.Ordinal))
         {
             base.OnStartup(e);
@@ -53,7 +44,6 @@ public partial class App : System.Windows.Application
             }
             return;
         }
-#endif
         if (InstallerCommandLine.IsQuiet(e.Args))
         {
             ShutdownMode = ShutdownMode.OnExplicitShutdown;
@@ -229,7 +219,6 @@ public partial class App : System.Windows.Application
             await Ipc.Application.ParcelFlow.Desktop.WorkstationEntry.BeginRuntimeAsync(application);
             var initial = await Task.Run(application.SnapshotAsync);
             crashDiagnostics.SetContext(initial.RuntimeId.ToString(), string.Join(",", initial.Devices?.Select(d => d.DeviceId + ":" + d.Epoch) ?? []), initial.State);
-#if SPORTMASTER
             try
             {
                 if (DeploymentProfile.SupportsStandaloneOperationsTool &&
@@ -240,24 +229,13 @@ public partial class App : System.Windows.Application
                         (IParcelPresentationSource)application, initial, application, () => ParcelStartupServices.Maintenance(launch));
             }
             catch (Exception error) { crashDiagnostics.Report("Operations.ReadOnlyEndpointUnavailable", error); }
-#endif
             var effective = initial.Configuration.Effective;
             crashDiagnostics.SetProgressFile(Path.Combine(launch.DataRoot, effective.Mode.ToString(), effective.StationId, effective.ApplicationId, "runtime-progress.json"));
             startup.Phase(UiText.Get("Startup.CreateWork"), UiText.Get("Startup.AppStatus") + initial.State + "\n" + string.Join("\n", initial.BlockingReasons), UiText.Get("Startup.RuntimeObtained") + initial.RuntimeId);
-#if SPORTMASTER
             var page = BusinessDesktopCatalog.ResolveWorkstationPage(ApplicationId, options.UiOverride, effective.WorkstationPage, DesktopLaunchOptions.DefaultUi(ApplicationId));
             var window = Ipc.Application.Sportmaster.Desktop.Presentation.Create(application, launch.View, launch.Layout, page, StopAsync,
                 followEffectivePage: options.UiOverride is null);
-#elif DIRECTPLC
-            var window = Ipc.Application.DirectPlc.Desktop.Presentation.Create(application, launch.View, launch.Layout);
-#else
-            var window = Ipc.Application.WcsToPlc.Desktop.Presentation.Create(application, launch.View, launch.Layout);
-#endif
-#if !SPORTMASTER
-            window.StopOwnerAsync = StopAsync;
-#endif
             if (window is Ipc.Application.ParcelFlow.Desktop.ShellWindow shell) shell.ReopenOwnerAsync = ReopenStopped;
-#if SPORTMASTER
             if (window is Ipc.Application.Sportmaster.Desktop.SupplyStationWindow station)
             {
                 station.ReopenOwnerAsync = ReopenStopped;
@@ -267,9 +245,6 @@ public partial class App : System.Windows.Application
                         Summary = summary, RcsReported = false });
                 if (languageNotice is not null) station.ViewModel.SetLanguagePreferenceNotice(languageNotice);
             }
-#else
-            if (InstallationIdentity.IsTest) window.Title = InstallationIdentity.DisplayName;
-#endif
             MainWindow = window; window.Show(); startup.AllowClose = true; startup.Close(); ShutdownMode = ShutdownMode.OnMainWindowClose;
         }
         catch (Exception ex) { await Failed(ex); }
@@ -327,9 +302,7 @@ public partial class App : System.Windows.Application
     }
     async Task StopAsync()
     {
-        #if SPORTMASTER
         if (operations is not null) { await operations.DisposeAsync(); operations = null; }
-#endif
         if (runtime is null) return;
         var stopping = runtime;
         if (ownedShutdown is null || ownedShutdown.IsFaulted || ownedShutdown.IsCanceled)

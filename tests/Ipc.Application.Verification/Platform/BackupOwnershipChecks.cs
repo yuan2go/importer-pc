@@ -15,7 +15,7 @@ internal static class BackupOwnershipChecks
         // DB14 validates recorded business identities. Exercise the generic ownership
         // fence with two identities that the current format actually supports.
         var owner = new Ipc.Application.Sportmaster.SportmasterFlow().Id;
-        var foreignOwner = new Ipc.Application.DirectPlc.DirectPlcFlow().Id;
+        var foreignOwner = "direct-plc";
         var backup = Path.Combine(root, "foreign.db");
         using (var repository = new ParcelRepository(Path.Combine(root, "source"), owner)) repository.Backup(backup);
         // A foreign current-format database is a boundary fixture, not development of another business module.

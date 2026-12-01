@@ -1,7 +1,6 @@
 using System.Reflection;
 using Ipc.Application.ParcelFlow;
 using Ipc.Platform;
-using Ipc.Supply;
 using Microsoft.Data.Sqlite;
 
 static class StorageBaseline
@@ -12,34 +11,24 @@ static class StorageBaseline
     {
         await CurrentStorageChecks.Run(workspace, root);
         var parcelRoot = Path.Combine(root, "baseline-parcel");
-        // DB14 also accepts the registered Direct PLC identity.
-        var applicationId = new Ipc.Application.DirectPlc.DirectPlcFlow().Id;
+        var applicationId = new Ipc.Application.Sportmaster.SportmasterFlow().Id;
         var parcelName = applicationId + ".db";
         var parcelFile = Path.Combine(parcelRoot, parcelName);
-        var supplyFile = Path.Combine(root, "baseline-supply", "station.db");
         using (var parcel = new ParcelRepository(parcelRoot, applicationId))
-        using (var supply = new SupplyStore(supplyFile))
         {
-            foreach (var owner in new object[] { parcel, supply })
-            {
-                var db = (SqliteConnection)owner.GetType().GetField("db", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(owner)!;
-                using var c = db.CreateCommand(); c.CommandText = "PRAGMA journal_mode";
-                Check((string?)c.ExecuteScalar() == "wal", owner.GetType().Name + " uses WAL");
-                c.CommandText = "PRAGMA synchronous";
-                Check(Convert.ToInt32(c.ExecuteScalar()) == 2, owner.GetType().Name + " uses synchronous=FULL");
-            }
-        }
-        foreach (var (name, file) in new[] { ("parcel", parcelFile), ("supply", supplyFile) })
-        {
-            using var db = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = file, Mode = SqliteOpenMode.ReadOnly, Pooling = false }.ToString()); db.Open();
+            var db = (SqliteConnection)typeof(ParcelRepository).GetField("db", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(parcel)!;
             using var c = db.CreateCommand();
-            c.CommandText = name == "parcel" ? "SELECT count(*) FROM platform_migrations WHERE version=$current" : "SELECT count(*) FROM schema_history WHERE id=6";
-            if (name == "parcel") c.Parameters.AddWithValue("$current", ParcelRepository.CurrentStorageVersion);
-            Check(Convert.ToInt32(c.ExecuteScalar()) == 1, name + " has exactly one current baseline identity");
-            c.CommandText = name == "parcel" ? "SELECT count(*) FROM platform_migrations" : "SELECT count(*) FROM schema_history";
-            Check(Convert.ToInt32(c.ExecuteScalar()) == 1, name + " contains no historical migration entries");
+            c.CommandText = "PRAGMA journal_mode";
+            Check((string?)c.ExecuteScalar() == "wal", "ParcelRepository uses WAL");
+            c.CommandText = "PRAGMA synchronous";
+            Check(Convert.ToInt32(c.ExecuteScalar()) == 2, "ParcelRepository uses synchronous=FULL");
+            c.CommandText = "SELECT count(*) FROM platform_migrations WHERE version=$current";
+            c.Parameters.AddWithValue("$current", ParcelRepository.CurrentStorageVersion);
+            Check(Convert.ToInt32(c.ExecuteScalar()) == 1, "Parcel has exactly one current baseline identity");
+            c.CommandText = "SELECT count(*) FROM platform_migrations";
+            Check(Convert.ToInt32(c.ExecuteScalar()) == 1, "Parcel contains no historical migration entries");
         }
-        Check(ParcelRepository.ReadStorageVersion(parcelFile, applicationId) == ParcelRepository.CurrentStorageVersion && SupplyStore.InspectReadOnly(supplyFile).FormatVersion == 6, "current readers accept fresh Parcel14/Supply6");
+        Check(ParcelRepository.ReadStorageVersion(parcelFile, applicationId) == ParcelRepository.CurrentStorageVersion, "current readers accept a fresh DB14");
         var analyzed = Path.Combine(root, "analyzed-current.db"); File.Copy(parcelFile, analyzed);
         using (var db = new SqliteConnection("Data Source=" + analyzed + ";Pooling=False"))
         { db.Open(); using var c = db.CreateCommand(); c.CommandText = "ANALYZE;"; c.ExecuteNonQuery(); }
@@ -53,26 +42,25 @@ static class StorageBaseline
             try { ParcelRepository.ReadStorageVersion(file, applicationId); throw new Exception("Unexpected schema accepted"); }
             catch (InvalidDataException) { Check(Wire.FileHash(file) == hash, "current schema refuses unknown and SQLite-lookalike objects without changing bytes: " + unexpected); }
         }
-        foreach (var parcel in new[] { true, false })
+        // A malformed version ledger must also be rejected read-only.
         {
-            var directory = Path.Combine(root, parcel ? "malformed-parcel-identity" : "malformed-supply-identity"); Directory.CreateDirectory(directory);
-            var file = Path.Combine(directory, parcel ? parcelName : "station.db");
-            File.Copy(parcel ? parcelFile : supplyFile, file);
+            var directory = Path.Combine(root, "malformed-parcel-identity"); Directory.CreateDirectory(directory);
+            var file = Path.Combine(directory, parcelName);
+            File.Copy(parcelFile, file);
             using (var db = new SqliteConnection("Data Source=" + file + ";Pooling=False"))
             {
                 db.Open(); using var c = db.CreateCommand();
-                c.CommandText = parcel ? "DROP TABLE platform_migrations; CREATE TABLE platform_migrations(unrecognized TEXT);" : "DROP TABLE schema_history; CREATE TABLE schema_history(unrecognized TEXT);";
+                c.CommandText = "DROP TABLE platform_migrations; CREATE TABLE platform_migrations(unrecognized TEXT);";
                 c.ExecuteNonQuery();
             }
             var hash = Wire.FileHash(file);
             try
             {
-                if (parcel) { using var denied = new ParcelRepository(directory, applicationId); }
-                else { using var denied = new SupplyStore(file); }
+                using var denied = new ParcelRepository(directory, applicationId);
                 throw new Exception("Malformed format identity accepted");
             }
-            catch (InvalidDataException ex) when (ex.Message.Contains(parcel ? "原文件已保留" : "请使用全新数据目录"))
-            { Check(Wire.FileHash(file) == hash, "malformed " + (parcel ? "Parcel" : "Supply") + " identity refuses with fresh-directory guidance and unchanged database bytes"); }
+            catch (InvalidDataException ex) when (ex.Message.Contains("原文件已保留"))
+            { Check(Wire.FileHash(file) == hash, "malformed Parcel identity refuses with fresh-directory guidance and unchanged database bytes"); }
         }
         var brokenRoot = Path.Combine(root, "missing-index"); Directory.CreateDirectory(brokenRoot);
         var broken = Path.Combine(brokenRoot, parcelName); File.Copy(parcelFile, broken);

@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Automation;
+using Ipc.Presentation.Wpf;
 
 namespace Ipc.Application.ParcelFlow.Desktop;
 
@@ -26,29 +27,34 @@ public sealed partial class ParameterSettingsControl
         if (FirstConfiguration || Audience == Ipc.Application.Contracts.SmParameterAudience.Field) return;
         var target = new ParameterDiagnosticTarget(draft.InstanceId, draft.Kind == "observation" ? draft.Target : null, page.Title);
         var row = new DockPanel();
-        var diagnostic = new Button { Content = "连接诊断", MinHeight = 44, VerticalAlignment = VerticalAlignment.Top, Margin = new(16, 0, 0, 0) };
-        AutomationProperties.SetName(diagnostic, page.Title + "连接诊断");
+        var diagnostic = new Button { MinHeight = 44, VerticalAlignment = VerticalAlignment.Top, Margin = new(16, 0, 0, 0) };
         diagnostic.Click += (_, _) => DiagnosticsRequested?.Invoke(this, target);
         DockPanel.SetDock(diagnostic, Dock.Right); row.Children.Add(diagnostic);
         var summary = Text(""); summary.FontWeight = UiTypography.Emphasis; summary.Margin = new(0, 0, 0, 6);
         AutomationProperties.SetAutomationId(summary, draft.InstanceId + "/RuntimeSummary");
         var address = new TextBox { IsReadOnly = true, TextWrapping = TextWrapping.Wrap, BorderThickness = new(0), Background = System.Windows.Media.Brushes.Transparent, MinHeight = 0, Padding = new(0), FontSize = UiTypography.Label };
-        AutomationProperties.SetName(address, "当前运行地址");
         var notice = Text(""); notice.FontSize = UiTypography.Label; notice.Margin = new(0, 8, 0, 0);
         var main = new StackPanel(); main.Children.Add(summary); main.Children.Add(address); main.Children.Add(notice); row.Children.Add(main);
         void Update()
         {
-            var state = RuntimeContext?.ParameterConnection(target) ?? new ParameterConnectionPresentation("尚未启动", "", "", "这里修改的是待保存的设置；连接状态在软件启动后查看。", "neutral");
+            var state = RuntimeContext?.ParameterConnection(target) ?? new ParameterConnectionPresentation(
+                UiText.Get("Runtime.WaitToStart"), "", "", UiText.Get("Runtime.CheckAfterStart"), "neutral");
             summary.Text = state.Status;
             summary.SetResourceReference(TextBlock.ForegroundProperty, state.Tone switch { "ready" => "Success", "warning" => "Warning", _ => "Muted" });
-            address.Text = state.Address.Length == 0 ? "" : "运行地址：" + state.Address;
+            address.Text = state.Address.Length == 0 ? "" : UiText.Format("Runtime.Address", state.Address);
             address.Visibility = state.Address.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
             notice.Text = state.Notice; notice.Visibility = state.Notice.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
             notice.SetResourceReference(TextBlock.ForegroundProperty, state.Tone == "warning" ? "Warning" : "Muted");
             diagnostic.IsEnabled = RuntimeContext is not null && DiagnosticsRequested is not null;
-            diagnostic.ToolTip = diagnostic.IsEnabled ? "查看当前运行中的连接状态，不会发送业务请求。" : "软件启动后才能查看连接状态。";
+            diagnostic.Content = UiText.Get("Runtime.ConnectionDiagnostics");
+            AutomationProperties.SetName(diagnostic, UiText.Format("Runtime.DiagnosticName", target.Label));
+            AutomationProperties.SetName(address, UiText.Get("Runtime.AddressLabel"));
+            diagnostic.ToolTip = UiText.Get(diagnostic.IsEnabled ? "Runtime.DiagnosticTooltip" : "Runtime.CheckAfterStart");
             ToolTipService.SetShowOnDisabled(diagnostic, true);
         }
+        EventHandler<PropertyChangedEventArgs> localize = (_, _) => Update();
+        PropertyChangedEventManager.AddHandler(UiText.Current, localize, "Item[]");
+        unsubscribe.Add(() => PropertyChangedEventManager.RemoveHandler(UiText.Current, localize, "Item[]"));
         runtimeUpdates.Add(Update); Update(); var status = Card(row); status.Margin = new(0, 8, 0, 4); page.Body.Children.Add(status);
     }
 }

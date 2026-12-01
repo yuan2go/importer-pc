@@ -36,20 +36,19 @@ public partial class ParcelViewModel(IParcelApplication application, string titl
     public ParcelOperation? CurrentAt(string position) => Snapshot?.Positions?.SingleOrDefault(p => p.Id == position)?.CurrentOperation is { } id
         ? Snapshot.Operations.SingleOrDefault(x => x.Id == id && (x.PositionId ?? "main") == position) : null;
     public string BlockingReasons => !Fresh ? ReadStatus : string.Join("\n", (Snapshot?.BlockingReasons ?? []).Select(ChineseInterfaceText.Notice));
-    public string Status => !Fresh ? "状态已过期 · 仅供参考" : Snapshot?.State switch
+    public string Status => !Fresh ? UiText.Get("Work.StateExpired") : UiText.Get(Snapshot?.State switch
     {
-        "Ready" => "作业就绪",
-        "PartiallyReady" => "部分投递位可作业",
-        "Blocked" => "暂不可作业",
-        "Paused" => "已暂停供包",
-        "NotReady" => "暂不可作业",
-        "Starting" => "正在启动",
-        "Stopping" => "正在停止",
-        "Stopped" => "已停止",
-        null => "正在初始化",
-        var state => state
-    };
-    public string Health => !Fresh ? "设备旧状态已失效 · " + ReadStatus : string.Join("\n", Snapshot?.Health.Select(x => ParcelPresentation.Health(x, DateTimeOffset.UtcNow)) ?? []);
+        "Ready" => "Work.StatusReady",
+        "PartiallyReady" => "Work.StatusPartiallyReady",
+        "Blocked" or "NotReady" => "Work.StatusBlocked",
+        "Paused" => "Work.InductionPaused",
+        "Starting" => "Work.StatusStarting",
+        "Stopping" => "Work.StatusStopping",
+        "Stopped" => "Work.StatusStopped",
+        null => "Work.StatusInitializing",
+        _ => "Work.StateExpired"
+    });
+    public string Health => !Fresh ? UiText.Get("Work.DeviceStatusSyncing") : string.Join("\n", Snapshot?.Health.Select(x => ParcelPresentation.Health(x, DateTimeOffset.UtcNow)) ?? []);
     public Visibility LoginVisibility => Snapshot?.Configuration.Effective.Login is null ? Visibility.Collapsed : Visibility.Visible;
     public string OperatorSubject { get; set; } = "";
     public string Session => Snapshot?.Configuration.Effective.Login is null ? "本站未启用操作员登录，无需登录即可作业" : Snapshot.CurrentOperator is { } user ? "当前操作员：" + user.DisplayName + (user.Simulation ? " · 模拟身份" : " · " + user.Authority) : "等待操作员认证";
@@ -183,7 +182,7 @@ public partial class ParcelViewModel(IParcelApplication application, string titl
         if (retiredRuntimeIds.Contains(next.RuntimeId) || Snapshot is { } prior && next.RuntimeId == prior.RuntimeId && next.Revision < prior.Revision) return;
         if (next.PublishedTicks > 0 && (next.PublishedTicks > System.Diagnostics.Stopwatch.GetTimestamp() ||
             System.Diagnostics.Stopwatch.GetElapsedTime(next.PublishedTicks) >= TimeSpan.FromSeconds(3)))
-        { MarkReadFailure("收到的状态已过期，请等待更新，勿按旧结果投递。"); return; }
+        { MarkReadFailure(UiText.Get("Work.StatusReadTimeout")); return; }
         if (Snapshot is { } original && original.RuntimeId != next.RuntimeId)
         {
             globalOperationGeneration++; SetGlobalFeedback("");

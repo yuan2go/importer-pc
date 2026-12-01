@@ -107,8 +107,9 @@ public static class ParcelPresentation
     {
         var localOnly = health.Detail.Contains("local lifecycle", StringComparison.OrdinalIgnoreCase);
         var valid = health.Ready && health.ConfirmedAt <= now && health.ValidUntil > now;
-        var state = localOnly ? valid ? "客户端已启动，上游未确认" : "客户端未就绪，上游未确认" : valid ? "就绪（见来源证据）" : "未就绪或确认已过期";
-        return health.InstanceId + " · " + state + " · " + health.ConfirmedAt.ToLocalTime().ToString("HH:mm:ss") + "\n来源证据：" + health.Detail;
+        var state = UiText.Get(localOnly ? valid ? "Runtime.ClientStartedUnconfirmed" : "Runtime.ClientNotReady"
+            : valid ? "Runtime.ServiceReady" : "Runtime.ConnectionUnconfirmed");
+        return UiText.Format("Runtime.HealthEvidence", health.InstanceId, state, health.ConfirmedAt.ToLocalTime().ToString("HH:mm:ss"), health.Detail);
     }
 }
 

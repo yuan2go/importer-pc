@@ -733,7 +733,7 @@
   <sys:String x:Key="Work.ChuteNotYetAvailable" xml:space="preserve">本次处理中，尚未取得有效格口</sys:String>
   <sys:String x:Key="Work.CurrentChuteCopy" xml:space="preserve">本次有效格口，可选择复制</sys:String>
   <sys:String x:Key="Work.PreviousChuteStatus" xml:space="preserve">上一件：格口已取得 · 仅供查看</sys:String>
-  <sys:String x:Key="Work.StateExpired" xml:space="preserve">状态已失效</sys:String>
+  <sys:String x:Key="Work.StateExpired" xml:space="preserve">正在同步状态…</sys:String>
   <sys:String x:Key="Work.NoNewCode" xml:space="preserve">暂不能接收条码</sys:String>
   <sys:String x:Key="Work.ProcessingCurrent" xml:space="preserve">本次处理中</sys:String>
   <sys:String x:Key="Work.NotSentViewImage" xml:space="preserve">本次扫码未发送请求，可查看本次图片。</sys:String>
@@ -1392,8 +1392,8 @@
 来源提交 · {1}
 本站数据 · {2}
 启动配置 · {3}</sys:String>
-  <sys:String x:Key="Ops.StatusExpired" xml:space="preserve">状态已过期</sys:String>
-  <sys:String x:Key="Ops.Reconnecting" xml:space="preserve">工作站状态已过期。正在重新连接…</sys:String>
+  <sys:String x:Key="Ops.StatusExpired" xml:space="preserve">连接重连中</sys:String>
+  <sys:String x:Key="Ops.Reconnecting" xml:space="preserve">与工作站连接已中断，正在自动重连…</sys:String>
   <sys:String x:Key="Ops.OfflineConfirm" xml:space="preserve">请先完全关闭工作站。继续后将进入离线维护。</sys:String>
   <sys:String x:Key="Ops.ProductionLogs" xml:space="preserve">生产日志</sys:String>
   <sys:String x:Key="Ops.SimulationLogs" xml:space="preserve">模拟日志</sys:String>
@@ -1642,7 +1642,7 @@
   <sys:String x:Key="Field.Fault.STORAGE.Actions" xml:space="preserve">1 查看运维连接诊断　2 检查 D 盘　3 核对在途调用，保留业务记录。</sys:String>
   <sys:String x:Key="Field.Fault.STORAGE.Escalate" xml:space="preserve">持续失败时保留原文件和日志，联系维护人员。</sys:String>
   <sys:String x:Key="Field.Fault.HEALTH.Title" xml:space="preserve">设备或服务未就绪</sys:String>
-  <sys:String x:Key="Field.Fault.HEALTH.Symptom" xml:space="preserve">所需设备或服务未就绪，或连接状态已过期。</sys:String>
+  <sys:String x:Key="Field.Fault.HEALTH.Symptom" xml:space="preserve">设备或 RCS 服务未就绪，或连接已中断。</sys:String>
   <sys:String x:Key="Field.Fault.HEALTH.Actions" xml:space="preserve">1 查看故障来源　2 检查电源和线缆　3 核对网卡和实际地址。</sys:String>
   <sys:String x:Key="Field.Fault.HEALTH.Escalate" xml:space="preserve">序列号或 SDK 不符、反复离线、RCS 设置或协议有问题时，交实施人员。</sys:String>
   <sys:String x:Key="Field.StorageOn" xml:space="preserve">开启</sys:String>
@@ -2034,4 +2034,43 @@
   <sys:String x:Key="Runtime.CleanupWaitForReaders" xml:space="preserve">等待后台读取完成</sys:String>
   <sys:String x:Key="Runtime.CleanupCompleted" xml:space="preserve">本轮完成</sys:String>
   <sys:String x:Key="Runtime.CleanupIncomplete" xml:space="preserve">本轮未完成</sys:String>
+  <sys:String x:Key="Work.DeviceStatusSyncing" xml:space="preserve">设备状态同步中</sys:String>
+  <sys:String x:Key="Work.StatusReadTimeout" xml:space="preserve">状态同步超时，正在重新获取…</sys:String>
+  <sys:String x:Key="Work.WaitForStatusBeforeFeeding" xml:space="preserve">正在同步最新状态，请稍后再投递。</sys:String>
+  <sys:String x:Key="Work.RcsRefreshing" xml:space="preserve">RCS 服务连接状态待刷新，请稍候。</sys:String>
+  <sys:String x:Key="Work.ServiceRefreshing" xml:space="preserve">服务 {0} 的连接状态待刷新，请稍候。</sys:String>
+  <sys:String x:Key="Ops.ReadInterrupted" xml:space="preserve">工作站连接已中断，请稍候自动重连。</sys:String>
+  <sys:String x:Key="Ops.ControlRefreshRequired" xml:space="preserve">请刷新工作站状态后重试。</sys:String>
+  <sys:String x:Key="Work.StatusReady" xml:space="preserve">作业就绪</sys:String>
+  <sys:String x:Key="Work.StatusPartiallyReady" xml:space="preserve">部分工位可作业</sys:String>
+  <sys:String x:Key="Work.StatusBlocked" xml:space="preserve">暂不可作业</sys:String>
+  <sys:String x:Key="Work.StatusStarting" xml:space="preserve">正在启动</sys:String>
+  <sys:String x:Key="Work.StatusStopping" xml:space="preserve">正在停止</sys:String>
+  <sys:String x:Key="Work.StatusStopped" xml:space="preserve">已停止</sys:String>
+  <sys:String x:Key="Work.StatusInitializing" xml:space="preserve">正在初始化</sys:String>
+  <sys:String x:Key="Work.StatusNotRead" xml:space="preserve">尚未读取</sys:String>
+  <sys:String x:Key="Work.LastStatusRead" xml:space="preserve">最后成功读取：{0}</sys:String>
+  <sys:String x:Key="Work.StatusUpdated" xml:space="preserve">状态更新时间：{0}</sys:String>
+  <sys:String x:Key="Work.WaitForStartupChecks" xml:space="preserve">正在执行启动检查，请稍候。</sys:String>
+  <sys:String x:Key="Work.SmUnknownAction" xml:space="preserve">请核实格口结果，避免重复扫码。若本工位仍暂停提交，在「记录」中找到该件并联系维护。</sys:String>
+  <sys:String x:Key="Work.UnknownAction" xml:space="preserve">请将包裹暂放一旁，在「记录」中查找该件的格口结果，避免重复扫码。</sys:String>
+  <sys:String x:Key="Work.ConfigurationAction" xml:space="preserve">当前设置待确认。请解锁管理并完成启动检查，无法启动时使用启动修复。</sys:String>
+  <sys:String x:Key="Work.RestoreAction" xml:space="preserve">数据已恢复，请先完成接管检查再恢复供包。</sys:String>
+  <sys:String x:Key="Work.StorageAction" xml:space="preserve">存储空间或作业容量不足。请检查磁盘和备份，保留未完成的记录。</sys:String>
+  <sys:String x:Key="Work.HealthAction" xml:space="preserve">设备或服务未就绪，请检查设备和连接。</sys:String>
+  <sys:String x:Key="Work.PauseSafetyAction" xml:space="preserve">供包已暂停，确认现场安全后再恢复供包。软件暂停不是安全急停。</sys:String>
+  <sys:String x:Key="Work.SmReadyAction" xml:space="preserve">按本件格口投递。同一包裹放置期间只请求一次格口。</sys:String>
+  <sys:String x:Key="Work.ReadyAction" xml:space="preserve">按对应工位显示的本件格口投递。</sys:String>
+  <sys:String x:Key="Work.BlockedAction" xml:space="preserve">当前不能供包，请查看对应工位提示。</sys:String>
+  <sys:String x:Key="Runtime.ClientStartedUnconfirmed" xml:space="preserve">客户端已启动，上游未确认</sys:String>
+  <sys:String x:Key="Runtime.ClientNotReady" xml:space="preserve">客户端未就绪，上游未确认</sys:String>
+  <sys:String x:Key="Runtime.ConnectionUnconfirmed" xml:space="preserve">连接待确认</sys:String>
+  <sys:String x:Key="Runtime.HealthEvidence" xml:space="preserve">{0} · {1} · {2}
+来源证据：{3}</sys:String>
+  <sys:String x:Key="Runtime.ConnectionDiagnostics" xml:space="preserve">连接诊断</sys:String>
+  <sys:String x:Key="Runtime.DiagnosticName" xml:space="preserve">{0}连接诊断</sys:String>
+  <sys:String x:Key="Runtime.AddressLabel" xml:space="preserve">当前运行地址</sys:String>
+  <sys:String x:Key="Runtime.WaitToStart" xml:space="preserve">尚未启动</sys:String>
+  <sys:String x:Key="Runtime.CheckAfterStart" xml:space="preserve">启动软件后可查看设备连接。</sys:String>
+  <sys:String x:Key="Runtime.DiagnosticTooltip" xml:space="preserve">查看实时连接状态。</sys:String>
 </ResourceDictionary>

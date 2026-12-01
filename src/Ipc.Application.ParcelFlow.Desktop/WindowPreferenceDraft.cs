@@ -82,7 +82,7 @@ public partial class ParcelViewModel
     {
         SaveDisplayPreferences();
         WindowPreferenceStatus = SmPreferences.SaveSummary;
-        Message = HasPreferenceSaveFailure ? UiText.Get("Settings.SavedSeparately") + WindowPreferenceStatus : UiText.Get("Settings.LocalPreferencesApplied");
+        Message = HasPreferenceSaveFailure ? UiText.Get("Settings.SavedSeparately") + WindowPreferenceStatus : "";
         WindowPreferenceChanged();
         return Task.CompletedTask;
     }

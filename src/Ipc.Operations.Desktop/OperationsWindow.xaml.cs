@@ -166,7 +166,8 @@ public partial class OperationsWindow : Window
                 catch (OperationCanceledException) when (lifetime.IsCancellationRequested) { return; }
                 catch (Exception error)
                 {
-                    Invalidate("Ops.NotConnected", "Ops.OfflineExplanation");
+                    if (observedTicks == 0) Invalidate("Ops.NotConnected", "Ops.OfflineExplanation");
+                    else Invalidate("Ops.StatusExpired", "Ops.Reconnecting");
                     TechnicalText.Text = UiText.Get("Ops.LocalDiagnostic") + DiagnosticText.Protect(error.ToString());
                 }
             } while (await timer.WaitForNextTickAsync(lifetime.Token));

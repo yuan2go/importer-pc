@@ -157,7 +157,7 @@ public sealed class OperationsControlClient(OperationsInstallation installation)
         {
             var age = DateTimeOffset.UtcNow - reply.ProducedAt;
             if (age < TimeSpan.FromSeconds(-1) || age > OperationsProtocol.Freshness)
-                throw new InvalidDataException("控制状态已过期，请重新读取；不得据此执行动作。");
+                throw new InvalidDataException("请刷新工作站状态后重试。");
             result = (T)(object)(snapshot with { PublishedTicks = Stopwatch.GetTimestamp() - (long)(Math.Max(0, age.TotalSeconds) * Stopwatch.Frequency) });
         }
         return result!;

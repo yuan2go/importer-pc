@@ -160,6 +160,13 @@ public static class ChineseInterfaceText
     public static string Notice(string value)
     {
         if (value == "WorkstationPageEffective") return UiText.Get("Page.Effective");
+        if (value == "请刷新工作站状态后重试。") return UiText.Get("Ops.ControlRefreshRequired");
+        if (value == "工作站连接已中断，请稍候自动重连。") return UiText.Get("Ops.ReadInterrupted");
+        if (value == "RCS 服务连接状态待刷新，请稍候。") return UiText.Get("Work.RcsRefreshing");
+        const string service = "必需业务能力 ";
+        const string refreshing = "连接状态待刷新，请稍候。";
+        if (value.StartsWith(service, StringComparison.Ordinal) && value.EndsWith(refreshing, StringComparison.Ordinal))
+            return UiText.Format("Work.ServiceRefreshing", value[service.Length..^refreshing.Length]);
         const string invalidPage = "WorkstationPage: ";
         if (value.StartsWith(invalidPage, StringComparison.Ordinal)) return UiText.Format("Page.Invalid", value[invalidPage.Length..]);
         if (Enum.TryParse<ParcelInputBlockReason>(value, out var block) && value == block.ToString() && ParcelInputReasons.ActionableNotice(block) is { } notice) return UiText.Authored(notice);

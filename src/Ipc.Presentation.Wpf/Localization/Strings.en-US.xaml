@@ -733,7 +733,7 @@ After confirming, you can handle the next parcel.</sys:String>
   <sys:String x:Key="Work.ChuteNotYetAvailable" xml:space="preserve">Processing. A valid chute has not arrived yet.</sys:String>
   <sys:String x:Key="Work.CurrentChuteCopy" xml:space="preserve">Current valid chute. Select to copy.</sys:String>
   <sys:String x:Key="Work.PreviousChuteStatus" xml:space="preserve">Previous parcel: Chute assigned · View only</sys:String>
-  <sys:String x:Key="Work.StateExpired" xml:space="preserve">Status expired</sys:String>
+  <sys:String x:Key="Work.StateExpired" xml:space="preserve">Syncing status…</sys:String>
   <sys:String x:Key="Work.NoNewCode" xml:space="preserve">Barcodes cannot be accepted yet</sys:String>
   <sys:String x:Key="Work.ProcessingCurrent" xml:space="preserve">Current parcel processing</sys:String>
   <sys:String x:Key="Work.NotSentViewImage" xml:space="preserve">This scan did not send a request. You can view its image.</sys:String>
@@ -1392,8 +1392,8 @@ It may have been removed during cleanup.</sys:String>
 Source commit · {1}
 Station data · {2}
 Startup configuration · {3}</sys:String>
-  <sys:String x:Key="Ops.StatusExpired" xml:space="preserve">Status expired</sys:String>
-  <sys:String x:Key="Ops.Reconnecting" xml:space="preserve">Workstation status expired. Reconnecting…</sys:String>
+  <sys:String x:Key="Ops.StatusExpired" xml:space="preserve">Reconnecting</sys:String>
+  <sys:String x:Key="Ops.Reconnecting" xml:space="preserve">Connection to workstation interrupted. Reconnecting…</sys:String>
   <sys:String x:Key="Ops.OfflineConfirm" xml:space="preserve">Close the workstation completely before opening offline maintenance.</sys:String>
   <sys:String x:Key="Ops.ProductionLogs" xml:space="preserve">Production Logs</sys:String>
   <sys:String x:Key="Ops.SimulationLogs" xml:space="preserve">Simulation Logs</sys:String>
@@ -1642,7 +1642,7 @@ Startup configuration · {3}</sys:String>
   <sys:String x:Key="Field.Fault.STORAGE.Actions" xml:space="preserve">1 Open connection diagnostics.  2 Check drive D.  3 Review in-flight calls and keep the records.</sys:String>
   <sys:String x:Key="Field.Fault.STORAGE.Escalate" xml:space="preserve">If the issue persists, retain the files and logs and contact maintenance.</sys:String>
   <sys:String x:Key="Field.Fault.HEALTH.Title" xml:space="preserve">Device or service unavailable</sys:String>
-  <sys:String x:Key="Field.Fault.HEALTH.Symptom" xml:space="preserve">A required device or service is unavailable or its status has expired.</sys:String>
+  <sys:String x:Key="Field.Fault.HEALTH.Symptom" xml:space="preserve">A device or the RCS service is not ready, or the connection was interrupted.</sys:String>
   <sys:String x:Key="Field.Fault.HEALTH.Actions" xml:space="preserve">1 Identify the source.  2 Check power and cables.  3 Verify the network adapter and address.</sys:String>
   <sys:String x:Key="Field.Fault.HEALTH.Escalate" xml:space="preserve">Contact the implementation team for serial or SDK mismatches, repeated disconnects, or RCS setup and protocol issues.</sys:String>
   <sys:String x:Key="Field.StorageOn" xml:space="preserve">On</sys:String>
@@ -2034,4 +2034,43 @@ Next check: {0}</sys:String>
   <sys:String x:Key="Runtime.CleanupWaitForReaders" xml:space="preserve">Waiting for background reads</sys:String>
   <sys:String x:Key="Runtime.CleanupCompleted" xml:space="preserve">Cleanup completed</sys:String>
   <sys:String x:Key="Runtime.CleanupIncomplete" xml:space="preserve">Cleanup incomplete</sys:String>
+  <sys:String x:Key="Work.DeviceStatusSyncing" xml:space="preserve">Syncing device status</sys:String>
+  <sys:String x:Key="Work.StatusReadTimeout" xml:space="preserve">Status sync timed out. Retrying…</sys:String>
+  <sys:String x:Key="Work.WaitForStatusBeforeFeeding" xml:space="preserve">Status is syncing. Wait before feeding another parcel.</sys:String>
+  <sys:String x:Key="Work.RcsRefreshing" xml:space="preserve">The RCS connection status is refreshing. Please wait.</sys:String>
+  <sys:String x:Key="Work.ServiceRefreshing" xml:space="preserve">Connection status for {0} is refreshing. Please wait.</sys:String>
+  <sys:String x:Key="Ops.ReadInterrupted" xml:space="preserve">Workstation connection interrupted. It will reconnect automatically.</sys:String>
+  <sys:String x:Key="Ops.ControlRefreshRequired" xml:space="preserve">Refresh the workstation status before retrying.</sys:String>
+  <sys:String x:Key="Work.StatusReady" xml:space="preserve">Ready to work</sys:String>
+  <sys:String x:Key="Work.StatusPartiallyReady" xml:space="preserve">Some stations are ready</sys:String>
+  <sys:String x:Key="Work.StatusBlocked" xml:space="preserve">Work unavailable</sys:String>
+  <sys:String x:Key="Work.StatusStarting" xml:space="preserve">Starting</sys:String>
+  <sys:String x:Key="Work.StatusStopping" xml:space="preserve">Stopping</sys:String>
+  <sys:String x:Key="Work.StatusStopped" xml:space="preserve">Stopped</sys:String>
+  <sys:String x:Key="Work.StatusInitializing" xml:space="preserve">Initializing</sys:String>
+  <sys:String x:Key="Work.StatusNotRead" xml:space="preserve">Not yet read</sys:String>
+  <sys:String x:Key="Work.LastStatusRead" xml:space="preserve">Last successful read: {0}</sys:String>
+  <sys:String x:Key="Work.StatusUpdated" xml:space="preserve">Status updated: {0}</sys:String>
+  <sys:String x:Key="Work.WaitForStartupChecks" xml:space="preserve">Running startup checks. Please wait.</sys:String>
+  <sys:String x:Key="Work.SmUnknownAction" xml:space="preserve">Verify the chute result before scanning again. If submissions are still blocked at this station, find the parcel in Records and contact maintenance.</sys:String>
+  <sys:String x:Key="Work.UnknownAction" xml:space="preserve">Set the parcel aside and check its chute result in Records before scanning again.</sys:String>
+  <sys:String x:Key="Work.ConfigurationAction" xml:space="preserve">Settings are awaiting confirmation. Unlock management and complete the startup checks, or use Startup Repair if the app cannot start.</sys:String>
+  <sys:String x:Key="Work.RestoreAction" xml:space="preserve">Data is restored. Complete the handover checks before resuming feeding.</sys:String>
+  <sys:String x:Key="Work.StorageAction" xml:space="preserve">Storage or job capacity is low. Check disk space and backups, and keep unfinished records.</sys:String>
+  <sys:String x:Key="Work.HealthAction" xml:space="preserve">A device or service is not ready. Check the device and its connection.</sys:String>
+  <sys:String x:Key="Work.PauseSafetyAction" xml:space="preserve">Feeding is paused. Confirm the area is safe before resuming. A software pause does not replace an emergency stop.</sys:String>
+  <sys:String x:Key="Work.SmReadyAction" xml:space="preserve">Use the chute assigned to this parcel. Each placement gets one chute request.</sys:String>
+  <sys:String x:Key="Work.ReadyAction" xml:space="preserve">Use the chute displayed for this parcel at its station.</sys:String>
+  <sys:String x:Key="Work.BlockedAction" xml:space="preserve">Feeding is unavailable. Check the affected station for instructions.</sys:String>
+  <sys:String x:Key="Runtime.ClientStartedUnconfirmed" xml:space="preserve">Client started · Awaiting service confirmation</sys:String>
+  <sys:String x:Key="Runtime.ClientNotReady" xml:space="preserve">Client not ready · Awaiting service confirmation</sys:String>
+  <sys:String x:Key="Runtime.ConnectionUnconfirmed" xml:space="preserve">Awaiting connection confirmation</sys:String>
+  <sys:String x:Key="Runtime.HealthEvidence" xml:space="preserve">{0} · {1} · {2}
+Source evidence: {3}</sys:String>
+  <sys:String x:Key="Runtime.ConnectionDiagnostics" xml:space="preserve">Connection Diagnostics</sys:String>
+  <sys:String x:Key="Runtime.DiagnosticName" xml:space="preserve">{0} connection diagnostics</sys:String>
+  <sys:String x:Key="Runtime.AddressLabel" xml:space="preserve">Live address</sys:String>
+  <sys:String x:Key="Runtime.WaitToStart" xml:space="preserve">Not started</sys:String>
+  <sys:String x:Key="Runtime.CheckAfterStart" xml:space="preserve">Start the software to check device connections.</sys:String>
+  <sys:String x:Key="Runtime.DiagnosticTooltip" xml:space="preserve">View live connection status.</sys:String>
 </ResourceDictionary>

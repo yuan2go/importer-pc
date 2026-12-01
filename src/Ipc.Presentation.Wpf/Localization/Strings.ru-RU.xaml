@@ -733,7 +733,7 @@
   <sys:String x:Key="Work.ChuteNotYetAvailable" xml:space="preserve">Идёт обработка. Действительная ячейка ещё не получена.</sys:String>
   <sys:String x:Key="Work.CurrentChuteCopy" xml:space="preserve">Текущая ячейка. Можно скопировать.</sys:String>
   <sys:String x:Key="Work.PreviousChuteStatus" xml:space="preserve">Предыдущая посылка: ячейка назначена · Только просмотр</sys:String>
-  <sys:String x:Key="Work.StateExpired" xml:space="preserve">Состояние устарело</sys:String>
+  <sys:String x:Key="Work.StateExpired" xml:space="preserve">Синхронизация состояния…</sys:String>
   <sys:String x:Key="Work.NoNewCode" xml:space="preserve">Штрихкоды пока не принимаются</sys:String>
   <sys:String x:Key="Work.ProcessingCurrent" xml:space="preserve">Обработка текущей посылки</sys:String>
   <sys:String x:Key="Work.NotSentViewImage" xml:space="preserve">Этот скан не отправил запрос. Можно открыть снимок.</sys:String>
@@ -1392,8 +1392,8 @@
 Коммит · {1}
 Данные станции · {2}
 Начальная конфигурация · {3}</sys:String>
-  <sys:String x:Key="Ops.StatusExpired" xml:space="preserve">Данные устарели</sys:String>
-  <sys:String x:Key="Ops.Reconnecting" xml:space="preserve">Данные станции устарели. Повторное подключение…</sys:String>
+  <sys:String x:Key="Ops.StatusExpired" xml:space="preserve">Переподключение</sys:String>
+  <sys:String x:Key="Ops.Reconnecting" xml:space="preserve">Связь со станцией прервана. Переподключение…</sys:String>
   <sys:String x:Key="Ops.OfflineConfirm" xml:space="preserve">Полностью закройте рабочее место перед автономным обслуживанием.</sys:String>
   <sys:String x:Key="Ops.ProductionLogs" xml:space="preserve">Журналы производства</sys:String>
   <sys:String x:Key="Ops.SimulationLogs" xml:space="preserve">Журналы имитации</sys:String>
@@ -1642,7 +1642,7 @@
   <sys:String x:Key="Field.Fault.STORAGE.Actions" xml:space="preserve">1 Откройте диагностику подключения.  2 Проверьте диск D.  3 Проверьте активные вызовы и сохраните записи.</sys:String>
   <sys:String x:Key="Field.Fault.STORAGE.Escalate" xml:space="preserve">Если сбой продолжается, сохраните файлы и журналы и обратитесь к технику.</sys:String>
   <sys:String x:Key="Field.Fault.HEALTH.Title" xml:space="preserve">Устройство или служба недоступны</sys:String>
-  <sys:String x:Key="Field.Fault.HEALTH.Symptom" xml:space="preserve">Требуемое устройство или служба недоступны либо данные о соединении устарели.</sys:String>
+  <sys:String x:Key="Field.Fault.HEALTH.Symptom" xml:space="preserve">Устройство или служба RCS не готовы либо связь прервана.</sys:String>
   <sys:String x:Key="Field.Fault.HEALTH.Actions" xml:space="preserve">1 Определите источник сбоя.  2 Проверьте питание и кабели.  3 Проверьте сетевой адаптер и адрес.</sys:String>
   <sys:String x:Key="Field.Fault.HEALTH.Escalate" xml:space="preserve">При расхождении номера или SDK, повторных отключениях либо проблемах RCS обратитесь к специалисту внедрения.</sys:String>
   <sys:String x:Key="Field.StorageOn" xml:space="preserve">Включено</sys:String>
@@ -2034,4 +2034,43 @@
   <sys:String x:Key="Runtime.CleanupWaitForReaders" xml:space="preserve">Ожидаем окончания фонового чтения</sys:String>
   <sys:String x:Key="Runtime.CleanupCompleted" xml:space="preserve">Очистка завершена</sys:String>
   <sys:String x:Key="Runtime.CleanupIncomplete" xml:space="preserve">Очистка не завершена</sys:String>
+  <sys:String x:Key="Work.DeviceStatusSyncing" xml:space="preserve">Синхронизация состояния устройств</sys:String>
+  <sys:String x:Key="Work.StatusReadTimeout" xml:space="preserve">Истекло время синхронизации. Повторяем запрос…</sys:String>
+  <sys:String x:Key="Work.WaitForStatusBeforeFeeding" xml:space="preserve">Идёт синхронизация состояния. Подождите, прежде чем подавать посылку.</sys:String>
+  <sys:String x:Key="Work.RcsRefreshing" xml:space="preserve">Состояние связи с RCS обновляется. Подождите.</sys:String>
+  <sys:String x:Key="Work.ServiceRefreshing" xml:space="preserve">Состояние связи со службой {0} обновляется. Подождите.</sys:String>
+  <sys:String x:Key="Ops.ReadInterrupted" xml:space="preserve">Связь со станцией прервана. Подключение восстановится автоматически.</sys:String>
+  <sys:String x:Key="Ops.ControlRefreshRequired" xml:space="preserve">Обновите состояние станции перед повтором.</sys:String>
+  <sys:String x:Key="Work.StatusReady" xml:space="preserve">Готово к работе</sys:String>
+  <sys:String x:Key="Work.StatusPartiallyReady" xml:space="preserve">Часть постов готова к работе</sys:String>
+  <sys:String x:Key="Work.StatusBlocked" xml:space="preserve">Работа пока недоступна</sys:String>
+  <sys:String x:Key="Work.StatusStarting" xml:space="preserve">Запуск</sys:String>
+  <sys:String x:Key="Work.StatusStopping" xml:space="preserve">Остановка</sys:String>
+  <sys:String x:Key="Work.StatusStopped" xml:space="preserve">Остановлено</sys:String>
+  <sys:String x:Key="Work.StatusInitializing" xml:space="preserve">Инициализация</sys:String>
+  <sys:String x:Key="Work.StatusNotRead" xml:space="preserve">Данные ещё не получены</sys:String>
+  <sys:String x:Key="Work.LastStatusRead" xml:space="preserve">Последнее успешное чтение: {0}</sys:String>
+  <sys:String x:Key="Work.StatusUpdated" xml:space="preserve">Состояние обновлено: {0}</sys:String>
+  <sys:String x:Key="Work.WaitForStartupChecks" xml:space="preserve">Идёт проверка при запуске. Подождите.</sys:String>
+  <sys:String x:Key="Work.SmUnknownAction" xml:space="preserve">Проверьте результат назначения ячейки перед повторным сканированием. Если отправка на посту заблокирована, найдите посылку в записях и обратитесь в службу обслуживания.</sys:String>
+  <sys:String x:Key="Work.UnknownAction" xml:space="preserve">Отложите посылку и проверьте результат назначения ячейки в записях перед повторным сканированием.</sys:String>
+  <sys:String x:Key="Work.ConfigurationAction" xml:space="preserve">Настройки требуют подтверждения. Откройте доступ к управлению и завершите проверку. Если программа не запускается, воспользуйтесь восстановлением.</sys:String>
+  <sys:String x:Key="Work.RestoreAction" xml:space="preserve">Данные восстановлены. Завершите проверку передачи перед возобновлением подачи.</sys:String>
+  <sys:String x:Key="Work.StorageAction" xml:space="preserve">Не хватает места или достигнут лимит заданий. Проверьте диск и резервные копии, сохраните записи незавершённых заданий.</sys:String>
+  <sys:String x:Key="Work.HealthAction" xml:space="preserve">Устройство или служба не готовы. Проверьте устройство и подключение.</sys:String>
+  <sys:String x:Key="Work.PauseSafetyAction" xml:space="preserve">Подача приостановлена. Перед возобновлением убедитесь, что работать безопасно. Программная пауза не заменяет аварийную остановку.</sys:String>
+  <sys:String x:Key="Work.SmReadyAction" xml:space="preserve">Используйте ячейку этой посылки. При каждом размещении отправляется один запрос ячейки.</sys:String>
+  <sys:String x:Key="Work.ReadyAction" xml:space="preserve">Отправьте посылку в ячейку, указанную на её посту.</sys:String>
+  <sys:String x:Key="Work.BlockedAction" xml:space="preserve">Подача недоступна. Проверьте подсказку на соответствующем посту.</sys:String>
+  <sys:String x:Key="Runtime.ClientStartedUnconfirmed" xml:space="preserve">Клиент запущен · Ожидаем подтверждения службы</sys:String>
+  <sys:String x:Key="Runtime.ClientNotReady" xml:space="preserve">Клиент не готов · Ожидаем подтверждения службы</sys:String>
+  <sys:String x:Key="Runtime.ConnectionUnconfirmed" xml:space="preserve">Ожидается подтверждение подключения</sys:String>
+  <sys:String x:Key="Runtime.HealthEvidence" xml:space="preserve">{0} · {1} · {2}
+Данные источника: {3}</sys:String>
+  <sys:String x:Key="Runtime.ConnectionDiagnostics" xml:space="preserve">Диагностика подключения</sys:String>
+  <sys:String x:Key="Runtime.DiagnosticName" xml:space="preserve">Диагностика подключения · {0}</sys:String>
+  <sys:String x:Key="Runtime.AddressLabel" xml:space="preserve">Рабочий адрес</sys:String>
+  <sys:String x:Key="Runtime.WaitToStart" xml:space="preserve">Не запущено</sys:String>
+  <sys:String x:Key="Runtime.CheckAfterStart" xml:space="preserve">Запустите программу, чтобы проверить подключение устройств.</sys:String>
+  <sys:String x:Key="Runtime.DiagnosticTooltip" xml:space="preserve">Просмотр текущего состояния подключения.</sys:String>
 </ResourceDictionary>

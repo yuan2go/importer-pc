@@ -35,6 +35,23 @@ public interface IReaderImageCapture
 }
 public static class ParcelBindings
 {
+    public static void RequireRegisteredConfiguration(ParcelConfiguration config)
+    {
+        if (config.Extensions is not null ||
+            ParcelBindings.Readers(config).Any(reader => reader.Driver.StartsWith("extension:", StringComparison.Ordinal)))
+            throw new InvalidDataException(RetiredExtensionConfiguration);
+        foreach (var binding in ParcelBindings.Bound(config).Concat(config.CapabilityInstances ?? []))
+            RequireRegisteredBinding(binding);
+    }
+
+    const string RetiredExtensionConfiguration = "已移除外部动态插件加载，请使用内置驱动和组件模块。原配置已保留。";
+
+    public static void RequireRegisteredBinding(CapabilityBinding binding)
+    {
+        if (binding.Package is not null || binding.Module is not null || binding.Implementation.StartsWith("extension:", StringComparison.Ordinal))
+            throw new InvalidDataException(RetiredExtensionConfiguration);
+    }
+
     public static DeviceBinding[] Readers(ParcelConfiguration c) => c.Topology?.Readers ?? throw new InvalidDataException("缺少当前读码拓扑，禁止推断设备。");
     public static DeliveryPosition[] Positions(ParcelConfiguration c) => c.Topology?.Positions ?? throw new InvalidDataException("缺少当前投递位拓扑，禁止推断位置。");
     public static CapabilityBinding? Camera(ParcelConfiguration c, string? position) => Resolve(c, Positions(c).Single(x => x.Id == (position ?? "main")).CameraInstanceId, c.Images?.Camera);

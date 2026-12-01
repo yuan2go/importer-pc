@@ -74,7 +74,7 @@ public static class PresentationPreferences
         _ = ReadSavedTheme(application);
         var file = FileFor(application, "theme");
         Directory.CreateDirectory(Path.GetDirectoryName(file)!);
-        ExtensionStore.AtomicWrite(file, new ThemePreference(1, themeId));
+        Wire.AtomicWrite(file, new ThemePreference(1, themeId));
         ThemeChanged?.Invoke(application, themeId);
     }
 
@@ -99,7 +99,7 @@ public static class PresentationPreferences
         _ = ReadSavedLanguage(application);
         var file = FileFor(application, "language");
         Directory.CreateDirectory(Path.GetDirectoryName(file)!);
-        ExtensionStore.AtomicWrite(file, new LanguagePreference(1, language));
+        Wire.AtomicWrite(file, new LanguagePreference(1, language));
         LanguageChanged?.Invoke(application, language);
     }
 
@@ -125,7 +125,7 @@ public static class PresentationPreferences
         _ = ReadCueVolume(application);
         var file = FileFor(application, "audio");
         Directory.CreateDirectory(Path.GetDirectoryName(file)!);
-        ExtensionStore.AtomicWrite(file, new AudioPreference(1, volume));
+        Wire.AtomicWrite(file, new AudioPreference(1, volume));
         CueVolumeChanged?.Invoke(application, volume);
     }
     sealed record WindowPreference(int Schema, WindowOpeningMode Mode);
@@ -141,7 +141,7 @@ public static class PresentationPreferences
         if (!Enum.IsDefined(mode)) throw new InvalidDataException("请选择窗口或最大化（全屏）");
         _ = ReadWindowMode(application);
         var file = FileFor(application, "window");
-        Directory.CreateDirectory(Path.GetDirectoryName(file)!); ExtensionStore.AtomicWrite(file, new WindowPreference(1, mode));
+        Directory.CreateDirectory(Path.GetDirectoryName(file)!); Wire.AtomicWrite(file, new WindowPreference(1, mode));
         WindowModeChanged?.Invoke(application, mode);
     }
     public sealed record StationDisplay(int Schema, string Name, int? TargetPerHour);
@@ -171,7 +171,7 @@ public static class PresentationPreferences
     {
         if (surface is "audio" or "window" or "theme" or "language" || surface.StartsWith("station-", StringComparison.Ordinal)) throw new InvalidDataException("请使用对应的专用偏好保存入口。");
         var file = FileFor(application, surface); _ = Read(application, surface);
-        Directory.CreateDirectory(Path.GetDirectoryName(file)!); ExtensionStore.AtomicWrite(file, new Preference(1, compact)); DisplayChanged?.Invoke(application, surface, compact);
+        Directory.CreateDirectory(Path.GetDirectoryName(file)!); Wire.AtomicWrite(file, new Preference(1, compact)); DisplayChanged?.Invoke(application, surface, compact);
     }
     static string StationSurface(string station) => "station-" + Wire.Hash(station)[..24].ToLowerInvariant();
     public static StationDisplay ReadStation(string application, string station)
@@ -190,6 +190,6 @@ public static class PresentationPreferences
     {
         ValidateStation(value); _ = ReadStation(application, station);
         var file = FileFor(application, StationSurface(station));
-        Directory.CreateDirectory(Path.GetDirectoryName(file)!); ExtensionStore.AtomicWrite(file, value);
+        Directory.CreateDirectory(Path.GetDirectoryName(file)!); Wire.AtomicWrite(file, value);
     }
 }

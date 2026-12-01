@@ -349,7 +349,7 @@ static class LifecycleRestore
         {
             this.root = root;
             Configuration = Wire.Decode<ParcelConfiguration>(File.ReadAllText(Path.Combine(workspace, "tests/Ipc.Application.Verification/sportmaster.synthetic.json")));
-            var config = Path.Combine(root, "config"); Directory.CreateDirectory(config); ExtensionStore.AtomicWrite(Path.Combine(config, "business.json"), Configuration);
+            var config = Path.Combine(root, "config"); Directory.CreateDirectory(config); Wire.AtomicWrite(Path.Combine(config, "business.json"), Configuration);
             Launch = new(config, Path.Combine(root, "data"), null, null);
         }
         public ParcelStartupMaintenance Service() => new(Launch, new SportmasterFlow(), () => new CommercialProductization.SyntheticFactory(Launch), () => { }, () => "controlled-test")

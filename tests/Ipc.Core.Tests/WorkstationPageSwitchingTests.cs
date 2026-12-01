@@ -34,7 +34,7 @@ public sealed class WorkstationPageSwitchingTests
     {
         Assert.ThrowsExactly<ArgumentException>(() => BusinessDesktopCatalog.ResolveWorkstationPage(ApplicationId, "invalid-page", Tote));
         Assert.ThrowsExactly<ArgumentException>(() => BusinessDesktopCatalog.ResolveWorkstationPage(ApplicationId, null, "classic"));
-        Assert.ThrowsExactly<ArgumentException>(() => BusinessDesktopCatalog.ResolveWorkstationPage("direct-plc", Tote, null));
+        Assert.ThrowsExactly<ArgumentException>(() => BusinessDesktopCatalog.ResolveWorkstationPage("unknown-business", Tote, null));
         Assert.AreEqual(BuildDefault(), BusinessDesktopCatalog.ResolveWorkstationPage(ApplicationId, null, null, BuildDefault()));
         static string BuildDefault() => Ipc.Application.Sportmaster.Desktop.Presentation.BuildDefaultWorkstationPage;
     }

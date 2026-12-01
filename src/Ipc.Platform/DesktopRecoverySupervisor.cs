@@ -31,7 +31,7 @@ public static partial class DesktopRecoverySupervisor
         if (exists) { RequireExistingState(location); return; }
         var temporary = directory + ".initial-" + Wire.Id();
         Directory.CreateDirectory(Path.Combine(temporary, "diagnostics"));
-        ExtensionStore.AtomicWrite(Path.Combine(temporary, "state.json"), new State(0, "New"), createDirectory: false, overwrite: false);
+        Wire.AtomicWrite(Path.Combine(temporary, "state.json"), new State(0, "New"), createDirectory: false, overwrite: false);
         Directory.Move(temporary, directory); // Publish a complete initial directory without replacing prior evidence.
     }
     static bool LedgerError(Exception error) => error is IOException or UnauthorizedAccessException or InvalidDataException or System.Text.Json.JsonException;
@@ -69,7 +69,7 @@ public static partial class DesktopRecoverySupervisor
         return state.Status == "Launching" ? state with { LaunchUncertain = true } : state;
     }
     static void Save(DeploymentLocation location, State state)
-    { RequireDirectory(location); BeforePersistForVerification?.Invoke(state.Status); ExtensionStore.AtomicWrite(StateFile(location), state, createDirectory: false); }
+    { RequireDirectory(location); BeforePersistForVerification?.Invoke(state.Status); Wire.AtomicWrite(StateFile(location), state, createDirectory: false); }
     public static bool IsBlocked(DeploymentLocation location)
     { var state = Read(location); return state.LaunchUncertain || state.Status is "Blocked" or "Launching"; }
     static int Block(DeploymentLocation location, State state, string reason)
@@ -89,7 +89,7 @@ public static partial class DesktopRecoverySupervisor
             ExitCode = LoopBlockedExitCode,
             Policy = "No more client launches; no replay or Unknown changes"
         };
-        try { ExtensionStore.AtomicWrite(AlertFile(location), alert, createDirectory: false); }
+        try { Wire.AtomicWrite(AlertFile(location), alert, createDirectory: false); }
         catch (Exception error) when (LedgerError(error)) { DiagnosticFailure("Recovery state is blocked; alert unavailable: " + error.GetType().Name); }
         try { RuntimeJournal.AppendMetadata(Path.Combine(StateDirectory(location), "diagnostics"), alert, createDirectory: false); }
         catch (Exception error) when (LedgerError(error)) { DiagnosticFailure("Recovery state is blocked; diagnostic unavailable: " + error.GetType().Name); }
@@ -115,7 +115,7 @@ public static partial class DesktopRecoverySupervisor
         if (IsBlocked(location)) throw new InvalidOperationException("连续启动失败已停止自动重启；请由安装维护修复系统入口。告警：" + AlertFile(location));
         ValidatePresentationArguments(presentationArguments);
         using (var presentationOwner = new ResourceLease(StateDirectory(location), ["presentation-request"], createDirectory: false))
-            ExtensionStore.AtomicWrite(Path.Combine(StateDirectory(location), "presentation.json"), presentationArguments, createDirectory: false);
+            Wire.AtomicWrite(Path.Combine(StateDirectory(location), "presentation.json"), presentationArguments, createDirectory: false);
         DesktopRecoveryInstallation.RunRegistered(location);
         var started = Stopwatch.GetTimestamp();
         while (Stopwatch.GetElapsedTime(started) < TimeSpan.FromSeconds(8))

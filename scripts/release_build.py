@@ -21,7 +21,9 @@ def resolve_channel(channel, test_instance):
 
 
 def resolve_default_page(application, default_page):
-    allowed = SM_WORKSTATION_PAGES if application == 'sportmaster' else ('classic',)
+    if application != 'sportmaster':
+        raise ValueError('Unknown application: ' + application)
+    allowed = SM_WORKSTATION_PAGES
     if default_page is None:
         return allowed[0]
     if default_page not in allowed:

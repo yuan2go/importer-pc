@@ -64,11 +64,7 @@ public static class ProductDeploymentCatalog
 
     static readonly ProductDeploymentProfile[] profiles =
     [
-        IsolatedWorkstation,
-        new("direct-plc") { ShortcutBusinessName = "设备直连业务", UsesManagementModeBroker = true, UsesRecoveryEntry = true },
-        new("wcs-to-plc") { ShortcutBusinessName = "调度转发业务", UsesManagementModeBroker = true, UsesRecoveryEntry = true },
-        new("supply"),
-        new("inspection")
+        IsolatedWorkstation
     ];
     static readonly Dictionary<string, ProductDeploymentProfile> byId = profiles.ToDictionary(p => p.ApplicationId, StringComparer.Ordinal);
 

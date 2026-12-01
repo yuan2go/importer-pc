@@ -201,7 +201,7 @@ public static partial class WindowsDeploymentSetup
     // leftovers for visibility only. Only the original fixed inventory may be cleaned.
     internal static WindowsRemovalReceipt ObserveRemoval(WindowsRemovalReceipt recorded, string[] inventory)
     {
-        if (recorded.ReleaseRoot is null || inventory.Length > 16384 || inventory.Any(n => !ExtensionPackages.SafePath(n)) ||
+        if (recorded.ReleaseRoot is null || inventory.Length > 16384 || inventory.Any(n => !DeploymentPaths.SafePath(n)) ||
             inventory.Distinct(StringComparer.OrdinalIgnoreCase).Count() != inventory.Length)
             throw new InvalidDataException("原卸载清单无效，无法核对残留");
         var root = Path.GetFullPath(recorded.ReleaseRoot);
@@ -232,7 +232,7 @@ public static partial class WindowsDeploymentSetup
             !Path.IsPathFullyQualified(plan.Location.ReleaseRoot) || !Path.IsPathFullyQualified(plan.Location.DataRoot) || !Path.IsPathFullyQualified(plan.Location.ConfigurationDirectory) ||
             plan.Location.ApplicationId != location.ApplicationId || plan.Location.ReleaseRoot != location.ReleaseRoot ||
             plan.Location.SourceCommit != location.SourceCommit || plan.Location.DataRoot != location.DataRoot || plan.Files.Length > 16384 ||
-            plan.Files.Any(n => !ExtensionPackages.SafePath(n)) || plan.Files.Distinct(StringComparer.OrdinalIgnoreCase).Count() != plan.Files.Length)
+            plan.Files.Any(n => !DeploymentPaths.SafePath(n)) || plan.Files.Distinct(StringComparer.OrdinalIgnoreCase).Count() != plan.Files.Length)
             throw new InvalidDataException("Removal journal differs from authoritative registration");
     }
 }

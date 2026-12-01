@@ -45,7 +45,7 @@ class CompatibilityTests(unittest.TestCase):
         run = CombinationRun(output, command, optional_features=optional, attached_upload=attached)
         run.bind(root, identity, config)
         run.effective(config)
-        operation={'Id':'operation-one','State':'PlcAccepted', 'Plc': {'State': 'Accepted', 'Request': {'Id': 'request-one', 'Payload': 'frozen synthetic bytes'}}}
+        operation={'Id':'operation-one','State':'SlotResolved', 'Wcs': {'State': 'Accepted', 'Request': {'Id': 'request-one', 'Payload': 'frozen synthetic bytes'}}}
         if optional: operation.update(Capture={'State':'Accepted'},Upload={'State':'Accepted'})
         for runtime in ['before-restart', 'after-restart']:
             run.event({'Status': 'Started', 'Business': config['ApplicationId']})
@@ -53,12 +53,12 @@ class CompatibilityTests(unittest.TestCase):
                        'Configuration': {'Effective': config},
                        'Operations': [operation]})
         run.finish({'OptionalFeatures': optional, 'AttachedUpload': attached,
-                    'OperationId': 'operation-one', 'State': 'PlcAccepted'})
+                    'OperationId': 'operation-one', 'State': 'SlotResolved'})
         return run
 
     def test_business_version_matches_every_declared_composition(self):
         root = Path(__file__).resolve().parent.parent
-        for application in ['sportmaster', 'direct-plc', 'wcs-to-plc']:
+        for application in ['sportmaster']:
             selected = resolve(root/'config/compositions.json', application+'-reference')
             version, policy = read_business(root, application, selected)
             self.assertEqual(version['BusinessVersion'], '1.0.0')
@@ -68,26 +68,22 @@ class CompatibilityTests(unittest.TestCase):
             next(c for c in selected['components'] if c['id'] == 'application.'+application)['version'] = '9.0.0'
             with self.assertRaisesRegex(ValueError, 'version'): read_business(root, application, selected)
 
-    def test_current_signed_provider_versions_do_not_relabel_old_packages(self):
-        root = Path(__file__).resolve().parent.parent
-        versions = {'reference.parcel-capabilities': ('1.0.0', '2.2.8'),
-                    'reference.barcode': ('1.0.0', '1.3.6'),
-                    'sportmaster.rcs-task': ('1.0.0', '1.3.5'),
-                    'hikrobot.idmvs-reader': ('1.0.0', '1.0.4'),
-                    'hikrobot.mvs-acquisition': ('1.0.0', '0.0.0')}
-        for application in ['sportmaster', 'direct-plc', 'wcs-to-plc']:
-            policy = json.loads((root/'config/compatibility'/f'{application}.json').read_bytes())
-            for group in policy['ProviderSets']:
-                for provider in group['Providers']:
-                    if not provider['Implementation'].startswith('extension:'): continue
-                    package = provider['Implementation'].split(':', 1)[1].split('/', 1)[0]
-                    current, old = versions[package]
-                    self.assertEqual(provider['Version'], current)
-                    require_combination(policy, [provider])
-                    with self.assertRaisesRegex(ValueError, 'not declared compatible'):
-                        require_combination(policy, [dict(provider, Version=old)])
-        manifest = json.loads((root/'src/Ipc.Integrations.SportmasterRcs/manifest.template.json').read_bytes())
-        self.assertEqual(manifest['Version'], versions['sportmaster.rcs-task'][0])
+    def test_registered_provider_version_and_retired_packages(self):
+        root = Path(__file__).resolve().parents[1]
+        policy = json.loads((root / 'config/compatibility/sportmaster.json').read_bytes())
+        config = json.loads((root / 'config/sportmaster/business.json').read_bytes())
+        providers = selected_providers(config)
+        self.assertTrue(require_combination(policy, providers))
+        tcp = copy.deepcopy(config)
+        tcp['Topology']['Readers'][0]['Driver'] = 'tcp-line'
+        self.assertEqual(next(p['Contract'] for p in selected_providers(tcp) if p['Implementation'] == 'tcp-line'),
+                         'TCP-LINE-OBSERVATION-v1')
+        config['Wcs']['Version'] = '9.0.0'
+        with self.assertRaisesRegex(ValueError, 'not declared compatible'):
+            require_combination(policy, selected_providers(config))
+        config['Wcs']['Package'] = {'Id': 'removed', 'Version': '1.0.0', 'ManifestSha256': 'A' * 64}
+        with self.assertRaisesRegex(ValueError, 'External capability packages have been removed'):
+            selected_providers(config)
 
     def test_contract_declaration_must_match_actual_project(self):
         root = Path(__file__).resolve().parent.parent
@@ -97,12 +93,13 @@ class CompatibilityTests(unittest.TestCase):
             read_business(root, 'sportmaster', selected)
 
     def fixture(self, root, config=None):
-        if config is None: config = json.loads((Path(__file__).resolve().parent.parent/'config/direct-plc/business.json').read_bytes())
-        policy = json.loads((Path(__file__).resolve().parent.parent/'config/compatibility/direct-plc.json').read_bytes())
+        if config is None: config = json.loads((Path(__file__).resolve().parent.parent/'config/sportmaster/business.json').read_bytes())
+        config['Mode'] = 'Simulation'
+        policy = json.loads((Path(__file__).resolve().parent.parent/'config/compatibility/sportmaster.json').read_bytes())
         app = root/'app'; app.mkdir()
         (app/'application-compatibility.json').write_text(json.dumps(policy))
         (app/'business.dll').write_text('fixed binary')
-        release = dict(SchemaVersion=2, ApplicationId='direct-plc', BusinessVersion='1.3.1', BusinessAssembly='business.dll', SourceCommit='a'*40, CompatibilitySha256=sha(app/'application-compatibility.json'))
+        release = dict(SchemaVersion=2, ApplicationId='sportmaster', BusinessVersion='1.0.0', BusinessAssembly='business.dll', SourceCommit='a'*40, CompatibilitySha256=sha(app/'application-compatibility.json'))
         (app/'application-release.json').write_text(json.dumps(release))
         identity = dict(release, Target='portable')
         (root/'ASSEMBLY.json').write_text(json.dumps(identity))
@@ -117,7 +114,7 @@ class CompatibilityTests(unittest.TestCase):
             run=self.completed_run(output, root, config, identity)
             r=verify_record(output, root, config)
             self.assertEqual(r['Status'],'PASS')
-            changed=copy.deepcopy(config); changed['Plc']['Version']='2.0.1'
+            changed=copy.deepcopy(config); changed['Wcs']['Version']='2.0.1'
             with self.assertRaises(ValueError): verify_record(output, root, changed)
             with self.assertRaises(ValueError): require_combination(policy, selected_providers(changed))
             with self.assertRaises(FileExistsError): CombinationRun(output,['another-run'])
@@ -138,7 +135,7 @@ class CompatibilityTests(unittest.TestCase):
                 events = copy.deepcopy(original_events)
                 snapshots = [row['Value'] for row in events if 'Operations' in row['Value']]
                 if change == 'missing-before': snapshots[0]['Operations'] = []
-                else: snapshots[1]['Operations'][0]['Plc']['Request']['Payload'] = 'another request'
+                else: snapshots[1]['Operations'][0]['Wcs']['Request']['Payload'] = 'another request'
                 run.events_path.write_text(''.join(json.dumps(row) + '\n' for row in events))
                 record = dict(original_record, EventsSha256=sha(run.events_path))
                 output.write_text(json.dumps(record))
@@ -179,7 +176,7 @@ class CompatibilityTests(unittest.TestCase):
             for key,value in [('BusinessVersion','2.0.1'),('Providers',[]),('CompatibilitySet','other')]:
                 altered=dict(original); altered[key]=value; output.write_text(json.dumps(altered))
                 with self.assertRaises(ValueError): verify_record(output,root)
-            altered=copy.deepcopy(original); altered['EffectiveConfiguration']['Plc']['Target']='reference://other'
+            altered=copy.deepcopy(original); altered['EffectiveConfiguration']['Wcs']['Target']='reference://other'
             output.write_text(json.dumps(altered))
             with self.assertRaises(ValueError): verify_record(output,root)
 
@@ -191,7 +188,7 @@ class CompatibilityTests(unittest.TestCase):
             r=json.loads(output.read_bytes())
             original_events=(base/r['EventsFile']).read_bytes()
             for key in ['InputConfiguration', 'EffectiveConfiguration']:
-                r[key]['Plc']['Target']='reference://not-executed'
+                r[key]['Wcs']['Target']='reference://not-executed'
                 r[key+'Sha256']=object_sha(r[key])
             r['Providers']=selected_providers(r['EffectiveConfiguration'])
             r['CompatibilitySet']=require_combination(policy,r['Providers'])
@@ -229,7 +226,7 @@ class CompatibilityTests(unittest.TestCase):
             output=base/'run.json'; run=CombinationRun(output,['smoke'])
             run.bind(root,identity,config); run.effective(config); run.event({'Status':'Started'})
             with self.assertRaisesRegex(ValueError,'snapshot'):
-                run.finish({'OptionalFeatures':False,'AttachedUpload':False,'OperationId':'not-observed','State':'PlcAccepted'})
+                run.finish({'OptionalFeatures':False,'AttachedUpload':False,'OperationId':'not-observed','State':'SlotResolved'})
             self.assertNotEqual(json.loads(output.read_bytes())['Status'],'PASS')
 
     def test_noncurrent_records_refuse_without_changing_any_file(self):
@@ -245,7 +242,7 @@ class CompatibilityTests(unittest.TestCase):
                 self.assertEqual({p:p.read_bytes() for p in base.rglob('*') if p.is_file()}, originals)
 
     def test_schema3_preserves_valid_before_main_and_attached_journeys(self):
-        config=json.loads((Path(__file__).resolve().parent.parent/'config/optional/direct-plc/business.json').read_bytes())
+        config=json.loads((Path(__file__).resolve().parent.parent/'config/optional/sportmaster/business.json').read_bytes())
         for strategy in ['BeforeMain','Attached']:
             with self.subTest(strategy=strategy), tempfile.TemporaryDirectory() as temporary:
                 base=Path(temporary); root=base/'package'; root.mkdir()

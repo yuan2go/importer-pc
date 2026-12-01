@@ -12,7 +12,7 @@ static class CurrentParameterAuthorityChecks
         var config = Wire.Decode<ParcelConfiguration>(File.ReadAllText(Path.Combine(workspace, "tests/Ipc.Application.Verification/sportmaster.synthetic.json")));
         var login = new CapabilityBinding("login", "reference-login", "1.0.0", "operator-spare", "reference://operator", "PARCEL-REFERENCE-v1", new() { ["subjects"] = "operator" });
         config = config with { CapabilityInstances = ParcelBindings.All(config).Append(login).ToArray() };
-        var folder = Path.Combine(root, "config"); Directory.CreateDirectory(folder); ExtensionStore.AtomicWrite(Path.Combine(folder, "business.json"), config);
+        var folder = Path.Combine(root, "config"); Directory.CreateDirectory(folder); Wire.AtomicWrite(Path.Combine(folder, "business.json"), config);
         var launch = new BusinessLaunch(folder, Path.Combine(root, "data"), null, null);
         await using var app = new ParcelRuntime(launch, new SportmasterFlow(), new CommercialProductization.SyntheticFactory(launch)) { RuntimeIdentityPreflight = () => { } };
         await app.StartAsync(default);

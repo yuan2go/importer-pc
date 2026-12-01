@@ -291,12 +291,6 @@
         "resolved": "0.5.3",
         "contentHash": "9/OpxmBgi0d1HRFYrhQ115Szyd/oAhcsG0p21Fp877sH2S+Fjnlrw3yhyCWhjd/uNQTaMnWkPUKfpaCuWXem7g=="
       },
-      "ipc.drivers.hikrobot": {
-        "type": "Project",
-        "dependencies": {
-          "Ipc.Platform": "[1.0.0, )"
-        }
-      },
       "ipc.drivers.hikrobot.mvs": {
         "type": "Project",
         "dependencies": {

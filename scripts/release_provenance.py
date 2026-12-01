@@ -4,7 +4,7 @@ import json
 import re
 import subprocess
 
-MODULE_SHORT_NAMES = {'sportmaster': 'SM', 'direct-plc': 'DIRECTPLC', 'wcs-to-plc': 'WCSTOPLC'}
+MODULE_SHORT_NAMES = {'sportmaster': 'SM'}
 
 
 def git(root, *args):

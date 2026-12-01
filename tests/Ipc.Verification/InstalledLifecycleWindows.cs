@@ -25,7 +25,7 @@ static class InstalledLifecycleWindows
         if (!denied) throw new Exception("Ordinary child changed a protected program file");
         var source = File.ReadAllText(options["--program"]);
         var data = File.ReadAllText(options["--data"]);
-        ExtensionStore.AtomicWrite(options["--receipt"], new ChildReceipt(admin, denied,
+        Wire.AtomicWrite(options["--receipt"], new ChildReceipt(admin, denied,
             !OrdinaryRuntimeProcess.RelaunchCurrentIfElevated([]), source, data));
     }
     static void VerifyProtectedPruningAndSupersession(string evidence, string dataParent, string programRoot, SecurityIdentifier sid)
@@ -52,9 +52,9 @@ static class InstalledLifecycleWindows
                 var compatibility = new DeploymentRuntimeCompatibility(1, 14, 3, LocalManagementMode.CredentialSchemaVersion,
                     ManagementModeBroker.ProtocolVersion, RecoverySecurityPolicy.CurrentEpoch, DeploymentRuntimeCompatibility.CurrentLifecycleProtocol,
                     "1.0.0", contract, DeploymentRuntimeCompatibility.DependencyHash(files));
-                ExtensionStore.AtomicWrite(Path.Combine(directory, DeploymentRuntimeCompatibility.FileName), compatibility);
+                Wire.AtomicWrite(Path.Combine(directory, DeploymentRuntimeCompatibility.FileName), compatibility);
                 files.Add(DeploymentRuntimeCompatibility.FileName, Wire.FileHash(Path.Combine(directory, DeploymentRuntimeCompatibility.FileName)));
-                ExtensionStore.AtomicWrite(Path.Combine(directory, "application-release.json"), new ApplicationRelease(2, application, new string(source, 40), ["synthetic"], ["standard"], files, "1.0.0", CompatibilitySha256: contract));
+                Wire.AtomicWrite(Path.Combine(directory, "application-release.json"), new ApplicationRelease(2, application, new string(source, 40), ["synthetic"], ["standard"], files, "1.0.0", CompatibilitySha256: contract));
             }
             return DeploymentMedia.Inspect(root, application);
         }
@@ -63,7 +63,7 @@ static class InstalledLifecycleWindows
             ExpectedRegistrationHash: File.Exists(WindowsDeploymentSetup.Registration(application)) ? Wire.FileHash(WindowsDeploymentSetup.Registration(application)) : null,
             Shortcuts: new(false, false), OperationId: Wire.Id())
         { Recovery = new() };
-        DeploymentLocation Install(WindowsDeploymentRequest request, Action<DeploymentLocation>? projection = null) => WindowsDeploymentSetup.Install(request, _ => { }, _ => { }, projection ?? (_ => { }));
+        DeploymentLocation Install(WindowsDeploymentRequest request, Action<DeploymentLocation>? projection = null) => WindowsDeploymentSetup.Install(request, _ => { }, projection ?? (_ => { }));
         var oldest = Install(Request(Media('c'))); var previous = Install(Request(Media('a'))); var current = Install(Request(Media('b')));
         var plan = WindowsDeploymentSetup.PlanVersionPruning(application, Wire.Id(), true);
         Check(plan.Allowed && plan.Delete.Any(a => a.Root == oldest.ReleaseRoot) && !plan.Delete.Any(a => a.Root == previous.ReleaseRoot || a.Root == current.ReleaseRoot),
@@ -143,10 +143,10 @@ static class InstalledLifecycleWindows
         var seed = Path.Combine(seedRoot, "business.json"); File.WriteAllText(seed, "{\"SyntheticLifecycle\":true}");
         var menu = Path.Combine(privateRoot, "开始菜单"); var desktop = Path.Combine(privateRoot, "桌面");
         var mediaA = Medium("a", new string('a', 40)); var mediaB = Medium("b", new string('b', 40));
-        // Keep the protected lifecycle registration unique. Project the declared
-        // classic shortcut layout only into this fixture's private folders.
+        // Keep the protected lifecycle registration unique. Project the current
+        // workstation's shortcuts only into this fixture's private folders.
         static DeploymentLocation ShortcutLocation(DeploymentLocation location) =>
-            location with { ApplicationId = "direct-plc", PreviousDeployment = null };
+            location with { ApplicationId = "sportmaster", PreviousDeployment = null };
         DeploymentLocation? prior = null;
         void Project(DeploymentLocation location)
         {
@@ -159,7 +159,7 @@ static class InstalledLifecycleWindows
             Shortcuts: new(true, true), OperationId: Wire.Id())
         { Recovery = new() };
         DeploymentLocation Install(WindowsDeploymentRequest request, Action<DeploymentLocation>? project = null, Action<WindowsInstallationStage>? progress = null)
-            => WindowsDeploymentSetup.Install(request, _ => { }, _ => { }, project ?? Project, progress);
+            => WindowsDeploymentSetup.Install(request, _ => { }, project ?? Project, progress);
         var firstRequest = Request(mediaA); var first = Install(firstRequest); prior = first;
         Check(WindowsDeploymentSetup.InspectInstallation(firstRequest).Status == "Completed" && first.LifecycleState == "Installed", "fresh protected install commits one authoritative deployment and complete receipt");
         VerifyMaintenanceHelper(first);
@@ -235,8 +235,13 @@ static class InstalledLifecycleWindows
         using (var repaired = System.Text.Json.JsonDocument.Parse(File.ReadAllText(failedJournal)))
             Check(WindowsDeploymentSetup.InspectInstallation(unknown).Status == "Completed" &&
                 Wire.FileHash(repaired.RootElement.GetProperty("SystemRepairArchive").GetString()!) == failedHash &&
-                DeploymentShortcuts.Plan(ShortcutLocation(repair), menu, desktop).Where(p => p.Arguments != "" || Path.GetFileName(p.Path) != "菜鸟供包台.lnk").All(p => !File.Exists(p.Path)),
-                "successful repair completes the original receipt, preserves failed bytes and removes the exact previous Start Menu projections");
+                DeploymentShortcuts.Plan(ShortcutLocation(repair), menu, desktop).All(entry =>
+                {
+                    if (!File.Exists(entry.Path)) return true;
+                    using var link = new ShellLinkFile(entry.Path);
+                    return !string.Equals(link.TargetPath, entry.Target, StringComparison.OrdinalIgnoreCase);
+                }),
+                "successful repair completes the original receipt, preserves failed bytes and retires the exact previous shortcut targets");
         var repairedHash = Wire.FileHash(failedJournal);
         WindowsDeploymentSetup.RepairCommittedInstallation(unknown, committedHash, (location, previous) => DeploymentShortcuts.Create(ShortcutLocation(location), menu, desktop, previous is null ? null : ShortcutLocation(previous)));
         Check(Wire.FileHash(failedJournal) == repairedHash && Wire.FileHash(data) == dataHash, "repeated completed projection repair does not rewrite the original receipt or business data");
@@ -250,7 +255,8 @@ static class InstalledLifecycleWindows
         var backups = 0;
         var removed = WindowsDeploymentSetup.Remove(appId, committedHash, _ => { File.Copy(data, Path.Combine(dataRoot, "full-backup.txt")); backups++; }, d => DeploymentShortcuts.Remove(ShortcutLocation(d), menu, desktop));
         Check(backups == 1 && removed.Status == "RemovedWithRetainedFiles" && File.ReadAllText(foreign) == "retain outside inventory" && Wire.FileHash(data) == dataHash &&
-            !File.Exists(Path.Combine(desktop, "菜鸟供包台.lnk")), "authorized uninstall preserves data/backup and unlisted evidence while removing only its own shortcuts and inventoried program");
+            DeploymentShortcuts.Plan(ShortcutLocation(updated), menu, desktop).All(entry => !File.Exists(entry.Path)),
+            "authorized uninstall preserves data/backup and unlisted evidence while removing only its own shortcuts and inventoried program");
         using (var hklm = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64))
         using (var arp = hklm.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\ImporterPc." + appId))
             Check(arp is null, "retired deployment is removed from the real Windows installed-product projection");
@@ -299,13 +305,15 @@ static class InstalledLifecycleWindows
             foreach (var area in new[] { "app", "desktop" })
             {
                 var folder = Path.Combine(root, area); Directory.CreateDirectory(folder);
-                var names = area == "app" ? new[] { "Ipc.Assembly.exe", "Ipc.Assembly.dll", "Ipc.Platform.dll", "config/business.json" } : new[] { "Ipc.Desktop.exe", "config/business.json" };
+                var names = area == "app"
+                    ? new[] { "Ipc.Assembly.exe", "Ipc.Assembly.dll", "Ipc.Platform.dll", "config/business.json" }
+                    : new[] { "Ipc.Desktop.exe", "Ipc.Operations.Desktop.dll", "config/business.json" };
                 foreach (var file in names)
                 {
                     var destination = Path.Combine(folder, file); Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
                     if (file == "config/business.json") File.Copy(seed, destination); else File.WriteAllText(destination, "SYNTHETIC NEVER EXECUTED " + source);
                 }
-                ExtensionStore.AtomicWrite(Path.Combine(folder, "application-release.json"), new ApplicationRelease(2, appId, source, ["synthetic"], ["standard"], names.ToDictionary(n => n, n => Wire.FileHash(Path.Combine(folder, n))), name == "a" ? "1.0.0" : "1.0.1"));
+                Wire.AtomicWrite(Path.Combine(folder, "application-release.json"), new ApplicationRelease(2, appId, source, ["synthetic"], ["standard"], names.ToDictionary(n => n, n => Wire.FileHash(Path.Combine(folder, n))), name == "a" ? "1.0.0" : "1.0.1"));
             }
             return DeploymentMedia.Inspect(root, appId);
         }

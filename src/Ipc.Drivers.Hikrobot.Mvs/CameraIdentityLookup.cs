@@ -1,4 +1,3 @@
-#if !MVS_ACQUISITION_EXTENSION
 namespace Ipc.Drivers.Hikrobot.Mvs;
 
 // Owned by the capability factory, including after a failed lookup. No camera
@@ -88,4 +87,3 @@ public sealed class CameraIdentityLookup : IAsyncDisposable
         return new(Task.Run(() => { lock (gate) ReleaseOwner(); }));
     }
 }
-#endif

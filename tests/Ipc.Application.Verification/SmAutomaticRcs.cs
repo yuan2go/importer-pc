@@ -92,7 +92,7 @@ static partial class SportmasterRcs
             var deferred = configured with { Wcs = invalidBinding with { Target = "" }, DeferredConnections = [.. configured.DeferredConnections!, invalidBinding.InstanceId] };
             Check(new SportmasterFlow().Validate(deferred).Any(e => e.Contains("格口编码")), "invalid specified chute fails configuration validation even with a deferred address");
         }
-        ExtensionStore.AtomicWrite(Path.Combine(h.Launch.ConfigurationDirectory, "business.json"), configured);
+        Wire.AtomicWrite(Path.Combine(h.Launch.ConfigurationDirectory, "business.json"), configured);
         await h.StartAsync(); await ManagementModeFixture.Authorize(h.App);
         async Task<ParcelOperation> Submit(string code, ParcelBarcodeInputKind kind = ParcelBarcodeInputKind.Keyboard)
         {

@@ -9,9 +9,10 @@ using Ipc.Platform;
 
 // Test-only composition: never provision or bypass the production machine policy.
 // Actual application/SQLite/TCP/RCS code runs only against fresh Simulation roots.
-sealed class P0SimulationFactory(BusinessLaunch launch) : IParcelCapabilityFactory
+sealed class P0SimulationFactory(BusinessLaunch launch, string? applicationId = null) : IParcelCapabilityFactory
 {
-    readonly ParcelCapabilityFactory validation = new(launch);
+    readonly ParcelCapabilityFactory validation = applicationId is null ? new(launch) : new(launch,
+        ParcelAssembly.CreateCapabilityRegistry(), new(applicationId, supportsLiveReload: false, allowedSimulationReaderDrivers: ["manual", "tcp-line"]));
     public CapabilityCatalog Catalog() => validation.Catalog();
     public ParcelConfiguration Normalize(ParcelConfiguration c) => validation.Normalize(c);
     public void ValidateStructure(ParcelConfiguration c) => validation.ValidateStructure(c);

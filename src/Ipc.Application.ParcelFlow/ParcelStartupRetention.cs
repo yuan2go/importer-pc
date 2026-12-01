@@ -45,13 +45,13 @@ public sealed partial class ParcelStartupMaintenance : IStartupRetentionMaintena
                 (path, config) => { ports.Normalize(config); ports.RegisterBackup(path, config); }, false, Authorize, phase: RetentionPhase,
                 expectedConfigurationHash: plan.ConfigurationHash, expectedDays: plan.Days);
             var outcome = new StartupRetentionOutcome("Completed", plan.Identity, "完整备份、到期清理和完整性核对已完成；未决/永久身份保留。\n" + Wire.Encode(result), result.Run, result.BackupHash);
-            ExtensionStore.AtomicWrite(file, outcome); return outcome;
+            Wire.AtomicWrite(file, outcome); return outcome;
         }
         catch (Exception error)
         {
             try
             {
-                ExtensionStore.AtomicWrite(file, new StartupRetentionOutcome("Interrupted", plan.Identity,
+                Wire.AtomicWrite(file, new StartupRetentionOutcome("Interrupted", plan.Identity,
                 "维护未完整结束。已提交的到期事实不回滚；原数据和完整备份保留。请先核对原回执，再重新预检剩余范围。\n" + DiagnosticText.Protect(error.Message)));
             }
             catch (Exception receiptError) { throw new AggregateException("原维护及终态回执均未完整结束；保留原计划核对", error, receiptError); }

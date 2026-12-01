@@ -130,7 +130,7 @@ internal static class BackupConsistency
     {
         await using var h = new ManualSupplyHarness(workspace, root, deferred: true, mode: RunMode.Simulation);
         var policy = mode == "disabled" ? null : new ParcelBackupSchedule(Path.Combine(root, "backups"), 15, 5);
-        ExtensionStore.AtomicWrite(Path.Combine(h.Launch.ConfigurationDirectory, "business.json"), h.Config with { BackupSchedule = policy });
+        Wire.AtomicWrite(Path.Combine(h.Launch.ConfigurationDirectory, "business.json"), h.Config with { BackupSchedule = policy });
         var directory = Path.Combine(h.Launch.DataRoot, h.Config.Mode.ToString(), h.Config.StationId, h.Config.ApplicationId);
         Directory.CreateDirectory(directory); var state = Path.Combine(directory, "backup-schedule.json");
         if (mode == "write-failure") Directory.CreateDirectory(state); else File.WriteAllText(state, "{broken-original");
@@ -157,7 +157,7 @@ internal static class BackupConsistency
     {
         await using var h = new ManualSupplyHarness(workspace, root, deferred: true, mode: RunMode.Simulation);
         var target = Path.Combine(root, "backups"); Directory.CreateDirectory(target);
-        ExtensionStore.AtomicWrite(Path.Combine(h.Launch.ConfigurationDirectory, "business.json"), h.Config with { BackupSchedule = new(target, 15, 10) });
+        Wire.AtomicWrite(Path.Combine(h.Launch.ConfigurationDirectory, "business.json"), h.Config with { BackupSchedule = new(target, 15, 10) });
         await h.StartAsync(); await ManagementModeFixture.Authorize(h.App); await Command(h.App, "Pause");
         var now = DateTimeOffset.UtcNow;
         await MonitorDrainFixture.AfterMonitorDrain(h.App, async () =>
@@ -274,7 +274,7 @@ internal static class BackupConsistency
     {
         await using var h = new ManualSupplyHarness(workspace, root, deferred: true, mode: RunMode.Simulation);
         var target = Path.Combine(root, "backups"); Directory.CreateDirectory(target);
-        ExtensionStore.AtomicWrite(Path.Combine(h.Launch.ConfigurationDirectory, "business.json"), h.Config with { BackupSchedule = new(target, 15, 10) });
+        Wire.AtomicWrite(Path.Combine(h.Launch.ConfigurationDirectory, "business.json"), h.Config with { BackupSchedule = new(target, 15, 10) });
         await h.StartAsync(); await ManagementModeFixture.Authorize(h.App); await Command(h.App, "Pause");
         var now = DateTimeOffset.UtcNow; await h.App.CheckScheduledBackupAsync(now);
         for (var i = 0; i < 10 && (await h.App.SnapshotAsync()).BackupScheduleStatus!.Outcome != "BackupCreated"; i++)

@@ -47,9 +47,6 @@ public interface IWcsPort : ICapabilityPort
     Task<StageReply> ResolveSlotAsync(FrozenRequest request, CancellationToken token);
     Task<StageReply?> QueryAsync(FrozenRequest original, CancellationToken token);
 }
-public interface IWeightExtension { IControlledWeightSource Create(CapabilityBinding binding); }
-public interface IPlcExtension { IPlcPort Create(CapabilityBinding binding); }
-public interface IWcsExtension { IWcsPort Create(CapabilityBinding binding); }
 public interface ISyntheticWeightInput { bool Emit(WeightMeasurement measurement); }
 
 public enum WeightValidity { UntilDispatch, AtAssociation }
@@ -154,8 +151,6 @@ public interface IParcelApplication : IBusinessApplication
     Task<BusinessReceipt> LogoutAsync();
     Task<BusinessReceipt> AuthorizeMaintenanceAsync(string proof);
     Task<CapabilityCatalog> CapabilitiesAsync();
-    Task<BusinessReceipt> ManageCapabilityAsync(string action, string identity);
-    Task<BusinessReceipt> InstallCapabilityAsync(string file, string sha256);
     Task<BusinessReceipt> ValidateConfigurationAsync(ParcelConfiguration candidate);
     Task<BusinessReceipt> StageConfigurationAsync(long expectedRevision, ParcelConfiguration candidate, string? reason = null);
     Task<BusinessReceipt> ReconcileAsync(string operationId, string? stage = null);

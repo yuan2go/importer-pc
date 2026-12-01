@@ -23,11 +23,9 @@ internal sealed class BuiltInSportmasterRcsProvider : IBuiltInIntegrationProvide
         _ = RcsConfigurationValidation.HeartbeatMapping(config);
     }
 
-    public void Validate(ParcelConfiguration config, CapabilityBinding binding, bool requireActiveQualification, DeploymentQualification? qualification)
+    public void Validate(ParcelConfiguration config, CapabilityBinding binding, bool validateProduction)
     {
         if (binding.InstanceId != config.Wcs?.InstanceId) _ = new RcsTaskOptions(binding);
-        if (requireActiveQualification && config.Mode == RunMode.Production && qualification is null)
-            throw new InvalidDataException("RCS生产部署资格尚未完成");
     }
 
     public void ValidateDeferred(CapabilityBinding binding) => _ = RcsRequestPolicy.TimeoutMs(binding);
@@ -43,4 +41,10 @@ internal sealed class BuiltInSportmasterRcsProvider : IBuiltInIntegrationProvide
         return new("integration", "sportmaster-rcs", RcsRequestPolicy.ComponentVersion, RcsRequestPolicy.Contract,
             Wire.Decode<ParameterField[]>(reader.ReadToEnd()), new(Query: false));
     }
+}
+
+public sealed class SportmasterRcsComponentModule : ICapabilityModule
+{
+    public string ModuleId => "sportmaster-rcs";
+    public IEnumerable<IBuiltInProvider> CreateProviders() => [new BuiltInSportmasterRcsProvider()];
 }

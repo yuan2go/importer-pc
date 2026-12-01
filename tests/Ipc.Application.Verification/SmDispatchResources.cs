@@ -12,7 +12,7 @@ internal static class SmDispatchResources
     {
         await DefaultDeadlineQueuedRemoval(workspace, root);
         await using var h = new ManualSupplyHarness(workspace, Path.Combine(root, "send-congestion"), deferred: true, mode: RunMode.Simulation);
-        ExtensionStore.AtomicWrite(Path.Combine(h.Launch.ConfigurationDirectory, "business.json"), h.Config with
+        Wire.AtomicWrite(Path.Combine(h.Launch.ConfigurationDirectory, "business.json"), h.Config with
         { Wcs = h.Config.Wcs! with { Parameters = new(h.Config.Wcs.Parameters) { ["request-timeout-ms"] = "30000", ["heartbeat-interval-ms"] = "100" } } });
         await h.StartAsync();
         await ManagementModeFixture.Authorize(h.App);
@@ -88,7 +88,7 @@ internal static class SmDispatchResources
             await CameraRoundHarness.Until(async () => (await h.App.SnapshotAsync()).Capacity?.ManagedExecutions == 0);
             Check(h.Peer.Requests.Count == beforeLoad + 100 && h.Factory.Rcs.DispatchProgress is { Occupied: 0, ActiveSends: 0, LeftWaiting: 0, RightWaiting: 0 },
                 "100 alternating independent manual rounds each make one actual POST and all managed send owners drain");
-            ExtensionStore.AtomicWrite(Path.Combine(root, "send-resource-load.json"), new
+            Wire.AtomicWrite(Path.Combine(root, "send-resource-load.json"), new
             {
                 Scope = "SYNTHETIC_SHORT_LOAD_ONLY; loopback peer shares this process; no field 24/72-hour qualification",
                 Rounds = 100, ElapsedMs = loadClock.Elapsed.TotalMilliseconds, Samples = loadSamples

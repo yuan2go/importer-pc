@@ -145,7 +145,7 @@ public static partial class ParcelRecovery
             Directory.Move(target, retained); // Positive protected intent; preserve every owned partial byte.
         }
         Directory.CreateDirectory(target);
-        if (!File.Exists(Path.Combine(target, "RESTORE-INCOMPLETE.json"))) ExtensionStore.AtomicWriteBytes(Path.Combine(target, "RESTORE-INCOMPLETE.json"), File.ReadAllBytes(manifestPath));
+        if (!File.Exists(Path.Combine(target, "RESTORE-INCOMPLETE.json"))) Wire.AtomicWriteBytes(Path.Combine(target, "RESTORE-INCOMPLETE.json"), File.ReadAllBytes(manifestPath));
         void CopyOrKeep(string from, string to, string hash, Action<long> copied)
         {
             if (File.Exists(to))

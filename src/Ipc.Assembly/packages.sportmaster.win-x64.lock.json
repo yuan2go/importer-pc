@@ -384,8 +384,7 @@
       "ipc.integrations": {
         "type": "Project",
         "dependencies": {
-          "Ipc.Reference.Protocol": "[1.0.0, )",
-          "Ipc.Supply.Contracts": "[1.0.0, )"
+          "Ipc.Reference.Protocol": "[1.0.0, )"
         }
       },
       "ipc.integrations.sportmasterrcs": {
@@ -412,19 +411,6 @@
         "type": "Project",
         "dependencies": {
           "Ipc.Application.Contracts": "[1.0.0, )"
-        }
-      },
-      "Ipc.Supply": {
-        "type": "Project",
-        "dependencies": {
-          "Ipc.Platform.Storage": "[1.0.0, )",
-          "Ipc.Supply.Contracts": "[1.0.0, )"
-        }
-      },
-      "Ipc.Supply.Contracts": {
-        "type": "Project",
-        "dependencies": {
-          "Ipc.Platform": "[1.0.0, )"
         }
       }
     },

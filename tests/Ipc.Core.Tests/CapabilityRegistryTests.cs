@@ -11,4 +11,12 @@ public sealed class CapabilityRegistryTests : CoreRegression
     [DataRow("--rcs-component-binding")]
     [DataRow("--rcs-component-dispatch")]
     public Task Contracts(string selector) => RunSuite(selector);
+
+    [TestMethod]
+    [TestCategory("Core")]
+    public Task CapabilityRegistryRejectsDuplicateDriverOrComponentModules() => RunSuite("--capability-registry-duplicate-modules");
+
+    [TestMethod]
+    [TestCategory("Core")]
+    public Task ExternalExtensionPackageBindingIsExplicitlyRejected() => RunSuite("--capability-registry-refuse-external-package");
 }

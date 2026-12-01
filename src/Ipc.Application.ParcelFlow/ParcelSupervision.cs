@@ -136,7 +136,7 @@ public sealed partial class ParcelRuntime : IRuntimeProgress
                         },
                         Policy = "Observation only; no restart/replay/GC; an absent/stale file requires external investigation"
                     };
-                    ExtensionStore.AtomicWrite(Path.Combine(directory!, "runtime-progress.json"), sample);
+                    Wire.AtomicWrite(Path.Combine(directory!, "runtime-progress.json"), sample);
                     if (cameraSample.Elapsed >= TimeSpan.FromSeconds(5))
                     {
                         cameraSample.Restart();

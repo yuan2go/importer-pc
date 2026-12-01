@@ -20,7 +20,7 @@ def resolve(file: Path, name: str):
         component = components[key]
         if set(component) != {'version', 'contract', 'dependencies', 'delivery'} or component['contract'] != 1:
             raise ValueError('Invalid exact component contract')
-        if component['delivery'] not in ('core', 'offline-bundle'):
+        if component['delivery'] != 'core':
             raise ValueError('Unknown delivery class')
         visiting.add(key)
         for dependency in component['dependencies']:

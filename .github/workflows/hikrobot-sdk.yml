@@ -32,13 +32,13 @@ jobs:
           . ./scripts/project-environment.ps1
           dotnet build tests/Ipc.Application.Verification -c Release -p:RestoreLockedMode=true -m:1
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          dotnet build tests/Ipc.Drivers.Hikrobot.Probe -c Release "-p:IpcContractPath=${{ github.workspace }}/src/Ipc.Platform/bin/Release/net10.0/Ipc.Platform.dll" -p:RestoreLockedMode=true -m:1
+          dotnet build tests/Ipc.Drivers.Hikrobot.Probe -c Release -p:RestoreLockedMode=true -m:1
           exit $LASTEXITCODE
       - name: Verify acquisition ownership, callback isolation and current schemas
         shell: pwsh
         run: |
           . ./scripts/project-environment.ps1
-          dotnet tests/Ipc.Drivers.Hikrobot.Probe/bin/Release/net10.0/Ipc.Drivers.Hikrobot.Probe.dll --self-test
+          dotnet tests/Ipc.Drivers.Hikrobot.Probe/bin/Release/net10.0/Ipc.Drivers.Hikrobot.Probe.dll --mvs-self-test
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           dotnet tests/Ipc.Application.Verification/bin/Release/net10.0/Ipc.Application.Verification.dll . --mvs-software-flow
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
@@ -46,17 +46,7 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           dotnet tests/Ipc.Application.Verification/bin/Release/net10.0/Ipc.Application.Verification.dll . --hikrobot-sdk-contracts
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          dotnet build tests/Ipc.Hikrobot.IndependentReview -c Release -p:RestoreLockedMode=true -m:1
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          dotnet tests/Ipc.Hikrobot.IndependentReview/bin/Release/net10.0/Ipc.Drivers.Hikrobot.Probe.dll
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          dotnet build tests/Ipc.Hikrobot.LocalSimulation -c Release -p:RestoreLockedMode=true -m:1
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          dotnet tests/Ipc.Hikrobot.LocalSimulation/bin/Release/net10.0/Ipc.Drivers.Hikrobot.Probe.dll
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
           python -m unittest discover -s scripts -p test_mvs_runtime.py -v
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          python -m unittest discover -s scripts -p test_mvreader_runtime.py
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           python -m unittest discover -s scripts -p test_application_compatibility.py
           exit $LASTEXITCODE

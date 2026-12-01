@@ -12,7 +12,7 @@ static class OrdinaryRuntimeStartup
         var sid = identity.User!.Value;
         MachineRuntimePolicy.ValidateRuntimeAccount(sid, sid, true, identity.Claims);
         if (args.Contains("--real-policy")) MachineRuntimeSetup.EnsureRuntimeIdentity(_ => throw new Exception("Installed policy must not be replaced"));
-        ExtensionStore.AtomicWrite(args[1], new Receipt(Wire.Hash(sid), new WindowsPrincipal(identity).IsInRole(WindowsBuiltInRole.Administrator), args[2..]));
+        Wire.AtomicWrite(args[1], new Receipt(Wire.Hash(sid), new WindowsPrincipal(identity).IsInRole(WindowsBuiltInRole.Administrator), args[2..]));
     }
     public static void Run(string root)
     {

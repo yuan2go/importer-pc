@@ -84,14 +84,14 @@ public sealed partial class ParcelRuntime : IStationSessionStatistics
                         await writer.FlushAsync(budget.Token); file.Flush(true);
                     }
                     owned.ThrowIfCancellationRequested(); File.Move(temporary, destination, false); status = "CompletedReceiptPending";
-                    ExtensionStore.AtomicWrite(destination + ".result.json", new { Status = "Completed", Source = typeof(ParcelRuntime).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion, Snapshot = report, CsvSha256 = Wire.FileHash(destination), Rows = report.Buckets.Length });
+                    Wire.AtomicWrite(destination + ".result.json", new { Status = "Completed", Source = typeof(ParcelRuntime).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion, Snapshot = report, CsvSha256 = Wire.FileHash(destination), Rows = report.Buckets.Length });
                     status = "Completed"; return destination;
                 }
                 catch (OperationCanceledException) { status = "Cancelled"; throw; }
                 finally
                 {
                     if (File.Exists(temporary)) File.Delete(temporary);
-                    if (ownsReceipt && status != "Completed") ExtensionStore.AtomicWrite(destination + ".result.json", new { Status = status, Initial = initial });
+                    if (ownsReceipt && status != "Completed") Wire.AtomicWrite(destination + ".result.json", new { Status = status, Initial = initial });
                 }
             }, token).ConfigureAwait(false);
         }

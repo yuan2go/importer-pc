@@ -31,6 +31,6 @@ internal static class StationTemplateFiles
     internal static void Write(string path, byte[] bytes)
     {
         InstallationIdentity.RequireExternalFilePath(path);
-        ExtensionStore.AtomicWriteBytes(path, bytes, createDirectory: false, overwrite: false);
+        Wire.AtomicWriteBytes(path, bytes, createDirectory: false, overwrite: false);
     }
 }

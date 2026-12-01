@@ -4,6 +4,12 @@ using Ipc.Platform;
 
 namespace Ipc.Assembly;
 
+public interface ICapabilityModule
+{
+    string ModuleId { get; }
+    IEnumerable<IBuiltInProvider> CreateProviders();
+}
+
 public interface IBuiltInProvider
 {
     CapabilityDescriptor? Descriptor { get; }
@@ -14,7 +20,7 @@ public interface IBuiltInReaderProvider : IBuiltInProvider
     string DriverId { get; }
     bool IsSimulationOnly { get; }
     bool SupportsLiveReload { get; }
-    bool AllowedInBuiltInOnlyMode { get; }
+    bool IsAvailableInProduction { get; }
     bool SupportsSharedImageCapture => true;
     void ValidateBinding(ParcelConfiguration config, DeviceBinding binding);
     void ValidateGroup(ParcelConfiguration config, IReadOnlyList<DeviceBinding> activeBindings) { }
@@ -33,7 +39,7 @@ public interface IBuiltInBindingProvider : IBuiltInProvider
     CapabilityRequirements Requirements => Descriptor.Requirements;
     bool IsSimulation { get; }
     CapabilityBinding Normalize(BusinessLaunch launch, ParcelConfiguration config, CapabilityBinding binding) => binding;
-    void Validate(ParcelConfiguration config, CapabilityBinding binding, bool requireActiveQualification, DeploymentQualification? qualification);
+    void Validate(ParcelConfiguration config, CapabilityBinding binding, bool validateProduction);
 }
 
 public interface IBuiltInIntegrationProvider : IBuiltInBindingProvider
@@ -54,28 +60,19 @@ public interface IBuiltInDeviceProvider : IBuiltInBindingProvider
 
 public sealed class ProductCapabilityPolicy
 {
-    public ProductCapabilityPolicy(string applicationId, bool builtInOnly, bool supportsExternalExtensions,
-        bool supportsLiveReload, IEnumerable<string>? allowedSimulationReaderDrivers = null,
+    public ProductCapabilityPolicy(string applicationId, bool supportsLiveReload, IEnumerable<string>? allowedSimulationReaderDrivers = null,
         IEnumerable<string>? excludedReferenceCatalogProviders = null)
     {
-        if (builtInOnly && supportsExternalExtensions)
-            throw new ArgumentException("A built-in-only product cannot enable external extensions.");
         ApplicationId = applicationId;
-        BuiltInOnly = builtInOnly;
-        SupportsExternalExtensions = supportsExternalExtensions;
         SupportsLiveReload = supportsLiveReload;
         AllowedSimulationReaderDrivers = (allowedSimulationReaderDrivers ?? []).ToFrozenSet(StringComparer.Ordinal);
         ExcludedReferenceCatalogProviders = (excludedReferenceCatalogProviders ?? []).ToFrozenSet(StringComparer.Ordinal);
     }
 
     public string ApplicationId { get; }
-    public bool BuiltInOnly { get; }
-    public bool SupportsExternalExtensions { get; }
     public bool SupportsLiveReload { get; }
     public IReadOnlySet<string> AllowedSimulationReaderDrivers { get; }
     public IReadOnlySet<string> ExcludedReferenceCatalogProviders { get; }
-    // The source-linked verifier exercises all three flows in one process.
-    internal bool AllowsMixedVerificationProducts { get; init; }
 }
 
 public sealed class BuiltInCapabilityRegistry : IAsyncDisposable
@@ -84,19 +81,40 @@ public sealed class BuiltInCapabilityRegistry : IAsyncDisposable
     readonly FrozenDictionary<string, IBuiltInReaderProvider> readers;
     readonly FrozenDictionary<string, IBuiltInBindingProvider> bindings;
     readonly List<ICameraDiscoveryProvider> discovery;
-    readonly Action<ParcelConfiguration>? validateExternalReaders;
+    readonly Action<ParcelConfiguration>? validateReaderConfiguration;
     bool disposing;
+
+    public static BuiltInCapabilityRegistry FromModules(IEnumerable<ICapabilityModule> modules) => FromModules(modules, null);
+
+    internal static BuiltInCapabilityRegistry FromModules(IEnumerable<ICapabilityModule> modules, Action<ParcelConfiguration>? validateReaderConfiguration)
+    {
+        var selected = modules.ToArray();
+        _ = Index(selected, module => module.ModuleId, "module");
+        return new(selected.SelectMany(module => module.CreateProviders()), validateReaderConfiguration);
+    }
+
+    static FrozenDictionary<string, T> Index<T>(IEnumerable<T> values, Func<T, string> key, string kind)
+    {
+        Dictionary<string, T> index = new(StringComparer.Ordinal);
+        foreach (var value in values)
+        {
+            var id = key(value);
+            if (string.IsNullOrWhiteSpace(id) || !index.TryAdd(id, value))
+                throw new ArgumentException($"Missing or duplicate capability {kind} ID: '{id}'");
+        }
+        return index.ToFrozenDictionary(StringComparer.Ordinal);
+    }
 
     public BuiltInCapabilityRegistry(IEnumerable<IBuiltInProvider> providers) : this(providers, null) { }
 
-    internal BuiltInCapabilityRegistry(IEnumerable<IBuiltInProvider> providers, Action<ParcelConfiguration>? validateExternalReaders)
+    internal BuiltInCapabilityRegistry(IEnumerable<IBuiltInProvider> providers, Action<ParcelConfiguration>? validateReaderConfiguration)
     {
         ordered = providers.ToArray();
         if (ordered.Any(provider => provider is not (IBuiltInReaderProvider or IBuiltInBindingProvider)))
             throw new ArgumentException("A provider must declare a reader or a binding implementation.", nameof(providers));
-        readers = ordered.OfType<IBuiltInReaderProvider>().ToDictionary(p => p.DriverId, StringComparer.Ordinal).ToFrozenDictionary(StringComparer.Ordinal);
-        bindings = ordered.OfType<IBuiltInBindingProvider>().ToDictionary(p => p.ImplementationId, StringComparer.Ordinal).ToFrozenDictionary(StringComparer.Ordinal);
-        this.validateExternalReaders = validateExternalReaders;
+        readers = Index(ordered.OfType<IBuiltInReaderProvider>(), p => p.DriverId, "driver");
+        bindings = Index(ordered.OfType<IBuiltInBindingProvider>(), p => p.ImplementationId, "implementation");
+        this.validateReaderConfiguration = validateReaderConfiguration;
         discovery = [];
         foreach (var reader in ordered.OfType<IBuiltInReaderProvider>())
             if (reader.Discovery is { } provider)
@@ -140,7 +158,7 @@ public sealed class BuiltInCapabilityRegistry : IAsyncDisposable
     {
         foreach (var provider in ordered.OfType<IBuiltInReaderProvider>())
             provider.ValidateGroup(config, activeReaders.Where(binding => binding.Driver == provider.DriverId).ToArray());
-        validateExternalReaders?.Invoke(config);
+        validateReaderConfiguration?.Invoke(config);
     }
 
     public async ValueTask DisposeAsync()

@@ -33,7 +33,7 @@ public sealed partial class ParcelRuntime
         try
         {
             RecoveryFiles.RequireOrdinaryAncestors(BackupScheduleFile);
-            ExtensionStore.AtomicWrite(BackupScheduleFile, state);
+            Wire.AtomicWrite(BackupScheduleFile, state);
             return true;
         }
         catch (Exception error) when (error is IOException or InvalidDataException or UnauthorizedAccessException)

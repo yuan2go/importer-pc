@@ -30,7 +30,7 @@ static partial class SportmasterRcs
         await using (var h = new ManualSupplyHarness(workspace, Path.Combine(root, "arrival-refused"), deferred: true))
         {
             h.Config.Wcs!.Parameters["request-timeout-ms"] = "10000";
-            ExtensionStore.AtomicWrite(Path.Combine(h.Launch.ConfigurationDirectory, "business.json"), h.Config);
+            Wire.AtomicWrite(Path.Combine(h.Launch.ConfigurationDirectory, "business.json"), h.Config);
             await h.StartAsync();
             var vehicle = (await h.App.SnapshotAsync()).Positions!.Single(p => p.Id == "left").Arrival!.Generation;
             var originalPort = new Uri(h.Peer.Endpoint).Port;

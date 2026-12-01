@@ -232,7 +232,7 @@ internal static class MvsPresenceChecks
         }
         frames.Add(frames[^1] with { SessionId = "session-two", FrameNumber = 1, HostElapsedMs = 0, ConfirmEmptyCalibration = false });
         var plan = new PresenceSampleReplay.Plan(1, new string('a', 40), "Synthetic", "synthetic-camera", "mvid-native", "Synthetic", frames.ToArray());
-        ExtensionStore.AtomicWrite(planFile, plan);
+        Wire.AtomicWrite(planFile, plan);
         var before = Directory.GetFiles(samples).ToDictionary(f => f, Wire.FileHash);
         PresenceSampleReplay.Run(planFile, reportFile);
         using (var report = JsonDocument.Parse(File.ReadAllText(reportFile)))
@@ -245,11 +245,11 @@ internal static class MvsPresenceChecks
                 report.RootElement.GetProperty("FalseEmptyAgainstDeclaredLabels").GetInt32() == 0 && before.All(f => Wire.FileHash(f.Key) == f.Value),
                 "offline captured-PGM/PNG replay uses the production model, resets sessions and preserves originals without granting field qualification");
         }
-        ExtensionStore.AtomicWrite(planFile, plan with { Frames = [frames[0] with { RelativeFile = "../outside.png" }] });
+        Wire.AtomicWrite(planFile, plan with { Frames = [frames[0] with { RelativeFile = "../outside.png" }] });
         var denied = Path.Combine(root, "refused-presence.json");
         try { PresenceSampleReplay.Run(planFile, denied); throw new InvalidOperationException("Traversal sample accepted"); }
         catch (InvalidDataException) { Check(!File.Exists(denied), "invalid replay source paths publish no successful report"); }
-        ExtensionStore.AtomicWrite(planFile, plan);
+        Wire.AtomicWrite(planFile, plan);
         File.AppendAllText(Path.Combine(samples, frames[0].RelativeFile), "changed-original");
         try { PresenceSampleReplay.Run(planFile, denied); throw new InvalidOperationException("Changed sample accepted"); }
         catch (InvalidDataException) { Check(!File.Exists(denied), "changed original samples are retained and refuse before report publication"); }

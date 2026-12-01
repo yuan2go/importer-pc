@@ -6,7 +6,7 @@
 
 Windows使用当前同源原生安装包，选择程序目录、数据目录及快捷方式，按向导完成Windows授权。程序、运行数据和项目缓存使用D盘；受保护根由安装管理员配置，不能用链接绕过ACL。指定账户以普通权限运行。详细安装、同格式覆盖安装、同版修复和卸载归属见[Windows交付](windows-application-delivery.md)及[生命周期操作](lifecycle-ux-current-guidance-01.md)。
 
-安装后通过运行入口完成独立首次配置，使用管理模式设置密码，无默认密码。SM 不提供操作员登录、登录服务或会话时长设置；现场设置编辑及运维控制通过管理密码取得各自会话授权。普通导航的“设置”可只读查看生效摘要，点击编辑重新验证密码；打开和编辑不暂停供包，保存继续执行原配置守卫。关闭设置后草稿留在当前工作站窗口，退出整个程序时仍须处理未保存输入。四类参数编辑同一个完整候选，保存不等于生效；资源成功后才确认Effective。SM 相机填写 IP，序列号在保存前自动读取并保存，不使用时清空 IP；新地址无法读取唯一有效设备身份时保留草稿，不保存。已有设备身份保持不变，识码方式在相机高级设置，新站默认海康原生识码。RCS 空地址表示待配置，RCS 相机编码仍独立填写；缺能力时拒绝相应业务。SM不提供RCS“稍后配置”勾选框。Sportmaster只使用supply-station；DirectPlc/WcsToPlc使用各自当前Shell。界面遵守作业V2和参数V3。
+安装后通过运行入口完成独立首次配置，使用管理模式设置密码，无默认密码。SM 不提供操作员登录、登录服务或会话时长设置；现场设置编辑及运维控制通过管理密码取得各自会话授权。普通导航的“设置”可只读查看生效摘要，点击编辑重新验证密码；打开和编辑不暂停供包，保存继续执行原配置守卫。关闭设置后草稿留在当前工作站窗口，退出整个程序时仍须处理未保存输入。四类参数编辑同一个完整候选，保存不等于生效；资源成功后才确认Effective。SM 相机填写 IP，序列号在保存前自动读取并保存，不使用时清空 IP；新地址无法读取唯一有效设备身份时保留草稿，不保存。已有设备身份保持不变，识码方式在相机高级设置，新站默认海康原生识码。RCS 空地址表示待配置，RCS 相机编码仍独立填写；缺能力时拒绝相应业务。SM不提供RCS“稍后配置”勾选框。Sportmaster 支持供包台与料箱作业页。界面遵守作业V2和参数V3。
 
 ## 源码和隔离模拟
 
@@ -18,7 +18,7 @@ dotnet build tests/Ipc.Application.Verification -c Release -p:RestoreLockedMode=
 dotnet D:/new-release/app/Ipc.Assembly.dll --config D:/new-release/app/config --data-root D:/new-isolated-runtime
 ```
 
-Console输入 `snapshot` 读取Revision、Positions、Inputs、Configuration和容量；业务命令使用唯一Id及刚读取的ExpectedRevision。Sportmaster左右位分别使用left/right；PLC业务使用main。模拟输入仅代表明确合成实体。输入 `quit` 后等待Stop/Dispose完成。Supply使用Ipc.Product/StationConfig及[独立运行指南](operations.md)，Inspection保持独立参考装配。
+Console输入 `snapshot` 读取Revision、Positions、Inputs、Configuration和容量；业务命令使用唯一Id及刚读取的ExpectedRevision。Sportmaster 左右位分别使用 left 和 right。模拟输入仅代表明确合成实体。输入 `quit` 后等待Stop/Dispose完成。业务组合的独立验证使用合成驱动和组件。
 
 ## 当前状态和恢复
 

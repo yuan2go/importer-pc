@@ -19,7 +19,7 @@ internal static class DebugRequestChecks
     {
         await using (var h = new ManualSupplyHarness(workspace, Path.Combine(root, "legacy"), true, mode: RunMode.Simulation))
         {
-            ExtensionStore.AtomicWrite(Path.Combine(h.Launch.ConfigurationDirectory, "business.json"), h.Config with { Wcs = h.Config.Wcs! with { Parameters = new(h.Config.Wcs.Parameters) { ["heartbeat-interval-ms"] = "3600000" } } });
+            Wire.AtomicWrite(Path.Combine(h.Launch.ConfigurationDirectory, "business.json"), h.Config with { Wcs = h.Config.Wcs! with { Parameters = new(h.Config.Wcs.Parameters) { ["heartbeat-interval-ms"] = "3600000" } } });
             await h.StartAsync(); await ManagementModeFixture.Authorize(h.App);
             var admitted = await h.App.SubmitParcelBarcodeAsync(await h.Command("left", "DEBUG31-ORIGINAL"), default);
             await CameraRoundHarness.Until(async () => (await h.App.OperationAsync(admitted.OperationId!))?.Wcs?.State == StageState.Accepted);

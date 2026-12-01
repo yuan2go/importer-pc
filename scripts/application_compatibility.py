@@ -9,7 +9,7 @@ import uuid
 import xml.etree.ElementTree as ET
 from urllib.parse import urlsplit
 
-APPLICATIONS = {'sportmaster': 'Sportmaster', 'direct-plc': 'DirectPlc', 'wcs-to-plc': 'WcsToPlc'}
+APPLICATIONS = {'sportmaster': 'Sportmaster'}
 
 
 def sha(path):
@@ -72,25 +72,31 @@ def selected_providers(configuration):
     """The full configuration hash binds parameters/targets; this lists exact implementations."""
     if configuration.get('SchemaVersion') != 3 or not configuration.get('Topology') or configuration.get('MaintenanceLogin') is not None:
         raise ValueError('Current schema3 configuration and explicit topology required; use a new data directory')
+    if configuration.get('Extensions') is not None:
+        raise ValueError('External capability packages have been removed')
     bindings = [configuration.get(k) for k in ['Scale', 'Wcs', 'Plc', 'Login']]
     bindings += [(configuration.get('Images') or {}).get(k) for k in ['Camera', 'Uploader']]
     bindings += configuration.get('CapabilityInstances') or []
     providers = []
     seen = set()
     for b in bindings:
+        if b and (b.get('Package') is not None or b.get('Module') is not None or b['Implementation'].startswith('extension:')):
+            raise ValueError('External capability packages have been removed')
         if b and b.get('Enabled', True) and b['InstanceId'] not in seen:
             seen.add(b['InstanceId'])
             providers.append({k: b[k] for k in ['Kind', 'Implementation', 'Version', 'Contract', 'InstanceId', 'Target']})
-            if b.get('Package'): providers[-1]['Package'] = b['Package']
     for reader in configuration['Topology']['Readers']:
-        provider = dict(Kind='observation', Implementation='manual', Version='1.0.0', Contract='CONTROLLED-OBSERVATION-v1', DeviceId=reader['DeviceId'], Revision=reader['Revision'])
-        if reader['Driver'] != 'manual':
-            deployment = configuration['Extensions']
-            instance = next(i for i in deployment['Instances'] if 'extension:' + i['Id'] == reader['Driver'])
-            package = next(p for p in deployment['Packages'] if p['Id'] == instance['PackageId'])
-            provider.update(Implementation='extension:' + package['Id'] + '/' + instance['ModuleId'], Version=package['Version'], Package=package)
-            # Reader contract is checked against its signed module by the real factory.
-        providers.append(provider)
+        driver = reader['Driver']
+        if driver == 'hikrobot-mvs-reader':
+            implementation, contract = driver, 'HIKROBOT-MVS-READRESULT-v1'
+        elif driver == 'manual':
+            implementation, contract = driver, 'CONTROLLED-OBSERVATION-v1'
+        elif driver == 'tcp-line':
+            implementation, contract = driver, 'TCP-LINE-OBSERVATION-v1'
+        else:
+            raise ValueError('Unknown registered reader: ' + driver)
+        providers.append(dict(Kind='observation', Implementation=implementation, Version='1.0.0', Contract=contract,
+                              DeviceId=reader['DeviceId'], Revision=reader['Revision']))
     return providers
 
 

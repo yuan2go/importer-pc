@@ -95,9 +95,8 @@ class InstallerPackageTests(unittest.TestCase):
             resolve_channel('formal', True)
         self.assertEqual(resolve_default_page('sportmaster', None), 'supply-station')
         self.assertEqual(resolve_default_page('sportmaster', 'tote-station'), 'tote-station')
-        self.assertEqual(resolve_default_page('direct-plc', None), 'classic')
-        for application, page in [('sportmaster', 'invalid-page'), ('wcs-to-plc', 'tote-station')]:
-            with self.subTest(application=application, page=page), self.assertRaisesRegex(ValueError, '--default-page'):
+        for application, page in [('sportmaster', 'invalid-page'), ('unknown-product', 'tote-station')]:
+            with self.subTest(application=application, page=page), self.assertRaisesRegex(ValueError, '--default-page|Unknown application'):
                 resolve_default_page(application, page)
 
     def test_attests_media_channel_and_default_page_in_both_build_info_formats(self):

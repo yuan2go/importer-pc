@@ -147,7 +147,7 @@ internal static class StationPositionControlChecks
             // Leave a finite window to observe the real in-flight state after
             // both software decoders have delivered, including on a loaded CI host.
             h.Config.Wcs!.Parameters["request-timeout-ms"] = "5000";
-            ExtensionStore.AtomicWrite(Path.Combine(h.Launch.ConfigurationDirectory, "business.json"), h.Config);
+            Wire.AtomicWrite(Path.Combine(h.Launch.ConfigurationDirectory, "business.json"), h.Config);
             h.Peer.Hold = new(TaskCreationOptions.RunContinuationsAsynchronously);
             await h.StartAsync(); await h.WaitForCameraAdmissionAsync();
             h.Api(h.Left).Enqueue(CameraRoundHarness.Barcode("SYNTH-UNKNOWN-DISABLE"), 1);

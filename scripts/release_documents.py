@@ -28,13 +28,6 @@ PARCEL_GUIDES = {
     'docs/design/application-architecture-22.md': 'ARCHITECTURE-22.md',
     'docs/extensions/developer-guide.md': 'EXTENSIONS.md',
 }
-GUIDES = {
-    'docs/runtime/current-contract-cleanup-01.md': 'CURRENT-CONTRACTS.md',
-    'docs/runtime/supply-getting-started.md': 'GETTING-STARTED.md',
-    'docs/runtime/operations.md': 'OPERATIONS.md',
-    'docs/extensions/supply-guide.md': 'EXTENSIONS.md',
-    'docs/archive/runtime/validation/ui-maintainability-16-windows.md': 'WINDOWS-VALIDATION.md',
-}
 # Current operation guides and real interface prerequisites only. Historical UI,
 # old account and support-page evidence remains in Git with its original identity.
 SM_HISTORICAL_GUIDES = {
@@ -71,7 +64,7 @@ SPORTMASTER_GUIDES = {**{path: name for path, name in PARCEL_GUIDES.items() if p
     'docs/runtime/mvs-software-reader-01.md': 'MVS-SOFTWARE-READER.md',
     'docs/design/sm-readonly-operations.md': 'SM-OPERATIONS.md'}
 
-ALL_GUIDES = {**PARCEL_GUIDES, **GUIDES, **SPORTMASTER_GUIDES}
+ALL_GUIDES = SPORTMASTER_GUIDES
 
 ROOT_INPUTS = ['global.json', 'Directory.Build.props', 'NuGet.Config', 'ImporterPc.slnx', 'docs/licenses/MIT.txt', 'docs/licenses/Apache-2.0.txt']
 SOURCE_DIRECTORIES = ['src', 'config', 'scripts', 'examples']
@@ -87,7 +80,7 @@ def source_files(root):
 
 
 def render(root, source, commit, guides=None):
-    guides = GUIDES if guides is None else guides
+    guides = SPORTMASTER_GUIDES if guides is None else guides
     if not re.fullmatch('[0-9a-f]{40}', commit):
         raise ValueError('Guide links require a frozen source commit')
     def link(match):
@@ -109,7 +102,9 @@ def render(root, source, commit, guides=None):
     return re.sub(r'\[([^\]\n]+)\]\(([^)\n]+)\)', link, (root / source).read_text(encoding='utf-8'))
 
 
-def publish(root, output, commit, product='supply'):
-    guides = SPORTMASTER_GUIDES if product == 'sportmaster' else PARCEL_GUIDES if product in ('direct-plc', 'wcs-to-plc') else GUIDES
+def publish(root, output, commit, product='sportmaster'):
+    if product != 'sportmaster':
+        raise ValueError('Unknown application: ' + product)
+    guides = SPORTMASTER_GUIDES
     for source, name in guides.items():
         (output / name).write_text(render(root, source, commit, guides), encoding='utf-8')

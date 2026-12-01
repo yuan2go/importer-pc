@@ -40,9 +40,9 @@ internal static class CameraOriginalExport
             var hash = Wire.FileHash(temporary); var size = new FileInfo(temporary).Length; token.ThrowIfCancellationRequested();
             // Publish the provenance first. Its explicit PendingImage state means a
             // crash between the two names cannot claim a complete PNG export.
-            ExtensionStore.AtomicWriteBytes(metadata, System.Text.Encoding.UTF8.GetBytes(Wire.Encode(new { State = "PendingImage", Original = image.Metadata, PngSha256 = hash, Bytes = size })), overwrite: false);
+            Wire.AtomicWriteBytes(metadata, System.Text.Encoding.UTF8.GetBytes(Wire.Encode(new { State = "PendingImage", Original = image.Metadata, PngSha256 = hash, Bytes = size })), overwrite: false);
             File.Move(temporary, full, overwrite: false);
-            ExtensionStore.AtomicWrite(metadata, new { State = "Complete", Original = image.Metadata, PngSha256 = hash, Bytes = size });
+            Wire.AtomicWrite(metadata, new { State = "Complete", Original = image.Metadata, PngSha256 = hash, Bytes = size });
             return new(full, hash, size, 1, 0);
         }
         catch { if (File.Exists(temporary)) File.Delete(temporary); throw; }

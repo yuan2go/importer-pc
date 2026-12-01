@@ -15,7 +15,7 @@ internal static class SmSingleStationChecks
         const string station = "SYNTH-ONE-STATION";
         await using var h = new ManualSupplyHarness(workspace, Path.Combine(root, "single-station"), deferred: true);
         var config = h.Config with { StationCode = station };
-        ExtensionStore.AtomicWrite(Path.Combine(h.Launch.ConfigurationDirectory, "business.json"), config);
+        Wire.AtomicWrite(Path.Combine(h.Launch.ConfigurationDirectory, "business.json"), config);
         await using var factory = new ManualSupplyHarness.ManualFactory(h.Launch);
         var draft = new StartupConfigurationDraft(config, factory.Catalog());
         draft.Policy.StationCode = "SYNTH-EDITED-STATION";

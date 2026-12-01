@@ -75,9 +75,7 @@ public static class BusinessDesktopCatalog
     static readonly BusinessDesktopProfile fallback = new("", "当前业务");
     static readonly IReadOnlyDictionary<string, BusinessDesktopProfile> profiles = new[]
     {
-        Station,
-        new("direct-plc", "设备直连业务"),
-        new("wcs-to-plc", "调度转发业务")
+        Station
     }.ToDictionary(profile => profile.ApplicationId, StringComparer.Ordinal);
 
     public static string ResolveWorkstationPage(string applicationId, string? cliUi, string? configuredPage, string? buildDefault = null)

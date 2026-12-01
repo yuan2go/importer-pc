@@ -125,7 +125,7 @@ public static partial class WindowsDeploymentSetup
         catch (InvalidDataException error) { return Denied(error.Message); }
         var delete = roots.Select(PurgeInventory).ToArray();
         // The deleter only accepts plain relative names; find any other name now, not halfway through.
-        if (delete.Any(area => area.Files.Keys.Any(name => !ExtensionPackages.SafePath(name))))
+        if (delete.Any(area => area.Files.Keys.Any(name => !DeploymentPaths.SafePath(name))))
             return Denied("数据目录内有名称无法核对的文件，拒绝永久删除；请交实施人员处理。");
         var identity = Wire.Hash(Wire.Encode(new { location.ApplicationId, operation, registrationHash, delete }));
         var planBytes = System.Text.Encoding.UTF8.GetByteCount(Wire.Encode(delete));
@@ -174,7 +174,7 @@ public static partial class WindowsDeploymentSetup
             {
                 foreach (var file in area.Files.Where(f => f.Value != LeaseHash))
                 {
-                    if (!ExtensionPackages.SafePath(file.Key)) throw new InvalidDataException("永久删除清单路径无效。");
+                    if (!DeploymentPaths.SafePath(file.Key)) throw new InvalidDataException("永久删除清单路径无效。");
                     var full = Path.GetFullPath(Path.Combine(area.Root, file.Key));
                     DeploymentPaths.RequireOrdinaryAncestors(full);
                     if (File.Exists(full) && Wire.FileHash(full) != file.Value) throw new InvalidDataException("剩余文件在中断后有变化；保留原状，交实施人员核对。");

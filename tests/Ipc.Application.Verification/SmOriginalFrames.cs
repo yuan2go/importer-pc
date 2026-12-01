@@ -62,7 +62,7 @@ static partial class SportmasterRcs
             BarcodeFilter = new("", RejectMultipleCodes: false, MultiCodeSeparator: "|")
         };
         var configRoot = Path.Combine(root, "original-config"); Directory.CreateDirectory(configRoot);
-        ExtensionStore.AtomicWrite(Path.Combine(configRoot, "business.json"), config);
+        Wire.AtomicWrite(Path.Combine(configRoot, "business.json"), config);
         var launch = new BusinessLaunch(configRoot, Path.Combine(root, "original-data"), null, null);
         var directory = Path.Combine(launch.DataRoot, config.Mode.ToString(), config.StationId, config.ApplicationId);
         var fake = new SoftwareFrameApi(readers[0]); var decoder = new OriginalDecoder();
@@ -173,7 +173,7 @@ static partial class SportmasterRcs
                 Wcs = config.Wcs! with { Parameters = new(config.Wcs.Parameters) { ["request-timeout-ms"] = archiveCase == "saved" ? "1500" : "150" } }
             };
             var folder = Path.Combine(root, archiveCase + "-archive-unknown"); var cfg = Path.Combine(folder, "config"); Directory.CreateDirectory(cfg);
-            ExtensionStore.AtomicWrite(Path.Combine(cfg, "business.json"), c);
+            Wire.AtomicWrite(Path.Combine(cfg, "business.json"), c);
             var run = new BusinessLaunch(cfg, Path.Combine(folder, "data"), null, null);
             var api = new SoftwareFrameApi(readers[0]); var dec = new OriginalDecoder(); var f = new SoftwareFlowFactory(run, c, api, false, dec);
             var requestClock = archiveCase == "saved" ? new RequestClock() : null; f.RequestClock = requestClock;

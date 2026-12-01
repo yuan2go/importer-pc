@@ -10,7 +10,7 @@ internal static partial class StabilityAnalysis
     static async Task VerifyManualBusinessEvidence(string workspace, string root)
     {
         await using var h = new ManualSupplyHarness(workspace, root, deferred: false, mode: RunMode.Simulation);
-        ExtensionStore.AtomicWrite(Path.Combine(h.Launch.ConfigurationDirectory, "business.json"), h.Config with
+        Wire.AtomicWrite(Path.Combine(h.Launch.ConfigurationDirectory, "business.json"), h.Config with
         { Wcs = h.Config.Wcs! with { Parameters = new(h.Config.Wcs.Parameters) { ["request-timeout-ms"] = "10000" } } });
         await h.StartAsync();
         foreach (var camera in h.Factory.Cameras.Values) camera.ConfirmConnected();
@@ -63,8 +63,8 @@ internal static partial class StabilityAnalysis
         string Collection(string name, DateTimeOffset end, object final)
         {
             var path = Path.Combine(root, name); Directory.CreateDirectory(path);
-            ExtensionStore.AtomicWrite(Path.Combine(path, "identity.json"), new { RuntimeId = snapshot.RuntimeId, SourceCommit = new string('a', 40) });
-            ExtensionStore.AtomicWrite(Path.Combine(path, "collection.json"), new
+            Wire.AtomicWrite(Path.Combine(path, "identity.json"), new { RuntimeId = snapshot.RuntimeId, SourceCommit = new string('a', 40) });
+            Wire.AtomicWrite(Path.Combine(path, "collection.json"), new
             {
                 RuntimeId = snapshot.RuntimeId,
                 SourceCommit = new string('a', 40),
@@ -109,7 +109,7 @@ internal static partial class StabilityAnalysis
         var valid = JsonSerializer.SerializeToNode(JsonDocument.Parse(File.ReadAllText(Path.Combine(root, "mixed", "collection.json"))).RootElement)!;
         var foreign = Guid.NewGuid(); valid["RuntimeId"] = foreign.ToString(); valid["FirstNormal"]!["RuntimeId"] = foreign.ToString(); valid["LastNormal"]!["RuntimeId"] = foreign.ToString();
         File.WriteAllText(Path.Combine(directory, "collection.json"), valid.ToJsonString());
-        ExtensionStore.AtomicWrite(Path.Combine(directory, "identity.json"), new { RuntimeId = foreign, SourceCommit = new string('a', 40) });
+        Wire.AtomicWrite(Path.Combine(directory, "identity.json"), new { RuntimeId = foreign, SourceCommit = new string('a', 40) });
         var denied = Path.Combine(root, "foreign.json"); var attempt = await Analyze(workspace, directory, backup, denied);
         Check(attempt.Exit != 0 && !File.Exists(denied) && !File.Exists(Path.Combine(root, "foreign-business-events.jsonl")),
             "an unrelated runtime still refuses and publishes no partial business evidence; manual support does not waive runtime ownership");

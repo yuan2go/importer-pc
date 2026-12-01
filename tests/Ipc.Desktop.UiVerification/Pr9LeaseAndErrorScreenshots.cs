@@ -67,7 +67,7 @@ static partial class Program
         var peer = new DeploymentLocation("sportmaster", new string('a', 40), Path.Combine(evidence, "pr9-peer-release"),
             peerConfig, Path.Combine(evidence, "pr9-peer-data"), "S-1-5-32-545");
         var seed = new SportmasterFlow().InitialConfiguration();
-        ExtensionStore.AtomicWrite(Path.Combine(peerConfig, "business.json"), seed with { Wcs = seed.Wcs! with { Target = endpoint } });
+        Wire.AtomicWrite(Path.Combine(peerConfig, "business.json"), seed with { Wcs = seed.Wcs! with { Target = endpoint } });
         var original = InstallationResourceBoundary.OtherInstallationForVerification;
         try
         {
@@ -105,7 +105,7 @@ static partial class Program
         await using var fixture = new ManualSupplyHarness(root, Path.Combine(evidence, "pr9-rcs-fixture"), deferred: true);
         var binding = fixture.Config.Wcs!;
         binding.Parameters["heartbeat-interval-ms"] = "500";
-        ExtensionStore.AtomicWrite(Path.Combine(fixture.Launch.ConfigurationDirectory, "business.json"), fixture.Config);
+        Wire.AtomicWrite(Path.Combine(fixture.Launch.ConfigurationDirectory, "business.json"), fixture.Config);
         using var held = RcsEndpointOwnership.Acquire(new UriBuilder(binding.Target) { Host = "localhost" }.Uri);
         await fixture.StartAsync(ready: false);
         var window = new SupplyStationWindow(fixture.App, null, "standard", workstationPage: WorkstationPages.ToteStation);

@@ -16,7 +16,7 @@ internal static class SmArrivalChecks
         Console.WriteLine("Synthetic RCS applies target binding separately from response delivery; real SDK/customer/site NOT_RUN");
         await using var h = new ManualSupplyHarness(workspace, Path.Combine(root, "arrivals"), deferred: false, mode: RunMode.Simulation);
         h.Config.Wcs!.Parameters["no-dest-to-exp"] = "false";
-        ExtensionStore.AtomicWrite(Path.Combine(h.Launch.ConfigurationDirectory, "business.json"), h.Config);
+        Wire.AtomicWrite(Path.Combine(h.Launch.ConfigurationDirectory, "business.json"), h.Config);
         await h.StartAsync();
         foreach (var camera in h.Factory.Cameras.Values) camera.ConfirmConnected();
         await CameraRoundHarness.Until(async () => Lane(await h.App.SnapshotAsync()).Arrival?.CameraBoundaryReady == true);

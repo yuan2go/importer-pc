@@ -60,7 +60,7 @@ static partial class SportmasterRcs
         }
         await using var h = new ManualSupplyHarness(workspace, Path.Combine(root, "no-destination-runtime"), deferred: true);
         var configuration = h.Config with { Wcs = h.Config.Wcs! with { Parameters = new(h.Config.Wcs!.Parameters) { ["no-dest-to-exp"] = "false" } } };
-        ExtensionStore.AtomicWrite(Path.Combine(h.Launch.ConfigurationDirectory, "business.json"), configuration);
+        Wire.AtomicWrite(Path.Combine(h.Launch.ConfigurationDirectory, "business.json"), configuration);
         h.Peer.Mode = "no-destination";
         await h.StartAsync();
         var command = await h.Command("left", "SYNTH-NO-DEST");

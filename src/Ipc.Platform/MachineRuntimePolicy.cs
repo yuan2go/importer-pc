@@ -12,32 +12,12 @@ public sealed record MachineRuntimePolicy(int SchemaVersion, string RuntimeAccou
     public static bool MatchesRuntimeAccount(string? currentSid, string designatedSid, IEnumerable<Claim> claims) =>
         !string.IsNullOrWhiteSpace(currentSid) && (currentSid == designatedSid || designatedSid == SharedUsersSid &&
         currentSid is not ("S-1-5-18" or "S-1-5-19" or "S-1-5-20") && claims.Any(c => c.Value == SharedUsersSid && c.Type is ClaimTypes.GroupSid or ClaimTypes.PrimaryGroupSid));
-    public static (string Root, string TrustFile) ExtensionPaths(RunMode mode, string? requestedRoot = null, string? requestedTrust = null)
-    {
-        if (!OperatingSystem.IsWindows())
-        {
-            var root = requestedRoot ?? Path.Combine(WindowsStoragePaths.UserRoot, "extensions", mode.ToString());
-            return (Path.GetFullPath(root), requestedTrust ?? Path.Combine(root, "trust.json"));
-        }
-        if (requestedRoot is not null || requestedTrust is not null) throw new InvalidDataException("Windows extensions require protected machine paths; user overrides forbidden");
-        var machine = WindowsStoragePaths.MachineRoot;
-        var directory = Path.Combine(machine, "extensions", mode.ToString());
-        var trust = Path.Combine(machine, "extension-trust." + mode + ".json");
-        foreach (var path in new[] { machine, Path.Combine(machine, "extensions"), directory })
-        {
-            if (!Directory.Exists(path)) throw new InvalidDataException("Extension directory must be provisioned by maintenance");
-            RejectLinks(path); RequireProtectedAcl(new DirectoryInfo(path), null);
-        }
-        if (!File.Exists(trust)) throw new InvalidDataException("Independent offline trust policy not provisioned");
-        RejectLinks(trust); RequireProtectedAcl(new FileInfo(trust), null);
-        return (directory, trust);
-    }
     public static void RequireExtensionInstallerAuthority()
     {
         if (!OperatingSystem.IsWindows()) return; // Explicit development/test paths only on portable hosts.
         using var identity = WindowsIdentity.GetCurrent();
         if (!new WindowsPrincipal(identity).IsInRole(WindowsBuiltInRole.Administrator))
-            throw new UnauthorizedAccessException("Extension writes require a separate elevated installer; ordinary runtime is read-only");
+            throw new UnauthorizedAccessException("Maintenance writes require a separate elevated Windows session");
     }
     public static string InstallerLeaseRoot(string portableRoot)
     {
@@ -53,8 +33,6 @@ public sealed record MachineRuntimePolicy(int SchemaVersion, string RuntimeAccou
         RejectLinks(leases); RequireProtectedAcl(new DirectoryInfo(leases), policy.RuntimeAccountSid);
         return leases;
     }
-    public static void RequireProtectedInstaller(string installRoot) => RequireProtectedApplicationInstaller(installRoot,
-        ["Ipc.Product.exe", "Ipc.Product.dll", "Ipc.Platform.dll", "Ipc.Supply.Contracts.dll", "Ipc.Supply.dll", "Ipc.Drivers.dll", "Ipc.Integrations.dll"]);
     public static void RequireProtectedApplicationInstaller(string installRoot, IReadOnlyList<string> requiredFiles)
     {
         if (!OperatingSystem.IsWindows()) return;

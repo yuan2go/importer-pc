@@ -7,6 +7,18 @@ namespace Ipc.Platform;
 
 public static class Wire
 {
+    public static void AtomicWrite<T>(string file, T value) => AtomicWrite(file, value, createDirectory: true);
+    internal static void AtomicWrite<T>(string file, T value, bool createDirectory, bool overwrite = true)
+        => AtomicWriteBytes(file, System.Text.Encoding.UTF8.GetBytes(Encode(value)), createDirectory, overwrite);
+    public static void AtomicWriteBytes(string file, byte[] bytes, bool createDirectory = true, bool overwrite = true)
+    {
+        if (createDirectory) Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+        var temporary = file + "." + Id() + ".new";
+        using (var output = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None, 8192, FileOptions.WriteThrough))
+        { output.Write(bytes); output.Flush(true); }
+        File.Move(temporary, file, overwrite);
+    }
+
     public static readonly JsonSerializerOptions Json = new()
     {
         PropertyNameCaseInsensitive = false,

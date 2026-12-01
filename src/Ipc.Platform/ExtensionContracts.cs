@@ -3,14 +3,9 @@ using System.Text.RegularExpressions;
 
 namespace Ipc.Platform;
 
-// All discovery data is signed, declarative metadata. Reading a schema never loads code.
+// Schema definitions and identities used by built-in providers and archived configurations.
 public sealed record ExtensionFile(string Path, long Length, string Sha256);
 public sealed record PackageReference(string Id, string Version, string ManifestSha256);
-public sealed record ExtensionPrerequisite(string Kind, string Identity, string Version, string Evidence)
-{
-    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
-    public string[]? Preload { get; init; }
-}
 public sealed record ParameterField(string Key, string Group, string Label, string Type, bool Required = false,
     string? Default = null, int MaximumLength = 256, long? Minimum = null, long? Maximum = null,
     string[]? Choices = null, bool Sensitive = false, string? Description = null, string? Unit = null,
@@ -18,19 +13,6 @@ public sealed record ParameterField(string Key, string Group, string Label, stri
     string? RequiredWhenKey = null, string? RequiredWhenEquals = null, int MaximumItems = 32,
     [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] string? AppliesWhenKey = null,
     [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] string? AppliesWhenEquals = null);
-public sealed record ExtensionModule(string Id, string Assembly, string EntryType, string Kind,
-    int MaximumInstances, ParameterField[] Parameters,
-    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] CapabilityRequirements? Requirements = null,
-    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] string? ContractIdentity = null,
-    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] ProviderAssurance? Assurance = null);
-[method: System.Text.Json.Serialization.JsonConstructor]
-public sealed record ExtensionManifest(int SchemaVersion, string Id, string Version, string Publisher,
-    string Runtime, string Rid, int ContractMajor, RunMode Mode, string SourceCommit,
-    PackageReference[] Dependencies, ExtensionFile[] Files, ExtensionModule[] Modules,
-    ExtensionPrerequisite[] Prerequisites, string HostContractSha256 = "",
-    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] Dictionary<string, string>? PublicContracts = null);
-public sealed record PublisherTrust(string Id, string PublicKeyPem, bool TestOnly);
-public sealed record ExtensionTrust(int SchemaVersion, PublisherTrust[] Publishers);
 public sealed record ExtensionInstance(string Id, string PackageId, string ModuleId, string DeviceId,
     bool Enabled, Dictionary<string, string> Parameters);
 public sealed record ServiceInstance(string Id, string PackageId, string ModuleId, bool Enabled, Dictionary<string, string> Parameters);
@@ -137,7 +119,4 @@ public static class ExtensionSchema
         }
         catch (Exception error) when (error is System.Text.Json.JsonException or InvalidDataException) { return false; }
     }
-    public static Dictionary<string, string> EffectiveValues(ExtensionModule module, ExtensionInstance instance) =>
-        module.Parameters.Where(x => instance.Parameters.ContainsKey(x.Key) || x.Default is not null)
-            .ToDictionary(x => x.Key, x => instance.Parameters.GetValueOrDefault(x.Key) ?? x.Default!, StringComparer.Ordinal);
 }

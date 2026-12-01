@@ -124,13 +124,13 @@ public sealed class ParcelHistoryReader : IDisposable
             }
             token.ThrowIfCancellationRequested(); File.Move(temporary, destination, false); status = "CompletedReceiptPending";
             var receipt = new ParcelExportReceipt("Completed", rows, new FileInfo(destination).Length, Wire.FileHash(destination), selection, destination);
-            ExtensionStore.AtomicWrite(destination + ".result.json", receipt); status = "Completed"; return receipt;
+            Wire.AtomicWrite(destination + ".result.json", receipt); status = "Completed"; return receipt;
         }
         catch (OperationCanceledException) { status = "Cancelled"; throw; }
         finally
         {
             if (File.Exists(temporary)) File.Delete(temporary);
-            if (status != "Completed") ExtensionStore.AtomicWrite(destination + ".result.json", new ParcelExportReceipt(status, rows, bytes, null, selection, destination));
+            if (status != "Completed") Wire.AtomicWrite(destination + ".result.json", new ParcelExportReceipt(status, rows, bytes, null, selection, destination));
         }
     }
     public void Dispose() { tx.Dispose(); SQLitePCL.raw.sqlite3_progress_handler(db.Handle, 0, null, null); db.Dispose(); }

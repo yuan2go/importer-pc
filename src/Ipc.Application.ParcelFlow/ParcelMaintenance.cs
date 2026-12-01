@@ -211,7 +211,7 @@ public static partial class ParcelRecovery
             cancellationToken.ThrowIfCancellationRequested(); execution?.Checkpoint();
             if (finalOperation) execution?.BeginCommit(MaintenanceStage.PublishingBackup);
             else execution?.Report(MaintenanceStage.PublishingBackup); // A completed backup does not retire the installation.
-            phase = "PublishCompleted"; ExtensionStore.AtomicWrite(Path.Combine(recovery, "COMPLETED.json"), manifest);
+            phase = "PublishCompleted"; Wire.AtomicWrite(Path.Combine(recovery, "COMPLETED.json"), manifest);
         }
         catch (Exception error) when (error is not (RecoveryFileFailure or BackupCopyFailure) && error is IOException or UnauthorizedAccessException or InvalidDataException or SqliteException)
         { throw new RecoveryFileFailure(origin, phase, error); }

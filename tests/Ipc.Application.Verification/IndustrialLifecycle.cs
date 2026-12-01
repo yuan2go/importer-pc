@@ -65,6 +65,15 @@ static class IndustrialLifecycle
             ChangePlanIdentity = (string?)null, Previous = priorInstall, Location = committedInstall, ReleaseRoot = interruptedTarget, resumable.DataRoot });
         var durableInstallation = Path.Combine(root, "persisted-original-installation.json");
         File.WriteAllText(durableInstallation, InstallationRecord("ReadyToCommit"));
+        var historicalSelection = resumable with
+        {
+            TrustFile = Path.Combine(root, "retired-trust.json"), TrustSha256 = new string('B', 64),
+            Packages = new() { [Path.Combine(root, "retired.ipcx")] = new string('A', 64) }
+        };
+        var historicalRecord = Wire.Encode(new { Request = historicalSelection, RequestIdentity = Wire.Hash(Wire.Encode(historicalSelection)) });
+        var historicalRequest = WindowsDeploymentSetup.ReadInstallationRequest("sportmaster", resumable.OperationId!, historicalRecord);
+        Check(Wire.Encode(historicalRequest) == Wire.Encode(historicalSelection),
+            "historic installation journals with retired package references retain their exact original request");
         var recoveredRequest = WindowsDeploymentSetup.ReadInstallationRequest("sportmaster", resumable.OperationId!, File.ReadAllText(durableInstallation));
         Check(Wire.Encode(recoveredRequest) == Wire.Encode(resumable), "reopening durable bytes recovers the exact original installation and shortcut choices without a new operation ID");
         Check(WindowsDeploymentSetup.ProjectInstallation(recoveredRequest, File.ReadAllText(durableInstallation), priorInstall).Status == "NotCommitted", "reopened precommit installation proves unchanged original registration");

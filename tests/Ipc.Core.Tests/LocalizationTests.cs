@@ -194,7 +194,7 @@ public sealed class LocalizationTests : CoreRegression
             Assert.AreEqual("Saved", draft.Save().Single().State);
             Assert.IsFalse(draft.HasChanges);
             Assert.AreEqual("ru-RU", PresentationPreferences.ReadLanguage(app));
-            Assert.AreEqual("zh-CN", PresentationPreferences.ReadLanguage("direct-plc"));
+            Assert.AreEqual("zh-CN", PresentationPreferences.ReadLanguage("unknown-business"));
             PresentationPreferences.RefreshSaved(app, "language");
             CollectionAssert.AreEqual(new[] { (app, "ru-RU"), (app, "ru-RU") }, changed);
             CollectionAssert.AreEqual(new[] { path }, Directory.GetFiles(Path.GetDirectoryName(path)!));

@@ -1,15 +1,13 @@
 using Ipc.Application.Contracts;
 using Ipc.Application.ParcelFlow;
 using Ipc.Application.Sportmaster;
-using Ipc.Application.DirectPlc;
-using Ipc.Application.WcsToPlc;
 using Ipc.Platform;
 
 static class RuntimeIdentityBoundary
 {
     public static async Task Run(string root)
     {
-        foreach (var flow in new FlowDefinition[] { new SportmasterFlow(), new DirectPlcFlow(), new WcsToPlcFlow() })
+        foreach (var flow in new FlowDefinition[] { new SportmasterFlow(), new MultiBusinessComposition.WeighPlcFlow() })
         {
             var directory = Path.Combine(root, flow.Id); Directory.CreateDirectory(directory);
             // Deliberately invalid configuration: identity denial must win before even parsing it.

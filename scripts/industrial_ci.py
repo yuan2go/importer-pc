@@ -7,7 +7,7 @@ import subprocess
 
 
 ROOT = Path(__file__).resolve().parents[1]
-DESKTOPS = ['Sportmaster', 'DirectPlc', 'WcsToPlc']
+DESKTOPS = ['Sportmaster']
 ROOT_GUIDES = {'AGENTS.md', 'README.md', 'CHANGELOG.md'}
 
 

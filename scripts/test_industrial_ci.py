@@ -9,6 +9,9 @@ import industrial_ci as ci
 
 
 class IndustrialCiTests(unittest.TestCase):
+    def test_current_desktop_selection(self):
+        self.assertEqual(['Sportmaster'], ci.DESKTOPS)
+
     def test_prose_skips_compilation_but_embedded_guides_and_inputs_do_not(self):
         prose = ci.plan(['AGENTS.md', 'README.md', 'docs/runtime/industrial-ci-policy-01.md'])
         self.assertFalse(prose['core'])

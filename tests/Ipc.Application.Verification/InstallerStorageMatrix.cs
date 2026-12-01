@@ -128,7 +128,7 @@ static class InstallerStorageMatrix
                     Shortcuts: new(false, false), OperationId: Wire.Id());
                 var brokerCreated = false; var releases = new List<string>();
                 [SupportedOSPlatform("windows")]
-                DeploymentLocation Install(WindowsDeploymentRequest request) => WindowsDeploymentSetup.Install(request, _ => { }, _ => { }, _ => { }, stage =>
+                DeploymentLocation Install(WindowsDeploymentRequest request) => WindowsDeploymentSetup.Install(request, _ => { }, _ => { }, stage =>
                 {
                     if (!OperatingSystem.IsWindows()) throw new PlatformNotSupportedException();
                     if (stage != WindowsInstallationStage.RegisteringManagementService) return;

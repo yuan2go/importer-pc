@@ -80,7 +80,7 @@ internal static class MultiBusinessComposition
             verified.DatabaseSha256 == Wire.FileHash(backup),
             "composed reader verifies the copied DB14, original configuration and receipt custody");
         MustReject(() => ParcelRepository.ReadStorageVersion(backup, BusinessId), "unscoped storage readers still reject an unregistered identity");
-        MustReject(() => ParcelRecovery.InspectAnalysisBackup(backup, new Ipc.Application.DirectPlc.DirectPlcFlow()),
+        MustReject(() => ParcelRecovery.InspectAnalysisBackup(backup, new WeighPlcFlow("foreign-test-business")),
             "another composed identity cannot verify the backup as its own");
 
         await using var reopened = NewRuntime(launch, flow);
@@ -99,8 +99,8 @@ internal static class MultiBusinessComposition
 
     static ParcelRuntime NewRuntime(BusinessLaunch launch, FlowDefinition flow)
     {
-        var registry = new BuiltInCapabilityRegistry([new DemoCameraProvider(), .. BuiltInReferenceProviders.Create(null)]);
-        var policy = new ProductCapabilityPolicy(flow.Id, builtInOnly: true, supportsExternalExtensions: false, supportsLiveReload: false);
+        var registry = BuiltInCapabilityRegistry.FromModules([new DemoCameraModule(), new ReferenceCapabilitiesModule()]);
+        var policy = new ProductCapabilityPolicy(flow.Id, supportsLiveReload: false);
         var factory = new ParcelCapabilityFactory(launch, registry, policy)
         {
             ResolveDeviceLeaseRoot = _ => Path.Combine(launch.DataRoot, "device-leases")
@@ -133,13 +133,19 @@ internal static class MultiBusinessComposition
         Console.WriteLine("PASS composition: " + description);
     }
 
+    sealed class DemoCameraModule : ICapabilityModule
+    {
+        public string ModuleId => DemoCameraProvider.Id;
+        public IEnumerable<IBuiltInProvider> CreateProviders() => [new DemoCameraProvider()];
+    }
+
     sealed class DemoCameraProvider : IBuiltInReaderProvider
     {
         internal const string Id = "demo-camera";
         public string DriverId => Id;
         public bool IsSimulationOnly => true;
         public bool SupportsLiveReload => false;
-        public bool AllowedInBuiltInOnlyMode => true;
+        public bool IsAvailableInProduction => true;
         public CapabilityDescriptor Descriptor => new("observation", Id, "1.0.0", "CONTROLLED-OBSERVATION-v1", [], new());
         public void ValidateBinding(ParcelConfiguration configuration, DeviceBinding binding)
         {
@@ -149,10 +155,10 @@ internal static class MultiBusinessComposition
         public IControlledObservationSource Create(DeviceBinding binding) => new ManualObservationSource(binding.DeviceId);
     }
 
-    sealed class WeighPlcFlow : FlowDefinition
+    internal sealed class WeighPlcFlow(string applicationId = BusinessId) : FlowDefinition
     {
         const string Reference = "PARCEL-REFERENCE-v1";
-        public override string Id => BusinessId;
+        public override string Id => applicationId;
         public override ParcelConfiguration InitialConfiguration()
         {
             var reader = new DeviceBinding("parcel-reader", DemoCameraProvider.Id, "demo.camera", "1");

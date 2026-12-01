@@ -6,14 +6,14 @@
 
 | 用途 | 文件 |
 | --- | --- |
-| 架构与构建 | [架构基线与模块边界](design/framework.md) · [多业务解耦地图](design/multi-business-extraction-audit.md) · [运行入门](runtime/getting-started.md) · [D 盘开发与新站存储](runtime/d-drive-storage-20261021.md) |
+| 架构与构建 | [架构基线与模块边界](design/framework.md) · [历史解耦清点](archive/design/multi-business-extraction-audit.md) · [运行入门](runtime/getting-started.md) · [D 盘开发与新站存储](runtime/d-drive-storage-20261021.md) |
 | 当前格式与回归 | [代码与验证边界](runtime/current-contract-cleanup-01.md) · [配置及存储版本](runtime/version-compatibility-01.md) · [Parcel14 数据操作](runtime/parcel12-operations-26.md)（随包名 PARCEL14-OPERATIONS.md） |
 | 安装与账户安全 | [部署生命周期](design/industrial-lifecycle-01.md) · [管理密码与机器维护权限](design/industrial-security-recovery-01.md) · [D 盘预检](runtime/d-drive-install-01.md) · [首次管理密码](runtime/management-password-startup-01.md) |
 | Windows 交付 | [企业分发方式](design/enterprise-packaging-07.md) · [代码签名接入](design/code-signing-onboarding-06.md) · [Windows x64 兼容范围](runtime/windows-client-compatibility-01.md) · [Unicode 快捷方式](runtime/unicode-shortcut-compatibility-01.md) |
 | 随包稳定性说明 | [存储故障与时间](runtime/time-storage-fault-01.md) · [P0 稳定性](runtime/p0-stability-01.md) · [输入、持久命令与离线投影](runtime/architecture-quality-remediation-01.md)。其中阶段性实测仅对应所记载构建。 |
-| 随既有 Parcel 产品交付的材料 | [拓扑和角色](design/application-architecture-22.md) · [装配运行](runtime/application-architecture-22.md) · [所有权与日志](runtime/code-reliability-hardening-02.md) · [容量与备份](runtime/latency-capacity-01.md) |
-| 随既有 Parcel 产品交付的安装资料 | [商业交付操作](runtime/commercial-productization-01-operations.md) · [安装与首启](runtime/startup-deployment-02.md) · [Windows 交付](runtime/windows-application-delivery.md)。SM 现场操作见本页末节。 |
-| 暂停开发的装配，保留发布输入 | [Parcel 外置扩展说明](extensions/developer-guide.md) · [Supply 扩展说明](extensions/supply-guide.md) · [Supply 入门](runtime/supply-getting-started.md) · [Supply 运行维护](runtime/operations.md)。外置扩展不参与 SM 作业。 |
+| 拓扑与运行参考 | [拓扑和角色](design/application-architecture-22.md) · [装配运行](runtime/application-architecture-22.md) · [所有权与日志](runtime/code-reliability-hardening-02.md) · [容量与备份](runtime/latency-capacity-01.md) |
+| 安装机制参考 | [商业交付操作](runtime/commercial-productization-01-operations.md) · [安装与首启](runtime/startup-deployment-02.md) · [Windows 交付](runtime/windows-application-delivery.md)。SM 现场操作见本页末节。 |
+| 模块接入 | [内置驱动、组件与业务接入](extensions/developer-guide.md) · [旧产品运行资料](archive/runtime/supply-operations.md)（归档） |
 | CI 与公开边界 | [CI 路径选择与门禁](runtime/industrial-ci-policy-01.md)（路径亦用于 CI 选路测试） · [资产公开范围](baseline/PUBLICATION.md) |
 | 正式发布清单和随包许可 | [文件清单](manifest.json) · [清单摘要](manifest.sha256) · [MIT](licenses/MIT.txt) · [Apache 2.0](licenses/Apache-2.0.txt) |
 

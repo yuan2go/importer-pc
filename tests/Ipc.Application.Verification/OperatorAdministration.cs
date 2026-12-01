@@ -91,7 +91,7 @@ static class OperatorAdministration
         Check(File.ReadAllText(Path.Combine(root, "expiry/security/diagnostics/runtime.jsonl")).Contains("ManagementModeExpired"), "session expiry is recorded in the actual authentication journal");
         var configRoot = Path.Combine(root, "admin-config"); Directory.CreateDirectory(configRoot);
         var seed = Wire.Decode<ParcelConfiguration>(File.ReadAllText(Path.Combine(workspace, "tests/Ipc.Application.Verification/sportmaster.synthetic.json"))) with { Login = null, StationId = "ops-" + Wire.Id() };
-        ExtensionStore.AtomicWrite(Path.Combine(configRoot, "business.json"), seed);
+        Wire.AtomicWrite(Path.Combine(configRoot, "business.json"), seed);
         var launch = new BusinessLaunch(configRoot, data, null, null);
         var factory = new CommercialProductization.SyntheticFactory(launch);
         await using (var realCatalog = new ParcelCapabilityFactory(launch))
@@ -205,7 +205,7 @@ static class OperatorAdministration
         await app.StopAsync(default);
         var unknownConfig = Path.Combine(root, "unknown-config"); Directory.CreateDirectory(unknownConfig);
         var uncertain = seed with { StationId = "unknown-" + Wire.Id(), Login = new CapabilityBinding("login", "reference-login", "1.0.0", "operator-login", "reference://operator", "PARCEL-REFERENCE-v1", new()) with { InstanceId = "operator-login", Target = "reference://operator", Parameters = new() { ["subjects"] = "operator-a" } }, Wcs = seed.Wcs! with { Parameters = new(seed.Wcs!.Parameters) { ["reply-mode"] = "lose-after-commit" } } };
-        ExtensionStore.AtomicWrite(Path.Combine(unknownConfig, "business.json"), uncertain);
+        Wire.AtomicWrite(Path.Combine(unknownConfig, "business.json"), uncertain);
         var unknownLaunch = new BusinessLaunch(unknownConfig, Path.Combine(root, "unknown-data"), null, null);
         var unsupported = new NoQueryFactory(unknownLaunch);
         await using var unknown = new ParcelRuntime(unknownLaunch, new SportmasterFlow(), unsupported) { RuntimeIdentityPreflight = () => { } };

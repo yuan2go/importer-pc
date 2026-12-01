@@ -2,7 +2,6 @@ using Ipc.Application.Contracts;
 using Ipc.Application.ParcelFlow;
 using Ipc.Application.ParcelFlow.Desktop;
 using Ipc.Application.Sportmaster;
-using Ipc.Application.DirectPlc;
 using Ipc.Assembly;
 using Ipc.Platform;
 
@@ -44,7 +43,7 @@ static class ParameterInheritance
         var seed = Wire.Decode<ParcelConfiguration>(File.ReadAllText(Path.Combine(workspace, "tests/Ipc.Application.Verification/sportmaster.synthetic.json"))) with { StationId = "inherit-" + Wire.Id(), BarcodeFilter = rule, Retention = new(200, 67108864, 2) };
         var oldReaders = ParcelBindings.Readers(seed); var isolated = oldReaders.Select((r, i) => r with { DeviceId = "inherit." + Wire.Id() + "." + i }).ToArray();
         seed = seed with { Reader = isolated[0], Topology = seed.Topology! with { Readers = isolated, Positions = seed.Topology.Positions.Select(p => p with { ReaderDeviceId = isolated[Array.FindIndex(oldReaders, r => r.DeviceId == p.ReaderDeviceId)].DeviceId }).ToArray() } };
-        var path = Path.Combine(root, "inherit-sportmaster"); Directory.CreateDirectory(path); ExtensionStore.AtomicWrite(Path.Combine(path, "business.json"), seed);
+        var path = Path.Combine(root, "inherit-sportmaster"); Directory.CreateDirectory(path); Wire.AtomicWrite(Path.Combine(path, "business.json"), seed);
         var launch = new BusinessLaunch(path, Path.Combine(path, "data"), null, null);
         string frozen;
         await using (var app = new ParcelRuntime(launch, new SportmasterFlow(), new P0SimulationFactory(launch)) { RuntimeIdentityPreflight = () => { } })
@@ -82,17 +81,18 @@ static class ParameterInheritance
             await restarted.StartAsync(default); var active = await restarted.SnapshotAsync();
             Check(active.Configuration.Effective.BarcodeFilter?.ExclusionPattern == "OK00[1-3]" && active.Configuration.Effective.Retention?.DiagnosticLogDays == 3 && Wire.Encode(active.Operations.Single().Wcs) == frozen, "restart activates the exact saved policy without rewriting original requests");
         }
-        await WeightRange(workspace, root);
+        await WeightRange(root);
     }
-    static async Task WeightRange(string workspace, string root)
+    static async Task WeightRange(string root)
     {
-        var c = Wire.Decode<ParcelConfiguration>(File.ReadAllText(Path.Combine(workspace, "config/direct-plc/business.json"))) with
-        { Weight = new(WeightSource.Measured, WeightUnit.Kg, 3, WaitTimeoutMs: 1200), WeightRange = new(1, 2), Scale = new("weight", "reference-weight", "1.0.0", "scale.one", "reference://weight/inherit", "PARCEL-REFERENCE-v1", []) };
+        var c = new MultiBusinessComposition.WeighPlcFlow().InitialConfiguration() with
+        { Weight = new(WeightSource.Measured, WeightUnit.Kg, 3, WaitTimeoutMs: 1200), WeightRange = new(1, 2), Login = null };
+        c = c with { Reader = c.Reader with { Driver = "manual" } };
         var isolatedReader = c.Reader with { DeviceId = "inherit.weight." + Wire.Id() };
         c = c with { Reader = isolatedReader, Topology = c.Topology! with { Readers = [isolatedReader], Positions = c.Topology.Positions.Select(p => p with { ReaderDeviceId = isolatedReader.DeviceId }).ToArray() } };
-        var path = Path.Combine(root, "inherit-weight"); Directory.CreateDirectory(path); ExtensionStore.AtomicWrite(Path.Combine(path, "business.json"), c);
+        var path = Path.Combine(root, "inherit-weight"); Directory.CreateDirectory(path); Wire.AtomicWrite(Path.Combine(path, "business.json"), c);
         var launch = new BusinessLaunch(path, Path.Combine(path, "data"), null, null);
-        await using var app = new ParcelRuntime(launch, new DirectPlcFlow(), new P0SimulationFactory(launch)) { RuntimeIdentityPreflight = () => { } }; await app.StartAsync(default); await ManagementModeFixture.Authorize(app);
+        await using var app = new ParcelRuntime(launch, new MultiBusinessComposition.WeighPlcFlow(), new P0SimulationFactory(launch, new MultiBusinessComposition.WeighPlcFlow().Id)) { RuntimeIdentityPreflight = () => { } }; await app.StartAsync(default); await ManagementModeFixture.Authorize(app);
         var vm = new ParcelViewModel(app, "称重业务", "合成验证"); await vm.RefreshAsync(); await vm.LoadCapabilitiesAsync();
         foreach (var invalid in new[] { "", "bad", "-1", "1.0001" })
         {
@@ -118,7 +118,7 @@ static class ParameterInheritance
         var op = timed.Operations.Single();
         WeightMeasurement Sample(decimal value, bool stable = true) => new(Wire.Id(), op.AdmissionId, c.Scale.Target, value, WeightUnit.Kg, 3, MeasurementQuality.Valid, stable, DateTimeOffset.UtcNow);
         Check(WeightRules.Invalid(Sample(1), op, c.Scale.Target, DateTimeOffset.UtcNow) is null && WeightRules.Invalid(Sample(2), op, c.Scale.Target, DateTimeOffset.UtcNow) is null && WeightRules.Invalid(Sample(1.5m, false), op, c.Scale.Target, DateTimeOffset.UtcNow) is not null, "inclusive range boundaries preserve stability and measurement identity checks");
-        Check(new DirectPlcFlow().Validate(c with { Weight = new(WeightSource.Configured, WeightUnit.Kg, 3, 3), Scale = null }).Any(x => x.Contains("WeightRange")), "configured weight outside the business range is rejected before runtime");
+        Check(new MultiBusinessComposition.WeighPlcFlow().Validate(c with { Weight = new(WeightSource.Configured, WeightUnit.Kg, 3, 3), Scale = null }).Any(x => x.Contains("WeightRange")), "configured weight outside the business range is rejected before runtime");
         async Task<BusinessReceipt> Command(string kind, string? id = null) => await app.CommandAsync(new(Wire.Id(), (await app.SnapshotAsync()).Revision, kind, id, "SIMULATION: inspected and removed original entity"));
         await Command("Pause"); Check((await Command("AbandonUnsubmitted", op.Id)).Status == "Persisted" && (await Command("Resume")).Status == "Persisted", "timeout recovery requires explicit inspected disposition through Application guards");
         app.EmitReference("weight-next", "001", Wire.Id()); await Wait(app, s => s.Operations.Any(x => x.AdmissionId == "weight-next"));
@@ -127,15 +127,15 @@ static class ParameterInheritance
         Check(next.Operations.Single(x => x.AdmissionId == "weight-next").Weight is { Value: 1m, Source: WeightSource.Measured } && next.Operations.Single(x => x.AdmissionId == "weight-range").Weight is null, "next same-code entity accepts its own in-range measurement and never reuses the rejected parcel measurement");
         await app.StopAsync(default);
         await app.DisposeAsync();
-        var replayConfig = Path.Combine(root, "replay-weight-config"); Directory.CreateDirectory(replayConfig); ExtensionStore.AtomicWrite(Path.Combine(replayConfig, "business.json"), c);
+        var replayConfig = Path.Combine(root, "replay-weight-config"); Directory.CreateDirectory(replayConfig); Wire.AtomicWrite(Path.Combine(replayConfig, "business.json"), c);
         var replayLaunch = new BusinessLaunch(replayConfig, Path.Combine(root, "replay-weight-data"), null, null);
-        await using var first = new ParcelRuntime(replayLaunch, new DirectPlcFlow(), new P0SimulationFactory(replayLaunch)) { RuntimeIdentityPreflight = () => { } }; await first.StartAsync(default); await ManagementModeFixture.Authorize(first);
+        await using var first = new ParcelRuntime(replayLaunch, new MultiBusinessComposition.WeighPlcFlow(), new P0SimulationFactory(replayLaunch, new MultiBusinessComposition.WeighPlcFlow().Id)) { RuntimeIdentityPreflight = () => { } }; await first.StartAsync(default); await ManagementModeFixture.Authorize(first);
         first.EmitReference("range-replay", "001", Wire.Id()); await Wait(first, s => s.Operations.Any(x => x.AdmissionId == "range-replay"));
         var immutable = new WeightMeasurement(Wire.Id(), "range-replay", c.Scale.Target, 0.5m, WeightUnit.Kg, 3, MeasurementQuality.Valid, true, DateTimeOffset.UtcNow);
         first.EmitReferenceWeight(immutable); await Wait(first, s => s.Operations.Single(x => x.AdmissionId == "range-replay").Reason?.Contains("业务范围") == true);
         await first.StopAsync(default);
         await first.DisposeAsync();
-        await using var restarted = new ParcelRuntime(replayLaunch, new DirectPlcFlow(), new P0SimulationFactory(replayLaunch)) { RuntimeIdentityPreflight = () => { } }; await restarted.StartAsync(default);
+        await using var restarted = new ParcelRuntime(replayLaunch, new MultiBusinessComposition.WeighPlcFlow(), new P0SimulationFactory(replayLaunch, new MultiBusinessComposition.WeighPlcFlow().Id)) { RuntimeIdentityPreflight = () => { } }; await restarted.StartAsync(default);
         restarted.EmitReferenceWeight(immutable with { Value = 1.5m });
         var conflict = await Wait(restarted, s => s.IdentityConflicts?.Length > 0);
         Check(conflict.Operations.Single(x => x.AdmissionId == "range-replay").Weight is null && conflict.Operations.Single(x => x.AdmissionId == "range-replay").Plc is null, "rejected first measurement survives restart and changed same-ID sample creates an identity conflict before any request");

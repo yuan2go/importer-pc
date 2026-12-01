@@ -70,7 +70,7 @@ public static partial class ParcelRecovery
         else
         {
             Directory.CreateDirectory(working);
-            ExtensionStore.AtomicWrite(marker, intent);
+            Wire.AtomicWrite(marker, intent);
         }
         var target = Path.Combine(working, manifest.Database); var recovery = target + ".recovery";
         var completion = Path.Combine(backup + ".recovery", "COMPLETED.json"); var completionHash = Wire.FileHash(completion, execution.Token);
@@ -84,7 +84,7 @@ public static partial class ParcelRecovery
             if (working == destination) throw new InvalidDataException("已发布位置的原字节发生变化，保留原件，请核对原结果。");
             preserved = working + ".interrupted-" + Wire.Id(); RecoveryFiles.RequireOrdinaryAncestors(preserved);
             Directory.Move(working, preserved); // Original owned partial bytes remain inspectable.
-            Directory.CreateDirectory(working); ExtensionStore.AtomicWrite(marker, intent);
+            Directory.CreateDirectory(working); Wire.AtomicWrite(marker, intent);
         }
         Directory.CreateDirectory(recovery);
         long copied = known.Keys.Where(n => n != DeliveryMarker && File.Exists(RecoveryFiles.Resolve(working, n))).Sum(n => new FileInfo(RecoveryFiles.Resolve(working, n)).Length);
@@ -225,11 +225,11 @@ public static partial class ParcelRecovery
             if (Directory.Exists(file.Key) || File.Exists(file.Key) && Wire.FileHash(file.Key, execution.Token) != file.Value)
                 throw new InvalidDataException("原清单文件发生变化，保留全部余项。");
         }
-        authority(); execution.Checkpoint(); ExtensionStore.AtomicWrite(receipt, record);
+        authority(); execution.Checkpoint(); Wire.AtomicWrite(receipt, record);
         try { execution.BeginCommit(MaintenanceStage.RemovingBackupSet); }
         catch (OperationCanceledException)
         {
-            try { ExtensionStore.AtomicWrite(receipt, record with { Status = "NotStarted", Remaining = [] }); }
+            try { Wire.AtomicWrite(receipt, record with { Status = "NotStarted", Remaining = [] }); }
             catch (Exception error) { throw new InstallationOutcomeUnknownException("删除前取消回执未确认，请核对原备份。", error); }
             throw;
         }
@@ -256,7 +256,7 @@ public static partial class ParcelRecovery
         }
         remaining.AddRange(files.Keys.Where(File.Exists));
         var status = remaining.Count == 0 ? "Deleted" : "Partial";
-        try { ExtensionStore.AtomicWrite(receipt, record with { Status = status, Remaining = remaining.Distinct().ToArray() }); }
+        try { Wire.AtomicWrite(receipt, record with { Status = status, Remaining = remaining.Distinct().ToArray() }); }
         catch (Exception error) { throw new InstallationOutcomeUnknownException("备份删除回执未确认，请核对原冻结清单。", error); }
         return new(status, backup, record.Identity, status == "Deleted" ? "所选完整备份已删除，删除回执保留。" : "备份删除未完成；未知内容和余项保留，可按原清单重试。", remaining.Distinct().ToArray());
     }

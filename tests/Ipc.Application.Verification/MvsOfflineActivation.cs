@@ -32,7 +32,7 @@ static partial class SportmasterRcs
         };
         var prior = candidate with { DeferredConnections = [readers[0].DeviceId, readers[1].DeviceId, rcs.InstanceId] };
         var folder = Path.Combine(root, "offline-config"); Directory.CreateDirectory(folder);
-        ExtensionStore.AtomicWrite(Path.Combine(folder, "business.json"), prior);
+        Wire.AtomicWrite(Path.Combine(folder, "business.json"), prior);
         var launch = new BusinessLaunch(folder, Path.Combine(root, "offline-data"), null, null);
         var directory = Path.Combine(launch.DataRoot, candidate.Mode.ToString(), candidate.StationId, candidate.ApplicationId);
         // Establish the actual prior empty/deferred runtime and its database first;

@@ -16,7 +16,7 @@ static class RetentionQualification
     sealed record StoredInput(Observation Observation, OperatorIdentity? Operator, DateTimeOffset ReceivedAt);
     static void Check(bool value, string reason) { if (!value) throw new InvalidDataException(reason); Console.WriteLine("PASS RETENTION-QUAL: " + reason); }
     static string Id(int kind, long n) => kind.ToString("x2") + n.ToString("x30");
-    static void Save(string path, object value) => ExtensionStore.AtomicWrite(path, value);
+    static void Save(string path, object value) => Wire.AtomicWrite(path, value);
     static long Scalar(SqliteConnection db, string sql) { using var c = db.CreateCommand(); c.CommandText = sql; return Convert.ToInt64(c.ExecuteScalar()); }
     static SqliteConnection Open(string path, bool readOnly = false)
     { var db = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = path, Pooling = false, Mode = readOnly ? SqliteOpenMode.ReadOnly : SqliteOpenMode.ReadWrite }.ToString()); db.Open(); return db; }

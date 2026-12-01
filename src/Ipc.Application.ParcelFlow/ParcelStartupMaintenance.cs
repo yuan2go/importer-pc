@@ -159,8 +159,8 @@ public sealed partial class ParcelStartupMaintenance(BusinessLaunch launch, Flow
             var bootstrapOperation = Path.Combine(Path.GetFullPath(launch.ConfigurationDirectory), "startup-maintenance", Wire.Id());
             Directory.CreateDirectory(bootstrapOperation);
             if (File.Exists(Seed)) File.Copy(Seed, Path.Combine(bootstrapOperation, "original-business.json"), false);
-            ExtensionStore.AtomicWrite(Path.Combine(bootstrapOperation, "operation.json"), new { Actor = Actor, Reason = reason, BeforeHash = expectedHash, CandidateHash = Wire.Hash(Wire.Encode(candidate)), Status = "InitialParametersPrepared", OriginalMissing = !File.Exists(Seed) });
-            Authorize(); ExtensionStore.AtomicWrite(Seed, candidate);
+            Wire.AtomicWrite(Path.Combine(bootstrapOperation, "operation.json"), new { Actor = Actor, Reason = reason, BeforeHash = expectedHash, CandidateHash = Wire.Hash(Wire.Encode(candidate)), Status = "InitialParametersPrepared", OriginalMissing = !File.Exists(Seed) });
+            Authorize(); Wire.AtomicWrite(Seed, candidate);
             return await ReadAsync();
         }
         // The actual application-owner lease excludes live/starting instances.
@@ -175,7 +175,6 @@ public sealed partial class ParcelStartupMaintenance(BusinessLaunch launch, Flow
         if (errors.Length != 0) throw new InvalidDataException(string.Join("; ", errors));
         await using var ports = factory();
         candidate = ports.Normalize(candidate);
-        using var references = ports.ProtectConfiguration(candidate);
         ports.ValidateStructure(candidate);
         ParcelMachineOrigin.EnsureNew(state.Directory, state.Seed);
         var operation = Path.Combine(state.Directory, "startup-maintenance", Wire.Id()); Directory.CreateDirectory(operation);
@@ -183,7 +182,7 @@ public sealed partial class ParcelStartupMaintenance(BusinessLaunch launch, Flow
         using (var before = new FileStream(Path.Combine(operation, "original-configuration.json"), FileMode.CreateNew, FileAccess.Write, FileShare.None))
         { before.Write(File.ReadAllBytes(source)); before.Flush(true); }
         var audit = new { At = DateTimeOffset.UtcNow, Reason = reason, BeforeHash = expectedHash, CandidateHash = Wire.Hash(Wire.Encode(candidate)), Actor = Actor, Status = "Prepared" };
-        ExtensionStore.AtomicWrite(Path.Combine(operation, "operation.json"), audit);
+        Wire.AtomicWrite(Path.Combine(operation, "operation.json"), audit);
         var revisions = new ConfigurationRevisions<ParcelConfiguration>(state.File, state.Seed, definition.Validate);
         if (initialRepair)
         {
@@ -192,7 +191,7 @@ public sealed partial class ParcelStartupMaintenance(BusinessLaunch launch, Flow
             Authorize(); revisions.StageInitialRepair(revisions.Current.Revision, candidate, Actor, reason);
         }
         else { Authorize(); revisions.Stage(state.Envelope?.Revision ?? 0, candidate); }
-        ExtensionStore.AtomicWrite(Path.Combine(operation, "operation.json"), new { audit.At, audit.Reason, audit.BeforeHash, audit.CandidateHash, audit.Actor, Status = "PendingRestart", AfterHash = Wire.FileHash(state.File) });
+        Wire.AtomicWrite(Path.Combine(operation, "operation.json"), new { audit.At, audit.Reason, audit.BeforeHash, audit.CandidateHash, audit.Actor, Status = "PendingRestart", AfterHash = Wire.FileHash(state.File) });
         return await ReadAsync();
     }
     int ReadVersionFromCopy(string database, bool displayOnly = false)

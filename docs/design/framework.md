@@ -1,20 +1,19 @@
 # 平台与业务模块的架构基线
 
-Importer PC 使用 C#、.NET 10、WPF 和 SQLite。构建时由产品和装配根选定业务及其依赖，Windows 工作站持有运行中的业务实例。当前交付 SM；DirectPlc、WcsToPlc、Supply 和 Inspection 保留各自的已有装配。开发范围及持久化安全约束见[工程规则](../../AGENTS.md)。
+Importer PC 使用 C#、.NET 10、WPF 和 SQLite。构建时由产品和装配根选定业务及其依赖，Windows 工作站持有运行中的业务实例。当前交付 SM，使用构建时注册的驱动与组件。开发范围及持久化安全约束见[工程规则](../../AGENTS.md)。
 
-| 职责 | 实现位置 | 谁作决定 |
+| 层 | 主要工程 | 职责 |
 | --- | --- | --- |
-| 产品、构建与装配 | Ipc.Product、Ipc.Assembly | 选择 Application、端口实现和依赖闭包，构造宿主并绑定资源 |
-| 平台与存储 | Ipc.Platform、Ipc.Platform.Storage | 提供机器与用户身份、受保护路径、部署登记、资源所有权、SQLite 写入及恢复机制 |
-| 共享供包应用逻辑与具体业务 | Ipc.Application.Contracts、Ipc.Application.ParcelFlow、Ipc.Application.Sportmaster 等 | 应用声明拓扑、角色、准入规则、状态机和业务账，执行命令时核对权限与版本 |
-| 设备、协议 | Ipc.Drivers.Hikrobot.Mvs、Ipc.Integrations.SportmasterRcs 等 | 驱动占用及释放真实设备，集成核对协议响应，向 Application 返回可归属的证据 |
-| WPF 与运维 | Ipc.Presentation.Wpf、业务 Desktop、Ipc.Operations | 投影带身份和版本的状态，保存本窗草稿；独立运维进程经本机 IPC 访问工作站 |
+| 1. 基座 | Ipc.Desktop、Ipc.Assembly、Ipc.Platform、Ipc.Platform.Storage、ParcelFlow 共享引擎 | 装配、安装与恢复、授权、资源租约、事务、公共 WPF 和运维 IPC |
+| 2. 业务模型 | Ipc.Application.Sportmaster、Ipc.Application.Sportmaster.Desktop | 用 FlowDefinition 定义拓扑和业务结果，用 BusinessDesktopProfile 声明独立页面和主题 |
+| 3. 组件 | Ipc.Integrations.SportmasterRcs、仿真集成 | 实现上位机交互，核验协议、请求身份和响应 |
+| 4. 驱动 | Ipc.Drivers.Hikrobot.Mvs、仿真驱动 | 占用、采集及释放真实设备，将硬件事实交给应用 |
 
 ## 四层架构解耦
 
 PR 1 已把部署与基座层的产品能力收敛到 `ProductDeploymentCatalog`。编译期装配选定业务 ID，平台、启动安装壳和独立运维据此读取部署声明。运行时仍逐项核验受保护安装登记、介质、程序及数据所有权。声明只供执行时查询，原登记、发布清单和业务账继续使用既有格式与身份。未知产品不具备任何已声明能力。[产品部署声明](../../src/Ipc.Platform/ProductDeploymentProfile.cs) · [部署快捷方式](../../src/Ipc.Platform/DeploymentShortcuts.cs)
 
-PR 2 已把内置驱动和协议组件的选择收敛到装配根。产品能力策略决定外置扩展、模拟读头和热替换的准入，注册表按现有驱动 ID 或实现 ID 路由。工厂核验版本与协议、持有资源租约，并把成功构造的端口交给应用。热替换候选释放失败时保留原对象及租约，停机继续收口。RCS 组件验证实际协议、绑定和冻结报文，发送资源按工位轮转，总并发上限为七，每位最多等待 128 个请求。工作站字段归属见下文。轮次写入与回执保管由 ParcelFlow 持有。[装配根](../../src/Ipc.Assembly/ParcelAssembly.cs) · [能力注册契约](../../src/Ipc.Assembly/CapabilityRegistry.cs) · [解耦清点](multi-business-extraction-audit.md)
+装配根以 `ICapabilityModule` 汇集 `HikrobotMvsDriverModule`、`SportmasterRcsComponentModule` 和 `ReferenceCapabilitiesModule`。注册表拒绝重复模块、驱动和实现 ID。工厂在资源构造前核验精确版本、协议与配置。旧外部包引用得到明确拒绝，历史请求证据按原格式读取。热替换候选释放失败时保留原对象及租约，停机继续收口。[装配根](../../src/Ipc.Assembly/ParcelAssembly.cs) · [注册契约](../../src/Ipc.Assembly/CapabilityRegistry.cs)
 
 PR 3 已将桌面身份、默认入口、设置页顺序和字段可见性集中到桌面配置表。部署声明及安装权限仍由平台层核验。工作站与独立运维启动时加载当前 Windows 用户的主题，保存后替换现有窗口的调色板，业务配置版本和设备会话继续由原应用持有。[桌面配置表](../../src/Ipc.Application.ParcelFlow.Desktop/BusinessDesktopProfile.cs) · [主题管理器](../../src/Ipc.Presentation.Wpf/WorkstationThemeManager.cs)
 
@@ -22,7 +21,7 @@ PR 3 已将桌面身份、默认入口、设置页顺序和字段可见性集中
 
 通用平台层不得新增 `Id == "sportmaster"` 或等价的业务特判。业务决定能做什么，平台执行有明确输入、身份和失败语义的操作。具体例子是由应用判定本轮是否允许提交，由存储机制原子提交应用给出的身份及事实；由装配确定快捷方式用途，由部署机制核验实际安装、目标和所属用户。引入新的共享能力要有实际消费者，不以规划中的业务替换已有装配。
 
-PR 6 完成执行策略抽离。SM 在 `SportmasterFlow` 声明拓扑、作业页面、单侧校准、到位代次、轮次、停用收口和历史统计。RCS 通过通用心跳端口提交带成员身份的确认。ParcelFlow 在原锁和 T1、T2、T3 事务中持久化策略结果，继续核验配置 CAS、原请求身份、远端发送围栏和回执保管。DB14 结构、schema3 与既有发布视图标识沿用原值。[解耦清点](multi-business-extraction-audit.md#pr-6-收官核查) · [执行策略](../../src/Ipc.Application.ParcelFlow/FlowDefinition.cs) · [SM 轮次策略](../../src/Ipc.Application.Sportmaster/SportmasterFlow.Rounds.cs)
+PR 6 完成执行策略抽离。SM 在 `SportmasterFlow` 声明拓扑、作业页面、单侧校准、到位代次、轮次、停用收口和历史统计。RCS 通过通用心跳端口提交带成员身份的确认。ParcelFlow 在原锁和 T1、T2、T3 事务中持久化策略结果，继续核验配置 CAS、原请求身份、远端发送围栏和回执保管。DB14 结构、schema3 与既有发布视图标识沿用原值。[执行策略](../../src/Ipc.Application.ParcelFlow/FlowDefinition.cs) · [SM 轮次策略](../../src/Ipc.Application.Sportmaster/SportmasterFlow.Rounds.cs)
 
 ### 接入业务、页面和主题
 
@@ -42,7 +41,7 @@ PR 6 完成执行策略抽离。SM 在 `SportmasterFlow` 声明拓扑、作业�
 
 1. 为大华、康耐视等读码相机实现 `IControlledObservationSource` 和 `IBuiltInReaderProvider`，在提供者中声明参数、设备身份、组内冲突检查及额外租约。支持局域网发现时一并提供 `ICameraDiscoveryProvider`，明确支持的识码引擎并管理 SDK 所有权。[相机发现契约](../../src/Ipc.Application.Contracts/CameraDiscovery.cs) · [海康提供者](../../src/Ipc.Assembly/BuiltInHikrobotReaderProvider.cs)
 2. 电子秤通过 `IControlledWeightSource` 接入，体积相机使用带设备 ID、会话、序号和采集证据的 `IControlledVolumeSource`。实现 `IBuiltInDeviceProvider` 并在需要该端口的产品中注册。当前 SM 的体积接口仅声明契约，应用在正式需要尺寸时再绑定相应角色。[称重端口](../../src/Ipc.Platform/CommonCapabilities.cs) · [体积端口](../../src/Ipc.Platform/VolumeCapabilities.cs)
-3. RCS 和 WCS 实现 `IBuiltInIntegrationProvider`，PLC 等现有协议角色通过绑定提供者返回对应类型的端口。接入 MES 时先明确业务所需的操作和可证明结果，再实现适配器与注册声明。产品在 `ParcelAssembly.CreateCapabilityRegistry()` 显式登记提供者及构建依赖。装配工程以 `IncludeHikrobotMvs` 和 `IncludeSportmasterRcs` 开关分别添加项目引用及提供者。SM 默认启用两者，RCS 组件程序集自带参数描述。WcsToPlc 的现行兼容声明使用参考 WCS，其默认产物不含 RCS 组件。[参考提供者](../../src/Ipc.Assembly/BuiltInReferenceProviders.cs) · [RCS 提供者](../../src/Ipc.Assembly/BuiltInSportmasterRcsProvider.cs)
+3. RCS 和 WCS 实现 `IBuiltInIntegrationProvider`，PLC 等现有协议角色通过绑定提供者返回对应类型的端口。接入 MES 时先明确业务所需的操作和可证明结果，再实现适配器与注册声明。实现 `ICapabilityModule` 聚合提供者，随后在 `ParcelAssembly.CreateCapabilityRegistry()` 显式登记模块及构建依赖。装配工程以 `IncludeHikrobotMvs` 和 `IncludeSportmasterRcs` 开关分别添加项目引用及提供者。SM 默认启用两者，RCS 组件程序集自带参数描述。测试通过参考组件验证独立 PLC 链路。[参考提供者](../../src/Ipc.Assembly/BuiltInReferenceProviders.cs) · [RCS 提供者](../../src/Ipc.Assembly/BuiltInSportmasterRcsProvider.cs)
 
 既有驱动 ID、实现 ID、合同、版本、配置和冻结报文继续沿用原值。实现指纹仍从实际程序集及依赖闭包计算，新构建按现行规则核验旧请求的原指纹。
 

@@ -30,8 +30,8 @@ static partial class SportmasterRcs
             {
                 var symbols = decoder.DecodeDetailed(pixels, pixels.Length, int.Parse(header[1]), int.Parse(header[2]));
                 var codes = symbols.Select(s => s.Text).ToArray();
-                ExtensionStore.AtomicWrite(path + ".symbols-private.json", symbols);
-                ExtensionStore.AtomicWrite(path + ".dotnet-private.json", codes); Console.WriteLine("PRIVATE_PGM decoded=" + codes.Length);
+                Wire.AtomicWrite(path + ".symbols-private.json", symbols);
+                Wire.AtomicWrite(path + ".dotnet-private.json", codes); Console.WriteLine("PRIVATE_PGM decoded=" + codes.Length);
             }
             finally { decoder.Release(); }
             return;
@@ -85,7 +85,7 @@ static partial class SportmasterRcs
             DeferredConnections = all.Where(r => r.DeviceId != reader.DeviceId).Select(r => r.DeviceId).ToArray()
         };
         var config = Path.Combine(root, "config"); Directory.CreateDirectory(config);
-        ExtensionStore.AtomicWrite(Path.Combine(config, "business.json"), c);
+        Wire.AtomicWrite(Path.Combine(config, "business.json"), c);
         var launch = new BusinessLaunch(config, Path.Combine(root, "data"), null, null);
         var fake = live ? null : new SoftwareFrameApi(reader);
         var factory = new SoftwareFlowFactory(launch, c, fake, bundled);
@@ -104,7 +104,7 @@ static partial class SportmasterRcs
             var until = DateTimeOffset.UtcNow.AddSeconds(args.Contains("--seconds") ? int.Parse(Value("--seconds")) : 30);
             while (DateTimeOffset.UtcNow < until) await Task.Delay(250);
             var snapshot = await app.SnapshotAsync();
-            ExtensionStore.AtomicWrite(Path.Combine(root, "live-snapshot-private.json"), snapshot);
+            Wire.AtomicWrite(Path.Combine(root, "live-snapshot-private.json"), snapshot);
             Console.WriteLine(Wire.Encode(new
             {
                 Operations = snapshot.Operations.Length,
@@ -164,7 +164,7 @@ static partial class SportmasterRcs
             {
                 Check(VerifyPythonLedger(pythonLedger!, s.Operations), "Python ledger has no blank-frame request, replay or changed original after the empty frame");
                 VerifyPythonLedgerRefusals(pythonLedger!, s.Operations, root);
-                ExtensionStore.AtomicWrite(Path.Combine(root, "mvs-python-snapshot-private.json"), s);
+                Wire.AtomicWrite(Path.Combine(root, "mvs-python-snapshot-private.json"), s);
             }
             await app.StopAsync(default);
             Check((await app.SnapshotAsync()).Operations.All(o => o.OriginalFrame is { State: "Saved" } image &&
@@ -201,7 +201,7 @@ static partial class SportmasterRcs
             Console.WriteLine("MVS_SOFTWARE_FLOW_PASS synthetic pixels/native port, actual ZXingCpp/Application/SQLite/HTTP; field acceptance NOT_RUN");
         }
         await app.StopAsync(default);
-        ExtensionStore.AtomicWrite(Path.Combine(root, "mvs-timings.json"), new
+        Wire.AtomicWrite(Path.Combine(root, "mvs-timings.json"), new
         {
             Acquisition = factory.Source!.Timings.Snapshot(),
             Decoder = factory.Source.DecoderTimings,
@@ -243,7 +243,7 @@ static partial class SportmasterRcs
     }
     sealed class SoftwareFlowFactory(BusinessLaunch launch, ParcelConfiguration expected, SoftwareFrameApi? fake, bool bundled, IMonoBarcodeDecoder? decoder = null) : IParcelCapabilityFactory
     {
-        readonly ParcelCapabilityFactory inner = new(launch, BusinessCompatibility.Read(typeof(SportmasterFlow).Assembly), typeof(SportmasterFlow).Assembly);
+        readonly ParcelCapabilityFactory inner = new(launch, BusinessCompatibility.Read(typeof(SportmasterFlow).Assembly));
         public MvsAcquisition? Source;
         public TimeProvider? RequestClock;
         public ParcelConfiguration Normalize(ParcelConfiguration c) => inner.Normalize(c);

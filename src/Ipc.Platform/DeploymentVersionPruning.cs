@@ -370,7 +370,7 @@ public static partial class WindowsDeploymentSetup
 
     static string ResolvePruneFile(string root, string name)
     {
-        if (name.Length > 1024 || !ExtensionPackages.SafePath(name)) throw new InvalidDataException("原清理文件路径无效。");
+        if (name.Length > 1024 || !DeploymentPaths.SafePath(name)) throw new InvalidDataException("原清理文件路径无效。");
         var path = Path.GetFullPath(Path.Combine(root, name));
         if (!TrustedProgramRoots.Contains(root, path) || Path.GetFullPath(root).Equals(path, StringComparison.OrdinalIgnoreCase))
             throw new InvalidDataException("原清理文件超出范围。");

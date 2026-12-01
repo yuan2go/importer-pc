@@ -62,14 +62,14 @@ static class UninstallDataBoundary
             "deployment evidence descendants cannot be a deletion root");
         Check(!Plan(original with { DataRoot = Path.Combine(original.ReleaseRoot, "nested-data") }).Allowed,
             "program directory descendants cannot be a deletion root");
-        using (WindowsDeploymentSetup.AcquireOtherPurgeDeployments("sportmaster", machine))
+        using (WindowsDeploymentSetup.AcquireOtherPurgeDeployments("other-application", machine))
         {
             var blocked = false;
-            try { using var concurrent = new FileStream(Path.Combine(machine, "deployments", "direct-plc.lease"), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None); }
+            try { using var concurrent = new FileStream(Path.Combine(machine, "deployments", "sportmaster.lease"), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None); }
             catch (IOException) { blocked = true; }
-            Check(blocked, "a previously absent supported installation cannot register during data deletion");
+            Check(blocked, "an absent workstation registration cannot appear during a different deployment’s data deletion");
         }
-        using (var released = new FileStream(Path.Combine(machine, "deployments", "direct-plc.lease"), FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+        using (var released = new FileStream(Path.Combine(machine, "deployments", "sportmaster.lease"), FileMode.Open, FileAccess.ReadWrite, FileShare.None))
             Check(true, "other deployment leases are released after the deletion scope");
 
         // A partial operation cannot reinterpret a changed remaining file as its original bytes.

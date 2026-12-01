@@ -30,24 +30,15 @@ public static class BundledMvs
     static bool resolverSet;
     public static IControlledObservationSource Create(DeviceBinding binding) => CreateCore(binding, false);
     public static IControlledObservationSource CreateReader(DeviceBinding binding) => CreateCore(binding, true);
-#if !MVS_ACQUISITION_EXTENSION
     public static void ValidateReaderParameters(IReadOnlyDictionary<string, string> parameters) => _ = ReaderSettings.Read(parameters);
-#endif
     static IControlledObservationSource CreateCore(DeviceBinding binding, bool recognize)
     {
         EnsureNativeResolver();
-#if MVS_ACQUISITION_EXTENSION
-        // The existing independent module exports acquisition only. Its frozen
-        // extension closure has no software-reader contract or decoder dependency.
-        if (recognize) throw new NotSupportedException("Software reader belongs to the built-in composition, not the acquisition-only extension");
-        IMonoBarcodeDecoder? decoder = null;
-#else
         var settings = recognize ? ReaderSettings.Read(binding.Parameters ?? new Dictionary<string, string>()) : null;
         var charset = binding.Parameters?.GetValueOrDefault("code.encoding", "utf-8") ?? "utf-8";
         if (settings?.Engine == "mvid-native")
             return new MvsAcquisition(new(binding.DeviceId, binding.DeviceId, binding.Parameters!), new MvidApi(charset));
         IMonoBarcodeDecoder? decoder = recognize ? new SoftwareDecoder(charset, settings: settings) : null;
-#endif
         // Construction never loads native code. Actual loading remains on the source lifecycle worker.
         return new MvsAcquisition(new(binding.DeviceId, binding.DeviceId, binding.Parameters ?? throw new InvalidDataException("MVS parameters required")), new MvsApi(), decoder: decoder);
     }
@@ -59,19 +50,15 @@ public static class BundledMvs
             {
                 NativeLibrary.SetDllImportResolver(typeof(BundledMvs).Assembly, (name, _, _) =>
                     name == MvsNative.Library ? runtime.Value :
-#if !MVS_ACQUISITION_EXTENSION
                     name == MvidNative.Library ? MvidRuntime.Load() :
-#endif
                     0);
                 resolverSet = true;
             }
         }
     }
-#if !MVS_ACQUISITION_EXTENSION
     internal static IMvsApi CreateIdentityApi(string readerEngine)
     {
         EnsureNativeResolver();
         return readerEngine == "mvid-native" ? new MvidApi("utf-8") : new MvsApi();
     }
-#endif
 }

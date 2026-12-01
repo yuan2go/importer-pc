@@ -15,18 +15,33 @@ release = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(release)
 
 
+def make_release(output, source):
+    app = output / 'app'
+    app.mkdir()
+    compatibility = app / 'application-compatibility.json'
+    release.write(compatibility, {'SchemaVersion': 1})
+    release.write(app / 'Ipc.Assembly.deps.json', dict(libraries={
+        'Ipc.Application.Sportmaster/1.0.0': {}, 'Ipc.Application.Contracts/1.0.0': {}}))
+    identity = dict(SourceCommit=source, ApplicationId='sportmaster', Target='portable',
+                    BusinessVersion='1.0.0', BusinessAssembly='Ipc.Application.Sportmaster.dll',
+                    CompatibilitySha256=release.sha(compatibility),
+                    components=[dict(id=id, version='1.0.0') for id in
+                                ('application.sportmaster', 'application-contracts')])
+    release.write(output / 'ASSEMBLY.json', identity)
+    release.write(output / 'composition.lock.json', identity)
+    release.write(output / 'DEPENDENCIES.json', dict(SourceCommit=source))
+    release.write(app / 'application-release.json', dict(identity, Files={f.name: release.sha(f) for f in app.iterdir()}))
+
+
 class ReleaseTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         self.output = Path(self.temp.name) / 'candidate'
         self.output.mkdir()
-        (self.output / 'app').mkdir()
+
         self.source = release.git('rev-parse', 'HEAD')
-        release.write(self.output / 'ASSEMBLY.json', dict(SourceCommit=self.source, Business='inspection'))
-        release.write(self.output / 'DEPENDENCIES.json', dict(SourceCommit=self.source))
-        release.write(self.output / 'app/Ipc.Assembly.deps.json', dict(libraries={'Ipc.Inspection/1.0.0': {}}))
-        release.write(self.output / 'composition.lock.json', dict(components=[dict(id='inspection', version='1.0.0')]))
+        make_release(self.output, self.source)
 
     def seal(self):
         archive = Path(str(self.output) + '.zip')
@@ -37,7 +52,7 @@ class ReleaseTests(unittest.TestCase):
         return archive
 
     def verify(self):
-        return release.verify_package(self.output, 'inspection', 'portable', self.source)
+        return release.verify_package(self.output, 'sportmaster', 'portable', self.source)
 
     def test_stable_archive_across_timestamp_changes(self):
         first = release.sha(self.seal())
@@ -73,11 +88,11 @@ class ReleaseTests(unittest.TestCase):
             self.verify()
 
     def test_resealed_wrong_application_and_source_rejected(self):
-        release.write(self.output / 'ASSEMBLY.json', dict(SourceCommit=self.source, Business='supply'))
+        release.write(self.output / 'ASSEMBLY.json', dict(SourceCommit=self.source, ApplicationId='unregistered-product'))
         self.seal()
         with self.assertRaises(ValueError):
             self.verify()
-        release.write(self.output / 'ASSEMBLY.json', dict(SourceCommit='a' * 40, Business='inspection'))
+        release.write(self.output / 'ASSEMBLY.json', dict(SourceCommit='a' * 40, ApplicationId='sportmaster'))
         self.seal()
         with self.assertRaises(ValueError):
             self.verify()
@@ -87,20 +102,24 @@ class ReleaseTests(unittest.TestCase):
             with self.subTest(name=name), self.assertRaises(ValueError):
                 release.safe_name(name)
 
-    def test_resealed_wrong_legacy_version_rejected(self):
-        release.write(self.output / 'app/Ipc.Assembly.deps.json', dict(libraries={'Ipc.Inspection/9.0.0': {}}))
+    def test_resealed_wrong_registered_business_version_rejected(self):
+        release.write(self.output / 'app/Ipc.Assembly.deps.json', dict(libraries={'Ipc.Application.Sportmaster/9.0.0': {}, 'Ipc.Application.Contracts/1.0.0': {}}))
+        app = self.output / 'app'
+        manifest = release.read(app / 'application-release.json')
+        manifest['Files']['Ipc.Assembly.deps.json'] = release.sha(app / 'Ipc.Assembly.deps.json')
+        release.write(app / 'application-release.json', manifest)
         self.seal()
-        with self.assertRaises(ValueError):
+        with self.assertRaisesRegex(ValueError, 'Compiled deps business/contract differs'):
             self.verify()
 
     def test_reuse_requires_original_source_hash_and_exact_expanded_inventory(self):
         archive = self.seal()
-        row = dict(Application='inspection', Target='portable', SourceCommit=self.source,
+        row = dict(Application='sportmaster', Target='portable', SourceCommit=self.source,
                    Zip=archive.name, ZipSha256=release.sha(archive))
         manifest = self.output.parent / 'reuse.json'
         release.write(manifest, [row])
         self.assertEqual(release.reuse_candidates(self.output.parent, manifest, self.source),
-                         {('inspection', 'portable'): self.output})
+                         {('sportmaster', 'portable'): self.output})
         release.write(manifest, [dict(row, SourceCommit='b' * 40)])
         with self.assertRaises(ValueError):
             release.reuse_candidates(self.output.parent, manifest, self.source)
@@ -114,7 +133,7 @@ class ReleaseTests(unittest.TestCase):
 
     def test_reuse_refuses_duplicate_or_escaping_original_names(self):
         archive = self.seal()
-        row = dict(Application='inspection', Target='portable', SourceCommit=self.source,
+        row = dict(Application='sportmaster', Target='portable', SourceCommit=self.source,
                    Zip=archive.name, ZipSha256=release.sha(archive))
         manifest = self.output.parent / 'reuse.json'
         for records in ([row, row], [dict(row, Zip='../candidate.zip')]):
@@ -192,13 +211,10 @@ class ReleaseTests(unittest.TestCase):
 
 class Pr48ReleaseTests(unittest.TestCase):
     def make(self, root):
-        media = root/'supply-portable'; media.mkdir()
-        (media/'ASSEMBLY.json').write_text(json.dumps(dict(SourceCommit='a'*40, Business='supply')))
-        (media/'original.bin').write_bytes(b'original')
-        (media/'DEPENDENCIES.json').write_text(json.dumps(dict(SourceCommit='a'*40)))
-        (media/'composition.lock.json').write_text(json.dumps(dict(components=[dict(id='supply', version='1.0.0')])))
-        (media/'app').mkdir()
-        (media/'app/Ipc.Assembly.deps.json').write_text(json.dumps(dict(libraries={'Ipc.Supply/1.0.0': {}})))
+        media = root / 'sportmaster-portable'
+        media.mkdir()
+        make_release(media, 'a' * 40)
+        (media / 'original.bin').write_bytes(b'original')
         self.seal(media)
         return media
 
@@ -214,23 +230,23 @@ class Pr48ReleaseTests(unittest.TestCase):
     def test_hash_and_exact_inventory_and_zip(self):
         with tempfile.TemporaryDirectory() as temporary:
             media = self.make(Path(temporary))
-            self.assertEqual(self.check(media,'a'*40,'supply','portable')['Application'],'supply')
+            self.assertEqual(self.check(media,'a'*40,'sportmaster','portable')['Application'],'sportmaster')
             (media/'original.bin').write_bytes(b'tampered')
-            with self.assertRaisesRegex(ValueError,'File differs'): self.check(media,'a'*40,'supply','portable')
+            with self.assertRaisesRegex(ValueError,'File differs'): self.check(media,'a'*40,'sportmaster','portable')
             self.seal(media)
             (media/'injection.dll').write_bytes(b'extra')
-            with self.assertRaisesRegex(ValueError,'Incomplete package inventory'): self.check(media,'a'*40,'supply','portable')
+            with self.assertRaisesRegex(ValueError,'Incomplete package inventory'): self.check(media,'a'*40,'sportmaster','portable')
 
     def test_zip_cannot_be_stale_or_duplicated(self):
         with tempfile.TemporaryDirectory() as temporary:
             media = self.make(Path(temporary))
             with zipfile.ZipFile(media.with_suffix('.zip'),'a') as z: z.writestr('extra.dll', b'extra')
-            with self.assertRaisesRegex(ValueError,'ZIP members'): self.check(media,'a'*40,'supply','portable')
+            with self.assertRaisesRegex(ValueError,'ZIP members'): self.check(media,'a'*40,'sportmaster','portable')
 
     def test_identity_cannot_be_relabelled(self):
         with tempfile.TemporaryDirectory() as temporary:
             media = self.make(Path(temporary))
-            for source,app in [('b'*40,'supply'),('a'*40,'inspection')]:
+            for source,app in [('b'*40,'sportmaster'),('a'*40,'unknown-product')]:
                 with self.assertRaisesRegex(ValueError,'Wrong package source/application'): self.check(media,source,app,'portable')
 
 

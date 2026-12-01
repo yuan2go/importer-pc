@@ -22,7 +22,7 @@ static partial class Program
         await using var fixture = new ManualSupplyHarness(root, Path.Combine(evidence, "pr8-camera-fixture"), deferred: false);
         fixture.Config.Wcs!.Parameters["left-bcr-code"] = "";
         fixture.Config.Wcs.Parameters["right-bcr-code"] = "";
-        ExtensionStore.AtomicWrite(Path.Combine(fixture.Launch.ConfigurationDirectory, "business.json"), fixture.Config);
+        Wire.AtomicWrite(Path.Combine(fixture.Launch.ConfigurationDirectory, "business.json"), fixture.Config);
         await fixture.StartAsync(ready: false);
         await fixture.App.ConfigureManagementPasswordAsync(password);
 

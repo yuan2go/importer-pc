@@ -78,7 +78,6 @@ class ReleaseProvenanceTests(unittest.TestCase):
         self.assertEqual(installer_name('sportmaster', '1.0.0', True), 'CainiaoSupplyStation_SM_Test_Setup_v1.0.0_win-x64.exe')
         self.assertEqual(installer_name('sportmaster', '1.4.1'), 'CainiaoSupplyStation_SM_Setup_v1.4.1_win-x64.exe')
         self.assertNotIn(self.source[:8], installer_name('sportmaster', '1.4.1'))
-        self.assertEqual(installer_name('direct-plc', '4.8.2'), 'CainiaoSupplyStation_DIRECTPLC_Setup_v4.8.2_win-x64.exe')
         with self.assertRaises(ValueError): installer_name('unknown', '1.4.1')
         for version in ('test', '../1.4.1', '1.4', '1.4.65536'):
             with self.assertRaises(ValueError): installer_name('sportmaster', version)

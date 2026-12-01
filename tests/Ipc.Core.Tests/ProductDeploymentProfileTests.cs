@@ -9,10 +9,6 @@ public sealed class ProductDeploymentProfileTests
 {
     [TestMethod]
     [DataRow("sportmaster", true, true, true)]
-    [DataRow("direct-plc", false, true, true)]
-    [DataRow("wcs-to-plc", false, true, true)]
-    [DataRow("supply", false, false, false)]
-    [DataRow("inspection", false, false, false)]
     public void RegisteredProductsDeclareExistingDeploymentCapabilities(string id, bool workstation, bool managed, bool shortcuts)
     {
         var profile = ProductDeploymentCatalog.Require(id);
@@ -44,8 +40,8 @@ public sealed class ProductDeploymentProfileTests
     [TestMethod]
     public void ProductListsContainOnlyDeclaredIds()
     {
-        CollectionAssert.AreEqual(new[] { "sportmaster", "direct-plc", "wcs-to-plc", "supply", "inspection" }, ProductDeploymentCatalog.RegisteredIds.ToArray());
-        CollectionAssert.AreEqual(new[] { "sportmaster", "direct-plc", "wcs-to-plc" }, ProductDeploymentCatalog.KnownManagedIds.ToArray());
+        CollectionAssert.AreEqual(new[] { "sportmaster" }, ProductDeploymentCatalog.RegisteredIds.ToArray());
+        CollectionAssert.AreEqual(new[] { "sportmaster" }, ProductDeploymentCatalog.KnownManagedIds.ToArray());
         CollectionAssert.AreEqual(new[] { "sportmaster" }, ProductDeploymentCatalog.CameraDependencyProducts.ToArray());
         CollectionAssert.AreEqual(new[] { "sportmaster" }, ProductDeploymentCatalog.OperationsEnabledProducts.ToArray());
     }
@@ -62,8 +58,6 @@ public sealed class ProductDeploymentProfileTests
 
     [TestMethod]
     [DataRow("unknown-product")]
-    [DataRow("supply")]
-    [DataRow("inspection")]
     public void UndeclaredShortcutProductCannotPlanOrProjectLinks(string id)
     {
         var location = Location(id);
@@ -74,27 +68,7 @@ public sealed class ProductDeploymentProfileTests
     }
 
     [TestMethod]
-    [DataRow("direct-plc", "设备直连业务")]
-    [DataRow("wcs-to-plc", "调度转发业务")]
-    public void ClassicShortcutProductsKeepVersionedMenuAndNoAutoStart(string id, string businessName)
-    {
-        var location = Location(id);
-        var plan = DeploymentShortcuts.Plan(location, @"D:\TestMenu", @"D:\TestDesktop", @"D:\TestStartup");
-        var prefix = InstallationIdentity.DisplayName + " · " + businessName + " · " + id + " · aaaaaaaa · 12345678";
-        CollectionAssert.AreEqual(new[]
-        {
-            prefix + " · 运行.lnk", prefix + " · 启动修复.lnk", prefix + " · 安装维护.lnk", InstallationIdentity.DisplayName + ".lnk"
-        }, plan.Select(link => Path.GetFileName(link.Path)).ToArray());
-        CollectionAssert.AreEqual(new[] { "", "--maintenance", "--setup", "" }, plan.Select(link => link.Arguments).ToArray());
-        Assert.IsTrue(plan.All(link => link.Target == Path.Combine(location.ReleaseRoot, "desktop", InstallationIdentity.DesktopExecutable)));
-    }
-
-    [TestMethod]
     [DataRow("unknown-product")]
-    [DataRow("direct-plc")]
-    [DataRow("wcs-to-plc")]
-    [DataRow("supply")]
-    [DataRow("inspection")]
     public void UnentitledProductCannotOpenStandaloneOperations(string id)
     {
         // Reject the supplied product identity before opening a deployment or inventory path.

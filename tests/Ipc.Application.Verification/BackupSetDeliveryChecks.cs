@@ -151,7 +151,7 @@ static class BackupSetDeliveryChecks
         // Model reopening after the known precommit cancellation receipt was
         // persisted but its reply was lost. Use the real frozen deletion planner.
         var cancelledPlan = ParcelRecovery.PlanSetDeletion(cancelledBackup, "sportmaster", () => { }, default);
-        ExtensionStore.AtomicWrite(cancelledBackup + ".deleting.json", cancelledPlan with { Status = "NotStarted" });
+        Wire.AtomicWrite(cancelledBackup + ".deleting.json", cancelledPlan with { Status = "NotStarted" });
         Check((await service.ListBackupsAsync(catalog, default)).Single(i => i.Path == cancelledBackup) is { Status: "Verified", OriginalDeletionStatus: "NotStarted", Summary: var cancelledDetail } &&
             cancelledDetail.Contains("提交前取消", StringComparison.Ordinal) && ParcelRecovery.SetIdentity(cancelledBackup) == cancelledIdentity,
             "read-only listing projects the identity-matched original precommit cancellation separately from current intact backup custody");

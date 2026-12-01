@@ -93,7 +93,7 @@ static class MaintenanceHelperWindows
         var receipt=(await ParcelStartupServices.UninstallAsync(Wire.FileHash(registration),false,null,default)).Removal!;
         Check(WindowsDeploymentSetup.Current("sportmaster")!.LifecycleState!="Installed"&&!File.Exists(removalBackup)&&File.Exists(database),"actual uninstall creates no backup and retains original data");
         Check(receipt.Status is "RemovedDataRetained" or "RestartRequired" or "RemovedWithRetainedFiles" or "RetiredCleanupPending","actual removal reports retained loaded files/restart truthfully: "+receipt.Status);
-        ExtensionStore.AtomicWrite(Path.Combine(root,"REMOVAL-RECEIPT.json"),receipt);Originals();
+        Wire.AtomicWrite(Path.Combine(root,"REMOVAL-RECEIPT.json"),receipt);Originals();
         Console.WriteLine("BOUNDARY: actual Windows protected helper and SCM; synthetic offline data; interactive UAC, devices and a second-version upgrade medium NOT_RUN");
     }
     static async Task PeerFailure(DeploymentLocation installed,BusinessLaunch launch,LocalManagementMode mode,string root,string scenario)

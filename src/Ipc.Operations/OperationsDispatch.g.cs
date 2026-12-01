@@ -7,7 +7,7 @@ namespace Ipc.Operations;
 internal static class OperationsDispatch
 {
     static T Arg<T>(JsonElement[] args, int index) => args[index].Deserialize<T>()!;
-    internal static async Task<object?> Invoke(IParcelApplication application, string operation, JsonElement[] args, CancellationToken token, ICompleteBackupSetMaintenance? backupSets = null, IProgress<MaintenanceProgress>? progress = null)
+    internal static async Task<object?> Invoke(IParcelApplication application, string operation, JsonElement[] args, CancellationToken token, IProgress<MaintenanceProgress>? progress = null)
     {
         switch (operation)
         {
@@ -50,9 +50,6 @@ internal static class OperationsDispatch
             case "IParcelApplication.ReconcileAsync/2":
                 if (args.Length != 2) throw new InvalidDataException("命令参数数量无效。");
                 return await ((IParcelApplication)application).ReconcileAsync(Arg<string>(args, 0), Arg<string?>(args, 1)).ConfigureAwait(false);
-            case "IParcelApplication.BackupAsync/1":
-                if (args.Length != 1) throw new InvalidDataException("命令参数数量无效。");
-                return await ((IParcelApplication)application).BackupAsync(Arg<string>(args, 0)).ConfigureAwait(false);
             case "IParcelApplication.ReconnectDeviceAsync/1":
                 if (args.Length != 1) throw new InvalidDataException("命令参数数量无效。");
                 return await ((IParcelApplication)application).ReconnectDeviceAsync(Arg<string>(args, 0)).ConfigureAwait(false);
@@ -221,21 +218,6 @@ internal static class OperationsDispatch
             case "IParcelHistoryBatchApplication.ReadHistoryBatchAsync/3":
                 if (args.Length != 3) throw new InvalidDataException("命令参数数量无效。");
                 return await ((IParcelHistoryBatchApplication)application).ReadHistoryBatchAsync(Arg<ParcelHistorySelection>(args, 0), Arg<long>(args, 1), Arg<int>(args, 2), token).ConfigureAwait(false);
-            case "ICompleteBackupSetMaintenance.ListBackupsAsync/1":
-                if (args.Length != 1) throw new InvalidDataException("命令参数数量无效。");
-                return await (backupSets ?? throw new NotSupportedException("当前宿主未提供完整备份保管服务。")).ListBackupsAsync(Arg<string>(args, 0), token).ConfigureAwait(false);
-            case "ICompleteBackupSetMaintenance.ListBackupsAsync/1p":
-                if (args.Length != 1) throw new InvalidDataException("命令参数数量无效。");
-                return await (backupSets ?? throw new NotSupportedException("当前宿主未提供完整备份保管服务。")).ListBackupsAsync(Arg<string>(args, 0), progress, token).ConfigureAwait(false);
-            case "ICompleteBackupSetMaintenance.InspectBackupDeliveryAsync/3":
-                if (args.Length != 3) throw new InvalidDataException("命令参数数量无效。");
-                return await (backupSets ?? throw new NotSupportedException("当前宿主未提供完整备份保管服务。")).InspectBackupDeliveryAsync(Arg<string>(args, 0), Arg<string>(args, 1), Arg<string>(args, 2)).ConfigureAwait(false);
-            case "ICompleteBackupSetMaintenance.ExportBackupSetAsync/3p":
-                if (args.Length != 3) throw new InvalidDataException("命令参数数量无效。");
-                return await (backupSets ?? throw new NotSupportedException("当前宿主未提供完整备份保管服务。")).ExportBackupSetAsync(Arg<string>(args, 0), Arg<string>(args, 1), Arg<string>(args, 2), progress, token).ConfigureAwait(false);
-            case "ICompleteBackupSetMaintenance.DeleteBackupSetAsync/2p":
-                if (args.Length != 2) throw new InvalidDataException("命令参数数量无效。");
-                return await (backupSets ?? throw new NotSupportedException("当前宿主未提供完整备份保管服务。")).DeleteBackupSetAsync(Arg<string>(args, 0), Arg<string>(args, 1), progress, token).ConfigureAwait(false);
             default: throw new UnauthorizedAccessException("未授予此运维命令。");
         }
     }

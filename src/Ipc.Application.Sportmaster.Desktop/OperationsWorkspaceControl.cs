@@ -52,10 +52,8 @@ public sealed partial class OperationsWorkspaceControl : UserControl
     StationDebugControl? debug;
     SoftwareLogControl? logs;
     FrameworkElement? maintenance;
-    string? pendingBackup, latestBackupDirectory;
-    Button? backupAction, resumeAction, recoverLeft, recoverRight, recoverRestore;
+    Button? resumeAction, recoverLeft, recoverRight;
     Border? activeExceptions;
-    readonly TextBox backupOutcome = new() { MaxHeight = 120 };
     CancellationTokenSource? diagnosticExport;
     string authorizationLabelKey = "Ops.ReadOnly";
     string authorizationDetailKey = "Ops.VerifyForActions";
@@ -144,7 +142,7 @@ public sealed partial class OperationsWorkspaceControl : UserControl
         var emptyNotice = new Trigger { Property = TextBox.TextProperty, Value = "" };
         emptyNotice.Setters.Add(new Setter(VisibilityProperty, Visibility.Collapsed));
         noticeStyle.Triggers.Add(emptyNotice);
-        message.Style = backupOutcome.Style = technicalFailure.Style = noticeStyle;
+        message.Style = technicalFailure.Style = noticeStyle;
         AutomationProperties.SetLiveSetting(message, AutomationLiveSetting.Polite);
         message.SetBinding(TextBox.TextProperty, new Binding(nameof(model.Message)) { Source = model, Mode = BindingMode.OneWay });
         Content = page;
@@ -505,11 +503,10 @@ public sealed partial class OperationsWorkspaceControl : UserControl
         exceptions.Children.Add(links);
         recoverLeft = MaintenanceAction("Maintenance.RecoverLeft", "Ops.RecoverLeft", () => ConfirmRemotePositionRecovery("left"));
         recoverRight = MaintenanceAction("Maintenance.RecoverRight", "Ops.RecoverRight", () => ConfirmRemotePositionRecovery("right"));
-        recoverRestore = MaintenanceAction("Maintenance.ConfirmRestore", "Ops.ConfirmRestoreHandoff", ConfirmRestoreHandoff);
-        links.Children.Add(recoverLeft); links.Children.Add(recoverRight); links.Children.Add(recoverRestore);
+        links.Children.Add(recoverLeft); links.Children.Add(recoverRight);
 
-        var routine = new UniformGrid { Columns = 3 };
-        routine.SizeChanged += (_, args) => routine.Columns = args.NewSize.Width < 760 ? 1 : 3;
+        var routine = new UniformGrid { Columns = 2 };
+        routine.SizeChanged += (_, args) => routine.Columns = args.NewSize.Width < 760 ? 1 : 2;
         body.Children.Add(routine);
         var diagnostics = new StackPanel();
         Card(routine, "Operations.Maintenance.Diagnostics", diagnostics);
@@ -535,21 +532,6 @@ public sealed partial class OperationsWorkspaceControl : UserControl
             finally { diagnosticExport = null; cancelExport.Visibility = Visibility.Collapsed; }
         }));
         diagnostics.Children.Add(cancelExport);
-
-        var backup = new StackPanel();
-        Card(routine, "Operations.Maintenance.Backups", backup);
-        Copy(backup, "Ops.BackupAndRestore", heading: true);
-        Copy(backup, "Ops.BackupAndRestoreHelp");
-        backupAction = MaintenanceAction("CreateBackup", pendingBackup is null ? "Ops.BackupNow" : "Ops.ViewBackupResult", Backup);
-        AutomationProperties.SetAutomationId(backupAction, "CompleteBackup.Operations");
-        var backupButtons = new WrapPanel();
-        backupButtons.Children.Add(backupAction);
-        backupButtons.Children.Add(MaintenanceAction("ManageBackups", "Ops.ManageBackups", BackupSets));
-        backupButtons.Children.Add(MaintenanceAction("ChooseBackupDirectory", "Ops.ChooseBackupDirectory", ChooseBackupDirectory));
-        backup.Children.Add(backupButtons);
-        backupOutcome.Visibility = Visibility.Collapsed;
-        backupOutcome.TextChanged += (_, _) => backupOutcome.Visibility = string.IsNullOrWhiteSpace(backupOutcome.Text) ? Visibility.Collapsed : Visibility.Visible;
-        backup.Children.Add(backupOutcome);
 
         var supply = new StackPanel();
         Card(routine, "Operations.Maintenance.Supply", supply);
@@ -597,102 +579,10 @@ public sealed partial class OperationsWorkspaceControl : UserControl
         }
         var left = NeedsRemoteReview("left");
         var right = NeedsRemoteReview("right");
-        var restore = snapshot?.BlockingReasons.Any(reason => reason.StartsWith("RestoreHandoffRequired", StringComparison.Ordinal)) == true;
         recoverLeft!.Visibility = left ? Visibility.Visible : Visibility.Collapsed;
         recoverRight!.Visibility = right ? Visibility.Visible : Visibility.Collapsed;
-        recoverRestore!.Visibility = restore ? Visibility.Visible : Visibility.Collapsed;
-        activeExceptions.Visibility = left || right || restore ? Visibility.Visible : Visibility.Collapsed;
+        activeExceptions.Visibility = left || right ? Visibility.Visible : Visibility.Collapsed;
         resumeAction!.IsEnabled = !acting && !closing && snapshot?.Paused == true;
-    }
-
-    string BackupDirectory()
-    {
-        var configuration = model.Snapshot?.Configuration.Effective ?? throw new InvalidOperationException(UiText.Get("Ops.BackupNotStarted"));
-        return latestBackupDirectory ?? configuration.BackupSchedule?.Directory ?? ConfigurationPolicyDraft.DefaultBackupDirectory(configuration.ApplicationId);
-    }
-
-    async Task ChooseBackupDirectory()
-    {
-        await model.RequireManagementModeAsync();
-        if (pendingBackup is not null) { await InspectPendingBackup(); return; }
-        var picker = new OpenFolderDialog { Title = UiText.Get("Ops.ChooseBackupDirectory") };
-        if (Directory.Exists(BackupDirectory())) picker.InitialDirectory = BackupDirectory();
-        if (picker.ShowDialog(Window.GetWindow(this)) != true) return;
-        InstallationIdentity.RequireExternalFilePath(picker.FolderName);
-        latestBackupDirectory = picker.FolderName;
-        backupOutcome.Text = UiText.Get("Ops.BackupTarget") + latestBackupDirectory;
-    }
-
-    async Task Backup()
-    {
-        await model.RequireManagementModeAsync();
-        if (pendingBackup is not null) { await InspectPendingBackup(); return; }
-        var folder = BackupDirectory();
-        var destination = Path.Combine(folder, "station-" + DateTime.Now.ToString("yyyyMMdd-HHmmss") + "-" + Wire.Id()[..8] + ".db");
-        InstallationIdentity.RequireExternalFilePath(destination);
-        if (!model.Fresh || model.Snapshot is not { } initial) throw new InvalidOperationException(UiText.Get("Ops.BackupNotStarted"));
-        if (!initial.Paused)
-        {
-            model.Message = UiText.Get("Ops.BackupPausing");
-            await model.PauseAsync(UiText.Get("Ops.BackupPausing"));
-        }
-        var drain = System.Diagnostics.Stopwatch.StartNew();
-        do
-        {
-            await model.RefreshAsync();
-            if (model.Fresh && model.Snapshot is { Paused: true } snapshot && snapshot.RuntimeId == initial.RuntimeId &&
-                snapshot.Capacity is not { ExecutingRequests: > 0 } and not { ManagedExecutions: > 0 }) break;
-            if (drain.Elapsed >= TimeSpan.FromSeconds(8)) throw new InvalidOperationException(UiText.Get("Ops.BackupNotStarted"));
-            await Task.Delay(150);
-        } while (true);
-
-        pendingBackup = destination; latestBackupDirectory = folder;
-        var action = backupAction!;
-        WorkstationLocalizationManager.Bind(action, ContentControl.ContentProperty, "Ops.ViewBackupResult");
-        backupOutcome.Text = UiText.Get("Ops.BackupTarget") + destination + "\n" + UiText.Get("Ops.BackupWaiting");
-        try
-        {
-            var receipt = await model.ServiceAsync(() => model.Application.BackupAsync(destination));
-            model.Message = receipt.Status + " · " + receipt.Reason;
-            backupOutcome.Text = UiText.Get("Ops.BackupTarget") + destination + "\n" + model.Message;
-            if (receipt.Status is "BackupCreated" or "Rejected")
-            {
-                pendingBackup = null;
-                WorkstationLocalizationManager.Bind(action, ContentControl.ContentProperty, "Ops.BackupNow");
-            }
-        }
-        catch (MaintenanceNotStartedException error)
-        {
-            backupOutcome.Text = UiText.Get("Ops.BackupTarget") + destination + "\n" + UiText.Get("Ops.BackupNotSubmitted") + DiagnosticText.Protect(error.Message);
-            pendingBackup = null; WorkstationLocalizationManager.Bind(action, ContentControl.ContentProperty, "Ops.BackupNow"); throw;
-        }
-        catch
-        {
-            backupOutcome.Text = UiText.Get("Ops.BackupTarget") + destination + "\n" + UiText.Get("Ops.BackupUnconfirmed");
-            throw;
-        }
-    }
-    async Task InspectPendingBackup()
-    {
-        var path = pendingBackup!;
-        var sets = await ((ICompleteBackupSetMaintenance)model.Application).ListBackupsAsync(Path.GetDirectoryName(path)!, CancellationToken.None);
-        var original = sets.SingleOrDefault(item => Path.GetFullPath(item.Path).Equals(Path.GetFullPath(path), StringComparison.OrdinalIgnoreCase));
-        backupOutcome.Text = UiText.Get("Ops.BackupTarget") + path + "\n" + (original is null ? UiText.Get("Ops.BackupNoEvidence") : original.StatusText + " · " + original.Summary);
-        if (original is { Status: "Verified", Identity: not null })
-        {
-            backupOutcome.Text += "\n" + UiText.Get("Ops.BackupIdentity") + original.Identity;
-            // A complete set currently at the path is useful evidence, but a
-            // path alone cannot identify a lost original operation receipt.
-            backupOutcome.Text += "\n" + UiText.Get("Ops.BackupCompleteUnconfirmed");
-            model.Message = UiText.Get("Ops.BackupSetVerified");
-        }
-        else model.Message = UiText.Get("Ops.BackupSetNotVerified");
-    }
-    async Task BackupSets()
-    {
-        await model.RequireManagementModeAsync();
-        var directory = BackupDirectory();
-        new Ipc.Desktop.BackupSetsWindow((ICompleteBackupSetMaintenance)model.Application, directory) { Owner = Window.GetWindow(this) }.ShowDialog();
     }
     SoftwareLogControl CreateLogs()
     {

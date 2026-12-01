@@ -12,7 +12,6 @@ internal static class SmArrivalRecoveryChecks
     {
         await SameVehicle(workspace, root);
         await LateMembership(workspace, root);
-        await BackupHeartbeat(workspace, root);
         await DebugTarget(workspace, root);
         await UnconfiguredLane(workspace, root);
     }
@@ -107,60 +106,6 @@ internal static class SmArrivalRecoveryChecks
                 "unchanged right membership and valid vehicle remain independent: " + Wire.Encode(right));
         }
         finally { release.TrySetResult(); h.Peer.HeartbeatGate = null; }
-    }
-    static async Task BackupHeartbeat(string workspace, string root)
-    {
-        await using var h = new ManualSupplyHarness(workspace, Path.Combine(root, "backup-heartbeat"), deferred: false, mode: RunMode.Simulation);
-        await h.StartAsync();
-        foreach (var source in h.Factory.Cameras.Values) source.ConfirmConnected();
-        await CameraRoundHarness.Until(async () => Lane(await h.App.SnapshotAsync()).Arrival?.CameraBoundaryReady == true);
-        await ManagementModeFixture.Authorize(h.App);
-        await CameraRoundHarness.Until(async () =>
-        {
-            var snapshot = await h.App.SnapshotAsync();
-            var result = await h.App.CommandAsync(new(Wire.Id(), snapshot.Revision, "Pause"));
-            if (result.Status == "Conflict") return false;
-            Check(result.Status == "Persisted", "pause accepted before backup: " + result.Reason);
-            return true;
-        });
-        var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        using var release = new ManualResetEventSlim();
-        h.App.BackupBoundary = phase =>
-        {
-            if (phase != "Inventory") return;
-            entered.TrySetResult();
-            if (!release.Wait(TimeSpan.FromSeconds(15))) throw new TimeoutException("Heartbeat backup fence was not released");
-        };
-        Task<BusinessReceipt>? backup = null;
-        var path = Path.Combine(root, "heartbeat-consistent.db");
-        try
-        {
-            await MonitorDrainFixture.AfterMonitorDrain(h.App, async () =>
-            {
-                backup = Task.Run(() => h.App.BackupAsync(path, default));
-                await BackupConsistency.AwaitBoundary(entered.Task, backup);
-                return true;
-            });
-            var revision = (await h.App.SnapshotAsync()).Revision;
-            var source = h.Factory.Cameras[h.Config.Topology!.Readers[0].DeviceId];
-            Check(source.Read([], new(TrayPresence.Present, "backup-preview-only")), "physical preview during backup retires normally without a durable camera write");
-            for (var i = 0; i < 2; i++)
-                Check(await SmRoundFixture.CompletedHeartbeatAsync(h.App) == RcsHeartbeatResult.Received,
-                    "actual heartbeat continues during frozen backup without changing the business snapshot");
-            Check((await h.App.SnapshotAsync()).Revision == revision, "heartbeat lease avoids concurrent business writes during backup");
-        }
-        finally
-        {
-            release.Set();
-            try { if (backup is not null) await backup; }
-            finally { h.App.BackupBoundary = null; }
-        }
-        Check((await backup!).Status == "BackupCreated" && ParcelRecovery.InspectAnalysisBackup(path, new Ipc.Application.Sportmaster.SportmasterFlow()).DatabaseVersion == ParcelRepository.CurrentStorageVersion,
-            "current-format complete backup retains heartbeat uncertainty and original recovery boundaries");
-        await h.App.DisposeAsync();
-        var sourceDatabase = Path.Combine(h.Launch.DataRoot, h.Config.Mode.ToString(), h.Config.StationId, "sportmaster", "sportmaster.db");
-        ParcelRepository.RequireHandoffSourceEquivalent(sourceDatabase, path);
-        Check(true, "normal close and unchanged-member heartbeat custody can finish after backup without making that complete restore source unusable");
     }
     static async Task DebugTarget(string workspace, string root)
     {

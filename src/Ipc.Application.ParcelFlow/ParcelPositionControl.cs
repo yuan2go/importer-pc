@@ -85,7 +85,7 @@ public sealed partial class ParcelRuntime : IStationPositionControl
     }
     void MaintainPositionControls()
     {
-        if (!definition.UsesIndependentPositionControl || repository is null || backupInProgress) return;
+        if (!definition.UsesIndependentPositionControl || repository is null) return;
         foreach (var state in positionControls.Values.Where(s => s.Mode == StationPositionMode.Disabling).ToArray())
             if (!maintainedResources.ContainsKey(positions[state.PositionId].ReaderDeviceId) && !PositionDrainRequired(state.PositionId))
             {
@@ -126,7 +126,7 @@ public sealed partial class ParcelRuntime : IStationPositionControl
                 return new("Rejected", "本位相机编码未配置，保持停用；填写编码后可启用。", repository.Revision);
             if (request.RuntimeId != runtimeId || request.ExpectedControlRevision != previous.Revision)
                 return new("Conflict", "本位启停状态已变化，请核对当前状态后重试。", repository.Revision);
-            if (backupInProgress || configurationSaving || !positions.ContainsKey(request.PositionId) ||
+            if (configurationSaving || !positions.ContainsKey(request.PositionId) ||
                 maintainedResources.ContainsKey(positions[request.PositionId].ReaderDeviceId) || maintenanceOperations.Contains("*"))
                 return new("Rejected", "配置或维护正在进行，请等待完成后切换投递位。", repository.Revision);
             token.ThrowIfCancellationRequested();

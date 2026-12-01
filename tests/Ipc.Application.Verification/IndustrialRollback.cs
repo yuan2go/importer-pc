@@ -126,17 +126,16 @@ static class IndustrialRollback
                 var called = false;
                 await core.ExecuteChangeAsync(preview.Identity, "Rollback", backup, () =>
                 {
-                    _ = ParcelRecovery.VerifyBackup(backup, () => { });
-                    Reject<IOException>(() => { using var competitor = new ResourceLease(directory, ["application-owner"]); }, "same application owner spans backup and switch");
+                    Reject<IOException>(() => { using var competitor = new ResourceLease(directory, ["application-owner"]); }, "same application owner spans inspection and switch");
                     called = true; return Task.CompletedTask;
                 });
-                Check(called, "complete verified recovery set published before program switch callback");
+                Check(called, "verified stopped database permits program switch");
             }
             else
             {
                 try { await core.ExecuteChangeAsync(preview.Identity, "Rollback", backup, () => throw new Exception("must not switch unknown")); throw new Exception("unknown accepted"); }
                 catch (InvalidOperationException) { Check(true, "Unknown cannot enter backup/switch commit"); }
-                Check(!File.Exists(backup), "rejected Unknown creates no success backup");
+                Check(!File.Exists(backup), "rejected Unknown creates no output");
             }
             Check(Wire.FileHash(database) == originalHash, "offline maintenance does not mutate original SQLite: unknown=" + unknown);
         }

@@ -59,7 +59,6 @@ public sealed class ConfigurationPolicyDraft : INotifyPropertyChanged
     public bool AutomaticHistoryCleanup { get => Get<bool>(); set => Set(value); }
     public string CleanupTimeZoneId { get => Get<string>(); set => Set(value); }
     public string CleanupHour { get => Get<string>(); set => Set(value); }
-    public string CleanupMaximumBackupSets { get => Get<string>(); set => Set(value); }
     public string TimeoutMs { get => Get<string>(); set => Set(value); }
     public string MaximumOperations { get => Get<string>(); set => Set(value); }
     public string ResidentHistory { get => Get<string>(); set => Set(value); }
@@ -88,7 +87,6 @@ public sealed class ConfigurationPolicyDraft : INotifyPropertyChanged
             TimeoutMs = !BusinessDesktopCatalog.For(c.ApplicationId).UsesLegacyWeightAndQueueFields ? c.TimeoutMs : Integer(TimeoutMs, "系统/TimeoutMs", 100, 30000),
             MaximumOperations = !BusinessDesktopCatalog.For(c.ApplicationId).UsesLegacyWeightAndQueueFields ? c.MaximumOperations : Integer(MaximumOperations, "系统/MaximumOperations", 1, 100000),
             Retention = c.Retention is null && retention == new ParcelRetentionPolicy() ? null : retention,
-            BackupSchedule = BuildBackup(),
             OperationsPolicy = BusinessDesktopCatalog.For(c.ApplicationId).UsesScanAndBarcodePolicy ? BuildOperations(c.OperationsPolicy) : c.OperationsPolicy
         };
     }
@@ -103,43 +101,23 @@ public sealed class ConfigurationPolicyDraft : INotifyPropertyChanged
     public string ImageBytes { get => Get<string>(); set => Set(value); }
     public string TotalBytes { get => Get<string>(); set => Set(value); }
     public string MaximumPending { get => Get<string>(); set => Set(value); }
-    public bool BackupEnabled { get => Get<bool>(); set => Set(value); }
-    public string BackupDirectory { get => Get<string>(); set => Set(value); }
-    public string BackupIntervalMinutes { get => Get<string>(); set => Set(value); }
-    public string BackupMaximumSets { get => Get<string>(); set => Set(value); }
 
-    (string History, string Logs, bool Cleanup, bool Backup, string Directory, string Interval, string Count)? beforeStorageProtection;
+    (string History, string Logs, bool Cleanup)? beforeStorageProtection;
     internal bool StorageProtectionSelected => beforeStorageProtection is not null;
-
-    internal string StorageProtectionChanges()
-    {
-        if (beforeStorageProtection is not { } previous) return "";
-        string State(bool enabled) => UiText.Get(enabled ? "Field.StorageOn" : "Field.StorageOff");
-        string Prior(string value) => string.IsNullOrWhiteSpace(value) ? "—" : value;
-        return UiText.Format("Field.StorageProtectionChanges", Prior(previous.History), Prior(previous.Logs), State(previous.Cleanup),
-            previous.Backup ? UiText.Format("Field.StoragePriorSchedule", previous.Interval, previous.Count, previous.Directory) : State(false),
-            BackupDirectory);
-    }
-    internal void SetRecommendedStorageProtection(bool enabled, string? dataRoot)
+    internal string StorageProtectionChanges() => UiText.Get("Field.StorageProtectionHelp");
+    internal void SetRecommendedStorageProtection(bool enabled)
     {
         if (enabled == StorageProtectionSelected) return;
         if (enabled)
         {
-            var directory = Path.Combine(Path.GetFullPath(dataRoot!), "scheduled-backups");
-            InstallationIdentity.RequireExternalFilePath(directory);
-            beforeStorageProtection = (HistoryDays, DiagnosticLogDays, AutomaticHistoryCleanup, BackupEnabled,
-                BackupDirectory, BackupIntervalMinutes, BackupMaximumSets);
+            beforeStorageProtection = (HistoryDays, DiagnosticLogDays, AutomaticHistoryCleanup);
             HistoryDays = DiagnosticLogDays = "14";
-            AutomaticHistoryCleanup = BackupEnabled = true;
-            BackupDirectory = directory;
-            BackupIntervalMinutes = "1440";
-            BackupMaximumSets = "7";
+            AutomaticHistoryCleanup = true;
         }
         else if (beforeStorageProtection is { } previous)
         {
             beforeStorageProtection = null;
-            (HistoryDays, DiagnosticLogDays, AutomaticHistoryCleanup, BackupEnabled,
-                BackupDirectory, BackupIntervalMinutes, BackupMaximumSets) = previous;
+            (HistoryDays, DiagnosticLogDays, AutomaticHistoryCleanup) = previous;
         }
     }
     internal static ConfigurationPolicyDraft From(ParcelConfiguration c) => new()
@@ -161,7 +139,6 @@ public sealed class ConfigurationPolicyDraft : INotifyPropertyChanged
         AutomaticHistoryCleanup = c.OperationsPolicy?.AutomaticHistoryCleanup == true,
         CleanupTimeZoneId = (c.OperationsPolicy ?? StationShiftSchedule.Default).TimeZoneId,
         CleanupHour = (c.OperationsPolicy ?? StationShiftSchedule.Default).CleanupHour.ToString(CultureInfo.InvariantCulture),
-        CleanupMaximumBackupSets = (c.OperationsPolicy ?? StationShiftSchedule.Default).MaximumBackupSets.ToString(CultureInfo.InvariantCulture),
         TimeoutMs = c.TimeoutMs.ToString(CultureInfo.InvariantCulture),
         MaximumOperations = c.MaximumOperations.ToString(CultureInfo.InvariantCulture),
         ResidentHistory = (c.Retention?.ResidentHistory ?? SystemParameterDefaults.ResidentHistory).ToString(CultureInfo.InvariantCulture),
@@ -173,10 +150,6 @@ public sealed class ConfigurationPolicyDraft : INotifyPropertyChanged
         ConfiguredWeight = c.Weight.ConfiguredValue?.ToString(CultureInfo.InvariantCulture) ?? "",
         MaximumAgeMs = c.Weight.MaximumAgeMs.ToString(CultureInfo.InvariantCulture),
         WaitTimeoutMs = c.Weight.WaitTimeoutMs.ToString(CultureInfo.InvariantCulture),
-        BackupEnabled = c.BackupSchedule is not null,
-        BackupDirectory = c.BackupSchedule?.Directory ?? DefaultBackupDirectory(c.ApplicationId),
-        BackupIntervalMinutes = c.BackupSchedule?.IntervalMinutes.ToString(CultureInfo.InvariantCulture) ?? SystemParameterDefaults.BackupIntervalMinutes.ToString(CultureInfo.InvariantCulture),
-        BackupMaximumSets = c.BackupSchedule?.MaximumSets.ToString(CultureInfo.InvariantCulture) ?? SystemParameterDefaults.MaximumBackupSets.ToString(CultureInfo.InvariantCulture),
         UploadStrategy = c.Images?.Strategy ?? UploadStrategy.BeforeMain,
         ImageBytes = (c.Images?.MaximumBytes ?? 4194304).ToString(CultureInfo.InvariantCulture),
         TotalBytes = (c.Images?.TotalBytes ?? 33554432).ToString(CultureInfo.InvariantCulture),
@@ -184,17 +157,6 @@ public sealed class ConfigurationPolicyDraft : INotifyPropertyChanged
     };
     internal static int Integer(string text, string label, int minimum, int maximum = int.MaxValue) => int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out var value) && value >= minimum && value <= maximum
         ? value : throw new InvalidOperationException(label + "须为" + minimum + "～" + maximum + "之间的整数");
-    public static string DefaultBackupDirectory(string applicationId) => InstallationIdentity.IsTest
-        ? Path.Combine(InstallationIdentity.TestDataArea, "backups", applicationId)
-        : Path.Combine(ProductDeploymentCatalog.Find(applicationId)?.UsesStrictWindowsStorage == true && WindowsStoragePaths.ProtectedAnchor is null
-            ? @"D:\ProgramData\ImporterPc" : WindowsStoragePaths.UserRoot, "backups", applicationId);
-
-    internal ParcelBackupSchedule? BuildBackup()
-    {
-        if (!BackupEnabled) return null;
-        if (string.IsNullOrWhiteSpace(BackupDirectory) || !Path.IsPathFullyQualified(BackupDirectory)) throw new InvalidOperationException("明确选择计划备份的绝对目录；不使用当前工作目录作为默认");
-        return new(Path.GetFullPath(BackupDirectory), Integer(BackupIntervalMinutes, "备份周期(分钟)", 15, 10080), Integer(BackupMaximumSets, "备份容量上限(份)", 1, 1000));
-    }
     internal StationOperationsPolicy? BuildOperations(StationOperationsPolicy? original)
     {
         var baseline = original ?? StationShiftSchedule.Default;
@@ -203,7 +165,6 @@ public sealed class ConfigurationPolicyDraft : INotifyPropertyChanged
             AutomaticHistoryCleanup = AutomaticHistoryCleanup,
             TimeZoneId = CleanupTimeZoneId,
             CleanupHour = Integer(CleanupHour, "CleanupHour: 清理时刻", 0, 23),
-            MaximumBackupSets = Integer(CleanupMaximumBackupSets, "CleanupMaximumBackupSets: 清理前备份份数上限", 1, 100)
         };
         var errors = StationShiftSchedule.Validate(result);
         if (errors.Length != 0) throw new InvalidOperationException("CleanupTimeZoneId: " + string.Join("；", errors));

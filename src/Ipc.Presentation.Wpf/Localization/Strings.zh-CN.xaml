@@ -1619,7 +1619,7 @@
   <sys:String x:Key="Field.TemplateImportFailed" xml:space="preserve">无法导入模板。请核对文件、应用和保存位置。</sys:String>
   <sys:String x:Key="Field.TemplateExportFailed" xml:space="preserve">无法导出模板。请检查站点状态和目标文件夹。</sys:String>
   <sys:String x:Key="Field.StorageProtection" xml:space="preserve">启用推荐存储保护（14 天自动清理 + 每日自动备份）</sys:String>
-  <sys:String x:Key="Field.StorageProtectionHelp" xml:space="preserve">已结记录和诊断日志保留 14 天。每日备份在供包已暂停、管理已解锁且无在途请求时执行，最多 7 份。</sys:String>
+  <sys:String x:Key="Field.StorageProtectionHelp" xml:space="preserve">自动清理超过 14 天的已结记录与抓拍图片，诊断日志保留 14 天。</sys:String>
   <sys:String x:Key="Field.StorageProtectionPath" xml:space="preserve">备份位置不可用。请先核对本站数据文件夹。</sys:String>
   <sys:String x:Key="Field.FaultGuide" xml:space="preserve">故障速查</sys:String>
   <sys:String x:Key="Field.FaultSearch" xml:space="preserve">搜索故障码或现象</sys:String>
@@ -1934,7 +1934,7 @@
   <sys:String x:Key="Maintenance.RepairConfigHelp" xml:space="preserve">检查本站配置。必要时恢复上次生效的设置，再重试启动。</sys:String>
   <sys:String x:Key="Maintenance.CheckStartup" xml:space="preserve">打开启动修复</sys:String>
   <sys:String x:Key="Maintenance.RestoreOrRollback" xml:space="preserve">恢复备份 / 回退上一版本</sys:String>
-  <sys:String x:Key="Maintenance.RestoreOrRollbackHelp" xml:space="preserve">从完整备份恢复本站数据，或切换到上一安装版本。</sys:String>
+  <sys:String x:Key="Maintenance.RestoreOrRollbackHelp" xml:space="preserve">切换到上一安装版本。</sys:String>
   <sys:String x:Key="Maintenance.RestoreBackup" xml:space="preserve">恢复备份</sys:String>
   <sys:String x:Key="Maintenance.RestoreBackupHelp" xml:space="preserve">选择完整备份并核验恢复目标。</sys:String>
   <sys:String x:Key="Maintenance.RollbackPrevious" xml:space="preserve">回退上一版本</sys:String>
@@ -1960,7 +1960,7 @@
   <sys:String x:Key="Maintenance.ConfigDirectory" xml:space="preserve">配置目录</sys:String>
   <sys:String x:Key="Maintenance.DataDirectory" xml:space="preserve">数据目录</sys:String>
   <sys:String x:Key="Maintenance.ActionUnavailable" xml:space="preserve">当前无法执行此操作。请先检查原配置或原操作结果。</sys:String>
-  <sys:String x:Key="Maintenance.RollbackHelp" xml:space="preserve">回退前会创建完整备份。回退只切换程序，业务库、配置和原请求保留。</sys:String>
+  <sys:String x:Key="Maintenance.RollbackHelp" xml:space="preserve">回退只切换程序，保留业务库、配置和原请求。</sys:String>
   <sys:String x:Key="Maintenance.RollbackBackupDestination" xml:space="preserve">回退前的完整备份</sys:String>
   <sys:String x:Key="Maintenance.RollbackReady" xml:space="preserve">已选择默认备份位置。检查通过后可回退。</sys:String>
   <sys:String x:Key="Maintenance.CheckRollback" xml:space="preserve">检查回退条件</sys:String>

@@ -401,18 +401,6 @@ internal static class SmRoundLifecycle
             await Remove();
         }
         finally { h.Peer.Hold.TrySetResult(); h.Peer.Hold = null; h.Peer.HoldWhen = null; }
-        await ManagementModeFixture.Authorize(h.App);
-        var beforeBackup = await h.App.SnapshotAsync();
-        Check((await h.App.CommandAsync(new(Wire.Id(), beforeBackup.Revision, "Pause"))).Status == "Persisted", "T17 backup uses the original paused custody fence");
-        var backup = Path.Combine(root, "round-custody.db");
-        var backupReceipt = await MonitorDrainFixture.AfterMonitorDrain(h.App, async () =>
-        {
-            Check(await SmRoundFixture.CompletedHeartbeatAsync(h.App) == RcsHeartbeatResult.Received,
-                "T17 complete backup waits for the real heartbeat response and its completion");
-            return await h.App.BackupAsync(backup, default);
-        }, h.Factory.Rcs.InstanceId);
-        Check(backupReceipt.Status == "BackupCreated" && ParcelRecovery.InspectAnalysisBackup(backup, new Ipc.Application.Sportmaster.SportmasterFlow()).DatabaseVersion == ParcelRepository.CurrentStorageVersion,
-            "T17 complete backup verifies round/image custody together with original requests, receipts and permanent numbering: " + backupReceipt.Status + " / " + backupReceipt.Reason);
         await h.App.DisposeAsync();
         var directory = Path.Combine(h.Launch.DataRoot, h.Config.Mode.ToString(), h.Config.StationId, "sportmaster");
         using (var repo = new ParcelRepository(directory, "sportmaster"))
@@ -424,18 +412,11 @@ internal static class SmRoundLifecycle
                 StartedAt = DateTimeOffset.UtcNow.AddDays(-10),
                 EndedAt = DateTimeOffset.UtcNow.AddDays(-10).AddSeconds(1)
             });
-        }
-        var database = Path.Combine(directory, "sportmaster.db");
-        var retentionBackup = Path.Combine(root, "round-retention.db");
-        ParcelRepository.ExpireHistoryAuthorized(database, Wire.FileHash(database), retentionBackup,
-            new Ipc.Application.Sportmaster.SportmasterFlow(), (_, _) => { }, false, () => { });
-        using (var repo = new ParcelRepository(directory, "sportmaster"))
-        {
+            repo.ExpireHistoryCore(new Ipc.Application.Sportmaster.SportmasterFlow(), 7, DateTimeOffset.UtcNow, "", () => { }, onlineOwned: true);
             Check(repo.Round(readEvidenceRound!) is { Observation: null, OriginalFrame.State: "Retired", EndedAt: not null },
                 "T17 verified stopped retention compacts expired unsubmitted evidence while preserving round identity/outcome");
-            Check(!File.Exists(Path.Combine(directory, "images", "original-frames", "round." + readEvidenceRound + ".png")) &&
-                ParcelRecovery.InspectAnalysisBackup(retentionBackup, new Ipc.Application.Sportmaster.SportmasterFlow()).DatabaseVersion == ParcelRepository.CurrentStorageVersion,
-                "T17 round image deletion follows the completed original backup, whose original custody still verifies");
+            Check(!File.Exists(Path.Combine(directory, "images", "original-frames", "round." + readEvidenceRound + ".png")),
+                "T17 expired round image is removed after record cleanup");
         }
         await VerifySlowReaders(workspace, root);
         await VerifyAdmissionDeadline(workspace, root);

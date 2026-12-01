@@ -25,7 +25,6 @@ public sealed class OperationsControlServer : IAsyncDisposable
     readonly int pid = Environment.ProcessId;
     readonly long started = Process.GetCurrentProcess().StartTime.ToUniversalTime().Ticks;
     readonly string sid;
-    readonly Lazy<IStartupMaintenance>? backups;
     sealed class ForwardProgress(Action<MaintenanceProgress> report) : IProgress<MaintenanceProgress>
     {
         public void Report(MaintenanceProgress value) => report(value);
@@ -46,11 +45,10 @@ public sealed class OperationsControlServer : IAsyncDisposable
         internal readonly HashSet<string> LogSelections = [];
     }
 
-    public OperationsControlServer(OperationsInstallation installation, IParcelApplication application, Guid runtime, Func<IStartupMaintenance>? backupFactory = null)
+    public OperationsControlServer(OperationsInstallation installation, IParcelApplication application, Guid runtime)
     {
         this.installation = installation; this.application = application; this.runtime = runtime;
         authority = (IWorkstationAdministration)application;
-        if (backupFactory is not null) backups = new(backupFactory);
         using var self = WindowsIdentity.GetCurrent(); sid = self.User!.Value;
         var created = new List<NamedPipeServerStream>();
         try
@@ -124,8 +122,7 @@ public sealed class OperationsControlServer : IAsyncDisposable
     async Task Execute(NamedPipeServerStream pipe, ControlRequest request, Session session)
     {
         using var action = CancellationTokenSource.CreateLinkedTokenSource(stopping.Token, session.Lifetime.Token);
-        action.CancelAfter(request.Operation.StartsWith("ICompleteBackupSetMaintenance.", StringComparison.Ordinal) ||
-            request.Operation.StartsWith("IParcelApplication.BackupAsync/", StringComparison.Ordinal) ? TimeSpan.FromHours(2) : TimeSpan.FromMinutes(10));
+        action.CancelAfter(TimeSpan.FromMinutes(10));
         var ack = new byte[1];
         var receipt = pipe.ReadAsync(ack, action.Token).AsTask();
         // EOF/invalid data cancels only this action's cancellable work. Tasks
@@ -255,7 +252,7 @@ public sealed class OperationsControlServer : IAsyncDisposable
             if (kind == "CalibrateEmptyTray" && command.Value != "DisabledLane" &&
                 (!session.WorkspaceOwned || session.WorkspaceGrant != session.Grant))
                 throw new UnauthorizedAccessException("请先停用要校准的投递位，或从本窗进入整站调试。");
-            if (kind is not ("Pause" or "Resume" or "CalibrateEmptyTray" or "ArchiveHistory" or "InspectRestore" or "ConfirmRestore" or
+            if (kind is not ("Pause" or "Resume" or "CalibrateEmptyTray" or "ArchiveHistory" or
                 "IngressResponsibilities" or "InspectInterruptedIngress" or "AcknowledgeOverload" or "AcknowledgeIdentityConflict" or
                 "AbandonUnsubmitted" or "ContinuePrepared" or "ContinueUpload" or "ReceiptResponsibilities" or "ReconcileReceipt"))
                 throw new UnauthorizedAccessException("此业务命令不属于运维动作白名单。");
@@ -276,8 +273,7 @@ public sealed class OperationsControlServer : IAsyncDisposable
             if (name.EndsWith("QueryLogsAsync/3", StringComparison.Ordinal) && selected.ValueKind == JsonValueKind.Null && session.LogSelections.Count >= 32)
                 throw new InvalidOperationException("本连接保留的日志范围已达预算，请结束原查询后重试。");
         }
-        var backupService = name.StartsWith("ICompleteBackupSetMaintenance.", StringComparison.Ordinal) ? backups?.Value : null;
-        var value = await OperationsDispatch.Invoke(application, name, request.Arguments, token, backupService, progress).ConfigureAwait(false);
+        var value = await OperationsDispatch.Invoke(application, name, request.Arguments, token, progress).ConfigureAwait(false);
         if (value is SoftwareLogPage page) session.LogSelections.Add(page.Selection);
         return value;
     }
@@ -376,7 +372,6 @@ public sealed class OperationsControlServer : IAsyncDisposable
         stopping.Cancel();
         await Task.WhenAll(workers).WaitAsync(TimeSpan.FromSeconds(10)).ConfigureAwait(false);
         foreach (var pipe in pipes) pipe.Dispose();
-        if (backups is { IsValueCreated: true }) await backups.Value.DisposeAsync().ConfigureAwait(false);
         stopping.Dispose();
     }
 }

@@ -46,7 +46,6 @@ public sealed partial class ParcelRuntime
     ParcelSnapshot OperatorSnapshot(ParcelSnapshot s) => OperatorSnapshot(s, Management.Status().Authorized);
     ParcelSnapshot OperatorSnapshot(ParcelSnapshot s, bool authorized) => authorized ? s : s with
     {
-        BackupScheduleStatus = null,
         Configuration = s.Configuration with
         {
             // SM settings may read its field-owned values without borrowing a

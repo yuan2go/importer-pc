@@ -1619,7 +1619,7 @@ Startup configuration · {3}</sys:String>
   <sys:String x:Key="Field.TemplateImportFailed" xml:space="preserve">Could not import the template. Check the file, application, and location.</sys:String>
   <sys:String x:Key="Field.TemplateExportFailed" xml:space="preserve">Could not export the template. Check the station status and destination folder.</sys:String>
   <sys:String x:Key="Field.StorageProtection" xml:space="preserve">Enable recommended storage protection (14-day cleanup + daily backup)</sys:String>
-  <sys:String x:Key="Field.StorageProtectionHelp" xml:space="preserve">Keep completed records and diagnostic logs for 14 days. Daily backups run while induction is paused, management is unlocked, and no requests are in progress. Up to 7 backups.</sys:String>
+  <sys:String x:Key="Field.StorageProtectionHelp" xml:space="preserve">Automatically remove completed records and images after 14 days. Keep diagnostic logs for 14 days.</sys:String>
   <sys:String x:Key="Field.StorageProtectionPath" xml:space="preserve">The backup location is unavailable. Check this station’s data folder.</sys:String>
   <sys:String x:Key="Field.FaultGuide" xml:space="preserve">Fault Guide</sys:String>
   <sys:String x:Key="Field.FaultSearch" xml:space="preserve">Search by code or symptom</sys:String>
@@ -1934,7 +1934,7 @@ Startup configuration · {3}</sys:String>
   <sys:String x:Key="Maintenance.RepairConfigHelp" xml:space="preserve">Check this station’s configuration. Restore the last effective settings if needed, then retry startup.</sys:String>
   <sys:String x:Key="Maintenance.CheckStartup" xml:space="preserve">Open startup repair</sys:String>
   <sys:String x:Key="Maintenance.RestoreOrRollback" xml:space="preserve">Restore a backup or roll back</sys:String>
-  <sys:String x:Key="Maintenance.RestoreOrRollbackHelp" xml:space="preserve">Restore this station from a complete backup or switch to the previous installed release.</sys:String>
+  <sys:String x:Key="Maintenance.RestoreOrRollbackHelp" xml:space="preserve">Switch to the previous installed version.</sys:String>
   <sys:String x:Key="Maintenance.RestoreBackup" xml:space="preserve">Restore a backup</sys:String>
   <sys:String x:Key="Maintenance.RestoreBackupHelp" xml:space="preserve">Select a complete backup and verify the restore destination.</sys:String>
   <sys:String x:Key="Maintenance.RollbackPrevious" xml:space="preserve">Roll back to previous release</sys:String>
@@ -1960,7 +1960,7 @@ Startup configuration · {3}</sys:String>
   <sys:String x:Key="Maintenance.ConfigDirectory" xml:space="preserve">Configuration folder</sys:String>
   <sys:String x:Key="Maintenance.DataDirectory" xml:space="preserve">Data folder</sys:String>
   <sys:String x:Key="Maintenance.ActionUnavailable" xml:space="preserve">This action is unavailable. First check the configuration or the previous operation result.</sys:String>
-  <sys:String x:Key="Maintenance.RollbackHelp" xml:space="preserve">A complete backup is created before rollback. Rollback switches the software and preserves the database, configuration, and original requests.</sys:String>
+  <sys:String x:Key="Maintenance.RollbackHelp" xml:space="preserve">Switch the program version and keep the database, configuration, and original requests.</sys:String>
   <sys:String x:Key="Maintenance.RollbackBackupDestination" xml:space="preserve">Complete backup before rollback</sys:String>
   <sys:String x:Key="Maintenance.RollbackReady" xml:space="preserve">A default backup destination is selected. Review the previous release to proceed.</sys:String>
   <sys:String x:Key="Maintenance.CheckRollback" xml:space="preserve">Check rollback readiness</sys:String>

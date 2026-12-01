@@ -12,7 +12,7 @@ namespace Ipc.Assembly;
 public sealed record StartupMaintenanceRequest(string Action, BusinessLaunch? Launch = null, string? ExpectedHash = null,
     ParcelConfiguration? Candidate = null, string? Reason = null, string? Backup = null, string? Destination = null,
     WindowsDeploymentRequest? Deployment = null, string? Pipe = null, StartupEditorState? Editor = null, string? DraftHash = null, string? ChangePlanIdentity = null, ManagementModeDelegation? ManagementGrant = null,
-    string? ManagementPassword = null, StartupRetentionPlan? RetentionPlan = null)
+    string? ManagementPassword = null)
 {
     public ManagementPasswordRecoveryChallenge? RecoveryChallenge { get; init; }
     public DeploymentRollbackPlan? RollbackPlan { get; init; }
@@ -34,7 +34,7 @@ public static partial class ParcelStartupServices
         password => ResetManagementPassword(launch, password), () => InspectManagementPasswordRecovery(launch));
     static readonly AsyncLocal<Action?> delegatedAuthority = new();
     static readonly AsyncLocal<string?> delegatedPrincipal = new();
-    static bool RequiresManagementMode(string action) => action is "Stage" or "RepairInitial" or "ResetStartupBaseline" or "SaveDraft" or "PlanChange" or "PrepareChange" or "Backup" or "Restore" or "AdoptRestore" or "ExpireHistory";
+    static bool RequiresManagementMode(string action) => action is "Stage" or "RepairInitial" or "ResetStartupBaseline" or "SaveDraft" or "PlanChange" or "PrepareChange";
     static string ManagementRequestHash(StartupMaintenanceRequest r) => Wire.Hash(Wire.Encode(r with { ManagementGrant = null }));
     [DllImport("kernel32.dll", SetLastError = true)]
     static extern bool GetNamedPipeClientProcessId(Microsoft.Win32.SafeHandles.SafePipeHandle pipe, out uint processId);
@@ -235,7 +235,6 @@ public static partial class ParcelStartupServices
             case "Rollback": return await ExecuteRollbackCore(request, execution);
             case "InspectRollback": return await InspectRollbackCore(request, repair: false);
             case "RepairRollback": return await InspectRollbackCore(request, repair: true);
-            case "ExpireHistory": return Wire.Encode(await Core(request.Launch!, installer: true).ExecuteRetentionAsync(request.RetentionPlan ?? throw new InvalidDataException("缺少固定原维护计划")));
             case "InspectManagementPasswordRecovery":
                 MachineRuntimePolicy.RequireExtensionInstallerAuthority();
                 return Wire.Encode(LocalManagementMode.ForRoot(request.Launch!.DataRoot).InspectPasswordRecovery(
@@ -255,45 +254,6 @@ public static partial class ParcelStartupServices
             case "RepairInitial": await Core(request.Launch ?? throw new InvalidDataException("Missing launch"), installer: true).RepairInitialAsync(request.ExpectedHash!, request.Candidate!, request.Reason!); break;
             case "SaveDraft": return Wire.Encode(await Core(request.Launch ?? throw new InvalidDataException("Missing launch"), installer: true).SaveDraftAsync(request.ExpectedHash!, request.DraftHash, request.Editor!));
             case "PlanChange": return Wire.Encode(await Core(request.Launch!, installer: true).PlanChangeAsync(request.Reason!, request.Destination, execution ?? throw new InvalidOperationException("Missing plan execution")));
-            case "PrepareChange": return Wire.Encode(await Core(request.Launch!, installer: true).ExecuteChangeAsync(request.ExpectedHash!, request.Reason!, request.Destination!, null, execution));
-            case "Backup":
-                if (execution is null) await Core(request.Launch!, installer: true).BackupAsync(request.Destination!);
-                else await Core(request.Launch!, installer: true).BackupAsync(request.Destination!, execution);
-                break;
-            case "AdoptRestore":
-                {
-                    if (!OperatingSystem.IsWindows()) throw new PlatformNotSupportedException();
-                    var originalDeployment = WindowsDeploymentSetup.Current(ApplicationId) ?? throw new InvalidDataException("缺少原机部署登记，换机恢复保持隔离");
-                    if (Wire.FileHash(WindowsDeploymentSetup.Registration(ApplicationId)) != request.ChangePlanIdentity) throw new InvalidOperationException("原机登记变化，重新读取");
-                    if (string.Equals(Path.GetFullPath(originalDeployment.DataRoot), Path.GetFullPath(request.Destination!), StringComparison.OrdinalIgnoreCase))
-                    {
-                        var restoredSeed = Wire.Decode<ParcelConfiguration>(File.ReadAllText(Path.Combine(originalDeployment.ConfigurationDirectory, "business.json")));
-                        var proofFile = Path.Combine(originalDeployment.DataRoot, restoredSeed.Mode.ToString(), restoredSeed.StationId, ApplicationId, "restore-handoff.json");
-                        DeploymentPaths.RequireOrdinaryAncestors(proofFile);
-                        if (new FileInfo(proofFile).Length > 65536) throw new InvalidDataException("交接证据超出预算");
-                        var committedProof = Wire.Decode<StartupRestoreHandoff>(File.ReadAllText(proofFile));
-                        if (originalDeployment.RestoreHandoffHash != Wire.Hash(Wire.Encode(committedProof)) || committedProof.BackupIdentity != request.ExpectedHash ||
-                            committedProof.TargetDirectory != Path.GetDirectoryName(proofFile))
-                            throw new InvalidDataException("登记已指向新根但交接身份不符；保留隔离，不重复迁移");
-                        _ = ParcelRestoreEvidence.Require(Path.GetDirectoryName(proofFile)!, restoredSeed, RestoreMachineEvidence.For(restoredSeed));
-                        if (WindowsDeploymentSetup.RestoreCommitStatus(ApplicationId, committedProof.Id) == "ProjectionPending")
-                            WindowsDeploymentSetup.RepairRestoreCommit(ApplicationId, committedProof.Id, request.ExpectedHash!);
-                        break; // Previous commit succeeded; receipt loss must not create a second handoff.
-                    }
-                    var originalRestore = DeploymentProfile.RequiresRestoreHandoff ? WindowsDeploymentSetup.ReadRestoreIntents(ApplicationId)
-                        .Single(i => i.BackupIdentity == request.ExpectedHash && i.TargetRoot == Path.GetFullPath(request.Destination!)).OperationId : null;
-                    using var recoveryMigration = WindowsDeploymentSetup.PrepareRecoveryMigration(originalDeployment, request.Destination!, request.ChangePlanIdentity!, originalRestore);
-                    var restoreCore = Core(new(originalDeployment.ConfigurationDirectory, originalDeployment.DataRoot, null, null), installer: true);
-                    var routingSeed = DeploymentProfile.RequiresRestoreHandoff ? restoreCore.RestoredSeed(request.Destination!, request.ExpectedHash!) : null;
-                    await restoreCore.AdoptRestoreOwnedAsync(request.Backup!, request.Destination!, request.ExpectedHash!, proof =>
-                    {
-                        if (!OperatingSystem.IsWindows()) throw new PlatformNotSupportedException();
-                        if (DeploymentProfile.RequiresRestoreHandoff) WindowsDeploymentSetup.CommitRestore(ApplicationId, request.ChangePlanIdentity!, request.Destination!, Wire.Hash(Wire.Encode(proof)), proof.Id, routingSeed!, recoveryMigration);
-                        else WindowsDeploymentSetup.SwitchDataRoot(ApplicationId, request.ChangePlanIdentity!, request.Destination!, Wire.Hash(Wire.Encode(proof)), recoveryMigration);
-                        return Task.CompletedTask;
-                    }, recoveryMigration);
-                    break;
-                }
             case "RepairSystem":
                 if (!OperatingSystem.IsWindows()) throw new PlatformNotSupportedException();
                 if (request.Deployment is { } originalInstall)
@@ -304,10 +264,6 @@ public static partial class ParcelStartupServices
                 }
                 else WindowsDeploymentSetup.RepairSystemRegistration(ApplicationId, request.ExpectedHash!, location =>
                 { if (!OperatingSystem.IsWindows()) throw new PlatformNotSupportedException(); CreateShortcuts(location); }, execution);
-                break;
-            case "Restore":
-                if (execution is null) await Core(request.Launch ?? throw new InvalidDataException("Missing launch"), installer: true).RestoreAsync(request.Backup!, request.Destination!, request.ExpectedHash!);
-                else await Core(request.Launch ?? throw new InvalidDataException("Missing launch"), installer: true).RestoreAsync(request.Backup!, request.Destination!, request.ExpectedHash!, execution);
                 break;
             case "Install":
                 if (!OperatingSystem.IsWindows()) throw new PlatformNotSupportedException();
@@ -429,8 +385,7 @@ public static partial class ParcelStartupServices
             var mode = LocalManagementMode.ForRoot(request.Launch!.DataRoot); var identity = ManagementRequestHash(request);
             request = request with
             {
-                ManagementGrant = request.Action == "ExpireHistory"
-                ? mode.DelegateOperation(identity, ParcelRepository.RetentionMaintenanceBudget) : CancellableMaintenance(request.Action) ? mode.DelegateOperation(identity, TimeSpan.FromMinutes(10)) : mode.Delegate(identity)
+                ManagementGrant = CancellableMaintenance(request.Action) ? mode.DelegateOperation(identity, TimeSpan.FromMinutes(10)) : mode.Delegate(identity)
             };
         }
         ProtectedDraftPayload.Write(path, Wire.Encode(request), false);
@@ -441,7 +396,7 @@ public static partial class ParcelStartupServices
             var start = new ProcessStartInfo(helper) { UseShellExecute = true, Verb = "runas", WindowStyle = ProcessWindowStyle.Hidden, WorkingDirectory = Path.GetDirectoryName(helper)! };
             var requestSha = Wire.FileHash(path);
             foreach (var arg in new[] { "--startup-command", path, requestSha }) start.ArgumentList.Add(arg);
-            using var budget = new CancellationTokenSource(request.Action == "ExpireHistory" ? ParcelRepository.RetentionMaintenanceBudget : TimeSpan.FromMinutes(10));
+            using var budget = new CancellationTokenSource(TimeSpan.FromMinutes(10));
             var connection = server.WaitForConnectionAsync(budget.Token);
             _ = connection.ContinueWith(t => { _ = t.Exception; }, CancellationToken.None, TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
             if (cancellationToken.IsCancellationRequested) throw new MaintenanceCancelledException("维护尚未启动，已取消。");
@@ -518,58 +473,21 @@ public static partial class ParcelStartupServices
             WindowsDeploymentSetup.RequireProtectedMaintenanceHelper(ApplicationId, directory, release.Files.Keys.Append("application-release.json").ToArray());
         ApplicationReleaseValidation.ValidateIfPublished(directory, ParcelAssembly.Definition().Id, new(release.Views, release.Layouts), ParcelAssembly.Definition().GetType().Assembly);
     }
-    sealed class ElevatedMaintenance(BusinessLaunch launch) : IStartupMaintenance, IStartupRetentionMaintenance
+    sealed class ElevatedMaintenance(BusinessLaunch launch) : IStartupMaintenance
     {
         readonly ParcelStartupMaintenance core = Core(launch);
-        public Task<DiscoveredCamera[]> DiscoverCamerasAsync(string readerEngine) => core.DiscoverCamerasAsync(readerEngine);
-        public Task<string> ReadCameraSerialAsync(string ip, string readerEngine) => core.ReadCameraSerialAsync(ip, readerEngine);
-        public ValueTask DisposeAsync() => core.DisposeAsync();
-        public Task<StartupRetentionPlan> PlanRetentionAsync(string destination, CancellationToken token = default) => core.PlanRetentionAsync(destination, token);
-        public Task<StartupRetentionOutcome> InspectRetentionAsync(StartupRetentionPlan plan) => core.InspectRetentionAsync(plan);
-        public async Task<StartupRetentionOutcome> ExecuteRetentionAsync(StartupRetentionPlan plan)
-        {
-            RequireManagementMode();
-            if (!OperatingSystem.IsWindows()) return await core.ExecuteRetentionAsync(plan);
-            return Wire.Decode<StartupRetentionOutcome>(await ElevateAsync(new("ExpireHistory", launch, RetentionPlan: plan)) ?? throw new InstallationOutcomeUnknownException("原到期维护结果缺失，请核对原回执"));
-        }
         void RequireManagementMode() => LocalManagementMode.ForRoot(launch.DataRoot).Require();
         public Task<StartupClassification> ClassifyAsync() => core.ClassifyAsync();
         public Task<StartupMaintenanceDocument> ReadAsync() => core.ReadAsync();
-        public Task<StartupRecoveryPreview[]> ReadRestoreOperationsAsync() => core.ReadRestoreOperationsAsync();
-        public async Task AdoptRestoreAsync(string backup, string restoredDataRoot, string expectedBackupHash, string expectedRegistrationHash)
-        {
-            RequireManagementMode();
-            if (!OperatingSystem.IsWindows()) throw new PlatformNotSupportedException("登记接管仅适用于原机Windows安装；portable恢复继续隔离");
-            await ElevateAsync(new("AdoptRestore", launch, expectedBackupHash, Backup: backup, Destination: restoredDataRoot, ChangePlanIdentity: expectedRegistrationHash));
-        }
-        public Task<StartupBackupSetResult> InspectBackupDeliveryAsync(string backup, string identity, string destination)
-            => core.InspectBackupDeliveryAsync(backup, identity, destination);
-        public Task<StartupBackupSetResult> ExportBackupSetAsync(string backup, string identity, string destination, IProgress<MaintenanceProgress>? progress, CancellationToken token)
-            => core.ExportBackupSetAsync(backup, identity, destination, progress, token);
-        public Task<StartupBackupSetResult> DeleteBackupSetAsync(string backup, string identity, IProgress<MaintenanceProgress>? progress, CancellationToken token)
-            => core.DeleteBackupSetAsync(backup, identity, progress, token);
-        public Task<StartupBackupItem[]> ListBackupsAsync(string directory, CancellationToken token) => core.ListBackupsAsync(directory, token);
-        public Task<StartupBackupItem[]> ListBackupsAsync(string directory, IProgress<MaintenanceProgress>? progress, CancellationToken token) => core.ListBackupsAsync(directory, progress, token);
+        public Task<DiscoveredCamera[]> DiscoverCamerasAsync(string readerEngine) => core.DiscoverCamerasAsync(readerEngine);
+        public Task<string> ReadCameraSerialAsync(string ip, string readerEngine) => core.ReadCameraSerialAsync(ip, readerEngine);
+        public ValueTask DisposeAsync() => core.DisposeAsync();
         public Task<StartupChangePreview> PlanChangeAsync(string purpose, string? backupDestination) => PlanChangeAsync(purpose, backupDestination, null, CancellationToken.None);
         public async Task<StartupChangePreview> PlanChangeAsync(string purpose, string? backupDestination, IProgress<MaintenanceProgress>? progress, CancellationToken token)
         {
             RequireManagementMode();
             if (!OperatingSystem.IsWindows()) return await core.PlanChangeAsync(purpose, backupDestination, progress, token);
             return Wire.Decode<StartupChangePreview>(await ElevateAsync(new("PlanChange", launch, Reason: purpose, Destination: backupDestination), maintenanceProgress: progress, cancellationToken: token) ?? throw new IOException("Missing maintenance plan"));
-        }
-        public Task<StartupChangePreview> PrepareChangeAsync(string expectedPlan, string purpose, string backupDestination) => PrepareChangeAsync(expectedPlan, purpose, backupDestination, null, CancellationToken.None);
-        public async Task<StartupChangePreview> PrepareChangeAsync(string expectedPlan, string purpose, string backupDestination, IProgress<MaintenanceProgress>? progress, CancellationToken token)
-        {
-            RequireManagementMode();
-            if (!OperatingSystem.IsWindows()) return await core.PrepareChangeAsync(expectedPlan, purpose, backupDestination, progress, token);
-            return Wire.Decode<StartupChangePreview>(await ElevateAsync(new("PrepareChange", launch, expectedPlan, Reason: purpose, Destination: backupDestination), maintenanceProgress: progress, cancellationToken: token) ?? throw new IOException("Missing backup receipt"));
-        }
-        public Task BackupAsync(string destination) => BackupAsync(destination, null, CancellationToken.None);
-        public async Task BackupAsync(string destination, IProgress<MaintenanceProgress>? progress, CancellationToken token)
-        {
-            RequireManagementMode();
-            if (OperatingSystem.IsWindows()) await ElevateAsync(new("Backup", launch, Destination: destination), maintenanceProgress: progress, cancellationToken: token);
-            else await core.BackupAsync(destination, progress, token);
         }
         public Task<StartupSavedDraft?> ReadDraftAsync() => core.ReadDraftAsync();
         public async Task<StartupSavedDraft> SaveDraftAsync(string expectedConfigurationHash, string? expectedDraftHash, StartupEditorState editor)
@@ -595,8 +513,6 @@ public static partial class ParcelStartupServices
         public Task<BusinessReceipt> ValidateAsync(ParcelConfiguration candidate) => core.ValidateAsync(candidate);
         public Task<BarcodeFilterResult> TestBarcodeFilterAsync(BarcodeFilterPolicy? policy, string[] candidates) => core.TestBarcodeFilterAsync(policy, candidates);
         public Task<StartupCheckReport> CheckAsync(ParcelConfiguration candidate) => core.CheckAsync(candidate);
-        public Task<StartupRecoveryPreview> PlanRestoreAsync(string backup, string destination) => core.PlanRestoreAsync(backup, destination);
-        public Task<StartupRecoveryPreview> PlanRestoreAsync(string backup, string destination, IProgress<MaintenanceProgress>? progress, CancellationToken token) => core.PlanRestoreAsync(backup, destination, progress, token);
         public async Task<StartupMaintenanceDocument> StageAsync(string expectedHash, ParcelConfiguration candidate, string reason)
         {
             RequireManagementMode();
@@ -607,13 +523,6 @@ public static partial class ParcelStartupServices
             if (document.Candidate is null || document.ConfigurationHash == expectedHash || Wire.Encode(document.Candidate) != Wire.Encode(ports.Normalize(candidate)))
                 throw new IOException("保存后配置未匹配读回或已再次变化；重新读取比较，保留当前草稿");
             return document;
-        }
-        public Task RestoreAsync(string backup, string destination, string expectedBackupHash) => RestoreAsync(backup, destination, expectedBackupHash, null, CancellationToken.None);
-        public async Task RestoreAsync(string backup, string destination, string expectedBackupHash, IProgress<MaintenanceProgress>? progress, CancellationToken token)
-        {
-            RequireManagementMode();
-            if (OperatingSystem.IsWindows()) await ElevateAsync(new("Restore", launch, expectedBackupHash, Backup: backup, Destination: destination), maintenanceProgress: progress, cancellationToken: token);
-            else await core.RestoreAsync(backup, destination, expectedBackupHash, progress, token);
         }
     }
 }

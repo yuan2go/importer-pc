@@ -55,16 +55,13 @@ public sealed class MaintenanceCenterWindow : Window
         Closing += (_, e) => { if (handingOff || export is not null) e.Cancel = true; };
         cancelExport.Click += (_, _) => export?.Cancel();
         AddCard("Maintenance.RepairConfig", "Maintenance.RepairConfigHelp",
-            ActionButton("Maintenance.CheckStartup", () => { Repair(false); return Task.CompletedTask; }));
-        var restore = ActionButton("Maintenance.RestoreBackup", () => { Repair(true); return Task.CompletedTask; });
-        if (ProductDeploymentCatalog.Require(ParcelStartupServices.ApplicationId).UsesProgramUseLock)
-            AddCard("Maintenance.RestoreOrRollback", "Maintenance.RestoreOrRollbackHelp", restore,
-                ActionButton("Maintenance.RollbackPrevious", () => WithAuthorization(authority =>
-                {
-                    new StartupRollbackWindow(authority, SelectedLaunch.DataRoot) { Owner = this }.ShowDialog();
-                    return Task.CompletedTask;
-                })));
-        else AddCard("Maintenance.RestoreOrRollback", "Maintenance.RestoreBackupHelp", restore);
+            ActionButton("Maintenance.CheckStartup", () => { Repair(); return Task.CompletedTask; }));
+        AddCard("Maintenance.RollbackPrevious", "Maintenance.RestoreOrRollbackHelp",
+            ActionButton("Maintenance.RollbackPrevious", () => WithAuthorization(authority =>
+            {
+                new StartupRollbackWindow(authority, SelectedLaunch.DataRoot) { Owner = this }.ShowDialog();
+                return Task.CompletedTask;
+            })));
         AddCard("Maintenance.ExportLogs", "Maintenance.ExportLogsHelp", ActionButton("Maintenance.ExportZip", async () =>
         {
             var picker = new SaveFileDialog { FileName = "offline-diagnostics-" + DateTime.Now.ToString("yyyyMMdd-HHmmss") + ".zip", DefaultExt = ".zip", Filter = "ZIP (*.zip)|*.zip" };
@@ -153,12 +150,11 @@ public sealed class MaintenanceCenterWindow : Window
         finally { if (openedHere) await authority.ExitManagementModeAsync(); }
     }
 
-    void Repair(bool recovery)
+    void Repair()
     {
-        var window = new StartupRepairWindow(SelectedLaunch) { Owner = this, OpenRecoveryScenario = recovery };
+        var window = new StartupRepairWindow(SelectedLaunch) { Owner = this };
         window.ShowDialog();
         SelectedLaunch = window.SelectedLaunch;
-        if (window.RestoreAdopted) { Close(); return; }
         if (window.RetryRequested) { RetryRequested = true; Close(); }
     }
 }

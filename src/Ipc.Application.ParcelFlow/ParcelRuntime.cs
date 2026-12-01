@@ -348,27 +348,6 @@ public sealed partial class ParcelRuntime(BusinessLaunch launch, FlowDefinition 
 
     bool Enqueue(object item)
     {
-        if (!definition.UsesEarlyDurableIngress || item is not Observation observation) return EnqueueCore(item);
-        lock (backupIngressSync)
-        {
-            if (backupInProgress)
-            {
-                ReleaseIngressAcquisition(observation);
-                var position = positions.Values.Single(p => p.ReaderDeviceId == observation.DeviceId).Id;
-                if (ingressLanes.TryGetValue(position, out var lane))
-                {
-                    Interlocked.Increment(ref lane.ObservedOnly);
-                    lane.Dispositions.AddOrUpdate("BackupPreviewOnly", 1, (_, n) => n + 1);
-                }
-                return true;
-            }
-            activeBackupIngress++;
-        }
-        try { return EnqueueCore(item); }
-        finally { lock (backupIngressSync) activeBackupIngress--; }
-    }
-    bool EnqueueCore(object item)
-    {
         var enteredTicks = Stopwatch.GetTimestamp();
         if (Volatile.Read(ref accepting) == 0) return false;
         var observation = item as Observation;

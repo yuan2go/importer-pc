@@ -1619,7 +1619,7 @@
   <sys:String x:Key="Field.TemplateImportFailed" xml:space="preserve">Не удалось импортировать шаблон. Проверьте файл, приложение и папку.</sys:String>
   <sys:String x:Key="Field.TemplateExportFailed" xml:space="preserve">Не удалось экспортировать шаблон. Проверьте состояние станции и папку назначения.</sys:String>
   <sys:String x:Key="Field.StorageProtection" xml:space="preserve">Включить защиту хранилища (очистка через 14 дней и ежедневная копия)</sys:String>
-  <sys:String x:Key="Field.StorageProtectionHelp" xml:space="preserve">Храните завершённые записи и журналы 14 дней. Ежедневное копирование выполняется при паузе подачи, открытом доступе к управлению и отсутствии активных запросов. До 7 копий.</sys:String>
+  <sys:String x:Key="Field.StorageProtectionHelp" xml:space="preserve">Закрытые записи и снимки удаляются через 14 дней. Диагностические журналы хранятся 14 дней.</sys:String>
   <sys:String x:Key="Field.StorageProtectionPath" xml:space="preserve">Папка для копий недоступна. Проверьте папку данных станции.</sys:String>
   <sys:String x:Key="Field.FaultGuide" xml:space="preserve">Справка CP</sys:String>
   <sys:String x:Key="Field.FaultSearch" xml:space="preserve">Поиск по коду или признаку</sys:String>
@@ -1934,7 +1934,7 @@
   <sys:String x:Key="Maintenance.RepairConfigHelp" xml:space="preserve">Проверьте конфигурацию станции. При необходимости верните действовавшие настройки и повторите запуск.</sys:String>
   <sys:String x:Key="Maintenance.CheckStartup" xml:space="preserve">Открыть восстановление запуска</sys:String>
   <sys:String x:Key="Maintenance.RestoreOrRollback" xml:space="preserve">Восстановление из копии или откат</sys:String>
-  <sys:String x:Key="Maintenance.RestoreOrRollbackHelp" xml:space="preserve">Восстановите станцию из полной копии или вернитесь к предыдущей установленной версии.</sys:String>
+  <sys:String x:Key="Maintenance.RestoreOrRollbackHelp" xml:space="preserve">Перейти на предыдущую установленную версию.</sys:String>
   <sys:String x:Key="Maintenance.RestoreBackup" xml:space="preserve">Восстановить из копии</sys:String>
   <sys:String x:Key="Maintenance.RestoreBackupHelp" xml:space="preserve">Выберите полную копию и проверьте место восстановления.</sys:String>
   <sys:String x:Key="Maintenance.RollbackPrevious" xml:space="preserve">Вернуться к предыдущей версии</sys:String>
@@ -1960,7 +1960,7 @@
   <sys:String x:Key="Maintenance.ConfigDirectory" xml:space="preserve">Папка конфигурации</sys:String>
   <sys:String x:Key="Maintenance.DataDirectory" xml:space="preserve">Папка данных</sys:String>
   <sys:String x:Key="Maintenance.ActionUnavailable" xml:space="preserve">Действие недоступно. Сначала проверьте конфигурацию или результат предыдущей операции.</sys:String>
-  <sys:String x:Key="Maintenance.RollbackHelp" xml:space="preserve">Перед откатом создаётся полная копия. Откат меняет версию программы и сохраняет базу данных, конфигурацию и исходные запросы.</sys:String>
+  <sys:String x:Key="Maintenance.RollbackHelp" xml:space="preserve">Меняется версия программы. База данных, конфигурация и исходные запросы сохраняются.</sys:String>
   <sys:String x:Key="Maintenance.RollbackBackupDestination" xml:space="preserve">Полная копия перед откатом</sys:String>
   <sys:String x:Key="Maintenance.RollbackReady" xml:space="preserve">Выбрано место для копии по умолчанию. Проверьте предыдущую версию, чтобы продолжить.</sys:String>
   <sys:String x:Key="Maintenance.CheckRollback" xml:space="preserve">Проверить возможность отката</sys:String>

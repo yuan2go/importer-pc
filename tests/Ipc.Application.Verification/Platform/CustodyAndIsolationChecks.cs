@@ -35,37 +35,6 @@ internal static class CustodyAndIsolationChecks
         Check(second.Status().Authorized && second.Evidence?.SessionId == secondId, "exit from the retired client cannot revoke the replacement grant or mix its evidence"); second.Exit();
         await Custody(workspace, Path.Combine(root, "custody"));
         await ArchiveCommit(workspace, Path.Combine(root, "archive"));
-        await RetentionFixtureOwnership(workspace, Path.Combine(root, "retention-fixture"));
-    }
-    static async Task RetentionFixtureOwnership(string workspace, string root)
-    {
-        var seed = Path.Combine(root, "seed"); var current = Path.Combine(root, "simulated-8");
-        await RetentionQualification.Run(workspace, ["seed", seed]);
-        await RetentionQualification.Run(workspace, ["create", current, seed, "8"]);
-        var manifest = Path.Combine(current, "FIXTURE.json"); var bytes = File.ReadAllBytes(manifest);
-        var original = System.Text.Json.Nodes.JsonNode.Parse(bytes)!;
-        var database = original["Database"]!.GetValue<string>(); var hash = Wire.FileHash(database);
-        var outside = Path.Combine(root, "foreign-original.db"); File.Copy(database, outside);
-        foreach (var mutation in new[] { "Database", "DatabaseSha256", "ProductSha256", "FixtureSha256" })
-        {
-            var changed = original.DeepClone(); changed[mutation] = mutation == "Database" ? outside : new string('0', 64);
-            File.WriteAllText(manifest, changed.ToJsonString());
-            try
-            {
-                try { await RetentionQualification.Run(workspace, ["exercise-simulated-authority", current]); }
-                catch (InvalidDataException)
-                {
-                    Check(Wire.FileHash(database) == hash && Wire.FileHash(outside) == hash && !File.Exists(Path.Combine(current, "complete-before-expiry.db")),
-                        "retention refuses substituted " + mutation + " before backup or destructive mutation of either original");
-                    continue;
-                }
-                throw new InvalidOperationException("Retention fixture substitution escaped: " + mutation);
-            }
-            finally { File.WriteAllBytes(manifest, bytes); }
-        }
-        await RetentionQualification.Run(workspace, ["exercise-simulated-authority", current]);
-        Check(File.Exists(Path.Combine(current, "VERIFIED.json")) && Wire.FileHash(outside) == hash,
-            "genuine same-build fixture completes exact guard-custody verification while the unrelated original remains unchanged");
     }
     static void ExportExpiry(string root)
     {

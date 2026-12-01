@@ -58,30 +58,17 @@ static class MaintenanceHelperWindows
         using(var bytes=File.Create(original)){var buffer=new byte[65536];for(var i=0;i<128;i++)bytes.Write(buffer);}
         var database=Path.Combine(directory,"sportmaster.db");var databaseHash=Wire.FileHash(database);var originalHash=Wire.FileHash(original);var configurationHash=Wire.FileHash(Path.Combine(directory,"configuration.json"));
         void Originals(){Check(Wire.FileHash(database)==databaseHash&&Wire.FileHash(original)==originalHash&&Wire.FileHash(Path.Combine(directory,"configuration.json"))==configurationHash,"actual helper retains original database, custody and configuration bytes");using var owner=new ResourceLease(directory,["application-owner"]);Check(true,"actual helper exit releases original application ownership");}
-        var cancelledBackup=Path.Combine(root,"cancelled-backup.db");
-        await CancelBeforeBegin((p,t)=>service.BackupAsync(cancelledBackup,p,t));
-        Check(!File.Exists(cancelledBackup)&&!Directory.Exists(cancelledBackup+".recovery"),"cancel-before-Begin never creates the requested backup set");Originals();
-        var backup=Path.Combine(root,"completed.db");var copied=false;
-        await service.BackupAsync(backup,new Observer(p=>{if(p.ProcessedBytes>0)copied=true;}),default);
-        Check(copied&&File.Exists(backup+".recovery/COMPLETED.json"),"actual elevated copy observations end in a completed backup marker");
-        _=await service.PlanRestoreAsync(backup,Path.Combine(root,"verify-only"));Originals();
-        var obstructed=Path.Combine(root,"obstructed.db");Directory.CreateDirectory(obstructed);
-        try{await service.BackupAsync(obstructed,null,default);throw new Exception("Expected actual filesystem refusal");}
-        catch(IOException e)when(e is not InstallationOutcomeUnknownException){Check(!File.Exists(obstructed+".recovery/COMPLETED.json"),"actual helper filesystem refusal cannot publish backup success");}Originals();
-        var restore=await service.PlanRestoreAsync(backup,Path.Combine(root,"restored"),null,default);
-        await CancelBeforeBegin((p,t)=>service.RestoreAsync(backup,restore.Destination,restore.BackupSha256,p,t));
-        Check(!Directory.Exists(restore.Destination),"cancelled protected restore creates no isolated application directory");
-        var registration=WindowsDeploymentSetup.Registration("sportmaster");var beforeRestore=Wire.FileHash(registration);
-        await service.RestoreAsync(backup,restore.Destination,restore.BackupSha256,null,default);
-        Check(File.Exists(Path.Combine(restore.Destination,"RESTORED-ISOLATED.json"))&&Wire.FileHash(registration)==beforeRestore,"actual protected restore creates isolated files without production handoff or changing the active deployment");Originals();
+        await CancelBeforeBegin((p,t)=>service.PlanChangeAsync("Repair",null,p,t));
+        Check((await service.PlanChangeAsync("Repair",null,null,default)).Allowed,"actual protected helper reads a stopped current-format station");Originals();
+        var registration=WindowsDeploymentSetup.Registration("sportmaster");
         await PeerFailure(location,launch,mode,root,"wrong-control");Originals();
         await PeerFailure(location,launch,mode,root,"disconnect");Originals();
-        var repair=ParcelStartupServices.Review(media,sid,data,location.ConfigurationDirectory,null,[],false,program) with{Shortcuts=new(false,false),Recovery=location.Recovery,BackupDestination=Path.Combine(root,"pre-repair.db")};
+        var repair=ParcelStartupServices.Review(media,sid,data,location.ConfigurationDirectory,null,[],false,program) with{Shortcuts=new(false,false),Recovery=location.Recovery};
         var beforeRepair=Wire.FileHash(registration);
         await CancelBeforeBegin(async(p,t)=>{_=await ParcelStartupServices.InstallWithPreflightAsync(repair,null,p,t);});
-        Check(Wire.FileHash(registration)==beforeRepair&&!File.Exists(repair.BackupDestination),"cancelled same-source repair retains the original deployment and does not create its backup");
+        Check(Wire.FileHash(registration)==beforeRepair,"cancelled same-source repair retains the original deployment");
         location=await ParcelStartupServices.InstallWithPreflightAsync(repair,null,null,default);
-        Check(ParcelStartupServices.InspectInstallation(repair).Status=="Completed"&&File.Exists(repair.BackupDestination+".recovery/COMPLETED.json"),"actual same-source repair verifies original responsibilities, completes a backup and retains its installation identity");Originals();
+        Check(ParcelStartupServices.InspectInstallation(repair).Status=="Completed","actual same-source repair verifies original responsibilities, and retains its installation identity");Originals();
         beforeRepair=Wire.FileHash(registration);
         await CancelBeforeBegin((p,t)=>ParcelStartupServices.RepairRegistrationAsync(beforeRepair,null,p,t));
         Check(Wire.FileHash(registration)==beforeRepair,"system-entry repair cancellation leaves the authoritative registration unchanged");
@@ -98,8 +85,8 @@ static class MaintenanceHelperWindows
     }
     static async Task PeerFailure(DeploymentLocation installed,BusinessLaunch launch,LocalManagementMode mode,string root,string scenario)
     {
-        var pipeName=Wire.Id()+Wire.Id();using var parent=Process.GetCurrentProcess();var destination=Path.Combine(root,scenario+".db");
-        var request=new StartupMaintenanceRequest("Backup",launch,Destination:destination,Pipe:pipeName)
+        var pipeName=Wire.Id()+Wire.Id();using var parent=Process.GetCurrentProcess();
+        var request=new StartupMaintenanceRequest("PlanChange",launch,Reason:"Repair",Pipe:pipeName)
             {InitiatorProcessId=parent.Id,InitiatorStartedTicks=parent.StartTime.ToUniversalTime().Ticks};
         var identity=(string)typeof(ParcelStartupServices).GetMethod("ManagementRequestHash",BindingFlags.NonPublic|BindingFlags.Static)!.Invoke(null,[request])!;
         request=request with{ManagementGrant=mode.DelegateOperation(identity,TimeSpan.FromMinutes(10))};
@@ -139,8 +126,7 @@ static class MaintenanceHelperWindows
                 try{ParcelStartupServices.CompleteBoundMaintenanceResponse(new(null,false),child.ExitCode,false);throw new Exception("Lost terminal was accepted");}
                 catch(InstallationOutcomeUnknownException){Check(true,"actual missing terminal remains unknown even if the helper completed before disconnection; exit="+child.ExitCode);}
             }
-            if(File.Exists(destination+".recovery/COMPLETED.json"))_ = await ParcelStartupServices.Maintenance(launch).PlanRestoreAsync(destination,Path.Combine(root,scenario+"-verify"));
-            else Check(true,"interrupted helper leaves no false completed recovery marker");
+
         }
         finally
         {

@@ -28,12 +28,12 @@ public sealed class OperationsServer : IAsyncDisposable
     Task? disposal;
     readonly OperationsControlServer? control;
 
-    public OperationsServer(OperationsInstallation installation, IParcelPresentationSource source, ParcelSnapshot initial, IParcelApplication? application = null, Func<IStartupMaintenance>? backupFactory = null)
-        : this(installation.Location.ApplicationId, installation, source, initial, application, backupFactory)
+    public OperationsServer(OperationsInstallation installation, IParcelPresentationSource source, ParcelSnapshot initial, IParcelApplication? application = null)
+        : this(installation.Location.ApplicationId, installation, source, initial, application)
     { }
 
     public OperationsServer(string expectedApplicationId, OperationsInstallation installation, IParcelPresentationSource source, ParcelSnapshot initial,
-        IParcelApplication? application = null, Func<IStartupMaintenance>? backupFactory = null)
+        IParcelApplication? application = null)
     {
         this.installation = installation; installation.RequireRead(); runtime = initial.RuntimeId;
         if (ProductDeploymentCatalog.Find(expectedApplicationId)?.SupportsStandaloneOperationsTool != true ||
@@ -50,7 +50,7 @@ public sealed class OperationsServer : IAsyncDisposable
             subscription = selected; pipes = created.ToArray();
             // Initial is already the detached snapshot obtained by the host.
             latest = Capture(initial);
-            if (application is not null) control = new(installation, application, runtime, backupFactory);
+            if (application is not null) control = new(installation, application, runtime);
             publisher = Task.Run(Publish);
             workers = pipes.Select(p => Task.Run(() => Serve(p))).ToArray();
         }

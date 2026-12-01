@@ -6,20 +6,17 @@ using System.Windows.Automation;
 using Ipc.Application.Contracts;
 using Ipc.Assembly;
 using Ipc.Platform;
-using Microsoft.Win32;
 
 namespace Ipc.Desktop;
 
 sealed class StartupRollbackWindow : StartupWorkflowWindow
 {
     readonly IManagementMode authority;
-    readonly TextBox destination;
     readonly TextBox evidence = new() { IsReadOnly = true, TextWrapping = TextWrapping.Wrap, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, MinHeight = 140 };
     readonly Button plan, execute, inspect, repair;
     StartupRollbackReview? reviewed;
     DeploymentRollbackReceipt? receipt;
     string? originalOperation;
-    string frozenBackup = "";
     internal Func<string, string, IProgress<MaintenanceProgress>?, CancellationToken, Task<StartupRollbackReview>> ReviewRollback { get; set; } = ParcelStartupServices.ReviewRollbackAsync;
     internal Func<StartupRollbackReview, string, IProgress<MaintenanceProgress>?, CancellationToken, Task<DeploymentRollbackReceipt>> ExecuteRollback { get; set; } = ParcelStartupServices.RollbackAsync;
     internal Func<string, bool, IProgress<MaintenanceProgress>?, CancellationToken, Task<DeploymentRollbackReceipt>> InspectRollback { get; set; } = ParcelStartupServices.InspectRollbackAsync;
@@ -32,24 +29,12 @@ sealed class StartupRollbackWindow : StartupWorkflowWindow
         Width = 780; Height = 590; MinHeight = 420;
         WorkflowHeading.Text = UiText.Get("Maintenance.RollbackPrevious");
         Note(UiText.Get("Maintenance.RollbackHelp"));
-        var backupDirectory = Path.Combine(Path.GetFullPath(dataRoot), "backups");
-        var filename = "before-rollback-" + DateTime.Now.ToString("yyyyMMdd-HHmmss") + "-" + Wire.Id()[..8] + ".db";
-        destination = Field(UiText.Get("Maintenance.RollbackBackupDestination"), Path.Combine(backupDirectory, filename), _ => { reviewed = null; UpdateActions(); });
-        AutomationProperties.SetAutomationId(destination, "Rollback.BackupDestination");
-        var choose = new Button { Content = UiText.Get("Ops.ChooseBackupDirectory"), MinHeight = 44, HorizontalAlignment = HorizontalAlignment.Left };
-        choose.Click += (_, _) =>
-        {
-            var picker = new OpenFolderDialog { Title = UiText.Get("Ops.ChooseBackupDirectory") };
-            if (picker.ShowDialog(this) == true) destination.Text = Path.Combine(picker.FolderName, filename);
-        };
-        Body.Children.Add(choose); Body.Children.Add(evidence);
+        Body.Children.Add(evidence);
         plan = Action(UiText.Get("Maintenance.CheckRollback"), async () =>
         {
             await RequireAuthority();
-            if (string.IsNullOrWhiteSpace(destination.Text)) throw new InvalidOperationException("先选择新的完整备份位置。");
-            frozenBackup = destination.Text;
             reviewed = await RunMaintenance("检查上一部署及原运行责任，不切换程序。",
-                (progress, token) => ReviewRollback(RegistrationHash(), frozenBackup, progress, token), readOnly: true);
+                (progress, token) => ReviewRollback(RegistrationHash(), "", progress, token), readOnly: true);
             receipt = null; originalOperation = null;
             var deployment = reviewed.Deployment;
             evidence.Text = Describe(deployment) + "\n运行责任：" + reviewed.Business?.OperatorSummary;
@@ -59,11 +44,11 @@ sealed class StartupRollbackWindow : StartupWorkflowWindow
         {
             await RequireAuthority();
             var review = reviewed ?? throw new InvalidOperationException("先检查回滚条件。");
-            if (!review.Deployment.Allowed || review.Business?.Allowed != true || frozenBackup != destination.Text)
-                throw new InvalidOperationException("原检查不允许回滚或备份位置已改变，请重新检查。");
+            if (!review.Deployment.Allowed || review.Business?.Allowed != true)
+                throw new InvalidOperationException("当前条件无法回退，请重新检查。");
             originalOperation = review.Deployment.OperationId;
-            receipt = await RunMaintenance("创建完整备份后切换到已核验的上一部署；不恢复旧数据库。",
-                (progress, token) => ExecuteRollback(review, frozenBackup, progress, token));
+            receipt = await RunMaintenance("正在切换到已核验的上一部署。",
+                (progress, token) => ExecuteRollback(review, "", progress, token));
             ShowReceipt();
         });
         inspect = Action(UiText.Get("Setup.CheckRollback"), async () => await InspectOriginal(false), readOnly: true);
@@ -113,14 +98,13 @@ sealed class StartupRollbackWindow : StartupWorkflowWindow
     void UpdateActions()
     {
         if (plan is null) return; // Field callback can run while constructing the form.
-        var ready = reviewed is { Deployment.Allowed: true, Business.Allowed: true } && frozenBackup == destination.Text;
+        var ready = reviewed is { Deployment.Allowed: true, Business.Allowed: true };
         var originalClosed = receipt?.Status is "Completed" or "SupersededByRemoval" || receipt?.ClosedWithoutCommit == true;
         plan.Visibility = (!ready || originalClosed) && !UnknownOutcome && receipt?.Status is not ("CommittedNeedsSystemRepair" or "Unknown") ? Visibility.Visible : Visibility.Collapsed;
         execute.Visibility = ready && originalOperation is null && receipt is null && !UnknownOutcome ? Visibility.Visible : Visibility.Collapsed;
         inspect.Visibility = originalOperation is not null ? Visibility.Visible : Visibility.Collapsed;
         repair.Visibility = receipt?.Status == "CommittedNeedsSystemRepair" || receipt is { Status: "NotCommitted", ClosedWithoutCommit: false } ? Visibility.Visible : Visibility.Collapsed;
         repair.Content = receipt?.Status == "NotCommitted" ? "结束原次回滚" : "修复原系统入口";
-        destination.IsReadOnly = UnknownOutcome || receipt?.Status == "CommittedNeedsSystemRepair";
         foreach (var button in new[] { plan, execute, inspect, repair })
         {
             button.SetResourceReference(StyleProperty, button == repair && repair.Visibility == Visibility.Visible || button == execute && execute.Visibility == Visibility.Visible || button == plan && plan.Visibility == Visibility.Visible ? "Primary" : typeof(Button));

@@ -21,7 +21,6 @@ internal static class MultiBusinessComposition
         File.WriteAllText(Path.Combine(seed, "business.json"), Wire.Encode(config));
 
         ParcelOperation original;
-        var backup = Path.Combine(root, "verified.db");
         await using (var app = NewRuntime(launch, flow))
         {
             await app.StartAsync(default);
@@ -69,19 +68,10 @@ internal static class MultiBusinessComposition
                     (await app.StageConfigurationAsync(before.Revision, candidate, "Verify stale CAS")).Status == "Rejected" &&
                     Wire.Encode(staged) == Wire.Encode((await app.SnapshotAsync()).Configuration),
                     "stale CAS does not replace the effective or pending revision");
-                Check((await app.BackupAsync(backup)).Status == "BackupCreated", "runtime creates a consistent offline backup set");
                 return true;
             }, config.Scale.InstanceId, config.Plc!.InstanceId, config.Login!.InstanceId);
             await app.StopAsync(default);
         }
-
-        var verified = ParcelRecovery.InspectAnalysisBackup(backup, flow);
-        Check(verified.Status == "BackupVerified" && verified.DatabaseVersion == 14 && verified.Application == BusinessId &&
-            verified.DatabaseSha256 == Wire.FileHash(backup),
-            "composed reader verifies the copied DB14, original configuration and receipt custody");
-        MustReject(() => ParcelRepository.ReadStorageVersion(backup, BusinessId), "unscoped storage readers still reject an unregistered identity");
-        MustReject(() => ParcelRecovery.InspectAnalysisBackup(backup, new WeighPlcFlow("foreign-test-business")),
-            "another composed identity cannot verify the backup as its own");
 
         await using var reopened = NewRuntime(launch, flow);
         await reopened.StartAsync(default);

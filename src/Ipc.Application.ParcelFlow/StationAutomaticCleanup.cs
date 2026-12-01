@@ -88,13 +88,13 @@ public sealed partial class ParcelRuntime
         var local = TimeZoneInfo.ConvertTime(now, TimeZoneInfo.FindSystemTimeZoneById(policy.TimeZoneId));
         if (local.Hour < policy.CleanupHour) { cleanupWarmup = now.AddMinutes(1); return; }
         if (configuration!.Current.Pending is not null || configuration.Current.Confirmation?.Required != false ||
-            backupInProgress || configurationSaving || externalWaits != 0 || activeStages.Count != 0 || attachedRunning.Count != 0 ||
+             configurationSaving || externalWaits != 0 || activeStages.Count != 0 || attachedRunning.Count != 0 ||
             Volatile.Read(ref pendingObservations) != 0 || latestInputs.Values.Any(i => now - i.RecordedAt < TimeSpan.FromSeconds(30)) ||
             operations.Values.Any(o => (!MainTerminated(o) && !NeedsReconciliation(o)) || o.OriginalFrame?.State == "Pending"))
         { cleanupWarmup = now.AddMinutes(1); return; }
         var captured = Wire.Decode<ParcelConfiguration>(Wire.Encode(Effective));
         if (!repository!.RetentionDue(captured.Retention!.HistoryDays!.Value, now)) { cleanupWarmup = now.AddHours(1); return; }
-        automaticCleanup = new("运行中", automaticCleanup?.LastCompleted, now.AddMinutes(15), "空闲窗口内先完整备份，再执行有界清理；原请求与未决责任保留。");
+        automaticCleanup = new("运行中", automaticCleanup?.LastCompleted, now.AddMinutes(15), "正在清理过期记录。");
         if (!PersistAutomaticCleanup()) return;
         try
         {
@@ -110,7 +110,7 @@ public sealed partial class ParcelRuntime
     }
     async Task<bool> RunAutomaticCleanup(ParcelConfiguration captured, DateTimeOffset now, CancellationToken token)
     {
-        var ownsFence = false; string? backup = null; var previous = automaticCleanup?.LastCompleted; long databaseBytes = 0;
+        var previous = automaticCleanup?.LastCompleted;
         try
         {
             using var budget = CancellationTokenSource.CreateLinkedTokenSource(token); budget.CancelAfter(TimeSpan.FromSeconds(45));
@@ -118,46 +118,20 @@ public sealed partial class ParcelRuntime
             await gate.WaitAsync(cancellation).ConfigureAwait(false);
             try
             {
-                if (Wire.Encode(Effective) != Wire.Encode(captured) || configuration!.Current.Pending is not null || configurationSaving || backupInProgress ||
-                    externalWaits != 0 || activeStages.Count != 0 || attachedRunning.Count != 0 ||
-                    smCycles.Values.Any(c => c.HeartbeatPending is not null) || arrivalBoundaryWorkers.Count != 0 || !TryFenceBackupIngress())
+                if (Wire.Encode(Effective) != Wire.Encode(captured) || configuration!.Current.Pending is not null || configurationSaving)
                     throw new InvalidOperationException("运行状态已变化，本次自动清理延后");
-                configurationSaving = ownsFence = true;
                 var archived = repository!.PrepareAutomaticRetention(definition, now.AddDays(-captured.Retention!.HistoryDays!.Value));
                 foreach (var id in archived) operations.Remove(id);
-                PrepareSmHeartbeatMaintenance();
-                databaseBytes = repository.StorageBytes;
             }
             catch (Exception error) when (IsStorageError(error) || error is InvalidDataException)
             { throw new RecoveryFileFailure(RecoveryFailureOrigin.Source, "RetentionSourcePreparation", error); }
             finally { gate.Release(); }
-            var policy = captured.OperationsPolicy!;
-            var backupRoot = Path.Combine(launch.DataRoot, "maintenance-backups", captured.Mode.ToString(), captured.StationId, Id); RecoveryFiles.RequireOrdinaryAncestors(backupRoot);
-            Directory.CreateDirectory(backupRoot);
-            if (Directory.EnumerateDirectories(backupRoot, "*.recovery").Take(policy.MaximumBackupSets).Count() >= policy.MaximumBackupSets)
-                throw new IOException("自动维护备份已达份数上限，请在维护中心核对并转存；原备份不自动删除");
-            backup = Path.Combine(backupRoot, now.ToString("yyyyMMddTHHmmss") + "-" + Wire.Id() + ".db");
-            ParcelRecovery.CreateBackup(directory!, backup, captured, null, databaseBytes,
-                p =>
-                {
-                    using var source = new Microsoft.Data.Sqlite.SqliteConnection(new Microsoft.Data.Sqlite.SqliteConnectionStringBuilder
-                    {
-                        DataSource = Path.Combine(directory!, Id + ".db"),
-                        Mode = Microsoft.Data.Sqlite.SqliteOpenMode.ReadOnly,
-                        Pooling = false
-                    }.ToString());
-                    try { source.Open(); }
-                    catch (Exception error) when (IsStorageError(error))
-                    { throw new RecoveryFileFailure(RecoveryFailureOrigin.Source, "RetentionSourceOpen", error); }
-                    Ipc.Platform.Storage.Database.Backup(source, p, cancellation);
-                }, factory.RegisterBackup, cancellation.ThrowIfCancellationRequested, cancellation);
-            var manifest = ParcelRecovery.VerifyBackup(backup, cancellation.ThrowIfCancellationRequested, cancellation, flow: definition);
             await gate.WaitAsync(cancellation).ConfigureAwait(false);
             try
             {
-                var result = repository.ExpireHistoryCore(definition, captured.Retention!.HistoryDays!.Value, now, manifest.DatabaseHash,
+                var result = repository.ExpireHistoryCore(definition, captured.Retention!.HistoryDays!.Value, now, "",
                     cancellation.ThrowIfCancellationRequested, onlineOwned: true, maximumOperations: 64, maximumInputs: 256);
-                automaticCleanup = new("本轮完成", now, result.Operations >= 64 || result.Inputs >= 256 ? now.AddMinutes(15) : now.AddDays(1), $"本轮清理{result.Operations}条已结作业、{result.Inputs}条输入；统计汇总及永久防重身份已保留。", backup);
+                automaticCleanup = new("本轮完成", now, result.Operations >= 64 || result.Inputs >= 256 ? now.AddMinutes(15) : now.AddDays(1), $"本轮清理{result.Operations}条已结作业、{result.Inputs}条输入；统计汇总及永久防重身份已保留。");
                 repository.Commit(null, "AutomaticRetentionCompleted", Wire.Encode(new { result.Run, result.Operations, result.Inputs, result.BackupHash }));
                 Diagnostic("维护", "自动历史清理完成", detail: "Run=" + result.Run);
             }
@@ -168,7 +142,7 @@ public sealed partial class ParcelRuntime
         catch (Exception error) when (error is IOException or InvalidOperationException or UnauthorizedAccessException or OperationCanceledException or Microsoft.Data.Sqlite.SqliteException)
         {
             GuardBackupSourceFailure(error, "AutomaticRetention");
-            automaticCleanup = new("本轮未完成", previous, now.AddMinutes(15), "原件和已提交清理事实保留；请在维护中心查看详情。" + DiagnosticText.Protect(error.Message), backup);
+            automaticCleanup = new("本轮未完成", previous, now.AddMinutes(15), "原件和已提交清理事实保留；请在维护中心查看详情。" + DiagnosticText.Protect(error.Message));
             Diagnostic("维护", "自动历史清理未完成", "警告", DiagnosticText.Protect(error.Message));
         }
         finally
@@ -176,7 +150,6 @@ public sealed partial class ParcelRuntime
             await gate.WaitAsync().ConfigureAwait(false);
             try
             {
-                if (ownsFence) { CompleteSmHeartbeatMaintenance(); configurationSaving = false; ReleaseBackupIngress(); }
                 if (automaticCleanup is not null) _ = PersistAutomaticCleanup();
             }
             catch (Exception error) when (IsStorageError(error)) { StorageFailed(error, "HeartbeatRetentionRelease"); throw; }

@@ -70,7 +70,6 @@ static class CommercialProductization
         Check(authority.Confirmation is { Required: true } && authority.Confirmation.Attempts.Last().Outcome == "Failed", "failed startup is durable and does not confirm Effective");
         var service = new ParcelStartupMaintenance(launch, new SportmasterFlow(), () => new SyntheticFactory(launch), () => { })
         { MaintenanceWorkspace = () => Directory.CreateDirectory(Path.Combine(root, "scratch-" + Wire.Id())).FullName };
-        ConfigureRestoreBoundary(service, launch, root);
         var document = await service.ReadAsync();
         var editor = new StartupConfigurationDraft(document.Candidate!, document.Catalog); editor.TimeoutMs = "unfinished-value";
         var captured = editor.Capture(); captured.Values["synthetic.secret"] = "SYNTHETIC-SECRET-COMM-01";
@@ -80,8 +79,7 @@ static class CommercialProductization
         Check(restoredEditor.TimeoutMs == "unfinished-value" && Wire.FileHash(file) == document.ConfigurationHash, "incomplete draft resumes without becoming Pending or changing Effective");
         if (OperatingSystem.IsWindows()) Check(!System.Text.Encoding.UTF8.GetString(File.ReadAllBytes(Path.Combine(directory, "startup-maintenance/editor-draft.bin"))).Contains("SYNTHETIC-SECRET"), "actual Windows DPAPI output excludes plaintext secret marker");
         await Reject<InvalidOperationException>(() => service.SaveDraftAsync(document.ConfigurationHash, null, captured), "concurrent stale draft cannot overwrite newer input");
-        var backupFolder = Path.Combine(root, "planned-backups"); Directory.CreateDirectory(backupFolder);
-        var candidate = document.Candidate! with { TimeoutMs = 2000, BackupSchedule = new(backupFolder, 15, 1) };
+        var candidate = document.Candidate! with { TimeoutMs = 2000 };
         await service.StageAsync(document.ConfigurationHash, candidate, "ordinary pending cannot bypass original confirmation");
         await using (var stillBroken = Runtime()) await Reject<InvalidOperationException>(() => stillBroken.StartAsync(default), "ordinary Pending still cannot bypass unconfirmed original");
         document = await service.ReadAsync();
@@ -118,12 +116,7 @@ static class CommercialProductization
             var starts = snapshot.RuntimeId;
             var vm = new ParcelViewModel(repaired, "synthetic", "sportmaster"); await vm.RefreshAsync(); await vm.LoadHistoryAsync(); await vm.LoadCapabilitiesAsync();
             Check((await repaired.SnapshotAsync()).RuntimeId == starts, "history/settings use the same runtime and cannot reconstruct readers");
-            var now = DateTimeOffset.UtcNow;
-            await repaired.CheckScheduledBackupAsync(now.AddMinutes(20));
-            await repaired.CheckScheduledBackupAsync(now.AddMinutes(40));
-            Check(Directory.GetFiles(backupFolder, "*.db").Length == 0 && (await repaired.SnapshotAsync()).AuxiliaryReasons!.Any(x => x.Contains("Pending")), "scheduled backup stays pending without authenticated pause and never pauses production itself");
             var s = await repaired.SnapshotAsync(); await repaired.CommandAsync(new(Wire.Id(), s.Revision, "Pause"));
-            Check((await ManagementModeFixture.Authorize(repaired)).Status == "Authorized" && (await repaired.SnapshotAsync()).Availability!.Configure, "synthetic maintenance authentication grants the existing backup permission");
             vm.StructuredPolicy!.Precision = "unfinished-precision";
             var originalInstances = vm.CapabilityDrafts.Select(d => d.InstanceId).ToArray();
             vm.NewCapabilityKind = "login";
@@ -134,43 +127,12 @@ static class CommercialProductization
             try
             {
                 Check((await repaired.SnapshotAsync()).Availability!.Configure, "current SM contract permits draft editing while a health reservation is in flight");
-                var blockedBackup = Path.Combine(root, "inflight-blocked.db");
-                var blockedResult = await repaired.BackupAsync(blockedBackup);
-                Check(blockedResult.Status == "Rejected" && !File.Exists(blockedBackup), "actual in-flight health reservation still blocks consistent backup even after authentication");
             }
             finally { repairedFactory.HoldHealth = false; repairedFactory.ReleaseHealth.TrySetResult(); }
-            var releasedBackup = Path.Combine(root, "inflight-released.db"); BusinessReceipt? releasedResult = null;
-            for (var i = 0; i < 100; i++)
-            {
-                releasedResult = await repaired.BackupAsync(releasedBackup);
-                if (releasedResult.Status != "Rejected") break;
-                await Task.Delay(20);
-            }
-            Check(releasedResult?.Status == "BackupCreated" && File.Exists(releasedBackup + ".recovery/COMPLETED.json"), "consistent maintenance becomes available only after the actual external reservation drains");
-            var backupAt = now.AddMinutes(42);
-            for (int attempt = 0; attempt < 30; attempt++)
-            {
-                backupAt = now.AddMinutes(42 + attempt);
-                await repaired.CheckScheduledBackupAsync(backupAt);
-                if ((await repaired.SnapshotAsync()).AuxiliaryReasons!.Any(x => x.Contains("BackupCreated"))) break;
-                await Task.Delay(20); // Real health probes may briefly own the external window.
-            }
-            Check(Directory.GetFiles(backupFolder, "*.db").Length == 1 && (await repaired.SnapshotAsync()).AuxiliaryReasons!.Any(x => x.Contains("BackupCreated")), "scheduled path actually creates the original complete recovery set engine output");
-            await repaired.CheckScheduledBackupAsync(backupAt.AddMinutes(20));
-            Check(Directory.GetFiles(backupFolder, "*.db").Length == 1 && (await repaired.SnapshotAsync()).AuxiliaryReasons!.Any(x => x.Contains("Failed")), "backup count budget leaves the prior complete set and reports failure without deletion");
         }
-        var sets = await service.ListBackupsAsync(backupFolder, default);
-        Check(sets is [{ Status: "Verified", Identity: not null }], "backup list verifies the actual scheduled complete set");
-        var target = Path.Combine(root, "restored-from-schedule"); var restore = await service.PlanRestoreAsync(sets[0].Path, target);
-        await service.RestoreAsync(sets[0].Path, restore.Destination, restore.BackupSha256);
-        Check(File.Exists(Path.Combine(restore.Destination, "RESTORED-ISOLATED.json")) && File.Exists(Path.Combine(directory, "configuration.json")), "scheduled complete backup actually restores to an isolated new root and retains the original root");
-        var maintenanceOriginal = Directory.EnumerateFiles(Path.Combine(directory, "startup-maintenance"), "original-configuration.json", SearchOption.AllDirectories).First();
-        Check(File.ReadAllBytes(maintenanceOriginal).SequenceEqual(File.ReadAllBytes(Path.Combine(restore.Destination, Path.GetRelativePath(directory, maintenanceOriginal)))) &&
-            File.ReadAllBytes(Path.Combine(directory, "startup-maintenance/editor-draft.bin")).SequenceEqual(File.ReadAllBytes(Path.Combine(restore.Destination, "startup-maintenance/editor-draft.bin"))),
-            "complete restoration preserves independent maintenance original bytes and encrypted unfinished editor input");
         var dbFiles = Directory.GetFiles(directory).Where(p => Path.GetFileName(p).StartsWith("sportmaster.db")).ToDictionary(p => p, Wire.FileHash);
         var plan = await service.PlanChangeAsync("Upgrade", Path.Combine(root, "pre-upgrade.db"));
-        Check(plan.Allowed && dbFiles.OrderBy(x => x.Key).SequenceEqual(Directory.GetFiles(directory).Where(p => Path.GetFileName(p).StartsWith("sportmaster.db")).ToDictionary(p => p, Wire.FileHash).OrderBy(x => x.Key)), "current-format overwrite-install preflight inspects a private complete snapshot and preserves original DB/WAL file set and bytes");
+        Check(plan.Allowed && dbFiles.OrderBy(x => x.Key).SequenceEqual(Directory.GetFiles(directory).Where(p => Path.GetFileName(p).StartsWith("sportmaster.db")).ToDictionary(p => p, Wire.FileHash).OrderBy(x => x.Key)), "current-format overwrite-install preflight checks the read-only original and preserves original DB/WAL file set and bytes");
         var template = StartupSiteTemplates.Export(seed.ApplicationId, editor.Capture());
         Check(template.Defaults.Values.Keys.All(k => !k.EndsWith(".target") && !k.Contains(".parameter.") && !k.StartsWith("policy.Backup")), "new-site template excludes stable devices, endpoints, secrets, numeric ranges and original backup path");
         // A foreign recovery marker must close the explicit repair route before any write.
@@ -180,23 +142,13 @@ static class CommercialProductization
         await Reject<InvalidOperationException>(() => service.RepairInitialAsync(blockedHash, candidate, "cannot bypass recovery"), "isolated recovery cannot be cleared through initial repair");
         Check(Wire.FileHash(file) == blockedHash, "refused repair preserves original envelope bytes"); File.Delete(Path.Combine(directory, "RESTORED-ISOLATED.json"));
         await History(seed, root);
-        await Unknown(seed, root);
         var legacyLaunch = launch with { DataRoot = Path.Combine(root, "legacy-handoff-data") };
         var legacyDirectory = Path.Combine(legacyLaunch.DataRoot, seed.Mode.ToString(), seed.StationId, seed.ApplicationId);
         var legacyDatabase = NonCurrentStorageFixture.Create(legacyDirectory, seed.ApplicationId, 7);
         File.WriteAllText(Path.Combine(legacyDirectory, "configuration.json"), Wire.Encode(CurrentConfigurationFixture.Create<ParcelConfiguration>(0, seed, null, "Effective", null)));
-        var legacyService = new ParcelStartupMaintenance(legacyLaunch, new SportmasterFlow(), () => new SyntheticFactory(legacyLaunch), () => { })
-        { MaintenanceWorkspace = () => Directory.CreateDirectory(Path.Combine(root, "prior-scratch-" + Wire.Id())).FullName };
-        var legacyBackup = Path.Combine(root, "legacy-handoff.db"); var legacyHash = Wire.FileHash(legacyDatabase);
-        await Reject<InvalidDataException>(() => legacyService.BackupAsync(legacyBackup), "non-current format refuses backup before creating output");
-        Check(Wire.FileHash(legacyDatabase) == legacyHash && !File.Exists(legacyBackup) && !File.Exists(Path.Combine(legacyDirectory, "MIGRATION-SOURCE-FENCED.json")), "non-current refusal preserves original bytes and creates no backup or fence");
-        var missingSource = new DeploymentLocation(seed.ApplicationId, new string('a', 40), Path.Combine(root, "synthetic-missing-source"), launch.ConfigurationDirectory, launch.DataRoot, "synthetic");
-        using (var missingOwnership = new DesktopRecoveryMigration(missingSource, target, null, () => { }))
-        {
-            missingOwnership.HoldStoppedSource(new StoppedApplicationOwnership(Path.Combine(root, "missing-origin-lease"), seed.ApplicationId, launch.DataRoot, default));
-            await Reject<InvalidDataException>(() => service.AdoptRestoreOwnedAsync(sets[0].Path, target, restore.BackupSha256, _ => throw new Exception("Must not commit"), missingOwnership), "current root without original machine custody cannot be certified by copying a policy");
-        }
-        Check(!File.Exists(Path.Combine(directory, "machine-origin.bin")) && !File.Exists(Path.Combine(directory, "MIGRATION-SOURCE-FENCED.json")), "refused restore adoption never mints a new machine claim or a false source fence");
+        var legacyHash = Wire.FileHash(legacyDatabase);
+        await Reject<InvalidDataException>(() => new ParcelStartupMaintenance(legacyLaunch, new SportmasterFlow(), () => new SyntheticFactory(legacyLaunch), () => { }).PlanChangeAsync("Upgrade", null), "non-current format refuses offline maintenance");
+        Check(Wire.FileHash(legacyDatabase) == legacyHash, "non-current refusal keeps the exact database bytes");
         Check(Convert.FromBase64String(repairedEnvelope).Length > original.Length, "repair preserves the full later envelope including ordinary stage and failed retry history");
         Console.WriteLine("PASS COMM CORE COMPLETE");
     }
@@ -242,92 +194,6 @@ static class CommercialProductization
         await using (var runtime = new ParcelRuntime(orphan, new SportmasterFlow(), new SyntheticFactory(orphan)) { RuntimeIdentityPreflight = () => { } })
             await Reject<InvalidDataException>(() => runtime.StartAsync(default), "original custody without a database cannot be replaced by a new empty business ledger");
         Check(Wire.FileHash(receipt) == receiptHash && !File.Exists(Path.Combine(orphanDirectory, seed.ApplicationId + ".db")) && !File.Exists(Path.Combine(orphanDirectory, "configuration.json")), "missing-database rejection preserves raw custody and creates no replacement authority");
-    }
-    static async Task Unknown(ParcelConfiguration seed, string root)
-    {
-        var config = Path.Combine(root, "unknown-config"); Directory.CreateDirectory(config);
-        var c = seed with { TimeoutMs = 2000, Wcs = seed.Wcs! with { Parameters = new(seed.Wcs.Parameters) { ["reply-mode"] = "lose-after-commit" } } };
-        File.WriteAllText(Path.Combine(config, "business.json"), Wire.Encode(c));
-        var launch = new BusinessLaunch(config, Path.Combine(root, "unknown-data"), null, null);
-        var firstFactory = new SyntheticFactory(launch); ParcelOperation original;
-        await using (var app = new ParcelRuntime(launch, new SportmasterFlow(), firstFactory) { RuntimeIdentityPreflight = () => { } })
-        {
-            await app.StartAsync(default); await ManagementModeFixture.Authorize(app); app.EmitReferenceAt("left", "unknown-entity", "SYNTHETIC-SECRET-BARCODE", "unknown-observation");
-            ParcelSnapshot snapshot = await app.SnapshotAsync();
-            for (int i = 0; i < 100 && snapshot.Operations.FirstOrDefault()?.Wcs?.State != StageState.Unknown; i++) { await Task.Delay(20); snapshot = await app.SnapshotAsync(); }
-            original = snapshot.Operations.Single(); Check(original.Wcs?.State == StageState.Unknown && firstFactory.Sends == 1, "lost-after-commit fixture creates one original Unknown request");
-
-        }
-        var service = new ParcelStartupMaintenance(launch, new SportmasterFlow(), () => new SyntheticFactory(launch), () => { })
-        { MaintenanceWorkspace = () => Directory.CreateDirectory(Path.Combine(root, "unknown-scratch-" + Wire.Id())).FullName };
-        ConfigureRestoreBoundary(service, launch, root);
-        var read = await service.ReadAsync(); var changed = read.Candidate! with { Wcs = read.Candidate!.Wcs! with { Target = "reference://integration/new-target" } };
-        await Reject<InvalidOperationException>(() => service.RepairInitialAsync(read.ConfigurationHash, changed, "blocked by original request"), "initial repair refuses existing Unknown responsibility");
-        Check(!(await service.PlanChangeAsync("Upgrade", Path.Combine(root, "unknown-upgrade.db"))).Allowed, "upgrade/uninstall preflight cannot bypass original Unknown responsibility");
-        var repairBackup = Path.Combine(root, "unknown-same-source-repair.db");
-        var repairPlan = await service.PlanChangeAsync("Repair", repairBackup);
-        var originalBeforeRepair = File.ReadAllBytes(Path.Combine(read.RuntimeDirectory!, "configuration.json"));
-        await service.ExecuteChangeAsync(repairPlan.Identity, "Repair", repairBackup, () => Task.CompletedTask);
-        Check(repairPlan.Allowed && File.Exists(Path.Combine(repairBackup + ".recovery", "COMPLETED.json")) && File.ReadAllBytes(Path.Combine(read.RuntimeDirectory!, "configuration.json")).SequenceEqual(originalBeforeRepair),
-            "same-source repair can back up Unknown originals without changing the configuration or clearing responsibility");
-        read = await service.StageAsync(read.ConfigurationHash, changed, "new target for future intents only");
-        // A non-current format marker must refuse startup even with an original Unknown request.
-        var oldLaunch = launch with { DataRoot = Path.Combine(root, "db7-original-data") };
-        var oldDirectory = Path.Combine(oldLaunch.DataRoot, c.Mode.ToString(), c.StationId, c.ApplicationId); Directory.CreateDirectory(oldDirectory);
-        File.WriteAllText(Path.Combine(oldDirectory, "configuration.json"), Wire.Encode(CurrentConfigurationFixture.Create<ParcelConfiguration>(0, c, null, "Effective", null)));
-        NonCurrentStorageFixture.Create(oldDirectory, c.ApplicationId, 7, original);
-        var oldDatabase = Path.Combine(oldDirectory, c.ApplicationId + ".db"); var oldHash = Wire.FileHash(oldDatabase);
-        await using (var refusedRuntime = new ParcelRuntime(oldLaunch, new SportmasterFlow(), new SyntheticFactory(oldLaunch)) { RuntimeIdentityPreflight = () => { } })
-            await Reject<InvalidDataException>(() => refusedRuntime.StartAsync(default), "non-current format with Unknown responsibility refuses startup before recovery writes");
-        Check(Wire.FileHash(oldDatabase) == oldHash && NonCurrentStorageFixture.Version(oldDatabase) == 7, "non-current format refusal preserves original request database bytes and format identity");
-        var reopenedFactory = new SyntheticFactory(launch);
-        await using (var reopened = new ParcelRuntime(launch, new SportmasterFlow(), reopenedFactory) { RuntimeIdentityPreflight = () => { } })
-        {
-            await reopened.StartAsync(default); var restarted = await reopened.SnapshotAsync(); var recovered = restarted.Operations.Single();
-            Check(restarted.Configuration.Pending is null && restarted.Configuration.Effective.Wcs!.Target == changed.Wcs!.Target, "restarted configuration activates the actual changed WCS target before original recovery is assessed");
-            Check(Wire.Encode(recovered.Wcs!.Request) == Wire.Encode(original.Wcs!.Request) && reopenedFactory.Sends == 0 && recovered.Wcs.State == StageState.Unknown,
-                "restart with changed candidate retains original request/payload/target/contract and never reexecutes Unknown");
-        }
-        // Reuse this new-site Unknown owner for machine-bound full-set handoff,
-        // without minting provenance for the separate non-current refusal fixture.
-        service.HandoffMachineIdentity = () => "SYNTHETIC-HANDOFF-MACHINE";
-        var backup = Path.Combine(root, "unknown-handoff-before.db"); await service.BackupAsync(backup);
-        var target = Path.Combine(root, "unknown-handoff-before-root"); var plan = await service.PlanRestoreAsync(backup, target); await service.RestoreAsync(backup, plan.Destination, plan.BackupSha256);
-        Check(File.ReadAllBytes(Path.Combine(read.RuntimeDirectory!, "machine-origin.bin")).SequenceEqual(File.ReadAllBytes(Path.Combine(plan.Destination, "machine-origin.bin"))), "full restore preserves the exact machine-bound source ciphertext");
-        using (var advanced = new ParcelRepository(read.RuntimeDirectory!, c.ApplicationId)) advanced.Commit(null, "SyntheticAfterBackup", "original advanced after snapshot");
-        using var staleOwnership = HandoffOwnership(target);
-        try { await service.AdoptRestoreOwnedAsync(backup, target, plan.BackupSha256, _ => throw new Exception("Must not commit"), staleOwnership); throw new Exception("Stale backup accepted"); }
-        catch (InvalidDataException error) { Check(!File.Exists(Path.Combine(read.RuntimeDirectory!, "MIGRATION-SOURCE-FENCED.json")) && error.Message.Contains("备份后"), "historical backup cannot retire a source containing newer facts; exact stale-data guard is exercised"); }
-        staleOwnership.Dispose();
-        var fresh = Path.Combine(root, "unknown-handoff-fresh.db"); await service.BackupAsync(fresh);
-        var freshRoot = Path.Combine(root, "unknown-handoff-fresh-root"); var freshPlan = await service.PlanRestoreAsync(fresh, freshRoot); await service.RestoreAsync(fresh, freshPlan.Destination, freshPlan.BackupSha256);
-        bool committed = false;
-        using (var freshOwnership = HandoffOwnership(freshRoot))
-            await service.AdoptRestoreOwnedAsync(fresh, freshRoot, freshPlan.BackupSha256, _ => { committed = File.Exists(Path.Combine(read.RuntimeDirectory!, "MIGRATION-SOURCE-FENCED.json")); return Task.CompletedTask; }, freshOwnership);
-        Check(committed && File.Exists(Path.Combine(freshPlan.Destination, "RESTORED-ISOLATED.json")), "matching full backup fences the original Unknown owner before handoff commit and keeps the target isolated");
-        DesktopRecoveryMigration HandoffOwnership(string targetRoot)
-        {
-            var source = new DeploymentLocation(c.ApplicationId, new string('a', 40), Path.Combine(root, "synthetic-source-program"), launch.ConfigurationDirectory, launch.DataRoot, "synthetic");
-            var migration = new DesktopRecoveryMigration(source, targetRoot, null, () => { });
-            migration.HoldStoppedSource(new StoppedApplicationOwnership(Path.Combine(root, "handoff-lease"), c.ApplicationId, launch.DataRoot, default)); return migration;
-        }
-        ParcelMachineOrigin.Require(freshPlan.Destination, c); Check(true, "same-machine source provenance follows the bounded original fenced lineage without issuing a replacement claim");
-        await using (var fenced = new ParcelRuntime(launch, new SportmasterFlow(), new SyntheticFactory(launch)) { RuntimeIdentityPreflight = () => { } })
-            await Reject<InvalidOperationException>(() => fenced.StartAsync(default), "retired original Unknown root cannot start a second business owner");
-    }
-    static void ConfigureRestoreBoundary(ParcelStartupMaintenance service, BusinessLaunch launch, string root)
-    {
-        var intents = new List<DeploymentRestoreIntent>();
-        var source = new DeploymentLocation("sportmaster", new string('a', 40), Path.Combine(root, "controlled-program"), launch.ConfigurationDirectory, launch.DataRoot, "synthetic");
-        service.RestoreIntentReader = () => intents.ToArray();
-        service.RestoreIntentWriter = (backup, identity, targetRoot, target) =>
-        {
-            var intent = intents.SingleOrDefault(i => i.TargetDirectory == target);
-            if (intent is null) { intent = WindowsDeploymentSetup.NewRestoreIntent(source, backup, identity, targetRoot, target); WindowsDeploymentSetup.ValidateRestoreIntent(intent); intents.Add(intent); }
-            return new(intent, new ResourceLease(Path.Combine(root, "controlled-restore-writer"), ["writer"]),
-                new StoppedApplicationOwnership(Path.Combine(root, "controlled-restore-owner"), source.ApplicationId, launch.DataRoot, default));
-        };
-        service.RestoreEvidence = new(() => Wire.Hash("controlled-machine"), _ => source, _ => throw new InvalidDataException("No purge proof in live-source fixture"), (_, _, _, _) => throw new InvalidDataException("No purge proof in live-source fixture")) { RequireRegistration = false };
     }
     static async Task History(ParcelConfiguration c, string root)
     {

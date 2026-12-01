@@ -16,7 +16,7 @@ public sealed partial class ParcelRuntime
 
     void RetainReleasedSmUnknowns()
     {
-        if (!definition.RetainsReleasedUnknownsInHistory || backupInProgress || failure is not null) return;
+        if (!definition.RetainsReleasedUnknownsInHistory || failure is not null) return;
         while (true)
         {
             var batch = operations.Values.Where(op => !obsoleteSmOriginals.Contains(op.Id) && CanRetainSmUnknown(op)).Take(128).ToArray();

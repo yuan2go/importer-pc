@@ -150,11 +150,6 @@ static partial class SportmasterRcs
                 if (!child.HasExited) { child.Kill(entireProcessTree: true); await child.WaitForExitAsync(); }
             }
 
-            var selected = InstallationIdentity.IsTest ? Path.Combine(root, "formal.db") : InstallationIdentity.TestDataArea + @"\backups\peer.db";
-            await using var deletion = new ParcelStartupMaintenance(new(Path.Combine(root, "config"), Path.Combine(root, "data"), null, null),
-                new SportmasterFlow(), () => throw new Exception("Forbidden deletion must not open business ports"), () => { });
-            try { await deletion.DeleteBackupSetAsync(selected, new string('b', 64), null, default); throw new Exception("Cross-instance backup deletion was allowed"); }
-            catch (InvalidDataException) { Check(!File.Exists(selected + ".deleting.json"), "cross-instance backup deletion creates no deletion intent or receipt"); }
         }
         finally
         {

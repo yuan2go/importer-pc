@@ -156,7 +156,7 @@ internal sealed class OperationsDeviceDiagnostics : UserControl
         var storageSettings = new Button { Content = UiText.Get("Ops.StorageSettings"), MinHeight = 44, HorizontalAlignment = HorizontalAlignment.Left, Margin = new(0, 0, 0, 10) };
         storageSettings.SetBinding(IsEnabledProperty, new Binding(nameof(ViewModel.CanStartOperation)) { Source = ViewModel });
         storageSettings.Click += async (_, _) => await settings(null, "HistoryDays"); storage.Children.Add(storageSettings);
-        var storageDetails = new StackPanel(); storageDetails.Children.Add(Bound(nameof(ViewModel.BackupStatusText), ViewModel));
+        var storageDetails = new StackPanel(); storageDetails.Children.Add(Bound(nameof(ViewModel.AutomaticCleanupStatusText), ViewModel));
         storage.Children.Add(new Expander { Header = "详情", Content = storageDetails });
         actions.Add(() =>
         {

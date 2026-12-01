@@ -194,7 +194,6 @@ public sealed partial class ParcelRuntime
             ConfigurationHash = Wire.Hash(Wire.Encode(Effective)),
             ConfigurationConfirmationRequired = configuration.Current.Confirmation?.Required == true,
             RestoreConfirmed,
-            backupInProgress,
             configurationSaving,
             failure,
             DeploymentBlocker = factory.AdmissionFailure(Effective),

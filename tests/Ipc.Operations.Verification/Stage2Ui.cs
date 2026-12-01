@@ -427,12 +427,12 @@ internal static partial class Program
                 Capture("operations-maintenance");
                 var banner = Visuals(window).OfType<Border>().Single(item =>
                     AutomationProperties.GetAutomationId(item) == "Operations.Maintenance.ActiveExceptions");
-                var actionIds = new[] { "Operations.Maintenance.Diagnostics", "Operations.Maintenance.Backups", "Operations.Maintenance.Supply", "Operations.Maintenance.Offline" };
+                var actionIds = new[] { "Operations.Maintenance.Diagnostics", "Operations.Maintenance.Supply", "Operations.Maintenance.Offline" };
                 Check(banner.Visibility == Visibility.Collapsed && actionIds.All(id => Visuals(window).OfType<FrameworkElement>()
                     .Count(item => item.IsVisible && AutomationProperties.GetAutomationId(item) == id) == 1) &&
                     !Visuals(window).OfType<FrameworkElement>().Any(item => item.IsVisible &&
-                        AutomationProperties.GetAutomationId(item) is "Operations.Maintenance.Responsibilities" or "Settings.FaultGuide"),
-                    "normal maintenance shows the four direct actions and collapses exception responsibility");
+                        AutomationProperties.GetAutomationId(item) is "Operations.Maintenance.Responsibilities" or "Settings.FaultGuide" or "Operations.Maintenance.Backups"),
+                    "normal maintenance shows three direct actions and collapses exception responsibility");
                 foreach (var locale in new[] { "zh-CN", "en-US", "ru-RU" })
                 {
                     PresentationPreferences.SaveLanguage(installation.Location.ApplicationId, locale);
@@ -464,7 +464,7 @@ internal static partial class Program
                         operation.PositionId == "right" && operation.State == Ipc.Application.Contracts.ParcelState.WcsUnknown) == true);
                     var recover = FindButton("Operations.Maintenance.RecoverRight");
                     Check(recover.IsVisible && recover.IsEnabled && !FindButton("Operations.Maintenance.RecoverLeft").IsVisible &&
-                        !FindButton("Operations.Maintenance.ConfirmRestore").IsVisible,
+                        !Visuals(window).OfType<FrameworkElement>().Any(item => item.IsVisible && AutomationProperties.GetAutomationId(item) == "Operations.Maintenance.ConfirmRestore"),
                         "one real Unknown target displays only its own direct recovery action");
                     Capture("pr11-ops-maintenance-exception-banner-zh");
                     Press(recover);

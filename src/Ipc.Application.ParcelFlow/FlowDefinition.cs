@@ -107,7 +107,6 @@ public interface IParcelCapabilityFactory : IAsyncDisposable
     bool SimulationIdentity(CapabilityBinding binding) => true;
     string? AdmissionFailure(ParcelConfiguration configuration) => null;
     CapabilityCatalog Catalog() => new([], []);
-    void RegisterBackup(string database, ParcelConfiguration configuration) { }
     ParcelConfiguration Normalize(ParcelConfiguration configuration);
     void Validate(ParcelConfiguration configuration);
     void ValidateStructure(ParcelConfiguration configuration) => Validate(configuration);

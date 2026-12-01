@@ -122,7 +122,6 @@ public sealed record ParcelSnapshot(Guid RuntimeId, string ApplicationId, long R
     string[] BlockingReasons, ParcelOperation[] Operations, CapabilityHealth[] Health,
     ConfigurationRevision<ParcelConfiguration> Configuration, OperatorIdentity? CurrentOperator = null, ParcelAvailability? Availability = null, PositionSnapshot[]? Positions = null, DeviceState[]? Devices = null, ParcelCapacity? Capacity = null, IdentityConflict[]? IdentityConflicts = null, string[]? AuxiliaryReasons = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ParcelInputSnapshot[]? Inputs = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ParcelBackupScheduleStatus? BackupScheduleStatus = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] bool? HasPendingConfiguration = null)
 {
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
@@ -155,7 +154,6 @@ public interface IParcelApplication : IBusinessApplication
     Task<BusinessReceipt> StageConfigurationAsync(long expectedRevision, ParcelConfiguration candidate, string? reason = null);
     Task<BusinessReceipt> ReconcileAsync(string operationId, string? stage = null);
     Task<BusinessReceipt> ReconnectAsync();
-    Task<BusinessReceipt> BackupAsync(string destination);
     bool EmitReference(string admissionId, string code, string sourceEventId);
     bool EmitReferenceWeight(WeightMeasurement measurement);
     bool EmitReferenceAt(string positionId, string admissionId, string code, string sourceEventId);

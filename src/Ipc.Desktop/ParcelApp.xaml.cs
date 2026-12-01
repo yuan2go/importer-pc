@@ -226,7 +226,7 @@ public partial class App : System.Windows.Application
                     Path.GetFullPath(launch.DataRoot).Equals(Path.GetFullPath(currentInstallation.DataRoot), StringComparison.OrdinalIgnoreCase) &&
                     Path.GetFullPath(launch.ConfigurationDirectory).Equals(Path.GetFullPath(currentInstallation.ConfigurationDirectory), StringComparison.OrdinalIgnoreCase))
                     operations = new(ApplicationId, Ipc.Operations.OperationsInstallation.Load(AppContext.BaseDirectory, ApplicationId),
-                        (IParcelPresentationSource)application, initial, application, () => ParcelStartupServices.Maintenance(launch));
+                        (IParcelPresentationSource)application, initial, application);
             }
             catch (Exception error) { crashDiagnostics.Report("Operations.ReadOnlyEndpointUnavailable", error); }
             var effective = initial.Configuration.Effective;
@@ -266,7 +266,6 @@ public partial class App : System.Windows.Application
         await StopAsync(); selected ??= DesktopLaunchOptions.Parse([], ApplicationId);
         var repair = new StartupRepairWindow(selected.Business, failure, initialConfiguration);
         startup.Hide(); repair.ShowDialog();
-        if (repair.RestoreAdopted) selected = selected with { Business = repair.SelectedLaunch };
         if (repair.RetryRequested) { selected = selected with { Business = repair.SelectedLaunch }; await StartSelected(firstConfigurationReviewed: initialConfiguration); }
         else if (initialConfiguration)
         {

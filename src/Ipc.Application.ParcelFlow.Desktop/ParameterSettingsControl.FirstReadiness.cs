@@ -75,7 +75,7 @@ public sealed partial class ParameterSettingsControl
             {
                 var root = model.Locations?.DataDirectory;
                 if (option.IsChecked == true && string.IsNullOrWhiteSpace(root)) throw new InvalidDataException();
-                model.Policy.SetRecommendedStorageProtection(option.IsChecked == true, root);
+                model.Policy.SetRecommendedStorageProtection(option.IsChecked == true);
                 summary.Visibility = option.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
                 summary.Text = model.Policy.StorageProtectionChanges();
                 model.ValidateFields();
@@ -128,7 +128,7 @@ public sealed partial class ParameterSettingsControl
         {
             storageProtectionDefaultedFor = model;
             var root = model.Locations?.DataDirectory;
-            if (!model.Policy.AutomaticHistoryCleanup && !model.Policy.BackupEnabled && Path.IsPathFullyQualified(root ?? ""))
+            if (!model.Policy.AutomaticHistoryCleanup && Path.IsPathFullyQualified(root ?? ""))
                 option.IsChecked = true;
         }
         var cameras = CameraSlots(); var target = RcsTarget();

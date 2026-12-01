@@ -1,3 +1,4 @@
+using Ipc.Presentation.Wpf;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Windows;
@@ -113,7 +114,7 @@ public sealed partial class SoftwareLogControl
         catch (Exception error)
         {
             if (version == diagnosticVersion && !diagnosticsClosed)
-            { status.Text = "调试模式切换结果未确认，正在重新读取。"; diagnosticText.Text = Ipc.Platform.DiagnosticText.Protect(error.ToString()); diagnostics.Visibility = Visibility.Visible; }
+            { status.Text = UiText.Get("Ops.RefreshLogMode"); diagnosticText.Text = Ipc.Platform.DiagnosticText.Protect(error.ToString()); diagnostics.Visibility = Visibility.Visible; }
         }
         finally
         {

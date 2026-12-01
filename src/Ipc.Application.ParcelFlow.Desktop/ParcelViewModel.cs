@@ -64,7 +64,7 @@ public partial class ParcelViewModel(IParcelApplication application, string titl
     public string CurrentImage => Current?.Image is { } image ? (image.UploadedUri is null ? "图像已采集，上传未确认" : "图像已上传 · " + image.UploadedUri + (Current.ImageReleased ? " · 本地临时图片已清理" : "")) : Snapshot?.Configuration.Effective.Images is null ? "传图未启用" : "图像尚未取得";
     public async Task LoginAsync(string proof) { RequireFreshSnapshot(); var subject = OperatorSubject; var r = await ServiceAsync(() => application.LoginAsync(subject, proof)); Message = r.Status + " · " + r.Reason; }
     public async Task LogoutAsync() { RequireFreshSnapshot(); var r = await ServiceAsync(application.LogoutAsync); Message = r.Status + " · " + r.Reason; }
-    public string CurrentSlot => CurrentInputUnadmitted ? "未取得" : !Fresh ? "旧格口已失效 · " + (Current?.Slot ?? "未取得") : Current?.Wcs is { State: not StageState.Accepted } ? "未取得" : Current?.Slot ?? "未取得";
+    public string CurrentSlot => CurrentInputUnadmitted ? "未取得" : !Fresh ? UiText.Get("Work.OldChuteInvalid") : Current?.Wcs is { State: not StageState.Accepted } ? "未取得" : Current?.Slot ?? "未取得";
     public string CurrentWeight => Current?.Weight is { } w ? w.Value.ToString("F" + w.Precision, CultureInfo.InvariantCulture) + " " + w.Unit + " · " + (w.Source == WeightSource.Measured ? "实测" : "配置补全") : "未参与或未取得；见当前重量策略";
     public string CurrentStage => CurrentPresentation.Text;
     long selectionGeneration;
@@ -291,7 +291,8 @@ public partial class ParcelViewModel(IParcelApplication application, string titl
         }
         catch (Exception ex)
         {
-            CompleteGlobalOperation(generation, "暂停供包", "暂停结果未确认：" + ex.Message + "；请刷新状态确认，通信失败不代表未执行。");
+            System.Diagnostics.Trace.TraceWarning(Ipc.Platform.DiagnosticText.Protect(ex.ToString()));
+            CompleteGlobalOperation(generation, "暂停供包", UiText.Get(ex is TimeoutException ? "Work.PauseTimeout" : "Work.PauseCheckStatus"));
             if (pauseSubmission is { } pending) _ = Own(ObservePauseCompletionAsync(pending, generation));
         }
     }

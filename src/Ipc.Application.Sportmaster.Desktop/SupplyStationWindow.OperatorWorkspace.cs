@@ -1,3 +1,4 @@
+using Ipc.Presentation.Wpf;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -133,7 +134,7 @@ public partial class SupplyStationWindow
     {
         try { ViewModel.SetPaceVisibility(Ipc.Platform.PresentationPreferences.Read("sportmaster", "pace") ?? true); }
         catch (Exception error) when (error is System.IO.IOException or System.IO.InvalidDataException or UnauthorizedAccessException or System.Text.Json.JsonException)
-        { ViewModel.SetPreferenceNotice("pace", "效率显示偏好未能读取，原文件保留；请检查本机设置文件与访问权限。"); }
+        { ViewModel.SetPreferenceNotice("pace", UiText.Get("Settings.PaceReadFailed")); }
         void Preference(string app, string surface, bool visible) { if (app == "sportmaster" && surface == "pace") Dispatcher.InvokeAsync(() => { ViewModel.SetPreferenceNotice("pace", null); ViewModel.SetPaceVisibility(visible); }); }
         Ipc.Platform.PresentationPreferences.DisplayChanged += Preference;
         Closed += (_, _) => Ipc.Platform.PresentationPreferences.DisplayChanged -= Preference;

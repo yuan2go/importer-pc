@@ -1,3 +1,4 @@
+using Ipc.Presentation.Wpf;
 using System.IO;
 using Ipc.Application.Contracts;
 using Ipc.Platform;
@@ -38,7 +39,7 @@ public partial class ParcelViewModel
         if (application is not IParcelConfigurationDraftApplication access || installedCatalog is null) throw new InvalidOperationException("先读取配置和精确目录");
         var saved = await ServiceAsync(access.ReadEditorDraftAsync) ?? throw new InvalidOperationException("没有已保存草稿");
         savedEditorHash = saved.DraftHash;
-        if (saved.BaseChanged || saved.BaseConfigurationHash != editorConfigurationHash) throw new InvalidOperationException("草稿原基线/来源已变化；保留当前输入和加密草稿，先核对原版本，不覆盖新账");
+        if (saved.BaseChanged || saved.BaseConfigurationHash != editorConfigurationHash) throw new InvalidOperationException(UiText.Get("Settings.DraftSourceChanged"));
         var v = saved.Editor.Values;
         if (v.GetValueOrDefault("editor") != "live-v3") throw new InvalidOperationException("不是当前设置草稿；首配草稿从启动修复入口继续，非当前格式请使用全新数据目录，原文件和输入保留");
         var required = new[] { "base", "authority", "json", "reason", "capabilities", "readers", "display.identity", "display.name", "display.target" }

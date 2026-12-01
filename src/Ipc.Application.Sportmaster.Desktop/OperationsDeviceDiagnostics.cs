@@ -104,7 +104,7 @@ internal sealed class OperationsDeviceDiagnostics : UserControl
                             : "请检查供电、网线和相机设置，具体原因见日志。"),
                         "Rejected" => name + "暂不能重新连接。" + Ipc.Application.ParcelFlow.Desktop.ChineseInterfaceText.ParameterMessage(
                             receipt.Reason, "请等当前操作结束后重试。"),
-                        _ => name + "的重新连接结果待确认，请查看连接状态和日志。"
+                        _ => UiText.Format("Ops.CheckDeviceAfterReconnect", name)
                     };
                 }, "处理" + name + "连接");
             };
@@ -212,7 +212,7 @@ internal sealed class OperationsDeviceDiagnostics : UserControl
             setting = true; toggle.IsEnabled = false;
             var enabled = !current.DebugEnabled; var originalGeneration = generation; var token = lifetime.Token;
             try { await ViewModel.RequireManagementModeAsync(); if (generation != originalGeneration || token.IsCancellationRequested) return; await api.SetDebugLoggingAsync(enabled); }
-            catch (Exception error) { logState.Text = Ipc.Application.ParcelFlow.Desktop.ChineseInterfaceText.ParameterMessage(error.Message, "日志设置结果未确认，请等待状态自动更新。"); }
+            catch (Exception error) { logState.Text = Ipc.Application.ParcelFlow.Desktop.ChineseInterfaceText.ParameterMessage(error.Message, UiText.Get("Ops.SyncLogSettings")); }
             finally { setting = false; await Read(); }
         };
         var poll = new DispatcherTimer { Interval = TimeSpan.FromSeconds(5) }; poll.Tick += async (_, _) => { UpdateActions(); await Read(); };

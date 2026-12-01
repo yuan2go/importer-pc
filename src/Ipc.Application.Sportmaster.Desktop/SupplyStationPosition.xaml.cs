@@ -1,3 +1,4 @@
+using Ipc.Presentation.Wpf;
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
@@ -273,7 +274,7 @@ public partial class SupplyStationPosition : UserControl
     void RebaseInput_Click(object sender, RoutedEventArgs e)
     {
         showingDraftNotice = false;
-        if (submitting || submitted is not null) { InputFeedback.Text = "上次提交结果未确认，请先点“查看提交结果”。"; return; }
+        if (submitting || submitted is not null) { InputFeedback.Text = UiText.Get("Tote.ClearBlocked"); return; }
         ResetPdaDetection();
         terminalTextRetained = false; editing = BarcodeEntry.Text.Length > 0;
         CaptureInputBasis(); RebaseInput.Visibility = Visibility.Collapsed; InputFeedback.Text = UiText.Get("Tote.Rebased"); BarcodeEntry.Focus(); RefreshSubmitAvailability();
@@ -283,7 +284,7 @@ public partial class SupplyStationPosition : UserControl
         showingDraftNotice = false;
         if (submitting || submitted is not null)
         {
-            InputFeedback.Text = Content is ToteStationLaneControl ? UiText.Get("Tote.ClearBlocked") : "上次提交结果未确认，暂不能清空；请先点“查看提交结果”。";
+            InputFeedback.Text = UiText.Get("Tote.ClearBlocked");
             return;
         }
         if (Content is ToteStationLaneControl && !editing) return;

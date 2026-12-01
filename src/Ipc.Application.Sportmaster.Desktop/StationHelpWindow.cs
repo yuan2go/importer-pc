@@ -1,3 +1,4 @@
+using Ipc.Presentation.Wpf;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
@@ -49,7 +50,7 @@ public sealed partial class StationHelpWindow : Window
         var body = new StackPanel { Margin = new(12) };
         body.Children.Add(version);
         var identity = new Expander { Header = "版本详情", Content = details, Margin = new(0, 8, 0, 8) }; body.Children.Add(identity);
-        body.Children.Add(Text("请选择D盘上的新ZIP文件，不覆盖已有文件。文件只保存在本机，分享前须取得现场授权。诊断包不是完整备份；概览不含日志、配置、作业或安装回执，健康计数不代表设备实际联通。"));
+        body.Children.Add(Text(UiText.Get("Help.DiagnosticExport")));
         overview = Action("导出普通概览…", () => Export(false));
         detailed = Action("导出详细诊断…", () => Export(true));
         cancel = Action("取消当前导出", () => { exporting?.Cancel(); status.Text = "已请求取消，正在等待导出结束与清理。"; return Task.CompletedTask; });
@@ -93,7 +94,7 @@ public sealed partial class StationHelpWindow : Window
             version.Text = "SM " + (info.BusinessVersion ?? "版本未确认");
             details.Text = "来源：" + (info.SourceCommit ?? (info.Integrity == "SourceBuild" ? "源码构建，未提供发布身份" : "来源尚未确认")) + "\n业务程序集 SHA256：" + info.BinarySha256 +
                 "\n读取时间：" + info.CapturedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss zzz") +
-                "\n" + (info.Published ? "这里只读取版本元数据；签名、设备与现场资格需要另外核验。" : info.Integrity == "SourceBuild" ? "这是源码构建，不代表已发布或具备投产资格。" : "版本登记暂时无法核验，请保留原程序并联系维护人员。");
+                "\n" + (UiText.Get(info.Published ? "Help.VersionMetadata" : info.Integrity == "SourceBuild" ? "Help.SourceBuild" : "Help.VersionRegistrationUnavailable"));
         }
         catch (OperationCanceledException) { if (!closed) version.Text = "版本读取已取消。"; }
         catch (Exception error) { if (!closed) version.Text = "版本信息暂时不可用。" + Error(error); }

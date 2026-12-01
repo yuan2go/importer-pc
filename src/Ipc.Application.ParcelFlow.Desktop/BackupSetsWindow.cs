@@ -74,7 +74,7 @@ public sealed class BackupSetsWindow : StartupWorkflowWindow
             {
                 var original = pendingDeletion ?? throw new InstallationOutcomeUnknownException("先按原操作核对上次维护结果。");
                 var parent = Path.GetDirectoryName(original.Backup)!;
-                var items = await RunMaintenance("只读核对原备份删除回执：" + original.Backup,
+                var items = await RunMaintenance(UiText.Format("BackupSet.CheckDeletionFor", original.Backup),
                     (p, t) => maintenance.ListBackupsAsync(parent, p, t), readOnly: true);
                 directory.Text = parent; Bind(items, original.Backup);
                 if (!ResolveDeletion(items, original))
@@ -91,7 +91,7 @@ public sealed class BackupSetsWindow : StartupWorkflowWindow
                 {
                     var receipt = await maintenance.DeleteBackupSetAsync(selected.Path, selected.Identity!, p, t);
                     if (!SameDeletion(selected, (receipt.Path, receipt.Identity)) || receipt.Status is not ("Deleted" or "Partial"))
-                        throw new InstallationOutcomeUnknownException("删除回执与原范围或终态不一致，请核对原结果。");
+                        throw new InstallationOutcomeUnknownException(UiText.Get("BackupSet.CheckDeletionResult"));
                     return receipt;
                 });
                 var row = selected with { Status = result.Status == "Deleted" ? "Deleted" : "Deleting", OriginalDeletionStatus = result.Status, Summary = result.Detail + "\n" + string.Join("\n", result.Remaining) };

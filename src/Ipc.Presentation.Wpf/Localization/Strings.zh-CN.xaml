@@ -551,15 +551,15 @@
   <sys:String x:Key="Work.AddressMissing" xml:space="preserve">尚未配置地址</sys:String>
   <sys:String x:Key="Work.CameraNeedsTray" xml:space="preserve">相机：在线 · 未校空盘</sys:String>
   <sys:String x:Key="Work.CalibrationAfterReconnect" xml:space="preserve">重启或重连后需由运维校准空托盘。未校准期间，取下异常包裹后请按“已取下包裹”。</sys:String>
-  <sys:String x:Key="Work.OldChuteInvalid" xml:space="preserve">旧格口已失效</sys:String>
+  <sys:String x:Key="Work.OldChuteInvalid" xml:space="preserve">等待同步</sys:String>
   <sys:String x:Key="Work.NotReceived" xml:space="preserve">未取得</sys:String>
   <sys:String x:Key="Work.NotReturned" xml:space="preserve">未返回</sys:String>
-  <sys:String x:Key="Work.StaleChute" xml:space="preserve">状态中断，旧格口已失效。</sys:String>
+  <sys:String x:Key="Work.StaleChute" xml:space="preserve">连接中断，正在同步最新状态，请稍后再投递。</sys:String>
   <sys:String x:Key="Work.WaitSnapshot" xml:space="preserve">等待状态读取。</sys:String>
   <sys:String x:Key="Work.CameraDisabledManual" xml:space="preserve">相机未启用，可手动输入条码。</sys:String>
   <sys:String x:Key="Work.RcsContact" xml:space="preserve">RCS 未配置，请联系维护人员。</sys:String>
   <sys:String x:Key="Work.UnavailableContact" xml:space="preserve">本位暂不能供包，请联系维护人员。</sys:String>
-  <sys:String x:Key="Common.Expired" xml:space="preserve">已失效</sys:String>
+  <sys:String x:Key="Common.Expired" xml:space="preserve">同步中</sys:String>
   <sys:String x:Key="Work.NoObservation" xml:space="preserve">尚无观察</sys:String>
   <sys:String x:Key="Work.NoBarcodeDetected" xml:space="preserve">未识别到条码</sys:String>
   <sys:String x:Key="Work.ValidBarcodeSuffix" xml:space="preserve"> · 有效条码 </sys:String>
@@ -662,7 +662,7 @@
   <sys:String x:Key="Work.RemoveUntilRcs" xml:space="preserve">请取下包裹，RCS 连接恢复后再上件</sys:String>
   <sys:String x:Key="Work.RemoveUntilLane" xml:space="preserve">
 多次出现请通知维护人员</sys:String>
-  <sys:String x:Key="Work.StaleRead" xml:space="preserve">本次读码已失效</sys:String>
+  <sys:String x:Key="Work.StaleRead" xml:space="preserve">请重新扫码</sys:String>
   <sys:String x:Key="Work.RemoveTrayPaused" xml:space="preserve">供包已暂停，请将包裹移出托盘</sys:String>
   <sys:String x:Key="Work.DisablingNoInput" xml:space="preserve">本位停用中，暂不接收新条码</sys:String>
   <sys:String x:Key="Work.RemoveUntilRcsShort" xml:space="preserve">请取下包裹，RCS 恢复后再上件</sys:String>
@@ -869,7 +869,7 @@
   <sys:String x:Key="Debug.PhotoOverwritten" xml:space="preserve">本轮图片已被覆盖，不会用其他图片替代；可在历史记录中查看。</sys:String>
   <sys:String x:Key="Debug.CopiedResponse" xml:space="preserve">已复制 RCS 原始回包。</sys:String>
   <sys:String x:Key="Debug.Clipboard" xml:space="preserve">剪贴板暂不可用，请稍后重试。</sys:String>
-  <sys:String x:Key="Debug.CopyNeedsAuthorization" xml:space="preserve">管理授权已失效，请重新授权后复制。</sys:String>
+  <sys:String x:Key="Debug.CopyNeedsAuthorization" xml:space="preserve">管理授权已结束，请重新授权后复制。</sys:String>
   <sys:String x:Key="Debug.NotSentYet" xml:space="preserve">尚未发送请求</sys:String>
   <sys:String x:Key="Debug.WaitPhoto" xml:space="preserve">等待本轮对应读码照片…</sys:String>
   <sys:String x:Key="Debug.WaitPhotoHint" xml:space="preserve">等待本轮扫码照片
@@ -892,7 +892,7 @@
   <sys:String x:Key="Ops.StorageSettings" xml:space="preserve">数据与记录设置</sys:String>
   <sys:String x:Key="Ops.LogNotConfirmed" xml:space="preserve">详细日志状态未确认</sys:String>
   <sys:String x:Key="Ops.EnableVerbose" xml:space="preserve">开启详细日志 30 分钟</sys:String>
-  <sys:String x:Key="Ops.RetryingDetails" xml:space="preserve">详情读取中断，旧指标已失效；正在自动重试。</sys:String>
+  <sys:String x:Key="Ops.RetryingDetails" xml:space="preserve">数据同步中断，正在自动重连…</sys:String>
   <sys:String x:Key="Settings.FullScreenHelp" xml:space="preserve">保存后立即生效，并记住下次打开方式。最大化（全屏）时隐藏标题栏并铺满屏幕；可最小化到任务栏，恢复后仍保持全屏；Esc 和 F11 不退出全屏。</sys:String>
   <sys:String x:Key="Settings.WindowedHelp" xml:space="preserve">保存后立即生效，并记住下次打开方式。按 F11 临时切换，按 Esc 返回窗口。</sys:String>
   <sys:String x:Key="Settings.Show" xml:space="preserve">显示</sys:String>
@@ -2073,4 +2073,64 @@
   <sys:String x:Key="Runtime.WaitToStart" xml:space="preserve">尚未启动</sys:String>
   <sys:String x:Key="Runtime.CheckAfterStart" xml:space="preserve">启动软件后可查看设备连接。</sys:String>
   <sys:String x:Key="Runtime.DiagnosticTooltip" xml:space="preserve">查看实时连接状态。</sys:String>
+  <sys:String x:Key="Work.RetryConnection" xml:space="preserve">重新连接</sys:String>
+  <sys:String x:Key="Ops.ReconnectNow" xml:space="preserve">立即重连</sys:String>
+  <sys:String x:Key="Debug.FramesDiscardedSinceConnect" xml:space="preserve">本次连接累计丢弃 {0} 帧</sys:String>
+  <sys:String x:Key="Debug.NoDiscardedFrames" xml:space="preserve">本次连接未丢弃帧</sys:String>
+  <sys:String x:Key="Debug.SimulateBarcodeHelp" xml:space="preserve">测试模式模拟提交一次条码（生产模式不显示）。</sys:String>
+  <sys:String x:Key="Help.DiagnosticExport" xml:space="preserve">请选择 D 盘上的新 ZIP 文件。仅通过现场批准的渠道分享诊断包。</sys:String>
+  <sys:String x:Key="Help.VersionMetadata" xml:space="preserve">此处显示版本信息。签名、设备与投产条件需另行核验。</sys:String>
+  <sys:String x:Key="Help.SourceBuild" xml:space="preserve">当前为源码构建。生产环境请使用已发布并核验的版本。</sys:String>
+  <sys:String x:Key="Help.VersionRegistrationUnavailable" xml:space="preserve">暂时无法查看版本登记，请联系维护人员。</sys:String>
+  <sys:String x:Key="Work.UnknownChuteReview" xml:space="preserve">请凭请求编号联系维护人员核实格口，避免重复扫码。</sys:String>
+  <sys:String x:Key="Work.CheckEffectiveBarcodeRules" xml:space="preserve">请检查条码及当前生效的筛选规则。</sys:String>
+  <sys:String x:Key="Work.ReviewExceptionDetails" xml:space="preserve">请查看本次扫码或作业详情，按现场流程处理包裹。</sys:String>
+  <sys:String x:Key="Debug.VerifyScanSessionBeforeRetry" xml:space="preserve">请先查看当前试扫会话是否已结束，再重试。</sys:String>
+  <sys:String x:Key="Debug.CheckAndEndScanSession" xml:space="preserve">请查看本次试扫是否已开始，并结束该会话。</sys:String>
+  <sys:String x:Key="Debug.CheckScanSessionEnd" xml:space="preserve">请查看当前试扫会话是否已结束。</sys:String>
+  <sys:String x:Key="Debug.CheckManualDebugExit" xml:space="preserve">暂时无法退出人工调试，请查看当前调试状态。</sys:String>
+  <sys:String x:Key="Work.CheckRemovalResult" xml:space="preserve">请刷新状态，查看当前包裹的取下确认结果。</sys:String>
+  <sys:String x:Key="Ops.CheckDeviceAfterReconnect" xml:space="preserve">请查看 {0} 的当前连接状态和日志。</sys:String>
+  <sys:String x:Key="Ops.SyncLogSettings" xml:space="preserve">正在同步日志设置，请稍候。</sys:String>
+  <sys:String x:Key="Settings.PaceReadFailed" xml:space="preserve">效率显示设置读取失败，请检查权限后重试。</sys:String>
+  <sys:String x:Key="Settings.LayoutReadFailed" xml:space="preserve">布局设置读取失败，请检查权限后重试。</sys:String>
+  <sys:String x:Key="Settings.LayoutSaveFailed" xml:space="preserve">布局已切换，未能保存到本机。请检查权限后重试。</sys:String>
+  <sys:String x:Key="Settings.OpeningModeReadFailed" xml:space="preserve">窗口设置读取失败，请检查权限后重试。</sys:String>
+  <sys:String x:Key="Settings.PreferenceReadFailed" xml:space="preserve">偏好读取失败，请检查文件和访问权限后重新打开设置。</sys:String>
+  <sys:String x:Key="Settings.AutostartReadFailed" xml:space="preserve">无法读取启动快捷方式，请检查当前用户启动目录的访问权限。</sys:String>
+  <sys:String x:Key="Settings.ThemeReadFailed" xml:space="preserve">无法读取主题设置，已使用默认主题。请检查文件和访问权限。</sys:String>
+  <sys:String x:Key="Settings.ThemeSaveReadFailed" xml:space="preserve">无法读取已保存的主题，请修复主题文件或访问权限后再保存。</sys:String>
+  <sys:String x:Key="Settings.PreferenceSaveReadFailed" xml:space="preserve">无法读取已保存的偏好，请修复文件或访问权限后再保存。</sys:String>
+  <sys:String x:Key="Work.PauseTimeout" xml:space="preserve">暂停指令发送超时，请刷新确认当前状态。</sys:String>
+  <sys:String x:Key="Work.PauseCheckStatus" xml:space="preserve">暂时无法确认是否已暂停，请刷新查看当前状态。</sys:String>
+  <sys:String x:Key="Ops.BackupAwaitingResult" xml:space="preserve">请查看本次备份结果</sys:String>
+  <sys:String x:Key="Ops.BackupStatusLoading" xml:space="preserve">正在读取备份运行状态，请稍候。</sys:String>
+  <sys:String x:Key="Settings.ActivateAfterSave" xml:space="preserve">请确认配置已保存，再应用待生效设置。</sys:String>
+  <sys:String x:Key="Work.StatusCurrent" xml:space="preserve">状态已更新</sys:String>
+  <sys:String x:Key="Settings.ActivationIncompleteWork" xml:space="preserve">还有作业、扫码或设备维护待处理。请查看记录后再启动。</sys:String>
+  <sys:String x:Key="Settings.ActivationConfirmChute" xml:space="preserve">请在「记录」中找到对应作业，联系维护人员核实格口，避免重复扫码。</sys:String>
+  <sys:String x:Key="Settings.ActivationConfirmRequest" xml:space="preserve">请维护人员查看对应请求的处理结果。</sys:String>
+  <sys:String x:Key="Param.CleanupPlanNotRunning" xml:space="preserve">软件启动后可查看自动清理的执行状态。</sys:String>
+  <sys:String x:Key="Param.ExternalTimeoutHelp" xml:space="preserve">外部服务的等待上限为 100–30000 毫秒。超时后请确认处理结果，避免重复提交。</sys:String>
+  <sys:String x:Key="Param.InstalledSignedPackages" xml:space="preserve">已安装的签名包：</sys:String>
+  <sys:String x:Key="Ops.LogRangePrefix" xml:space="preserve">可查询的日志（本机时间）：</sys:String>
+  <sys:String x:Key="Ops.LogRangeHelp" xml:space="preserve">。这段时间以外的日志可能不完整，请结合现场记录核实异常。</sys:String>
+  <sys:String x:Key="Ops.RefreshLogMode" xml:space="preserve">正在读取当前日志模式，请稍候。</sys:String>
+  <sys:String x:Key="BackupSet.CheckDeletionFor" xml:space="preserve">正在查看备份删除结果：{0}</sys:String>
+  <sys:String x:Key="BackupSet.CheckDeletionResult" xml:space="preserve">暂时无法核实删除结果，请先查看本次删除记录。</sys:String>
+  <sys:String x:Key="Setup.CheckRollback" xml:space="preserve">查看回滚结果</sys:String>
+  <sys:String x:Key="Setup.RepairRollbackEntry" xml:space="preserve">正在修复此次回滚对应的系统入口。</sys:String>
+  <sys:String x:Key="Setup.ReadRollbackResult" xml:space="preserve">正在查看此次回滚结果。</sys:String>
+  <sys:String x:Key="First.RestoreHandoffHelp" xml:space="preserve">切换到已核验的恢复目录后保持隔离和暂停。请先核对请求、包裹、设备和最后使用的编号，再启用供包。</sys:String>
+  <sys:String x:Key="First.CheckPreviousSave" xml:space="preserve">请先选择「重新读取配置」确认上次保存结果。已填写的内容会保留。</sys:String>
+  <sys:String x:Key="First.CheckPreviousSaveStatus" xml:space="preserve">请重新读取配置确认保存结果。当前配置状态：{0}。</sys:String>
+  <sys:String x:Key="First.ConfigurationSavePending" xml:space="preserve">请重新读取确认保存结果</sys:String>
+  <sys:String x:Key="Setup.PreviousMaintenanceDetails" xml:space="preserve">上次操作：
+{0}
+本次检查：
+{1}</sys:String>
+  <sys:String x:Key="Management.RecoveryCanRetry" xml:space="preserve">上次重置未完成，可以重新发起。</sys:String>
+  <sys:String x:Key="Management.LogAccessEnded" xml:space="preserve">管理授权已结束，请重新解锁后查看日志。</sys:String>
+  <sys:String x:Key="Settings.PackageHashInvalid" xml:space="preserve">请填写 64 位十六进制的包 SHA256。</sys:String>
+  <sys:String x:Key="Settings.DraftSourceChanged" xml:space="preserve">设置版本已更新。输入和草稿已保留，请重新读取并比较后再保存。</sys:String>
 </ResourceDictionary>

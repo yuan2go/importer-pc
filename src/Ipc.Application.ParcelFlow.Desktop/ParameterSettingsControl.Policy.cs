@@ -1,3 +1,4 @@
+using Ipc.Presentation.Wpf;
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Automation;
@@ -44,7 +45,7 @@ public sealed partial class ParameterSettingsControl
                 actual.SetBinding(TextBlock.TextProperty, new Binding(nameof(ParcelViewModel.AutomaticCleanupStatusText)) { Source = cleanupContext });
                 data.Body.Children.Add(actual);
             }
-            else data.Body.Children.Add(Text("当前未启动；这里修改的是待保存的计划，不表示已执行自动清理。"));
+            else data.Body.Children.Add(Text(UiText.Get("Param.CleanupPlanNotRunning")));
         }
         data.Body.Children.Add(Text("存储位置", true));
         Readonly(data, "配置目录", m.Locations?.ConfigurationDirectory ?? "未取得配置目录。");
@@ -118,7 +119,7 @@ public sealed partial class ParameterSettingsControl
             }
         }
         catch (Exception error) when (error is System.IO.IOException or System.IO.InvalidDataException or UnauthorizedAccessException or System.Text.Json.JsonException)
-        { modeReadable = false; modeStatus.Text = ChineseInterfaceText.ParameterMessage(error.Message, "窗口设置未能读取，原文件保留；请检查本机设置文件与访问权限。"); }
+        { modeReadable = false; modeStatus.Text = ChineseInterfaceText.ParameterMessage(error.Message, UiText.Get("Settings.OpeningModeReadFailed")); }
         if (m.DesktopProfile.UsesStationDisplayPreferences && m.DisplayPreferences is { } local) modeReadable = local.CanEdit("WindowOpeningMode");
         opening.IsEnabled = modeReadable;
         Field(m.DesktopProfile.UsesFullScreenOpeningPreference ? appearance : Form(display), "默认打开方式", opening, m.DesktopProfile.UsesFullScreenOpeningPreference ? "保存后立即生效，并记住下次打开方式。最大化（全屏）时隐藏标题栏并铺满屏幕；可最小化到任务栏，恢复后仍保持全屏；Esc 和 F11 不退出全屏。" : "保存后立即生效，并记住下次打开方式。按 F11 临时切换，按 Esc 返回窗口。", "WindowOpeningMode", display);
@@ -293,7 +294,7 @@ public sealed partial class ParameterSettingsControl
         {
             var budget = Page(1, "接收与等待限制", "一般保持默认值。出现积压或超时，应先检查相机和 RCS 连接。"); form = Form(budget);
             Input(form, "扫码消息缓冲上限", m.Policy, "QueueCapacity", "QueueCapacity", budget, "等待处理的扫码最多可排队多少条，1–4096。排满后新扫码会被拒收。");
-            Input(form, "外部服务等待时间", m.Policy, "TimeoutMs", "TimeoutMs", budget, "调用外部系统时最多等待多久，100–30000 毫秒。超时后结果未确认，系统不会自动重发。");
+            Input(form, "外部服务等待时间", m.Policy, "TimeoutMs", "TimeoutMs", budget, UiText.Get("Param.ExternalTimeoutHelp"));
             Input(form, "待处理作业上限", m.Policy, "MaximumOperations", "MaximumOperations", budget, "未处理完的作业最多保留多少个，1–100000。达到上限后暂停接收新包裹。");
         }
     }

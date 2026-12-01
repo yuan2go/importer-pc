@@ -27,7 +27,7 @@ public partial class ParcelViewModel
         var style = !Fresh ? ParcelPresentation.Stale() : failed ? ParcelPresentation.InputPresentation(input!) : ParcelPresentation.Operation(op, true);
         var reason = failed ? input!.Reason + (op is null ? "" : "\n当前作业：" + op.ParcelCode + " · " + op.Id + " · " + ParcelPresentation.Operation(op, Fresh).Text + "；原观察 " + op.ObservedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss.fff zzz") + "；不属于本次观察") : ParcelPresentation.RcsException(op) ?? op?.Reason ?? "";
         return new PositionPresentation(p.Id, p.ReaderDeviceId, !Fresh ? "状态过期" : p.Admit ? "可以供包" : string.Join(" · ", p.BlockingReasons.Select(ChineseInterfaceText.Notice)), failed ? ParcelPresentation.InputCode(input!) : op?.ParcelCode ?? "—", failed ? input!.Observation.AdmissionId : op?.AdmissionId ?? "—", style.Text,
-            failed ? "本次未取得" : !Fresh ? "旧格口已失效 · " + (op?.Slot ?? "未取得") : op?.Wcs is { State: not StageState.Accepted } ? "未取得" : op?.Slot ?? "未取得", reason,
+            failed ? "本次未取得" : !Fresh ? UiText.Get("Work.OldChuteInvalid") : op?.Wcs is { State: not StageState.Accepted } ? "未取得" : op?.Slot ?? "未取得", reason,
             failed ? "本次观察未创建新作业" : p.MainResultComplete ? "主结果已确认" : "主结果未完成", p.BackgroundComplete ? "后台作业已处理完" : "后台作业待处理 · " + op?.Upload?.State + " · " + op?.Upload?.Failure,
             style.Foreground, style.Background, style.Border, style.Icon, ParcelPresentation.InputSummary(input), failed && op is not null ? "原始数据保留 · " + ParcelPresentation.Operation(op, Fresh).Text : "")
         {

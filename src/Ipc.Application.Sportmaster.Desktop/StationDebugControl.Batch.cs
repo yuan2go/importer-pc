@@ -1,3 +1,4 @@
+using Ipc.Presentation.Wpf;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
@@ -36,7 +37,7 @@ internal sealed partial class StationDebugControl
         batchStop.Click += async (_, _) =>
         {
             try { await StopBatchAsync(); }
-            catch (Exception error) { vm.Message = Ipc.Application.ParcelFlow.Desktop.ChineseInterfaceText.ParameterMessage(error.Message, "试扫结束尚未确认，请核对原会话后重试。"); }
+            catch (Exception error) { vm.Message = Ipc.Application.ParcelFlow.Desktop.ChineseInterfaceText.ParameterMessage(error.Message, UiText.Get("Debug.VerifyScanSessionBeforeRetry")); }
         };
         UpdateBatchButtons();
     }
@@ -120,7 +121,7 @@ internal sealed partial class StationDebugControl
                 operation.BeginUnconfirmed = false;
             }
             if (operation.Session is null)
-                throw new InvalidOperationException("试扫开始结果未确认；原命令保留，点击核对并结束原试扫。");
+                throw new InvalidOperationException(UiText.Get("Debug.CheckAndEndScanSession"));
             operation.End ??= new(Wire.Id(), operation.Session, false, false, "结束本窗连续采样，保留样本与原请求");
             var ended = await vm.ServiceAsync(() => Inspection.EndCameraInspectionAsync(operation.End, CancellationToken.None));
             if (ended.SessionId != operation.Session || ended.State is not ("Closed" or "Stopped" or "Expired"))
@@ -138,7 +139,7 @@ internal sealed partial class StationDebugControl
         }
         catch (Exception error)
         {
-            operation.CleanupFailure = Ipc.Application.ParcelFlow.Desktop.ChineseInterfaceText.ParameterMessage(error.Message, "原试扫结束结果未确认。");
+            operation.CleanupFailure = Ipc.Application.ParcelFlow.Desktop.ChineseInterfaceText.ParameterMessage(error.Message, UiText.Get("Debug.CheckScanSessionEnd"));
             if (active && ReferenceEquals(batch, operation)) batchSummary.Text = "试扫结束尚未确认；原会话、命令及样本保留。\n" + (operation.Failure is null ? "" : operation.Failure + "\n") + operation.CleanupFailure + "\n请核对并结束原试扫；不会新增RCS请求。";
         }
         finally { UpdateBatchButtons(); }

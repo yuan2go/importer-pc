@@ -1,3 +1,4 @@
+using Ipc.Presentation.Wpf;
 using Ipc.Application.Contracts;
 using Ipc.Platform;
 
@@ -18,7 +19,7 @@ public static class ParcelPresentation
     public static ParcelStatusPresentation Accepted(string text) => new(text, "✓", "#147450", "#EDF7F1", "#A7D6BD") { Tone = ParcelPresentationTone.Accepted };
     public static ParcelStatusPresentation Rejected(string text) => new(text, "!", RejectedInk, "#FDF0F0", "#E7B0B4") { Tone = ParcelPresentationTone.Rejected };
     public static ParcelStatusPresentation Unknown(string text) => new(text, "?", UnknownInk, "#FFF5DF", "#E6C889") { Tone = ParcelPresentationTone.Unknown };
-    public static ParcelStatusPresentation Stale() => new("状态中断 · 旧格口已失效", "⌛", "#536577", "#EDF0F3", "#9CAAB8") { Tone = ParcelPresentationTone.Stale };
+    public static ParcelStatusPresentation Stale() => new(UiText.Get("Work.OldChuteInvalid"), "⌛", "#536577", "#EDF0F3", "#9CAAB8") { Tone = ParcelPresentationTone.Stale };
     public static bool RcsTimedOut(ParcelOperation? op) => op?.State == ParcelState.WcsUnknown &&
         op.Wcs is { Request.Binding.Contract: "SPORTMASTER-RCS-SORTER-v1" } stage &&
         (stage.Failure?.StartsWith("TimeoutException:", StringComparison.Ordinal) == true ||

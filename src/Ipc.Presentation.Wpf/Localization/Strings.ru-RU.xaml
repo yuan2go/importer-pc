@@ -551,15 +551,15 @@
   <sys:String x:Key="Work.AddressMissing" xml:space="preserve">Адрес не задан</sys:String>
   <sys:String x:Key="Work.CameraNeedsTray" xml:space="preserve">Камера: в сети · нужна калибровка</sys:String>
   <sys:String x:Key="Work.CalibrationAfterReconnect" xml:space="preserve">После перезапуска или переподключения техник должен откалибровать пустой лоток. До калибровки снимите проблемную посылку и нажмите «Посылка снята».</sys:String>
-  <sys:String x:Key="Work.OldChuteInvalid" xml:space="preserve">Прежняя ячейка недействительна</sys:String>
+  <sys:String x:Key="Work.OldChuteInvalid" xml:space="preserve">Синхронизация…</sys:String>
   <sys:String x:Key="Work.NotReceived" xml:space="preserve">Не получено</sys:String>
   <sys:String x:Key="Work.NotReturned" xml:space="preserve">Нет данных</sys:String>
-  <sys:String x:Key="Work.StaleChute" xml:space="preserve">Данные не обновляются. Прежняя ячейка недействительна.</sys:String>
+  <sys:String x:Key="Work.StaleChute" xml:space="preserve">Связь прервана. Дождитесь синхронизации перед подачей.</sys:String>
   <sys:String x:Key="Work.WaitSnapshot" xml:space="preserve">Ожидается состояние станции.</sys:String>
   <sys:String x:Key="Work.CameraDisabledManual" xml:space="preserve">Камера отключена. Штрихкод можно ввести вручную.</sys:String>
   <sys:String x:Key="Work.RcsContact" xml:space="preserve">RCS не настроена. Обратитесь к технику.</sys:String>
   <sys:String x:Key="Work.UnavailableContact" xml:space="preserve">Подача на этом посту недоступна. Обратитесь к технику.</sys:String>
-  <sys:String x:Key="Common.Expired" xml:space="preserve">Недействительно</sys:String>
+  <sys:String x:Key="Common.Expired" xml:space="preserve">Синхронизация</sys:String>
   <sys:String x:Key="Work.NoObservation" xml:space="preserve">Данных камеры пока нет</sys:String>
   <sys:String x:Key="Work.NoBarcodeDetected" xml:space="preserve">Штрихкод не распознан</sys:String>
   <sys:String x:Key="Work.ValidBarcodeSuffix" xml:space="preserve"> · Действительных штрихкодов: </sys:String>
@@ -662,7 +662,7 @@
   <sys:String x:Key="Work.RemoveUntilRcs" xml:space="preserve">Снимите посылку. Подайте её после восстановления связи с RCS.</sys:String>
   <sys:String x:Key="Work.RemoveUntilLane" xml:space="preserve">
 При повторении сообщите технику.</sys:String>
-  <sys:String x:Key="Work.StaleRead" xml:space="preserve">Сканирование недействительно</sys:String>
+  <sys:String x:Key="Work.StaleRead" xml:space="preserve">Сканируйте снова</sys:String>
   <sys:String x:Key="Work.RemoveTrayPaused" xml:space="preserve">Подача приостановлена. Снимите посылку с лотка.</sys:String>
   <sys:String x:Key="Work.DisablingNoInput" xml:space="preserve">Пост отключается. Новые штрихкоды не принимаются.</sys:String>
   <sys:String x:Key="Work.RemoveUntilRcsShort" xml:space="preserve">Снимите посылку до восстановления связи с RCS.</sys:String>
@@ -869,7 +869,7 @@
   <sys:String x:Key="Debug.PhotoOverwritten" xml:space="preserve">Снимок этого цикла перезаписан. Проверьте журнал.</sys:String>
   <sys:String x:Key="Debug.CopiedResponse" xml:space="preserve">Исходный ответ RCS скопирован.</sys:String>
   <sys:String x:Key="Debug.Clipboard" xml:space="preserve">Буфер обмена недоступен. Повторите попытку чуть позже.</sys:String>
-  <sys:String x:Key="Debug.CopyNeedsAuthorization" xml:space="preserve">Срок доступа к управлению истёк. Подтвердите доступ перед копированием.</sys:String>
+  <sys:String x:Key="Debug.CopyNeedsAuthorization" xml:space="preserve">Доступ к управлению завершён. Откройте его снова для копирования.</sys:String>
   <sys:String x:Key="Debug.NotSentYet" xml:space="preserve">Запрос не отправлен</sys:String>
   <sys:String x:Key="Debug.WaitPhoto" xml:space="preserve">Ожидание снимка этого цикла…</sys:String>
   <sys:String x:Key="Debug.WaitPhotoHint" xml:space="preserve">Ожидание снимка.
@@ -892,7 +892,7 @@
   <sys:String x:Key="Ops.StorageSettings" xml:space="preserve">Настройки данных и записей</sys:String>
   <sys:String x:Key="Ops.LogNotConfirmed" xml:space="preserve">Состояние подробного журнала не подтверждено</sys:String>
   <sys:String x:Key="Ops.EnableVerbose" xml:space="preserve">Подробный журнал на 30 минут</sys:String>
-  <sys:String x:Key="Ops.RetryingDetails" xml:space="preserve">Чтение подробностей прервано. Прежние данные устарели. Выполняется повторная попытка.</sys:String>
+  <sys:String x:Key="Ops.RetryingDetails" xml:space="preserve">Синхронизация прервана. Переподключение…</sys:String>
   <sys:String x:Key="Settings.FullScreenHelp" xml:space="preserve">Применяется сразу и при следующем открытии. В полноэкранном режиме заголовок скрыт. Окно можно свернуть и восстановить в том же режиме. Esc и F11 его не отключают.</sys:String>
   <sys:String x:Key="Settings.WindowedHelp" xml:space="preserve">Применяется сразу и запоминается. F11 временно меняет режим, Esc возвращает в окно.</sys:String>
   <sys:String x:Key="Settings.Show" xml:space="preserve">Показывать</sys:String>
@@ -2073,4 +2073,64 @@
   <sys:String x:Key="Runtime.WaitToStart" xml:space="preserve">Не запущено</sys:String>
   <sys:String x:Key="Runtime.CheckAfterStart" xml:space="preserve">Запустите программу, чтобы проверить подключение устройств.</sys:String>
   <sys:String x:Key="Runtime.DiagnosticTooltip" xml:space="preserve">Просмотр текущего состояния подключения.</sys:String>
+  <sys:String x:Key="Work.RetryConnection" xml:space="preserve">Переподключить</sys:String>
+  <sys:String x:Key="Ops.ReconnectNow" xml:space="preserve">Подключить</sys:String>
+  <sys:String x:Key="Debug.FramesDiscardedSinceConnect" xml:space="preserve">Отброшено кадров за это подключение: {0}</sys:String>
+  <sys:String x:Key="Debug.NoDiscardedFrames" xml:space="preserve">За это подключение кадры не отбрасывались</sys:String>
+  <sys:String x:Key="Debug.SimulateBarcodeHelp" xml:space="preserve">Отправить один тестовый штрихкод. Действие доступно только в тестовом режиме.</sys:String>
+  <sys:String x:Key="Help.DiagnosticExport" xml:space="preserve">Выберите новый ZIP-файл на диске D. Передавайте диагностический пакет только по согласованному на объекте каналу.</sys:String>
+  <sys:String x:Key="Help.VersionMetadata" xml:space="preserve">Здесь указана версия. Подпись, оборудование и готовность к эксплуатации проверьте отдельно.</sys:String>
+  <sys:String x:Key="Help.SourceBuild" xml:space="preserve">Это сборка из исходного кода. Для эксплуатации используйте проверенный выпуск.</sys:String>
+  <sys:String x:Key="Help.VersionRegistrationUnavailable" xml:space="preserve">Данные о регистрации версии недоступны. Обратитесь в службу обслуживания.</sys:String>
+  <sys:String x:Key="Work.UnknownChuteReview" xml:space="preserve">Перед повторным сканированием попросите специалиста проверить ячейку по номеру запроса.</sys:String>
+  <sys:String x:Key="Work.CheckEffectiveBarcodeRules" xml:space="preserve">Проверьте штрихкод и действующие правила фильтрации.</sys:String>
+  <sys:String x:Key="Work.ReviewExceptionDetails" xml:space="preserve">Проверьте сведения о сканировании или задании и обработайте посылку по правилам объекта.</sys:String>
+  <sys:String x:Key="Debug.VerifyScanSessionBeforeRetry" xml:space="preserve">Перед повтором проверьте, завершён ли текущий сеанс тестового сканирования.</sys:String>
+  <sys:String x:Key="Debug.CheckAndEndScanSession" xml:space="preserve">Проверьте, запустилось ли тестовое сканирование, и завершите этот сеанс.</sys:String>
+  <sys:String x:Key="Debug.CheckScanSessionEnd" xml:space="preserve">Проверьте, завершён ли текущий сеанс тестового сканирования.</sys:String>
+  <sys:String x:Key="Debug.CheckManualDebugExit" xml:space="preserve">Не удалось выйти из ручной диагностики. Проверьте состояние сеанса.</sys:String>
+  <sys:String x:Key="Work.CheckRemovalResult" xml:space="preserve">Обновите состояние и проверьте, подтверждено ли снятие текущей посылки.</sys:String>
+  <sys:String x:Key="Ops.CheckDeviceAfterReconnect" xml:space="preserve">Проверьте состояние подключения и журналы для {0}.</sys:String>
+  <sys:String x:Key="Ops.SyncLogSettings" xml:space="preserve">Настройки журналов синхронизируются. Подождите.</sys:String>
+  <sys:String x:Key="Settings.PaceReadFailed" xml:space="preserve">Не удалось прочитать настройку отображения темпа. Проверьте права доступа и повторите попытку.</sys:String>
+  <sys:String x:Key="Settings.LayoutReadFailed" xml:space="preserve">Не удалось прочитать настройку компоновки. Проверьте права доступа и повторите попытку.</sys:String>
+  <sys:String x:Key="Settings.LayoutSaveFailed" xml:space="preserve">Компоновка изменена, но её не удалось сохранить. Проверьте права доступа и повторите попытку.</sys:String>
+  <sys:String x:Key="Settings.OpeningModeReadFailed" xml:space="preserve">Не удалось прочитать настройку окна. Проверьте права доступа и повторите попытку.</sys:String>
+  <sys:String x:Key="Settings.PreferenceReadFailed" xml:space="preserve">Не удалось прочитать настройку. Проверьте файл и права доступа, затем откройте настройки повторно.</sys:String>
+  <sys:String x:Key="Settings.AutostartReadFailed" xml:space="preserve">Не удалось прочитать ярлык автозапуска. Проверьте права доступа к папке автозагрузки текущего пользователя.</sys:String>
+  <sys:String x:Key="Settings.ThemeReadFailed" xml:space="preserve">Не удалось прочитать настройку темы. Включена тема по умолчанию. Проверьте файл и права доступа.</sys:String>
+  <sys:String x:Key="Settings.ThemeSaveReadFailed" xml:space="preserve">Не удалось прочитать сохранённую тему. Исправьте файл темы или права доступа перед сохранением.</sys:String>
+  <sys:String x:Key="Settings.PreferenceSaveReadFailed" xml:space="preserve">Не удалось прочитать сохранённую настройку. Исправьте файл или права доступа перед сохранением.</sys:String>
+  <sys:String x:Key="Work.PauseTimeout" xml:space="preserve">Истекло время ожидания команды паузы. Обновите состояние для проверки.</sys:String>
+  <sys:String x:Key="Work.PauseCheckStatus" xml:space="preserve">Не удалось подтвердить паузу. Обновите состояние для проверки.</sys:String>
+  <sys:String x:Key="Ops.BackupAwaitingResult" xml:space="preserve">Проверьте результат резервного копирования</sys:String>
+  <sys:String x:Key="Ops.BackupStatusLoading" xml:space="preserve">Получаем состояние резервного копирования. Подождите.</sys:String>
+  <sys:String x:Key="Settings.ActivateAfterSave" xml:space="preserve">Перед применением подтвердите сохранение настроек.</sys:String>
+  <sys:String x:Key="Work.StatusCurrent" xml:space="preserve">Состояние обновлено</sys:String>
+  <sys:String x:Key="Settings.ActivationIncompleteWork" xml:space="preserve">Остались задания, сканирования или работы с оборудованием. Перед запуском проверьте записи.</sys:String>
+  <sys:String x:Key="Settings.ActivationConfirmChute" xml:space="preserve">Найдите задание в записях и попросите специалиста проверить ячейку перед повторным сканированием.</sys:String>
+  <sys:String x:Key="Settings.ActivationConfirmRequest" xml:space="preserve">Попросите специалиста проверить результат соответствующего запроса.</sys:String>
+  <sys:String x:Key="Param.CleanupPlanNotRunning" xml:space="preserve">Запустите программу, чтобы проверить состояние автоочистки.</sys:String>
+  <sys:String x:Key="Param.ExternalTimeoutHelp" xml:space="preserve">Лимит ожидания внешней службы — 100–30000 мс. После тайм-аута проверьте результат перед повторной отправкой.</sys:String>
+  <sys:String x:Key="Param.InstalledSignedPackages" xml:space="preserve">Установленные подписанные пакеты: </sys:String>
+  <sys:String x:Key="Ops.LogRangePrefix" xml:space="preserve">Доступные журналы (местное время): </sys:String>
+  <sys:String x:Key="Ops.LogRangeHelp" xml:space="preserve">. Журналы за пределами этого периода могут быть неполными. При расследовании сверяйтесь с записями объекта.</sys:String>
+  <sys:String x:Key="Ops.RefreshLogMode" xml:space="preserve">Получаем текущий режим журналирования. Подождите.</sys:String>
+  <sys:String x:Key="BackupSet.CheckDeletionFor" xml:space="preserve">Проверяем результат удаления копии: {0}</sys:String>
+  <sys:String x:Key="BackupSet.CheckDeletionResult" xml:space="preserve">Не удалось подтвердить удаление. Проверьте запись этой операции.</sys:String>
+  <sys:String x:Key="Setup.CheckRollback" xml:space="preserve">Проверить результат отката</sys:String>
+  <sys:String x:Key="Setup.RepairRollbackEntry" xml:space="preserve">Восстанавливаем системные ярлыки для этого отката.</sys:String>
+  <sys:String x:Key="Setup.ReadRollbackResult" xml:space="preserve">Проверяем результат этого отката.</sys:String>
+  <sys:String x:Key="First.RestoreHandoffHelp" xml:space="preserve">После перехода к проверенному каталогу восстановления оставьте станцию изолированной на паузе. Перед включением подачи проверьте запросы, посылки, устройства и последний использованный номер.</sys:String>
+  <sys:String x:Key="First.CheckPreviousSave" xml:space="preserve">Выберите «Перечитать конфигурацию», чтобы проверить предыдущее сохранение. Введённые данные сохраняются.</sys:String>
+  <sys:String x:Key="First.CheckPreviousSaveStatus" xml:space="preserve">Перечитайте конфигурацию для проверки сохранения. Текущее состояние: {0}.</sys:String>
+  <sys:String x:Key="First.ConfigurationSavePending" xml:space="preserve">Перечитайте для проверки сохранения</sys:String>
+  <sys:String x:Key="Setup.PreviousMaintenanceDetails" xml:space="preserve">Предыдущая операция:
+{0}
+Текущая проверка:
+{1}</sys:String>
+  <sys:String x:Key="Management.RecoveryCanRetry" xml:space="preserve">Предыдущий сброс не завершён. Можно начать заново.</sys:String>
+  <sys:String x:Key="Management.LogAccessEnded" xml:space="preserve">Доступ к управлению завершён. Откройте его снова для просмотра журналов.</sys:String>
+  <sys:String x:Key="Settings.PackageHashInvalid" xml:space="preserve">Введите SHA256 пакета из 64 шестнадцатеричных символов.</sys:String>
+  <sys:String x:Key="Settings.DraftSourceChanged" xml:space="preserve">Версия настроек изменилась. Введённые данные и черновик сохранены. Перед сохранением перечитайте и сравните настройки.</sys:String>
 </ResourceDictionary>

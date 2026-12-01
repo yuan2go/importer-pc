@@ -1,3 +1,4 @@
+using Ipc.Presentation.Wpf;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
@@ -113,8 +114,7 @@ internal sealed class StationCameraPreviewControl : UserControl
             _ => "正在取帧"
         };
         return state + "\n取帧 " + d.Frames + " · 无数据 " + d.NoData + " · 解码完成 " + d.DecodeCompleted + "/" + d.DecodeStarted +
-            " · 空结果 " + d.EmptyFrames + "\n识别到条码 " + d.Candidates + " · 上报 " + d.Delivered + " · 拒收 " + d.Rejected + " · 丢弃异常帧 " + d.RejectedFrames +
-            (d.LastFrameRejection is null ? "" : "\n本次连接记录过异常图像；累计次数属于历史，不代表当前没有画面。") +
+            " · 空结果 " + d.EmptyFrames + "\n识别到条码 " + d.Candidates + " · 上报 " + d.Delivered + " · 拒收 " + d.Rejected + "\n" + UiText.Format("Debug.FramesDiscardedSinceConnect", d.RejectedFrames) +
             (d.Failure is null ? "" : "\n采集故障，请导出诊断记录并联系维护人员。");
     }
     void ClearLocalized(string key)

@@ -1,3 +1,4 @@
+using Ipc.Presentation.Wpf;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
@@ -275,7 +276,7 @@ public partial class ParcelViewModel
     {
         RequireFreshSnapshot();
         if (string.IsNullOrWhiteSpace(PackagePath) || !System.IO.Path.IsPathFullyQualified(PackagePath)) throw new InvalidOperationException("填写离线签名包的完整路径");
-        if (!ExtensionSchema.IsHash(PackageSha256)) throw new InvalidOperationException("原包 SHA256 必须为64位十六进制；安装前核对原包");
+        if (!ExtensionSchema.IsHash(PackageSha256)) throw new InvalidOperationException(UiText.Get("Settings.PackageHashInvalid"));
         var path = PackagePath; var sha = PackageSha256;
         var r = await ServiceAsync(() => application.InstallCapabilityAsync(path, sha));
         ApplyInstalledCatalog(await ServiceAsync(() => application.CapabilitiesAsync()));

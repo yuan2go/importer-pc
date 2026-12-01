@@ -1,3 +1,4 @@
+using Ipc.Presentation.Wpf;
 using Ipc.Application.Contracts;
 
 namespace Ipc.Application.ParcelFlow.Desktop;
@@ -72,7 +73,7 @@ public static class ParcelDetailSheets
             {
                 StageState.Accepted => name == "取格口" ? "已分配格口" : "已完成",
                 StageState.Rejected => name == "取格口" ? "未分配格口" : "被拒绝",
-                StageState.Unknown => "结果未确认",
+                StageState.Unknown => UiText.Get("Common.Pending"),
                 StageState.Conflict => "结果有冲突，交维护人员核对",
                 StageState.Cancelled => "已撤销，未发送",
                 StageState.Dispatching => "发送中",

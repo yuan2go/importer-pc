@@ -140,7 +140,6 @@ public partial class ParcelViewModel(IParcelApplication application, string titl
     public string ParcelCode { get; set; } = "000123456789";
     public string AdmissionId { get; set; } = "parcel-" + Wire.Id();
     public string MeasurementValue { get; set; } = "1.250";
-    public string BackupPath { get; set; } = "";
     public bool Busy { get; private set; }
     long refreshGeneration;
     long snapshotReadId;
@@ -216,8 +215,6 @@ public partial class ParcelViewModel(IParcelApplication application, string titl
     public string DraftRevisionState => draftConfigurationRevision is { } revision ? "草稿基于版本 #" + revision + "。" : "尚未读取草稿修订";
     void SetConfigurationDraft(ParcelConfiguration value, long revision, Guid runtime)
     { ConfigurationDraft = Wire.Encode(value); draftConfigurationRevision = revision; draftRuntimeId = runtime; Changed(nameof(ConfigurationDraft)); Changed(nameof(DraftRevisionState)); }
-    public void LoadConfigurationDraft()
-    { var loaded = Snapshot; if (loaded is not null) SetConfigurationDraft(loaded.Configuration.Pending ?? loaded.Configuration.Effective, loaded.Configuration.Revision, loaded.RuntimeId); }
     long RequireDraftRevision()
     {
         if (draftConfigurationRevision is not { } revision || Snapshot?.RuntimeId != draftRuntimeId) throw new InvalidOperationException("先读取本运行实例的完整修订，再编辑保存；自动刷新不会更新旧草稿的CAS");
@@ -347,7 +344,6 @@ public partial class ParcelViewModel(IParcelApplication application, string titl
     { RequireFreshSnapshot(); var op = Current ?? throw new InvalidOperationException("当前投递位没有作业"); var r = await ServiceAsync(() => application.ReconcileAsync(op.Id)); Message = r.Status + " · " + r.Reason; }
     public async Task ContinueAsync() { RequireFreshSnapshot(); var op = Current ?? throw new InvalidOperationException("当前投递位没有作业"); var command = new BusinessCommand(Wire.Id(), Snapshot!.Revision, "ContinuePrepared", op.Id, InspectionReason); var r = await ServiceAsync(() => application.CommandAsync(command)); Message = r.Status + " · " + r.Reason; }
     public async Task ReconnectAsync() { RequireFreshSnapshot(); var r = await ServiceAsync(application.ReconnectAsync); Message = r.Status + " · " + r.Reason; }
-    public async Task BackupAsync() { RequireFreshSnapshot(); var path = BackupPath; var r = await ServiceAsync(() => application.BackupAsync(path)); Message = r.Status + " · " + r.Reason; }
     protected void Changed([CallerMemberName] string? name = null)
     {
         PropertyChanged?.Invoke(this, new(name));

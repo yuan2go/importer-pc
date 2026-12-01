@@ -72,7 +72,7 @@ static class CommercialQuality
         await vm.RunAsync(vm.RefreshAsync);
         Check(!vm.Fresh && !vm.CanAdmit && !vm.CanResume && !vm.CanConfigure && !vm.Health.Contains("就绪"), "failed read invalidates freshness, health and new actions");
         var writes = probe.Writes;
-        foreach (var action in new Func<Task>[] { () => vm.CommandAsync("Resume"), vm.ReconnectAsync, vm.SaveConfigurationAsync, vm.ReconcileAsync, vm.InstallAsync, vm.ArchiveHistoryAsync })
+        foreach (var action in new Func<Task>[] { () => vm.CommandAsync("Resume"), vm.ReconnectAsync, vm.SaveConfigurationAsync, vm.ReconcileAsync, vm.InstallAsync })
             await vm.RunAsync(action);
         vm.Emit(); Check(probe.Writes == writes, "stale actions fail at VM boundary before any application write");
         probe.Read = null; await vm.PauseAsync();

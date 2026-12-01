@@ -23,9 +23,3 @@ public interface IParcelHistoryBatchApplication
 {
     Task<ParcelHistoryBatch> ReadHistoryBatchAsync(ParcelHistorySelection selection, long beforeSequence, int limit, CancellationToken token);
 }
-public interface IParcelConfigurationDraftApplication
-{
-    Task<string> ConfigurationEditorHashAsync(long expectedRevision);
-    Task<StartupSavedDraft?> ReadEditorDraftAsync();
-    Task<StartupSavedDraft> SaveEditorDraftAsync(string expectedConfigurationHash, string? expectedDraftHash, StartupEditorState editor);
-}

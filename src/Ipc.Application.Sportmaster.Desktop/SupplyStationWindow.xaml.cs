@@ -214,8 +214,7 @@ public partial class SupplyStationWindow : Window
                 !(ConfirmOwnerExit?.Invoke(ViewModel.ExitImpact(activationRequested)) ?? ConfirmStationExit())) { RestoreAfterClose(); return; }
             var dirtyWindows = affected.Where(x => !x.closed && windows.Contains(x) && ConfigurationCloseGuard.HasUnsaved(x.ViewModel, x.maintenance)).ToArray();
             var dirty = dirtyWindows.Length;
-            if (dirty != 0 && !(ConfirmDiscardDrafts?.Invoke(dirty) ?? await ConfigurationCloseGuard.ReviewUnsavedAsync(ManagementDialogOwner, dirty,
-                dirty == 1 ? dirtyWindows[0].ViewModel.SaveIncompleteEditorAsync : null, UiText.Get("Common.Close"))))
+            if (dirty != 0 && !(ConfirmDiscardDrafts?.Invoke(dirty) ?? ConfigurationCloseGuard.ConfirmDiscard(ManagementDialogOwner, dirty)))
             {
                 ViewModel.Message = "已取消退出，当前输入已保留。";
                 RestoreAfterClose(); return;

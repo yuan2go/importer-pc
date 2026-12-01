@@ -2132,5 +2132,5 @@
   <sys:String x:Key="Management.RecoveryCanRetry" xml:space="preserve">Предыдущий сброс не завершён. Можно начать заново.</sys:String>
   <sys:String x:Key="Management.LogAccessEnded" xml:space="preserve">Доступ к управлению завершён. Откройте его снова для просмотра журналов.</sys:String>
   <sys:String x:Key="Settings.PackageHashInvalid" xml:space="preserve">Введите SHA256 пакета из 64 шестнадцатеричных символов.</sys:String>
-  <sys:String x:Key="Settings.DraftSourceChanged" xml:space="preserve">Версия настроек изменилась. Введённые данные и черновик сохранены. Перед сохранением перечитайте и сравните настройки.</sys:String>
+  <sys:String x:Key="Settings.DiscardWindowChanges" xml:space="preserve">Несохранённые изменения в окнах: {0}. Отменить изменения и продолжить?</sys:String>
 </ResourceDictionary>

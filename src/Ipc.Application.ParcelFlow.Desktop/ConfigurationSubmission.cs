@@ -130,10 +130,6 @@ public partial class ParcelViewModel
             savedEditorSignature = submissionEditorSignature; savedCandidate = submissionEditorDocument; configurationReviewBaseline = submitted.Candidate;
             Changed(nameof(HasUnsavedConfiguration));
             draftConfigurationRevision = result.Revision; Changed(nameof(DraftRevisionState));
-            // The new draft hash comes from the same Application authority, never a UI file read.
-            if (application is IParcelConfigurationDraftApplication access)
-                try { editorConfigurationHash = await ServiceAsync(() => access.ConfigurationEditorHashAsync(result.Revision)); }
-                catch (Exception) { editorConfigurationHash = null; }
         }
         validationState = configurationSubmissionDetail;
         NotifyConfigurationReview(); Changed(nameof(ConfigurationEditorState)); Changed(nameof(ParameterConfigurationSummary)); Message = validationState; return result;

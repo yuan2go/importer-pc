@@ -158,15 +158,6 @@ internal static class OperationsDispatch
             case "ICameraReadRounds.CloseUnsentDebugRoundAsync/1":
                 if (args.Length != 1) throw new InvalidDataException("命令参数数量无效。");
                 return await ((ICameraReadRounds)application).CloseUnsentDebugRoundAsync(Arg<CloseUnsentDebugRound>(args, 0), token).ConfigureAwait(false);
-            case "IParcelConfigurationDraftApplication.ConfigurationEditorHashAsync/1":
-                if (args.Length != 1) throw new InvalidDataException("命令参数数量无效。");
-                return await ((IParcelConfigurationDraftApplication)application).ConfigurationEditorHashAsync(Arg<long>(args, 0)).ConfigureAwait(false);
-            case "IParcelConfigurationDraftApplication.ReadEditorDraftAsync/0":
-                if (args.Length != 0) throw new InvalidDataException("命令参数数量无效。");
-                return await ((IParcelConfigurationDraftApplication)application).ReadEditorDraftAsync().ConfigureAwait(false);
-            case "IParcelConfigurationDraftApplication.SaveEditorDraftAsync/3":
-                if (args.Length != 3) throw new InvalidDataException("命令参数数量无效。");
-                return await ((IParcelConfigurationDraftApplication)application).SaveEditorDraftAsync(Arg<string>(args, 0), Arg<string?>(args, 1), Arg<StartupEditorState>(args, 2)).ConfigureAwait(false);
             case "IRuntimeDiagnosticsControl.DiagnosticSettingsAsync/0":
                 if (args.Length != 0) throw new InvalidDataException("命令参数数量无效。");
                 return await ((IRuntimeDiagnosticsControl)application).DiagnosticSettingsAsync().ConfigureAwait(false);

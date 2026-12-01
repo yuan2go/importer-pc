@@ -36,7 +36,6 @@
  <Compile Include="../../src/Ipc.Application.ParcelFlow.Desktop/CapabilityEditing.cs" Link="Client/CapabilityEditing.cs"/>
  <Compile Include="../../src/Ipc.Application.ParcelFlow.Desktop/StartupConfigurationDraft.cs" Link="Client/StartupConfigurationDraft.cs"/>
  <Compile Include="../../src/Ipc.Application.ParcelFlow.Desktop/StartupSiteTemplates.cs" Link="Client/StartupSiteTemplates.cs"/>
- <Compile Include="../../src/Ipc.Application.ParcelFlow.Desktop/PersistentConfigurationDrafts.cs" Link="Client/PersistentConfigurationDrafts.cs"/>
  <Compile Include="../../src/Ipc.Desktop/DesktopLaunchOptions.cs" Link="Client/DesktopLaunchOptions.cs"/>
  <Compile Include="../../src/Ipc.Application.Sportmaster.Desktop/OperatorWorkspacePresentation.cs" Link="Client/OperatorWorkspacePresentation.cs"/>
  <Compile Include="../../src/Ipc.Application.Sportmaster.Desktop/CameraAcquisitionPresentation.cs" Link="Client/CameraAcquisitionPresentation.cs"/>

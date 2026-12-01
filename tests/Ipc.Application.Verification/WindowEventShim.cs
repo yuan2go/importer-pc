@@ -104,7 +104,6 @@ namespace Ipc.Application.ParcelFlow.Desktop
         public static bool ConfirmExit(System.Windows.Window owner, string impact) => true;
         public static bool HasUnsaved(ParcelViewModel vm, MaintenancePage page) => vm.HasUnsavedConfiguration;
         public static bool ConfirmDiscard(System.Windows.Window window, int count) => false;
-        public static Task<bool> ReviewUnsavedAsync(System.Windows.Window window, int count, Func<Task>? save, string action) => Task.FromResult(false);
     }
     public class SoftwareLogControl(Ipc.Application.Contracts.IWorkstationAdministration service) : System.Windows.FrameworkElement { public Ipc.Application.Contracts.IWorkstationAdministration Service { get; } = service; public event EventHandler<string>? OperationRequested { add { } remove { } } public Task ShowOperationAsync(string id) => Task.CompletedTask; public Task SuspendAndDrainAsync() => Task.CompletedTask; public void ResumeAfterCancelledClose() { } }
     public class HistoryPage { public bool TechnicalLogNavigation { get; set; } public bool TechnicalMaintenance { get; set; } public object? DataContext { get; set; } public event EventHandler<string>? LogsRequested { add { } remove { } } public void ShowTaskDetails() { } }

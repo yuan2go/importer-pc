@@ -101,7 +101,7 @@ static class SmParameters
         await using var app = new ParcelRuntime(launch,new SportmasterFlow(),new P0SimulationFactory(launch)) { RuntimeIdentityPreflight=()=>{} };
         await app.StartAsync(default); await ManagementModeFixture.Authorize(app);
         var vm = new ParcelViewModel(app,"参数","合成验证"); await vm.RefreshAsync(); await vm.LoadCapabilitiesAsync(); vm.LoadWindowPreference("sportmaster");
-        Check(vm.Snapshot!.AutomaticCleanup is { Enabled:false,NextCheck:null,State:"未启用自动清理" } && vm.AutomaticCleanupStatusText.Contains("未启用"), "disabled cleanup is projected as off, without a fictitious next execution");
+        Check(vm.Snapshot!.AutomaticCleanup is { Enabled:false,NextCheck:null,State:"未启用自动清理" } && vm.AutomaticCleanupStatusText.Contains(Ipc.Presentation.Wpf.UiText.Get("Runtime.CleanupDisabled"), StringComparison.Ordinal), "disabled cleanup is projected as off, without a fictitious next execution");
         var revision=vm.Snapshot.Configuration.Revision;
         await app.ExitManagementModeAsync(); await vm.RefreshManagementModeAsync();
         vm.SmPreferences.CueVolume=40;

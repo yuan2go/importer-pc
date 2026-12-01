@@ -38,14 +38,15 @@ public sealed class LocalizationTests
             }
         }
 
+        foreach (var state in Enum.GetNames<ParcelState>().Append("All"))
+            Assert.IsTrue(dictionaries[0].ContainsKey("HistoryState." + state), state);
+
+        // These four installer controls show all three languages before one is selected.
+        string[] trilingualPicker = ["Installer.LanguageTitle", "Installer.LanguagePrompt", "Installer.CancelTrilingual", "Installer.ContinueTrilingual"];
         foreach (var dictionary in dictionaries.Skip(1))
-        {
-            foreach (var state in Enum.GetNames<ParcelState>().Append("All"))
-                Assert.IsFalse(Regex.IsMatch(dictionary["HistoryState." + state], @"[\u3400-\u9fff]"), state);
-            foreach (var key in dictionary.Keys.Where(key => key.StartsWith("HistoryRounds.", StringComparison.Ordinal) ||
-                key.StartsWith("Window.", StringComparison.Ordinal)))
-                Assert.IsFalse(Regex.IsMatch(dictionary[key], @"[\u3400-\u9fff]"), key);
-        }
+            foreach (var (key, value) in dictionary)
+                if (!trilingualPicker.Contains(key, StringComparer.Ordinal))
+                    Assert.IsFalse(Regex.IsMatch(value, @"[\u3400-\u9fff]"), key);
 
         var russian = dictionaries[Array.FindIndex(WorkstationLocalizationManager.Languages.ToArray(), language => language.Code == "ru-RU")];
         foreach (var key in russian.Keys.Where(key => key.StartsWith("Field.", StringComparison.Ordinal) ||
@@ -68,6 +69,20 @@ public sealed class LocalizationTests
 
         static int[] Arguments(string value) => Regex.Matches(value, @"(?<!\{)\{(\d+)(?:[,:}])")
             .Select(match => int.Parse(match.Groups[1].Value, CultureInfo.InvariantCulture)).Order().ToArray();
+    }
+
+    [STATestMethod]
+    public void CommercialCopyExcludesAuditJargon()
+    {
+        _ = System.Windows.Application.Current ?? new System.Windows.Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+        var chinese = WorkstationLocalizationManager.Languages.Single(language => language.Code == "zh-CN");
+        var dictionary = new ResourceDictionary { Source = chinese.ResourceUri };
+        string[] banned = ["状态已失效", "状态已过期", "保存回执", "当前责任条件", "原库存", "原件保留", "原文件保留", "不代表", "不表示", "核对原"];
+        var violations = (from key in dictionary.Keys.Cast<string>()
+            from phrase in banned
+            where ((string)dictionary[key]).Contains(phrase, StringComparison.Ordinal)
+            select $"{key}: {phrase}").ToArray();
+        Assert.HasCount(0, violations, string.Join(Environment.NewLine, violations));
     }
 
     [STATestMethod]

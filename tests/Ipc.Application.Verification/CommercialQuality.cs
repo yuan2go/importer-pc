@@ -67,7 +67,7 @@ static class CommercialQuality
         await using var app = await Open(config, Path.Combine(root, "freshness"));
         await Wait(app, s => s.Availability?.Admit == true);
         var probe = new SnapshotReadFixture.SnapshotProbe(app); var vm = new ParcelViewModel(probe, "classic", "sportmaster");
-        await vm.RefreshAsync(); Check(vm.CanAdmit && vm.Snapshot!.State == "Ready" && vm.Status == "作业就绪", "real initial snapshot ready");
+        await vm.RefreshAsync(); Check(vm.CanAdmit && vm.Snapshot!.State == "Ready" && vm.Status == Ipc.Presentation.Wpf.UiText.Get("Work.StatusReady"), "real initial snapshot ready");
         probe.Read = () => Task.FromException<ParcelSnapshot>(new IOException("synthetic read failure"));
         await vm.RunAsync(vm.RefreshAsync);
         Check(!vm.Fresh && !vm.CanAdmit && !vm.CanResume && !vm.CanConfigure && !vm.Health.Contains("就绪"), "failed read invalidates freshness, health and new actions");

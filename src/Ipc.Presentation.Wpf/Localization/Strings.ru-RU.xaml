@@ -1911,4 +1911,22 @@
   <sys:String x:Key="Settings.ChangeActivation" xml:space="preserve">Когда применяется</sys:String>
   <sys:String x:Key="Management.MinutesLeft" xml:space="preserve">Осталось минут доступа: {0}</sys:String>
   <sys:String x:Key="Settings.BusinessReadOnly" xml:space="preserve">Рабочие параметры только для чтения</sys:String>
+  <sys:String x:Key="Ops.BackupAndRestore" xml:space="preserve">Резервное копирование и восстановление</sys:String>
+  <sys:String x:Key="Ops.BackupAndRestoreHelp" xml:space="preserve">Создайте, проверьте, экспортируйте или удалите полную копию. Восстановление доступно в автономном обслуживании.</sys:String>
+  <sys:String x:Key="Ops.BackupNow" xml:space="preserve">Создать копию</sys:String>
+  <sys:String x:Key="Ops.ChooseBackupDirectory" xml:space="preserve">Изменить папку…</sys:String>
+  <sys:String x:Key="Ops.BackupPausing" xml:space="preserve">Станция приостанавливается. Копирование начнётся после завершения текущих операций.</sys:String>
+  <sys:String x:Key="Ops.ActiveExceptions" xml:space="preserve">Исключения для проверки</sys:String>
+  <sys:String x:Key="Ops.RecoverLeft" xml:space="preserve">Снять блокировку слева</sys:String>
+  <sys:String x:Key="Ops.RecoverRight" xml:space="preserve">Снять блокировку справа</sys:String>
+  <sys:String x:Key="Ops.ConfirmRestoreHandoff" xml:space="preserve">Подтвердить передачу после восстановления</sys:String>
+  <sys:String x:Key="BackupSet.Directory" xml:space="preserve">Папка полных резервных копий</sys:String>
+  <sys:String x:Key="BackupSet.Time" xml:space="preserve">Время</sys:String>
+  <sys:String x:Key="BackupSet.Size" xml:space="preserve">Размер (байт)</sys:String>
+  <sys:String x:Key="BackupSet.Status" xml:space="preserve">Целостность</sys:String>
+  <sys:String x:Key="BackupSet.ExportTo" xml:space="preserve">Экспортировать в…</sys:String>
+  <sys:String x:Key="BackupSet.Delete" xml:space="preserve">Удалить…</sys:String>
+  <sys:String x:Key="BackupSet.InspectExport" xml:space="preserve">Проверить исходный экспорт</sys:String>
+  <sys:String x:Key="BackupSet.InspectDeletion" xml:space="preserve">Проверить исходное удаление</sys:String>
+  <sys:String x:Key="BackupSet.ContinueDeletion" xml:space="preserve">Продолжить исходное удаление…</sys:String>
 </ResourceDictionary>

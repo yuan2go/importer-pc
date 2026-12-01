@@ -1911,4 +1911,22 @@ Startup configuration · {3}</sys:String>
   <sys:String x:Key="Settings.ChangeActivation" xml:space="preserve">When it applies</sys:String>
   <sys:String x:Key="Management.MinutesLeft" xml:space="preserve">{0} minutes of access remaining</sys:String>
   <sys:String x:Key="Settings.BusinessReadOnly" xml:space="preserve">Business parameters are read-only</sys:String>
+  <sys:String x:Key="Ops.BackupAndRestore" xml:space="preserve">Backup and restore</sys:String>
+  <sys:String x:Key="Ops.BackupAndRestoreHelp" xml:space="preserve">Create, verify, export or delete a complete backup. Restore from offline maintenance.</sys:String>
+  <sys:String x:Key="Ops.BackupNow" xml:space="preserve">Back up now</sys:String>
+  <sys:String x:Key="Ops.ChooseBackupDirectory" xml:space="preserve">Change folder…</sys:String>
+  <sys:String x:Key="Ops.BackupPausing" xml:space="preserve">Pausing the workstation and waiting for active work to finish before backing up.</sys:String>
+  <sys:String x:Key="Ops.ActiveExceptions" xml:space="preserve">Exceptions to review</sys:String>
+  <sys:String x:Key="Ops.RecoverLeft" xml:space="preserve">Clear left position block</sys:String>
+  <sys:String x:Key="Ops.RecoverRight" xml:space="preserve">Clear right position block</sys:String>
+  <sys:String x:Key="Ops.ConfirmRestoreHandoff" xml:space="preserve">Confirm restore handoff</sys:String>
+  <sys:String x:Key="BackupSet.Directory" xml:space="preserve">Complete backup folder</sys:String>
+  <sys:String x:Key="BackupSet.Time" xml:space="preserve">Time</sys:String>
+  <sys:String x:Key="BackupSet.Size" xml:space="preserve">Size (bytes)</sys:String>
+  <sys:String x:Key="BackupSet.Status" xml:space="preserve">Integrity</sys:String>
+  <sys:String x:Key="BackupSet.ExportTo" xml:space="preserve">Export to…</sys:String>
+  <sys:String x:Key="BackupSet.Delete" xml:space="preserve">Delete…</sys:String>
+  <sys:String x:Key="BackupSet.InspectExport" xml:space="preserve">Check original export</sys:String>
+  <sys:String x:Key="BackupSet.InspectDeletion" xml:space="preserve">Check original deletion</sys:String>
+  <sys:String x:Key="BackupSet.ContinueDeletion" xml:space="preserve">Continue original deletion…</sys:String>
 </ResourceDictionary>

@@ -52,9 +52,9 @@ public sealed partial class OperationsWorkspaceControl : UserControl
     StationDebugControl? debug;
     SoftwareLogControl? logs;
     FrameworkElement? maintenance;
-    HistoryPage? responsibilities;
     string? pendingBackup, latestBackupDirectory;
-    Button? backupAction;
+    Button? backupAction, resumeAction, recoverLeft, recoverRight, recoverRestore;
+    Border? activeExceptions;
     readonly TextBox backupOutcome = new() { MaxHeight = 120 };
     CancellationTokenSource? diagnosticExport;
     string authorizationLabelKey = "Ops.ReadOnly";
@@ -174,7 +174,6 @@ public sealed partial class OperationsWorkspaceControl : UserControl
         enterDebug.Click += async (_, _) => await Run(BeginDebug);
         leaveDebug.Click += async (_, _) => await Run(EndDebug);
         parameters.DiagnosticsRequested += (_, _) => Navigate("debug");
-        parameters.CompleteBackupAsync = Backup; parameters.ManageBackupSetsAsync = BackupSets;
         model.RequestRetentionAsync = offline;
         timer.Tick += (_, _) => { if (!polling && !closing) refresh = Refresh(); };
         timer.Start(); ShowPage(selected);
@@ -268,6 +267,7 @@ public sealed partial class OperationsWorkspaceControl : UserControl
         {
             acting = false;
             foreach (var button in actionButtons) button.IsEnabled = !closing;
+            UpdateMaintenanceState();
             enterDebug.IsEnabled = !closing && !workspace && model.Fresh && model.IsManagementMode;
             leaveDebug.IsEnabled = !closing && workspace;
         }
@@ -340,7 +340,7 @@ public sealed partial class OperationsWorkspaceControl : UserControl
             technicalFailure.Text = DiagnosticText.Protect(error.ToString());
             Lock();
         }
-        finally { polling = false; }
+        finally { polling = false; UpdateMaintenanceState(); }
     }
     void Lock()
     {
@@ -473,66 +473,54 @@ public sealed partial class OperationsWorkspaceControl : UserControl
     {
         var body = new StackPanel { Margin = new(24, 8, 24, 16) };
 
-        StackPanel Group(string titleKey, string id, bool danger = false, bool showFaultGuide = false)
-        {
-            var content = new StackPanel();
-            var heading = Text("");
-            WorkstationLocalizationManager.Bind(heading, TextBlock.TextProperty, titleKey);
-            heading.FontSize = UiTypography.Position;
-            heading.FontWeight = UiTypography.Emphasis;
-            if (danger) heading.SetResourceReference(TextBlock.ForegroundProperty, "Danger");
-            FrameworkElement header = heading;
-            if (showFaultGuide)
-            {
-                var faultGuide = new Button { MinHeight = 44, Margin = new(0), VerticalAlignment = VerticalAlignment.Center };
-                WorkstationLocalizationManager.Bind(faultGuide, ContentControl.ContentProperty, "Field.FaultGuide");
-                AutomationProperties.SetAutomationId(faultGuide, "Settings.FaultGuide");
-                faultGuide.Click += (_, _) => { if (Window.GetWindow(this) is { } owner) FaultQuickReferenceWindow.Open(owner); };
-                var headerRow = new DockPanel();
-                DockPanel.SetDock(faultGuide, Dock.Right);
-                headerRow.Children.Add(faultGuide);
-                headerRow.Children.Add(heading);
-                header = headerRow;
-            }
-            var divider = new Border { Child = header, BorderThickness = new(0, 0, 0, 1), Padding = new(0, 0, 0, 4),
-                Margin = new(4, 0, 4, 4) };
-            divider.SetResourceReference(Border.BorderBrushProperty, "Line");
-            content.Children.Add(divider);
-
-            var card = new Border { Child = content, Padding = new(12, 6, 12, 6), Margin = new(0, 0, 0, 6) };
-            card.SetResourceReference(StyleProperty, danger ? "OperationsDangerCard" : "WorkstationCard");
-            AutomationProperties.SetAutomationId(card, id);
-            body.Children.Add(card);
-            return content;
-        }
-
         Button MaintenanceAction(string id, string key, Func<Task> run)
         {
-            var button = Action(id, UiText.Get(key), run);
+            var button = Action(id, "", run);
             WorkstationLocalizationManager.Bind(button, ContentControl.ContentProperty, key);
             return button;
         }
-        void AddTile(UniformGrid grid, Button action, string detailKey)
+
+        Border Card(Panel parent, string id, StackPanel content, bool danger = false)
         {
-            action.ClearValue(MinHeightProperty);
-            action.ClearValue(MarginProperty);
-            WorkstationLocalizationManager.Bind(action, TagProperty, detailKey);
-            WorkstationLocalizationManager.Bind(action, AutomationProperties.HelpTextProperty, detailKey);
-            action.SetResourceReference(StyleProperty, "OperationsMaintenanceAction");
-            grid.Children.Add(action);
+            var card = new Border { Child = content, Padding = new(16, 10, 16, 10), Margin = new(0, 0, 8, 8) };
+            card.SetResourceReference(StyleProperty, danger ? "OperationsDangerCard" : "WorkstationCard");
+            AutomationProperties.SetAutomationId(card, id);
+            parent.Children.Add(card);
+            return card;
         }
 
-        var daily = Group("Ops.RoutineMaintenance", "Operations.Maintenance.Daily", showFaultGuide: true);
-        var dailyActions = new UniformGrid { Columns = 4 };
-        dailyActions.SizeChanged += (_, args) => dailyActions.Columns = args.NewSize.Width < 760 ? 2 : 4;
-        daily.Children.Add(dailyActions);
-        backupAction = MaintenanceAction("CreateBackup", pendingBackup is null ? "Ops.CreateBackup" : "Ops.BackupResult", Backup);
-        AutomationProperties.SetAutomationId(backupAction, "CompleteBackup.Operations");
-        var cancelExport = new Button { MinHeight = 44, Visibility = Visibility.Collapsed };
+        TextBlock Copy(StackPanel content, string key, bool heading = false)
+        {
+            var text = Text("");
+            WorkstationLocalizationManager.Bind(text, TextBlock.TextProperty, key);
+            if (heading) { text.FontSize = UiTypography.Position; text.FontWeight = UiTypography.Emphasis; }
+            content.Children.Add(text);
+            return text;
+        }
+
+        var exceptions = new StackPanel();
+        activeExceptions = Card(body, "Operations.Maintenance.ActiveExceptions", exceptions, danger: true);
+        AutomationProperties.SetLiveSetting(activeExceptions, AutomationLiveSetting.Polite);
+        Copy(exceptions, "Ops.ActiveExceptions", heading: true);
+        var links = new WrapPanel { Margin = new(0, 6, 0, 0) };
+        exceptions.Children.Add(links);
+        recoverLeft = MaintenanceAction("Maintenance.RecoverLeft", "Ops.RecoverLeft", () => ConfirmRemotePositionRecovery("left"));
+        recoverRight = MaintenanceAction("Maintenance.RecoverRight", "Ops.RecoverRight", () => ConfirmRemotePositionRecovery("right"));
+        recoverRestore = MaintenanceAction("Maintenance.ConfirmRestore", "Ops.ConfirmRestoreHandoff", ConfirmRestoreHandoff);
+        links.Children.Add(recoverLeft); links.Children.Add(recoverRight); links.Children.Add(recoverRestore);
+
+        var routine = new UniformGrid { Columns = 3 };
+        routine.SizeChanged += (_, args) => routine.Columns = args.NewSize.Width < 760 ? 1 : 3;
+        body.Children.Add(routine);
+        var diagnostics = new StackPanel();
+        Card(routine, "Operations.Maintenance.Diagnostics", diagnostics);
+        Copy(diagnostics, "Ops.ExportDiagnostics", heading: true);
+        Copy(diagnostics, "Ops.ExportHelp");
+        var cancelExport = new Button { MinHeight = 44, Visibility = Visibility.Collapsed, HorizontalAlignment = HorizontalAlignment.Left };
         WorkstationLocalizationManager.Bind(cancelExport, ContentControl.ContentProperty, "History.CancelExport");
         AutomationProperties.SetAutomationId(cancelExport, "Operations.CancelDiagnosticExport");
         cancelExport.Click += (_, _) => { diagnosticExport?.Cancel(); cancelExport.IsEnabled = false; model.Message = UiText.Get("Ops.CancelExporting"); };
-        AddTile(dailyActions, MaintenanceAction("ExportDiagnostics", "Ops.ExportDiagnostics", async () =>
+        diagnostics.Children.Add(MaintenanceAction("ExportDiagnostics", "Ops.ExportDiagnostics", async () =>
         {
             await model.RequireManagementModeAsync();
             var picker = new SaveFileDialog { Filter = UiText.Get("Ops.DiagnosticsFile") + "|*.zip", FileName = "station-diagnostics-" + DateTime.Now.ToString("yyyyMMdd-HHmmss") + ".zip" };
@@ -542,67 +530,47 @@ public sealed partial class OperationsWorkspaceControl : UserControl
             model.Message = UiText.Get("Ops.Exporting");
             try
             {
-                var result = await ((IDiagnosticPackageApplication)model.Application).ExportDiagnosticPackageReportAsync(picker.FileName, cancellation.Token);
+                var result = await model.ServiceAsync(() => ((IDiagnosticPackageApplication)model.Application).ExportDiagnosticPackageReportAsync(picker.FileName, cancellation.Token));
                 model.Message = result.Status + " · " + result.Path + "\n" + string.Join("\n", result.Notices);
             }
             finally { diagnosticExport = null; cancelExport.Visibility = Visibility.Collapsed; }
-        }), "Ops.ExportHelp");
-        AddTile(dailyActions, backupAction, "Ops.BackupPauseHint");
-        AddTile(dailyActions, MaintenanceAction("ManageBackups", "Ops.ManageBackups", BackupSets), "Ops.BackupHelp");
-        AddTile(dailyActions, MaintenanceAction("ResumeSupply", "Ops.ResumeSupplyAction", async () =>
+        }));
+        diagnostics.Children.Add(cancelExport);
+
+        var backup = new StackPanel();
+        Card(routine, "Operations.Maintenance.Backups", backup);
+        Copy(backup, "Ops.BackupAndRestore", heading: true);
+        Copy(backup, "Ops.BackupAndRestoreHelp");
+        backupAction = MaintenanceAction("CreateBackup", pendingBackup is null ? "Ops.BackupNow" : "Ops.ViewBackupResult", Backup);
+        AutomationProperties.SetAutomationId(backupAction, "CompleteBackup.Operations");
+        var backupButtons = new WrapPanel();
+        backupButtons.Children.Add(backupAction);
+        backupButtons.Children.Add(MaintenanceAction("ManageBackups", "Ops.ManageBackups", BackupSets));
+        backupButtons.Children.Add(MaintenanceAction("ChooseBackupDirectory", "Ops.ChooseBackupDirectory", ChooseBackupDirectory));
+        backup.Children.Add(backupButtons);
+        backupOutcome.Visibility = Visibility.Collapsed;
+        backupOutcome.TextChanged += (_, _) => backupOutcome.Visibility = string.IsNullOrWhiteSpace(backupOutcome.Text) ? Visibility.Collapsed : Visibility.Visible;
+        backup.Children.Add(backupOutcome);
+
+        var supply = new StackPanel();
+        Card(routine, "Operations.Maintenance.Supply", supply);
+        Copy(supply, "Ops.ResumeSupplyAction", heading: true);
+        Copy(supply, "Ops.ResumeSupplyHelp");
+        resumeAction = MaintenanceAction("ResumeSupply", "Ops.ResumeSupplyAction", async () =>
         {
             await model.RequireManagementModeAsync();
             await model.CommandAsync("Resume");
             await model.RefreshAsync();
-        }), "Ops.ResumeSupplyHelp");
-        cancelExport.HorizontalAlignment = HorizontalAlignment.Left;
-        daily.Children.Add(cancelExport);
-        daily.Children.Add(backupOutcome);
-        var original = new TextBox { IsReadOnly = true, TextWrapping = TextWrapping.Wrap, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, MaxHeight = 160 };
-        original.SetBinding(TextBox.TextProperty, new Binding(nameof(model.BackupStatusText)) { Source = model, Mode = BindingMode.OneWay });
-        var backupPlan = new Expander { Content = original, Margin = new(4, 4, 4, 0) };
-        WorkstationLocalizationManager.Bind(backupPlan, HeaderedContentControl.HeaderProperty, "Ops.BackupPlan");
-        daily.Children.Add(backupPlan);
+        });
+        supply.Children.Add(resumeAction);
 
-        var responsibility = Group("Ops.ReviewWork", "Operations.Maintenance.Responsibilities");
-        var laneActions = new UniformGrid { Columns = 2 };
-        responsibility.Children.Add(laneActions);
-        AddTile(laneActions, MaintenanceAction("ReviewLeftRequest", "Ops.ReviewLeft", () => ConfirmRemotePositionRecovery("left")), "Ops.ReviewRequestHelp");
-        AddTile(laneActions, MaintenanceAction("ReviewRightRequest", "Ops.ReviewRight", () => ConfirmRemotePositionRecovery("right")), "Ops.ReviewRequestHelp");
-        var responsibilityActions = new UniformGrid { Columns = 3 };
-        responsibilityActions.SizeChanged += (_, args) => responsibilityActions.Columns = args.NewSize.Width < 680 ? 2 : 3;
-        responsibility.Children.Add(responsibilityActions);
-        AddTile(responsibilityActions, MaintenanceAction("ReviewRestoration", "Ops.ReviewRestore", () =>
-        {
-            parameters.ShowTechnicalTool(MaintenanceTool.RestoreHandoff);
-            page.Content = parameters;
-            return Task.CompletedTask;
-        }), "Ops.ReviewRestoreHelp");
-        AddTile(responsibilityActions, MaintenanceAction("ReviewExceptions", "Ops.ReviewExceptions", async () =>
-        {
-            await model.RequireManagementModeAsync(); await model.EnsureMaintenanceLoadedAsync();
-            parameters.ShowTechnicalTool(MaintenanceTool.Recovery); page.Content = parameters;
-        }), "Ops.ReviewExceptionsHelp");
-        AddTile(responsibilityActions, MaintenanceAction("TraceTask", "Ops.TraceTask", async () =>
-        {
-            await model.RequireManagementModeAsync();
-            if (responsibilities is null)
-            {
-                responsibilities = new HistoryPage { DataContext = model };
-                responsibilities.LogsRequested += async (_, id) =>
-                {
-                    Navigate("logs"); logs ??= CreateLogs(); await logs.ShowOperationAsync(id);
-                };
-            }
-            await model.OpenHistoryAsync(); page.Content = responsibilities;
-        }), "Ops.TraceTaskHelp");
-
-        var danger = Group("Ops.OfflineMaintenanceGroup", "DangerZoneCard", danger: true);
-        var offlineNotice = new TextBox { IsTabStop = true };
+        var danger = new StackPanel();
+        Card(body, "DangerZoneCard", danger, danger: true);
+        Copy(danger, "Ops.OfflineMaintenanceGroup", heading: true).SetResourceReference(TextBlock.ForegroundProperty, "OperatorDanger");
+        var offlineNotice = new TextBox { IsTabStop = true, TextWrapping = TextWrapping.Wrap, Margin = new(4, 0, 4, 4) };
         WorkstationLocalizationManager.Bind(offlineNotice, TextBox.TextProperty, "Ops.OfflineMaintenanceNotice");
         offlineNotice.SetResourceReference(StyleProperty, "ReadonlyValue");
-        offlineNotice.Margin = new(4, 0, 4, 4);
-        offlineNotice.SetResourceReference(TextBlock.ForegroundProperty, "Danger");
+        offlineNotice.SetResourceReference(TextBlock.ForegroundProperty, "OperatorDanger");
         danger.Children.Add(offlineNotice);
         var openOffline = MaintenanceAction("Maintenance.Offline", "Ops.OpenOfflineAction", offline);
         openOffline.HorizontalAlignment = HorizontalAlignment.Left;
@@ -612,36 +580,96 @@ public sealed partial class OperationsWorkspaceControl : UserControl
         WorkstationLocalizationManager.Bind(openOffline, AutomationProperties.HelpTextProperty, "Ops.OfflineMaintenanceScope");
         openOffline.SetResourceReference(StyleProperty, "OperationsOfflineAction");
         danger.Children.Add(openOffline);
+        UpdateMaintenanceState();
         return new ScrollViewer { Content = body, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
     }
+
+    void UpdateMaintenanceState()
+    {
+        if (activeExceptions is null) return;
+        var snapshot = model.Fresh && HasConfirmedGrant ? model.Snapshot : null;
+        bool NeedsRemoteReview(string position)
+        {
+            var lane = snapshot?.Positions?.FirstOrDefault(item => item.Id == position);
+            if (lane?.Arrival is not { TargetOperation: { } id } arrival || snapshot is null) return false;
+            return snapshot.Operations.FirstOrDefault(item => item.Id == id) is { } operation
+                ? operation.State == ParcelState.WcsUnknown
+                : arrival.RecoveryReason is not null;
+        }
+        var left = NeedsRemoteReview("left");
+        var right = NeedsRemoteReview("right");
+        var restore = snapshot?.BlockingReasons.Any(reason => reason.StartsWith("RestoreHandoffRequired", StringComparison.Ordinal)) == true;
+        recoverLeft!.Visibility = left ? Visibility.Visible : Visibility.Collapsed;
+        recoverRight!.Visibility = right ? Visibility.Visible : Visibility.Collapsed;
+        recoverRestore!.Visibility = restore ? Visibility.Visible : Visibility.Collapsed;
+        activeExceptions.Visibility = left || right || restore ? Visibility.Visible : Visibility.Collapsed;
+        resumeAction!.IsEnabled = !acting && !closing && snapshot?.Paused == true;
+    }
+
+    string BackupDirectory()
+    {
+        var configuration = model.Snapshot?.Configuration.Effective ?? throw new InvalidOperationException(UiText.Get("Ops.BackupNotStarted"));
+        return latestBackupDirectory ?? configuration.BackupSchedule?.Directory ?? ConfigurationPolicyDraft.DefaultBackupDirectory(configuration.ApplicationId);
+    }
+
+    async Task ChooseBackupDirectory()
+    {
+        await model.RequireManagementModeAsync();
+        if (pendingBackup is not null) { await InspectPendingBackup(); return; }
+        var picker = new OpenFolderDialog { Title = UiText.Get("Ops.ChooseBackupDirectory") };
+        if (Directory.Exists(BackupDirectory())) picker.InitialDirectory = BackupDirectory();
+        if (picker.ShowDialog(Window.GetWindow(this)) != true) return;
+        InstallationIdentity.RequireExternalFilePath(picker.FolderName);
+        latestBackupDirectory = picker.FolderName;
+        backupOutcome.Text = UiText.Get("Ops.BackupTarget") + latestBackupDirectory;
+    }
+
     async Task Backup()
     {
         await model.RequireManagementModeAsync();
         if (pendingBackup is not null) { await InspectPendingBackup(); return; }
-        var picker = new SaveFileDialog { Filter = UiText.Get("Ops.BackupFile") + "|*.db", FileName = "station-" + DateTime.Now.ToString("yyyyMMdd-HHmmss") + ".db" };
-        if (picker.ShowDialog(Window.GetWindow(this)) != true) return;
-        if (MessageBox.Show(Window.GetWindow(this), UiText.Get("Ops.BackupConfirm"), UiText.Get("Advanced.CreateBackup"), MessageBoxButton.OKCancel, MessageBoxImage.Information, MessageBoxResult.Cancel) != MessageBoxResult.OK) return;
-        await model.PauseAsync("运维创建完整备份前暂停"); await model.RefreshAsync();
-        if (model.Snapshot?.Paused != true || !model.Fresh) throw new InvalidOperationException(UiText.Get("Ops.BackupNotStarted"));
-        pendingBackup = picker.FileName; latestBackupDirectory = Path.GetDirectoryName(pendingBackup);
+        var folder = BackupDirectory();
+        var destination = Path.Combine(folder, "station-" + DateTime.Now.ToString("yyyyMMdd-HHmmss") + "-" + Wire.Id()[..8] + ".db");
+        InstallationIdentity.RequireExternalFilePath(destination);
+        if (!model.Fresh || model.Snapshot is not { } initial) throw new InvalidOperationException(UiText.Get("Ops.BackupNotStarted"));
+        if (!initial.Paused)
+        {
+            model.Message = UiText.Get("Ops.BackupPausing");
+            await model.PauseAsync(UiText.Get("Ops.BackupPausing"));
+        }
+        var drain = System.Diagnostics.Stopwatch.StartNew();
+        do
+        {
+            await model.RefreshAsync();
+            if (model.Fresh && model.Snapshot is { Paused: true } snapshot && snapshot.RuntimeId == initial.RuntimeId &&
+                snapshot.Capacity is not { ExecutingRequests: > 0 } and not { ManagedExecutions: > 0 }) break;
+            if (drain.Elapsed >= TimeSpan.FromSeconds(8)) throw new InvalidOperationException(UiText.Get("Ops.BackupNotStarted"));
+            await Task.Delay(150);
+        } while (true);
+
+        pendingBackup = destination; latestBackupDirectory = folder;
         var action = backupAction!;
         WorkstationLocalizationManager.Bind(action, ContentControl.ContentProperty, "Ops.ViewBackupResult");
-        backupOutcome.Text = UiText.Get("Ops.BackupTarget") + pendingBackup + "\n" + UiText.Get("Ops.BackupWaiting");
+        backupOutcome.Text = UiText.Get("Ops.BackupTarget") + destination + "\n" + UiText.Get("Ops.BackupWaiting");
         try
         {
-            var receipt = await model.Application.BackupAsync(pendingBackup);
+            var receipt = await model.ServiceAsync(() => model.Application.BackupAsync(destination));
             model.Message = receipt.Status + " · " + receipt.Reason;
-            backupOutcome.Text = UiText.Get("Ops.BackupTarget") + pendingBackup + "\n" + model.Message;
-            if (receipt.Status is "BackupCreated" or "Rejected") { pendingBackup = null; WorkstationLocalizationManager.Bind(action, ContentControl.ContentProperty, "Ops.CreateBackup"); }
+            backupOutcome.Text = UiText.Get("Ops.BackupTarget") + destination + "\n" + model.Message;
+            if (receipt.Status is "BackupCreated" or "Rejected")
+            {
+                pendingBackup = null;
+                WorkstationLocalizationManager.Bind(action, ContentControl.ContentProperty, "Ops.BackupNow");
+            }
         }
         catch (MaintenanceNotStartedException error)
         {
-            backupOutcome.Text = UiText.Get("Ops.BackupTarget") + pendingBackup + "\n" + UiText.Get("Ops.BackupNotSubmitted") + DiagnosticText.Protect(error.Message);
-            pendingBackup = null; WorkstationLocalizationManager.Bind(action, ContentControl.ContentProperty, "Ops.CreateBackup"); throw;
+            backupOutcome.Text = UiText.Get("Ops.BackupTarget") + destination + "\n" + UiText.Get("Ops.BackupNotSubmitted") + DiagnosticText.Protect(error.Message);
+            pendingBackup = null; WorkstationLocalizationManager.Bind(action, ContentControl.ContentProperty, "Ops.BackupNow"); throw;
         }
         catch
         {
-            backupOutcome.Text = UiText.Get("Ops.BackupTarget") + pendingBackup + "\n" + UiText.Get("Ops.BackupUnconfirmed");
+            backupOutcome.Text = UiText.Get("Ops.BackupTarget") + destination + "\n" + UiText.Get("Ops.BackupUnconfirmed");
             throw;
         }
     }
@@ -664,7 +692,7 @@ public sealed partial class OperationsWorkspaceControl : UserControl
     async Task BackupSets()
     {
         await model.RequireManagementModeAsync();
-        var directory = latestBackupDirectory ?? model.Snapshot?.Configuration.Effective.BackupSchedule?.Directory ?? "D:\\";
+        var directory = BackupDirectory();
         new Ipc.Desktop.BackupSetsWindow((ICompleteBackupSetMaintenance)model.Application, directory) { Owner = Window.GetWindow(this) }.ShowDialog();
     }
     SoftwareLogControl CreateLogs()

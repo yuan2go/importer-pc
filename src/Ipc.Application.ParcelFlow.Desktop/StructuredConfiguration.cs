@@ -174,7 +174,7 @@ public sealed class ConfigurationPolicyDraft : INotifyPropertyChanged
         MaximumAgeMs = c.Weight.MaximumAgeMs.ToString(CultureInfo.InvariantCulture),
         WaitTimeoutMs = c.Weight.WaitTimeoutMs.ToString(CultureInfo.InvariantCulture),
         BackupEnabled = c.BackupSchedule is not null,
-        BackupDirectory = c.BackupSchedule?.Directory ?? (InstallationIdentity.IsTest ? Path.Combine(InstallationIdentity.TestDataArea, "backups", c.ApplicationId) : ProductDeploymentCatalog.Find(c.ApplicationId)?.UsesStrictWindowsStorage == true && WindowsStoragePaths.ProtectedAnchor is null ? Path.Combine(@"D:\ProgramData\ImporterPc", "backups", c.ApplicationId) : Path.Combine(WindowsStoragePaths.UserRoot, "backups", c.ApplicationId)),
+        BackupDirectory = c.BackupSchedule?.Directory ?? DefaultBackupDirectory(c.ApplicationId),
         BackupIntervalMinutes = c.BackupSchedule?.IntervalMinutes.ToString(CultureInfo.InvariantCulture) ?? SystemParameterDefaults.BackupIntervalMinutes.ToString(CultureInfo.InvariantCulture),
         BackupMaximumSets = c.BackupSchedule?.MaximumSets.ToString(CultureInfo.InvariantCulture) ?? SystemParameterDefaults.MaximumBackupSets.ToString(CultureInfo.InvariantCulture),
         UploadStrategy = c.Images?.Strategy ?? UploadStrategy.BeforeMain,
@@ -184,6 +184,11 @@ public sealed class ConfigurationPolicyDraft : INotifyPropertyChanged
     };
     internal static int Integer(string text, string label, int minimum, int maximum = int.MaxValue) => int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out var value) && value >= minimum && value <= maximum
         ? value : throw new InvalidOperationException(label + "须为" + minimum + "～" + maximum + "之间的整数");
+    public static string DefaultBackupDirectory(string applicationId) => InstallationIdentity.IsTest
+        ? Path.Combine(InstallationIdentity.TestDataArea, "backups", applicationId)
+        : Path.Combine(ProductDeploymentCatalog.Find(applicationId)?.UsesStrictWindowsStorage == true && WindowsStoragePaths.ProtectedAnchor is null
+            ? @"D:\ProgramData\ImporterPc" : WindowsStoragePaths.UserRoot, "backups", applicationId);
+
     internal ParcelBackupSchedule? BuildBackup()
     {
         if (!BackupEnabled) return null;

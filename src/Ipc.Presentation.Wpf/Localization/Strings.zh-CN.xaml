@@ -1911,4 +1911,22 @@
   <sys:String x:Key="Settings.ChangeActivation" xml:space="preserve">生效方式</sys:String>
   <sys:String x:Key="Management.MinutesLeft" xml:space="preserve">授权剩余 {0} 分钟</sys:String>
   <sys:String x:Key="Settings.BusinessReadOnly" xml:space="preserve">业务参数只读</sys:String>
+  <sys:String x:Key="Ops.BackupAndRestore" xml:space="preserve">备份与还原</sys:String>
+  <sys:String x:Key="Ops.BackupAndRestoreHelp" xml:space="preserve">创建完整备份。可核验、导出或删除备份，恢复请进入离线维护。</sys:String>
+  <sys:String x:Key="Ops.BackupNow" xml:space="preserve">立即备份</sys:String>
+  <sys:String x:Key="Ops.ChooseBackupDirectory" xml:space="preserve">更改目录…</sys:String>
+  <sys:String x:Key="Ops.BackupPausing" xml:space="preserve">正在暂停供包并等待在途工作完成，随后创建备份。</sys:String>
+  <sys:String x:Key="Ops.ActiveExceptions" xml:space="preserve">待核对的异常</sys:String>
+  <sys:String x:Key="Ops.RecoverLeft" xml:space="preserve">解除左工位拦截</sys:String>
+  <sys:String x:Key="Ops.RecoverRight" xml:space="preserve">解除右工位拦截</sys:String>
+  <sys:String x:Key="Ops.ConfirmRestoreHandoff" xml:space="preserve">确认恢复交接</sys:String>
+  <sys:String x:Key="BackupSet.Directory" xml:space="preserve">完整备份目录</sys:String>
+  <sys:String x:Key="BackupSet.Time" xml:space="preserve">时间</sys:String>
+  <sys:String x:Key="BackupSet.Size" xml:space="preserve">大小（字节）</sys:String>
+  <sys:String x:Key="BackupSet.Status" xml:space="preserve">完整性</sys:String>
+  <sys:String x:Key="BackupSet.ExportTo" xml:space="preserve">导出到…</sys:String>
+  <sys:String x:Key="BackupSet.Delete" xml:space="preserve">删除…</sys:String>
+  <sys:String x:Key="BackupSet.InspectExport" xml:space="preserve">核对原导出</sys:String>
+  <sys:String x:Key="BackupSet.InspectDeletion" xml:space="preserve">核对原删除</sys:String>
+  <sys:String x:Key="BackupSet.ContinueDeletion" xml:space="preserve">继续原删除…</sys:String>
 </ResourceDictionary>

@@ -72,23 +72,6 @@ public sealed partial class ParameterSettingsControl
         form = Form(backup); form.SetBinding(IsEnabledProperty, new Binding("BackupEnabled") { Source = m.Policy });
         Input(form, "备份间隔", m.Policy, "BackupIntervalMinutes", "BackupIntervalMinutes", backup, "15～10080");
         Input(form, "计划备份份数上限", m.Policy, "BackupMaximumSets", "BackupMaximumSets", backup, "默认10份，1～1000份。达到上限停止新增并报告原因，不滚动删除旧备份。");
-        if (Audience == SmParameterAudience.Complete && BackupRequested is not null)
-        {
-            backup.Body.Children.Add(Text("手动备份", true));
-            backup.Body.Children.Add(Text("立即创建一份完整备份，保存到你选择的位置。"));
-            var open = new Button { MinHeight = 44, HorizontalAlignment = HorizontalAlignment.Left };
-            WorkstationLocalizationManager.Bind(open, ContentControl.ContentProperty, "Ops.CreateBackup");
-            if (RuntimeContext is { } backupOwner) open.SetBinding(IsEnabledProperty, new Binding(nameof(ParcelViewModel.CanStartOperation)) { Source = backupOwner });
-            AutomationProperties.SetAutomationId(open, "CompleteBackup.Settings");
-            open.Click += (_, _) => BackupRequested?.Invoke(this, EventArgs.Empty); backup.Body.Children.Add(open);
-        }
-        if (Audience == SmParameterAudience.Complete && m.DesktopProfile.SupportsBackupSetsDialog && BackupSetsRequested is not null)
-        {
-            var manage = new Button { MinHeight = 44, HorizontalAlignment = HorizontalAlignment.Left };
-            WorkstationLocalizationManager.Bind(manage, ContentControl.ContentProperty, "Param.BackupCustodyAction");
-            AutomationProperties.SetAutomationId(manage, "BackupSet.Settings");
-            manage.Click += (_, _) => BackupSetsRequested?.Invoke(this, EventArgs.Empty); backup.Body.Children.Add(manage);
-        }
         backup.Body.Children.Add(Text("完整备份包括数据库文件和同名恢复文件夹，恢复时两者都需要；关闭自动备份不会删除已有备份。"));
         var display = Page(0, "显示偏好", m.DesktopProfile.UsesStationDisplayPreferences ? "设置本机窗口的打开方式和布局。" : "仅影响本机显示。");
         var appearance = Form(display);

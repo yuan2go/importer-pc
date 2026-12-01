@@ -6,6 +6,53 @@ namespace Ipc.Application.Sportmaster.Desktop;
 
 public sealed partial class OperationsWorkspaceControl
 {
+    async Task ConfirmRestoreHandoff()
+    {
+        await model.RequireManagementModeAsync();
+        await model.InspectRestoreAsync();
+        var dialog = new Window
+        {
+            Owner = Window.GetWindow(this), Title = UiText.Get("Ops.ConfirmRestoreHandoff"), Width = 690, Height = 520,
+            MaxHeight = SystemParameters.WorkArea.Height, WindowStartupLocation = WindowStartupLocation.CenterOwner, ShowInTaskbar = false
+        };
+        UiTypography.Apply(dialog);
+        dialog.SetResourceReference(Control.BackgroundProperty, "Surface");
+        var fields = new StackPanel { Margin = new(24) };
+        fields.Children.Add(Text(UiText.Get("Advanced.RestoreReviewHelp")));
+        fields.Children.Add(new TextBox
+        {
+            Text = model.RestoreInspection, IsReadOnly = true, TextWrapping = TextWrapping.Wrap,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Auto, MaxHeight = 140, Margin = new(0, 8, 0, 8)
+        });
+        var highWater = Field("Advanced.RequestId", nameof(model.RestoreVerifiedRequestIdHighWater));
+        Field("Advanced.RestoreNotes", nameof(model.RestoreInspectionReason)).MaxLength = 2048;
+        var buttons = new WrapPanel { Margin = new(0, 12, 0, 0), HorizontalAlignment = HorizontalAlignment.Right };
+        var cancel = new Button { Content = UiText.Get("Common.Cancel"), IsCancel = true, MinHeight = 44, Margin = new(0, 0, 8, 0) };
+        var confirm = new Button { Content = UiText.Get("Ops.ConfirmRestoreHandoff"), MinHeight = 44 };
+        confirm.SetResourceReference(StyleProperty, "Primary");
+        confirm.Click += (_, _) => dialog.DialogResult = true;
+        buttons.Children.Add(cancel); buttons.Children.Add(confirm); fields.Children.Add(buttons);
+        dialog.Content = new ScrollViewer { Content = fields, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+        dialog.Loaded += (_, _) => highWater.Focus();
+        if (dialog.ShowDialog() != true) return;
+        await model.ConfirmRestoreAsync();
+        await model.RefreshAsync();
+
+        TextBox Field(string labelKey, string property)
+        {
+            var label = Text(UiText.Get(labelKey));
+            var input = new TextBox { MinHeight = 44 };
+            System.Windows.Automation.AutomationProperties.SetLabeledBy(input, label);
+            input.SetBinding(TextBox.TextProperty, new System.Windows.Data.Binding(property)
+            {
+                Source = model, Mode = System.Windows.Data.BindingMode.TwoWay,
+                UpdateSourceTrigger = System.Windows.Data.UpdateSourceTrigger.PropertyChanged
+            });
+            fields.Children.Add(label); fields.Children.Add(input);
+            return input;
+        }
+    }
+
     async Task ConfirmRemotePositionRecovery(string position)
     {
         await model.RequireManagementModeAsync();

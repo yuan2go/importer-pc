@@ -4,6 +4,7 @@ using System.Windows.Controls;
 using System.Windows.Automation;
 using Ipc.Application.Contracts;
 using Ipc.Platform;
+using Ipc.Presentation.Wpf;
 using Microsoft.Win32;
 
 namespace Ipc.Desktop;
@@ -11,7 +12,7 @@ namespace Ipc.Desktop;
 public sealed class BackupSetsWindow : StartupWorkflowWindow
 {
     readonly ICompleteBackupSetMaintenance maintenance;
-    readonly TextBox directory, deliveryDestination;
+    readonly TextBox directory;
     readonly DataGrid sets = new() { AutoGenerateColumns = false, IsReadOnly = true, CanUserAddRows = false, MinHeight = 120, MaxHeight = 300, RowHeight = 44 };
     readonly TextBox detail = new() { IsReadOnly = true, TextWrapping = TextWrapping.Wrap, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, MinHeight = 70, MaxHeight = 160 };
     readonly Button export, delete, select;
@@ -19,47 +20,55 @@ public sealed class BackupSetsWindow : StartupWorkflowWindow
     (string Backup, string Identity, string Target)? pendingExport;
     internal Func<StartupBackupItem, bool> ConfirmDeletion { get; set; }
     public string? SelectedBackup { get; private set; }
-    public BackupSetsWindow(ICompleteBackupSetMaintenance maintenance, string initialDirectory, bool selectForRestore = false, string? applicationId = null) : base("完整备份 · 核验与保管", applicationId: applicationId)
+    public BackupSetsWindow(ICompleteBackupSetMaintenance maintenance, string initialDirectory, bool selectForRestore = false, string? applicationId = null) : base(UiText.Get("Ops.BackupAndRestore"), applicationId: applicationId)
     {
         this.maintenance = maintenance; Width = 880; Height = 690;
         ConfirmDeletion = item => MessageBox.Show(this, "仅删除这份备份的数据库和原配套清单，不可撤销；活动恢复引用、未知内容和占用余项保留。\n" + item.Path,
             "删除所选完整备份", MessageBoxButton.OKCancel, MessageBoxImage.Warning, MessageBoxResult.Cancel) == MessageBoxResult.OK;
         Note("一份完整备份包含数据库与配套恢复内容。交付会复制并核验整份备份；原集保留。残缺集和孤立数据库不能用于恢复。删除只处理所选原清单，未知文件保留。");
-        directory = Field("完整备份所在文件夹", initialDirectory, _ => { });
-        var chooseDirectory = new Button { Content = "选择文件夹…", MinHeight = 44, Margin = new(8, 0, 0, 0) };
-        chooseDirectory.Click += (_, _) => { var picker = new OpenFolderDialog { Title = "选择完整备份所在文件夹" }; if (picker.ShowDialog(this) == true) directory.Text = picker.FolderName; };
-        Body.Children.Remove(directory); var sourceRow = new DockPanel(); DockPanel.SetDock(chooseDirectory, Dock.Right); sourceRow.Children.Add(chooseDirectory); sourceRow.Children.Add(directory); Body.Children.Add(sourceRow);
-        deliveryDestination = Field("交付文件夹（新建；续办使用原目标）", "", _ => { });
-        var chooseParent = new Button { Content = "选择父文件夹…", MinHeight = 44, Margin = new(8, 0, 0, 0) };
-        chooseParent.Click += (_, _) =>
+        directory = Field(UiText.Get("BackupSet.Directory"), initialDirectory, _ => { });
+        var chooseDirectory = new Button { Content = UiText.Get("Ops.ChooseBackupDirectory"), MinHeight = 44, Margin = new(8, 0, 0, 0) };
+        chooseDirectory.Click += async (_, _) =>
         {
-            var picker = new OpenFolderDialog { Title = "选择交付位置的父文件夹" };
-            if (picker.ShowDialog(this) == true) deliveryDestination.Text = Path.Combine(picker.FolderName, Path.GetFileNameWithoutExtension((sets.SelectedItem as StartupBackupItem)?.Path ?? "备份") + "-完整备份");
+            var picker = new OpenFolderDialog { Title = UiText.Get("BackupSet.Directory") };
+            if (picker.ShowDialog(this) != true) return;
+            directory.Text = picker.FolderName;
+            await Run(Read);
         };
-        Body.Children.Remove(deliveryDestination); var targetRow = new DockPanel(); DockPanel.SetDock(chooseParent, Dock.Right); targetRow.Children.Add(chooseParent); targetRow.Children.Add(deliveryDestination); Body.Children.Add(targetRow);
-        foreach (var (header, property) in new[] { ("完整性", "StatusText"), ("时间", "At"), ("字节", "Bytes"), ("备份", "Path") })
-            sets.Columns.Add(new DataGridTextColumn { Header = header, Binding = new System.Windows.Data.Binding(property), Width = property == "Path" ? new DataGridLength(1, DataGridLengthUnitType.Star) : DataGridLength.Auto });
+        Body.Children.Remove(directory); var sourceRow = new DockPanel(); DockPanel.SetDock(chooseDirectory, Dock.Right); sourceRow.Children.Add(chooseDirectory); sourceRow.Children.Add(directory); Body.Children.Add(sourceRow);
+        foreach (var (header, property, format) in new[] { ("BackupSet.Time", "At", "g"), ("BackupSet.Size", "Bytes", "N0"), ("BackupSet.Status", "StatusText", "") })
+            sets.Columns.Add(new DataGridTextColumn
+            {
+                Header = UiText.Get(header), Binding = new System.Windows.Data.Binding(property) { StringFormat = format },
+                Width = new DataGridLength(1, DataGridLengthUnitType.Star)
+            });
         Body.Children.Add(sets); Body.Children.Add(detail);
-        sets.SelectionChanged += (_, _) => { detail.Text = (sets.SelectedItem as StartupBackupItem)?.Summary ?? ""; UpdateActions(); };
+        sets.SelectionChanged += (_, _) =>
+        {
+            detail.Text = sets.SelectedItem is StartupBackupItem item ? item.Path + "\n" + item.Summary : "";
+            UpdateActions();
+        };
         var read = Action("读取并核验", Read, readOnly: true);
-        export = Action("交付完整备份…", async () =>
+        export = Action(UiText.Get("BackupSet.ExportTo"), async () =>
         {
             var selected = Selected("Verified");
-            if (string.IsNullOrWhiteSpace(deliveryDestination.Text)) throw new InvalidOperationException("先选择新的交付文件夹；原次中断则填写原目标。");
-            var target = deliveryDestination.Text;
             if (UnknownOutcome)
             {
-                if (pendingExport is not { } pending || !pending.Backup.Equals(selected.Path, StringComparison.OrdinalIgnoreCase) || pending.Identity != selected.Identity || !pending.Target.Equals(target, StringComparison.OrdinalIgnoreCase)) throw new InstallationOutcomeUnknownException("先按原完整集和原目标核对上次交付。");
-                var original = await Task.Run(() => maintenance.InspectBackupDeliveryAsync(selected.Path, selected.Identity!, target));
+                if (pendingExport is not { } pending || !pending.Backup.Equals(selected.Path, StringComparison.OrdinalIgnoreCase) || pending.Identity != selected.Identity)
+                    throw new InstallationOutcomeUnknownException("先按原完整集和原目标核对上次交付。");
+                var original = await Task.Run(() => maintenance.InspectBackupDeliveryAsync(pending.Backup, pending.Identity, pending.Target));
                 ResolveKnownMaintenanceOutcome(); pendingExport = null; HideCompletedMaintenanceProgress();
                 Message(original.Detail); detail.Text = original.Detail + "\n" + original.Path; return;
             }
+            var picker = new OpenFolderDialog { Title = UiText.Get("BackupSet.ExportTo") };
+            if (picker.ShowDialog(this) != true) return;
+            var target = Path.Combine(picker.FolderName, Path.GetFileNameWithoutExtension(selected.Path) + "-backup");
             pendingDeletion = null; pendingExport = (selected.Path, selected.Identity!, target);
             var result = await RunMaintenance("复制整份备份并核验；原集保留。原目标：" + target, (p, t) => maintenance.ExportBackupSetAsync(selected.Path, selected.Identity!, target, p, t));
             pendingExport = null; HideCompletedMaintenanceProgress();
             detail.Text = result.Detail + "\n交付后的恢复选择：" + result.Path + "\n完整身份：" + result.Identity; Message(result.Detail);
         }, readOnly: true);
-        delete = Action("删除所选备份…", async () =>
+        delete = Action(UiText.Get("BackupSet.Delete"), async () =>
         {
             if (UnknownOutcome)
             {
@@ -138,9 +147,10 @@ public sealed class BackupSetsWindow : StartupWorkflowWindow
     {
         if (export is null) return;
         var item = sets.SelectedItem as StartupBackupItem;
+        export.Content = UiText.Get(UnknownOutcome && pendingExport is not null ? "BackupSet.InspectExport" : "BackupSet.ExportTo");
         export.IsEnabled = item?.Status == "Verified" && (!UnknownOutcome || pendingDeletion is null && pendingExport?.Backup == item.Path);
         select.IsEnabled = item?.Status == "Verified" && !UnknownOutcome;
-        delete.Content = UnknownOutcome && pendingDeletion is not null ? "核对原删除" : item?.Status == "Deleting" ? "继续原删除…" : "删除所选备份…";
+        delete.Content = UiText.Get(UnknownOutcome && pendingDeletion is not null ? "BackupSet.InspectDeletion" : item?.Status == "Deleting" ? "BackupSet.ContinueDeletion" : "BackupSet.Delete");
         delete.IsEnabled = UnknownOutcome ? pendingDeletion is not null : item?.CanDelete == true;
     }
     protected override void OperationCompleted() => UpdateActions();

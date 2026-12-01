@@ -120,16 +120,13 @@ static class ParameterRefactor
         var staleNoChange = await app.StageConfigurationAsync(saved.Revision - 1, saved.Effective, "Synthetic stale no-change");
         Check(staleNoChange.Status == "Rejected" && (await app.SnapshotAsync()).Configuration.Pending!.StationCode == "SYSTEM-EDIT",
             "stale CAS cannot disguise itself as unchanged or discard Pending");
-        var proxy = DispatchProxy.Create<IManagementParcelFixture, SaveProbe>(); var probe = (SaveProbe)(object)proxy; probe.Inner = app; probe.FailInspection = true;
+        var proxy = DispatchProxy.Create<IManagementParcelFixture, SaveProbe>(); var probe = (SaveProbe)(object)proxy; probe.Inner = app;
+        probe.FailedInspectionsRemaining = probe.UnknownInspectionsRemaining = 1;
         var pendingVm = new ParcelViewModel(proxy, "待核对", "合成验证"); await pendingVm.RefreshAsync(); await pendingVm.LoadCapabilitiesAsync(); pendingVm.ConfigurationReason = "Synthetic uncertain result"; pendingVm.StructuredPolicy!.ResidentHistory = "1700";
         await pendingVm.SaveStructuredConfigurationAsync();
-        Check(pendingVm.HasUnconfirmedConfigurationSubmission && pendingVm.ConfigurationSubmissionOutcome == "Unknown" &&
-            pendingVm.HasUnsavedConfiguration && pendingVm.StructuredPolicy.ResidentHistory == "1700",
-            "unavailable authority inspection retains raw input and an explicit uncertain-save state");
-        var blocked = false; try { await pendingVm.SaveStructuredConfigurationAsync(); } catch (InvalidOperationException) { blocked = true; }
-        Check(blocked && probe.StageCalls == 1, "uncertain result prevents a second stage submission");
-        probe.FailInspection = false; await pendingVm.InspectLastSaveAsync();
-        Check(!pendingVm.HasUnsavedConfiguration && pendingVm.ConfigurationSubmissionOutcome == "PendingRestart" && probe.StageCalls == 1, "later authority inspection confirms the original submission without resubmitting");
+        Check(!pendingVm.HasUnconfirmedConfigurationSubmission && !pendingVm.HasUnsavedConfiguration &&
+            pendingVm.ConfigurationSubmissionOutcome == "PendingRestart" && probe.StageCalls == 1 && probe.InspectionCalls == 3,
+            "readback recovers from both transport failure and Unknown without a second submission");
         var stale = new ParcelViewModel(app, "旧CAS", "合成验证"); await stale.RefreshAsync(); await stale.LoadCapabilitiesAsync();
         pendingVm.StructuredPolicy.ResidentHistory = "1800"; pendingVm.ConfigurationReason = "Synthetic newer revision for CAS conflict"; await pendingVm.SaveStructuredConfigurationAsync();
         var beforeStale = (await app.SnapshotAsync()).Configuration; var beforeStaleBytes = Wire.Encode(beforeStale);
@@ -159,6 +156,9 @@ static class ParameterRefactor
             heldVm.StructuredPolicy.ResidentHistory = "2100"; heldProbe.ValidationRelease.TrySetResult(); await heldSave;
         }
         finally { heldProbe.ValidationRelease.TrySetResult(); await heldSave.WaitAsync(TimeSpan.FromSeconds(5)); }
+        Check(heldVm.NeedsConfigurationReload && heldVm.HasUnconfirmedConfigurationSubmission &&
+            heldProbe.StageCalls == 1 && heldProbe.InspectionCalls == 3,
+            "three failed reads expose configuration reload and retain the original submission identity");
         heldProbe.FailInspection = false; await heldVm.InspectLastSaveAsync();
         Check(heldVm.HasUnsavedConfiguration && heldVm.StructuredPolicy.ResidentHistory == "2100" && (await app.SnapshotAsync()).Configuration.Pending!.Retention!.ResidentHistory == 2000, "late authority inspection accepts only the pre-validation submission while newer input remains unsaved");
         heldVm.StructuredPolicy.ResidentHistory = "2000"; Check(!heldVm.HasUnsavedConfiguration && heldProbe.StageCalls == 1, "returning to the inspected original candidate restores its exact clean baseline without resubmission");
@@ -173,13 +173,20 @@ static class ParameterRefactor
     }
     public class SaveProbe : DispatchProxy
     {
-        public IParcelApplication Inner = null!; public bool FailInspection, HoldValidation; public int StageCalls;
+        public IParcelApplication Inner = null!; public bool FailInspection, HoldValidation;
+        public int StageCalls, InspectionCalls, FailedInspectionsRemaining, UnknownInspectionsRemaining;
         public TaskCompletionSource ValidationEntered = new(TaskCreationOptions.RunContinuationsAsynchronously), ValidationRelease = new(TaskCreationOptions.RunContinuationsAsynchronously);
         async Task<BusinessReceipt> Validate(ParcelConfiguration candidate)
         { if (HoldValidation) { HoldValidation = false; ValidationEntered.TrySetResult(); await ValidationRelease.Task; } return await Inner.ValidateConfigurationAsync(candidate); }
         protected override object? Invoke(MethodInfo? method, object?[]? args)
         {
-            if (method!.Name == nameof(IParcelApplication.InspectConfigurationSubmissionAsync) && FailInspection) throw new IOException("Synthetic authority read failure");
+            if (method!.Name == nameof(IParcelApplication.InspectConfigurationSubmissionAsync))
+            {
+                InspectionCalls++;
+                if (FailInspection || FailedInspectionsRemaining-- > 0) throw new IOException("Synthetic authority read failure");
+                if (UnknownInspectionsRemaining-- > 0)
+                    return Task.FromResult(new ConfigurationSubmissionResult("Unknown", "Synthetic ledger unavailable", (long)args![1]!, ""));
+            }
             if (method.Name == nameof(IParcelApplication.ValidateConfigurationAsync)) return Validate((ParcelConfiguration)args![0]!);
             if (method.Name == nameof(IParcelApplication.StageConfigurationAsync)) StageCalls++;
             try { return method.Invoke(Inner, args); } catch (TargetInvocationException ex) { System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(ex.InnerException!).Throw(); throw; }

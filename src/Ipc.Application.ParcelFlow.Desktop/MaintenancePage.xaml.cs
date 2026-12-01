@@ -25,8 +25,13 @@ public partial class MaintenancePage : UserControl
     }
     async void ManagementMode_Click(object sender, RoutedEventArgs e)
     {
-        if (DataContext is not ParcelViewModel vm || vm.Application is not IWorkstationAdministration mode) return;
-        try { await vm.RequireManagementModeAsync(); new ManagementModeWindow(mode) { Owner = Window.GetWindow(this) }.ShowDialog(); await vm.RefreshManagementModeAsync(); }
+        if (DataContext is not ParcelViewModel vm || vm.Busy || vm.Application is not IWorkstationAdministration mode) return;
+        try
+        {
+            if (vm.RequireOwnedManagementSession) await vm.RequireManagementModeAsync();
+            new ManagementModeWindow(mode) { Owner = Window.GetWindow(this) }.ShowDialog();
+            await vm.RefreshManagementModeAsync();
+        }
         catch (Exception error) { vm.Message = error.Message; }
     }
     CapabilityDraft? selectedReader, selectedInstance;
@@ -40,7 +45,7 @@ public partial class MaintenancePage : UserControl
     {
         if (footer is not null) MainParameterEditor.SetStationSettingsLayout(true);
         ConfigurationFooter.Visibility = footer is null ? Visibility.Visible : Visibility.Collapsed;
-        foreach (var action in new[] { DiscardChanges, ViewChanges, SaveChanges })
+        foreach (var action in new[] { DiscardChanges, ViewChanges, ReloadChanges, SaveChanges })
         {
             if (action.Parent is Panel current) current.Children.Remove(action);
             (footer ?? ConfigurationActions).Children.Add(action);
@@ -78,7 +83,7 @@ public partial class MaintenancePage : UserControl
         TechnicalToolsMenu.Visibility = sm && Audience != SmParameterAudience.Complete ? Visibility.Collapsed : Visibility.Visible;
         LegacyImportTemplate.Visibility = LegacyExportTemplate.Visibility = sm ? Visibility.Collapsed : Visibility.Visible;
         ImportStationTemplate.Visibility = ExportStationTemplate.Visibility = sm && Audience == SmParameterAudience.Technical ? Visibility.Visible : Visibility.Collapsed;
-        foreach (var item in new FrameworkElement[] { ManagementPasswordTool, CompareTool, ModulesTool, InventoryTool, InstallationTool, BindingsTool, JsonTool, AdvancedSeparator, ConditionsTool, StashDraftTool, ResumeDraftTool })
+        foreach (var item in new FrameworkElement[] { ManagementPasswordTool, CompareTool, ModulesTool, InventoryTool, InstallationTool, BindingsTool, JsonTool, AdvancedSeparator, StashDraftTool, ResumeDraftTool })
             item.Visibility = sm ? Visibility.Collapsed : Visibility.Visible;
     }
     void EditorStateChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
@@ -127,40 +132,41 @@ public partial class MaintenancePage : UserControl
 
     async Task<bool> SaveSettingsAsync(Window? owner)
     {
-        if (DataContext is not ParcelViewModel vm || vm.Busy || !vm.IsManagementMode) return false;
-        if (!vm.HasUnconfirmedConfigurationSubmission && !vm.HasUnsavedConfiguration && vm.HasUnsavedDisplayPreferences)
+        if (DataContext is not ParcelViewModel vm || !vm.CanReviewConfiguration) return false;
+        var businessChanges = vm.HasUnsavedConfiguration;
+        if (businessChanges && vm.CanEditFormConfiguration &&
+            ConfigurationCloseGuard.CommitAndFindInvalid(this, enabledOnly: true) is { } invalid)
         {
-            await vm.RunAsync(vm.SaveWindowPreferenceAsync, UiText.Get("Param.SaveApply"));
-            return !vm.HasConfigurationEdits;
+            vm.Message = UiText.Get("Param.FixHighlighted");
+            FocusInvalidEditor(invalid);
+            return false;
         }
-        if (!vm.HasUnconfirmedConfigurationSubmission)
+
+        await vm.RunAsync(vm.SaveEditedConfigurationAsync, UiText.Get("Param.SaveApply"));
+        if (vm.CanEditFormConfiguration && vm.ParameterEditor?.Issues.Count > 0)
         {
-            if (vm.CanEditFormConfiguration && ConfigurationCloseGuard.CommitAndFindInvalid(this, enabledOnly: true) is { } invalid)
-            {
-                vm.Message = UiText.Get("Param.FixHighlighted");
-                FocusInvalidEditor(invalid); return false;
-            }
-            bool ready = false;
-            await vm.RunAsync(async () => ready = await vm.PrepareConfigurationReviewAsync(), "检查要保存的设置");
-            if (!ready)
-            {
-                if (vm.CanEditFormConfiguration && vm.ParameterEditor?.Issues.Count > 0)
-                {
-                    ShowParameterEditor(); MainParameterEditor.ShowReview();
-                    var summary = UiText.Format("Settings.CheckFailedReason", MainParameterEditor.FirstIssueReason);
-                    vm.SetConfigurationCheckSummary(summary);
-                    vm.Message = summary;
-                }
-                else if (!vm.AdvancedConfigurationReadOnly) { ShowTechnicalTool(1); AdvancedJsonEditor.Focus(); AdvancedJsonEditor.BringIntoView(); }
-                return false;
-            }
+            ShowParameterEditor();
+            MainParameterEditor.ShowReview();
+            MainParameterEditor.FocusFirstErrorAction();
+            var summary = UiText.Format("Settings.CheckFailedReason", MainParameterEditor.FirstIssueReason);
+            vm.SetConfigurationCheckSummary(summary);
+            vm.Message = summary;
+            return false;
         }
-        // The dialog owns protected focus, not the VM's async operation lane.
-        // Each authorization, pause and submit below retains its original guard.
-        var review = new ConfigurationSaveReviewWindow(owner, vm);
-        review.NavigateRequested += (_, path) => { ShowParameterEditor(); MainParameterEditor.NavigateTo(path); };
-        review.ShowDialog();
+        if (businessChanges) await ShowSaveOutcomeAsync(owner, vm);
+        else if (!vm.HasUnsavedDisplayPreferences && !vm.HasPreferenceSaveFailure)
+            StationTemplateToast.Show(UiText.Get("Settings.LocalPreferencesApplied"));
         return !vm.HasConfigurationEdits && !vm.HasUnconfirmedConfigurationSubmission;
+    }
+
+    async Task ShowSaveOutcomeAsync(Window? owner, ParcelViewModel vm)
+    {
+        if (vm.ConfigurationSubmissionOutcome == "Effective")
+            StationTemplateToast.Show(UiText.Get("Settings.BusinessSaved"));
+        else if (vm.ConfigurationSubmissionOutcome == "PendingRestart" && !vm.HasUnsavedConfiguration &&
+                 ConfigurationRestartPrompt.Show(owner, vm.CanRequestActivation && !vm.HasUnsavedDisplayPreferences) &&
+                 vm.RequestActivationAsync is { } restart)
+            await restart(true);
     }
     void FocusInvalidEditor(FrameworkElement editor)
     {
@@ -170,10 +176,6 @@ public partial class MaintenancePage : UserControl
             if (parent is Expander details) details.IsExpanded = true;
         }
         UpdateLayout(); editor.BringIntoView(); editor.Focus();
-    }
-    void AuthorizeTool_Click(object sender, RoutedEventArgs e)
-    {
-        if (DataContext is ParcelViewModel vm && !vm.Busy) new ConfigurationSaveReviewWindow(Window.GetWindow(this), vm, authorizationOnly: true).ShowDialog();
     }
     void SyncSelections()
     {
@@ -302,12 +304,22 @@ public partial class MaintenancePage : UserControl
         try { vm.ApplySiteTemplate(preview); ShowParameterEditor(); }
         catch (Exception error) { vm.Message = "模板未应用：" + error.Message + "；当前输入保留。"; }
     }
-    async void InspectSave_Click(object s, RoutedEventArgs e) { if (DataContext is ParcelViewModel vm) await vm.RunAsync(vm.InspectLastSaveAsync, "查看上次保存结果"); }
     async void Load_Click(object s, RoutedEventArgs e)
     {
         if (DataContext is not ParcelViewModel vm || vm.Busy || !vm.IsManagementMode) return;
-        if (ConfigurationCloseGuard.HasUnsaved(vm, this) && !await ConfigurationCloseGuard.ReviewUnsavedAsync(Window.GetWindow(this), 1, vm.SaveIncompleteEditorAsync, "重新读取")) return;
-        await vm.RunAsync(vm.LoadCapabilitiesAsync, "重新读取并放弃未保存的修改");
+        if (vm.HasUnconfirmedConfigurationSubmission)
+        {
+            await vm.RunAsync(vm.InspectLastSaveAsync, UiText.Get("Settings.ReloadConfiguration"));
+            if (!vm.CanReloadAfterServiceRestart)
+            {
+                await ShowSaveOutcomeAsync(Window.GetWindow(this), vm);
+                return;
+            }
+        }
+        var afterRestart = vm.CanReloadAfterServiceRestart;
+        if (ConfigurationCloseGuard.HasUnsaved(vm, this) && !await ConfigurationCloseGuard.ReviewUnsavedAsync(
+            Window.GetWindow(this), 1, afterRestart ? null : vm.SaveIncompleteEditorAsync, UiText.Get("Settings.ReloadConfiguration"))) return;
+        await vm.RunAsync(() => vm.LoadCapabilitiesAsync(afterRestart), UiText.Get("Settings.ReloadConfiguration"));
     }
     async void SaveEditor_Click(object s, RoutedEventArgs e) { if (DataContext is ParcelViewModel vm) await vm.RunAsync(vm.SaveIncompleteEditorAsync, "暂存未完成的设置"); }
     async void ContinueEditor_Click(object s, RoutedEventArgs e)

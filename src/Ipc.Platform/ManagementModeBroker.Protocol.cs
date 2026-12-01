@@ -132,7 +132,7 @@ public sealed partial class LocalManagementMode
         lock (sync)
         {
             if (intent != managementIntent) throw new UnauthorizedAccessException("管理操作已改变，本次较早的授权结果未采用，请重新验证。");
-            Revoke(); revoked = new(); active = true; sessionSecret = grant.Token; enteredAt = grant.ExpiresAt.AddMinutes(-15); expires = grant.ExpiresAt;
+            Revoke(); revoked = new(); active = true; sessionSecret = grant.Token; enteredAt = grant.ExpiresAt - DefaultSessionLifetime; expires = grant.ExpiresAt;
             if (expires > Now) revoked.CancelAfter(expires - Now);
             sessionId = grant.SessionId; knownConfigured = true; knownLegacy = false; knownAvailable = true;
             return CurrentRemoteGrant();
@@ -152,7 +152,7 @@ public sealed partial class LocalManagementMode
                 return false;
             }
             if (s.Credential is null || s.SessionId is null || s.SessionExpires is not { } until || until <= Now || s.SessionHash != ProofHash(token)) return false;
-            active = true; sessionId = s.SessionId; credentialHash = s.Credential.Hash; sessionSecret = token; enteredAt = s.SessionEnteredAt ?? until.AddMinutes(-15); expires = until; return true;
+            active = true; sessionId = s.SessionId; credentialHash = s.Credential.Hash; sessionSecret = token; enteredAt = s.SessionEnteredAt ?? until - DefaultSessionLifetime; expires = until; return true;
         }
     }
     internal object? HandleBrokerRequest(ManagementModeRpcRequest request, bool installer, string? windowsSid = null, ManagementRecoveryCaller? recoveryCaller = null, Action<Action>? publishExport = null)

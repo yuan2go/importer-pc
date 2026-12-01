@@ -314,8 +314,8 @@ Check the original receipt and current state before retrying. A failure does not
   <sys:String x:Key="Work.CheckRcsHelp" xml:space="preserve">Check the RCS connection</sys:String>
   <sys:String x:Key="Work.NavWork" xml:space="preserve">Work</sys:String>
   <sys:String x:Key="Work.NavRecords" xml:space="preserve">Records</sys:String>
-  <sys:String x:Key="Work.SettingsHelp" xml:space="preserve">View settings without pausing. Editing requires a password.</sys:String>
-  <sys:String x:Key="Work.SettingsAccessible" xml:space="preserve">Settings. Viewing does not pause work. Editing requires a password.</sys:String>
+  <sys:String x:Key="Work.SettingsHelp" xml:space="preserve">View settings or change local preferences. Changing business parameters requires a password.</sys:String>
+  <sys:String x:Key="Work.SettingsAccessible" xml:space="preserve">View settings or change local preferences. Changing business parameters requires a password.</sys:String>
   <sys:String x:Key="Work.CollapseMenu" xml:space="preserve">Collapse menu</sys:String>
   <sys:String x:Key="Work.ExpandMenu" xml:space="preserve">Expand menu</sys:String>
   <sys:String x:Key="Work.DismissNotice" xml:space="preserve">Dismiss</sys:String>
@@ -1023,7 +1023,6 @@ Select Scan to start.</sys:String>
   <sys:String x:Key="Settings.ResumeDraft" xml:space="preserve">Resume editing the draft</sys:String>
   <sys:String x:Key="Settings.LoadAgain" xml:space="preserve">Reload settings…</sys:String>
   <sys:String x:Key="Settings.AdvancedTools" xml:space="preserve">Advanced tools</sys:String>
-  <sys:String x:Key="Settings.LastSave" xml:space="preserve">Check last save result</sys:String>
   <sys:String x:Key="Settings.ReconnectAll" xml:space="preserve">Reconnect all devices and services</sys:String>
   <sys:String x:Key="Settings.SaveUnconfirmed" xml:space="preserve">Save result unconfirmed</sys:String>
   <sys:String x:Key="Lane.PriorCall" xml:space="preserve">This round is not submitted. The previous call is still finishing.</sys:String>
@@ -1136,7 +1135,6 @@ Select Scan to start.</sys:String>
   <sys:String x:Key="Settings.CloseIncomplete" xml:space="preserve">Settings are still open. Authorization and input are kept: </sys:String>
   <sys:String x:Key="Settings.CloseRetry" xml:space="preserve">The end of authorization or the original action is unconfirmed. Try closing again.</sys:String>
   <sys:String x:Key="Settings.CloseWait" xml:space="preserve">The settings window has an active authorization or is still closing. Wait for the result.</sys:String>
-  <sys:String x:Key="Settings.CheckSave" xml:space="preserve">Check save result…</sys:String>
   <sys:String x:Key="Common.DisabledSetting" xml:space="preserve">Off</sys:String>
   <sys:String x:Key="History.SearchBarcode" xml:space="preserve">Search full barcode</sys:String>
   <sys:String x:Key="History.CopiedComplete" xml:space="preserve">Copied full task, request and RCS response data.</sys:String>
@@ -1360,8 +1358,6 @@ It may have been removed during cleanup.</sys:String>
   <sys:String x:Key="Param.SearchEmpty" xml:space="preserve">No matches. Try a different search term.</sys:String>
   <sys:String x:Key="Param.SearchCount" xml:space="preserve">Matches · {0}</sys:String>
   <sys:String x:Key="Param.SaveApply" xml:space="preserve">Save and Apply</sys:String>
-  <sys:String x:Key="Param.ApplyGuidance" xml:space="preserve">After saving, you’ll see when the changes take effect.</sys:String>
-  <sys:String x:Key="Param.RestartGuidance" xml:space="preserve">Save settings and restart to apply them.</sys:String>
   <sys:String x:Key="Param.AllApplied" xml:space="preserve">All settings applied</sys:String>
   <sys:String x:Key="Param.AppliedAfterRestart" xml:space="preserve">Saved · Applies after restart</sys:String>
   <sys:String x:Key="Param.Dirty" xml:space="preserve">Unsaved changes</sys:String>
@@ -1890,4 +1886,29 @@ Startup configuration · {3}</sys:String>
   <sys:String x:Key="Settings.FieldRequired" xml:space="preserve">Enter a value for {0}.</sys:String>
   <sys:String x:Key="Settings.FieldNumberRange" xml:space="preserve">Enter a whole number from {0} to {1}.</sys:String>
   <sys:String x:Key="Settings.FieldInvalid" xml:space="preserve">Check the format, length or allowed values for {0}.</sys:String>
+  <sys:String x:Key="Management.Menu" xml:space="preserve">Management access</sys:String>
+  <sys:String x:Key="Management.Unavailable" xml:space="preserve">Management access is unavailable</sys:String>
+  <sys:String x:Key="Management.Remaining" xml:space="preserve">Authorized · {0}:{1:00} left</sys:String>
+  <sys:String x:Key="Management.ExpirySoon" xml:space="preserve">Access expires in less than five minutes. You can extend it. Unsaved edits are kept.</sys:String>
+  <sys:String x:Key="Management.Exit" xml:space="preserve">End management access</sys:String>
+  <sys:String x:Key="Management.SetPassword" xml:space="preserve">Set management password</sys:String>
+  <sys:String x:Key="Management.PasswordHint" xml:space="preserve">Enter the management password to continue. Access lasts {0} minutes.</sys:String>
+  <sys:String x:Key="Settings.ApplyPreferences" xml:space="preserve">Apply preferences</sys:String>
+  <sys:String x:Key="Settings.LocalPreferencesApplied" xml:space="preserve">Local preferences saved and applied</sys:String>
+  <sys:String x:Key="Settings.SavingAndApplying" xml:space="preserve">Saving and applying…</sys:String>
+  <sys:String x:Key="Settings.BusinessSaved" xml:space="preserve">Settings saved and applied</sys:String>
+  <sys:String x:Key="Settings.RecoverSave" xml:space="preserve">Select Reload configuration to check this save. Your edits have been kept.</sys:String>
+  <sys:String x:Key="Settings.SaveServiceUnavailable" xml:space="preserve">Cannot connect to the local service. Try again later, then select Reload configuration. Your edits have been kept.</sys:String>
+  <sys:String x:Key="Settings.SaveRevisionChanged" xml:space="preserve">The configuration revision has changed. Reload the configuration before saving.</sys:String>
+  <sys:String x:Key="Settings.ReloadConfiguration" xml:space="preserve">Reload configuration</sys:String>
+  <sys:String x:Key="Settings.RestartTitle" xml:space="preserve">Restart the workstation</sys:String>
+  <sys:String x:Key="Settings.RestartRequired" xml:space="preserve">Settings have been saved. Restart the workstation to apply them.</sys:String>
+  <sys:String x:Key="Settings.RestartNow" xml:space="preserve">Restart now</sys:String>
+  <sys:String x:Key="Settings.RestartLater" xml:space="preserve">Restart manually later</sys:String>
+  <sys:String x:Key="Settings.ChangePage" xml:space="preserve">Page</sys:String>
+  <sys:String x:Key="Settings.ChangeBefore" xml:space="preserve">Previous value</sys:String>
+  <sys:String x:Key="Settings.ChangeAfter" xml:space="preserve">New value</sys:String>
+  <sys:String x:Key="Settings.ChangeActivation" xml:space="preserve">When it applies</sys:String>
+  <sys:String x:Key="Management.MinutesLeft" xml:space="preserve">{0} minutes of access remaining</sys:String>
+  <sys:String x:Key="Settings.BusinessReadOnly" xml:space="preserve">Business parameters are read-only</sys:String>
 </ResourceDictionary>

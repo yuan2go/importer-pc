@@ -99,8 +99,8 @@ static partial class ArchitectureQuality
         {
             await Maintenance(app); var held = new HeldConfigurationApplication(app);
             var vm = new ParcelViewModel(held, "并发草稿", "合成回归"); await vm.RefreshAsync(); await vm.LoadCapabilitiesAsync();
-            vm.StructuredPolicy!.ReadTimeoutMs = "16011"; vm.ConfigurationReason = "Synthetic structured save while editing";
-            held.HoldNextStage = true; var save = vm.SaveStructuredConfigurationAsync();
+            vm.StructuredPolicy!.ReadTimeoutMs = "16011";
+            held.HoldNextStage = true; var save = vm.SaveEditedConfigurationAsync();
             try
             {
                 await held.StageEntered.Task.WaitAsync(TimeSpan.FromSeconds(5));

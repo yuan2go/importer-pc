@@ -314,8 +314,8 @@
   <sys:String x:Key="Work.CheckRcsHelp" xml:space="preserve">Проверить подключение к RCS</sys:String>
   <sys:String x:Key="Work.NavWork" xml:space="preserve">Подача</sys:String>
   <sys:String x:Key="Work.NavRecords" xml:space="preserve">Записи</sys:String>
-  <sys:String x:Key="Work.SettingsHelp" xml:space="preserve">Просмотр настроек без паузы. Для изменений нужен пароль.</sys:String>
-  <sys:String x:Key="Work.SettingsAccessible" xml:space="preserve">Настройки. Просмотр без паузы. Для изменений нужен пароль.</sys:String>
+  <sys:String x:Key="Work.SettingsHelp" xml:space="preserve">Можно просматривать настройки и менять локальные параметры. Для изменения рабочих параметров нужен пароль.</sys:String>
+  <sys:String x:Key="Work.SettingsAccessible" xml:space="preserve">Можно просматривать настройки и менять локальные параметры. Для изменения рабочих параметров нужен пароль.</sys:String>
   <sys:String x:Key="Work.CollapseMenu" xml:space="preserve">Свернуть меню</sys:String>
   <sys:String x:Key="Work.ExpandMenu" xml:space="preserve">Развернуть меню</sys:String>
   <sys:String x:Key="Work.DismissNotice" xml:space="preserve">Закрыть сообщение</sys:String>
@@ -1023,7 +1023,6 @@
   <sys:String x:Key="Settings.ResumeDraft" xml:space="preserve">Продолжить редактирование</sys:String>
   <sys:String x:Key="Settings.LoadAgain" xml:space="preserve">Загрузить настройки заново…</sys:String>
   <sys:String x:Key="Settings.AdvancedTools" xml:space="preserve">Дополнительные инструменты</sys:String>
-  <sys:String x:Key="Settings.LastSave" xml:space="preserve">Результат сохранения</sys:String>
   <sys:String x:Key="Settings.ReconnectAll" xml:space="preserve">Переподключить устройства и службы</sys:String>
   <sys:String x:Key="Settings.SaveUnconfirmed" xml:space="preserve">Результат сохранения не подтверждён</sys:String>
   <sys:String x:Key="Lane.PriorCall" xml:space="preserve">Текущий запрос не отправлен. Завершается предыдущий вызов поста.</sys:String>
@@ -1136,7 +1135,6 @@
   <sys:String x:Key="Settings.CloseIncomplete" xml:space="preserve">Окно настроек открыто. Доступ и введённые данные сохранены: </sys:String>
   <sys:String x:Key="Settings.CloseRetry" xml:space="preserve">Завершение доступа или исходного действия не подтверждено. Повторите закрытие.</sys:String>
   <sys:String x:Key="Settings.CloseWait" xml:space="preserve">В окне настроек действует доступ или идёт закрытие. Дождитесь результата.</sys:String>
-  <sys:String x:Key="Settings.CheckSave" xml:space="preserve">Результат сохранения…</sys:String>
   <sys:String x:Key="Common.DisabledSetting" xml:space="preserve">Выкл.</sys:String>
   <sys:String x:Key="History.SearchBarcode" xml:space="preserve">Поиск полного штрихкода</sys:String>
   <sys:String x:Key="History.CopiedComplete" xml:space="preserve">Скопированы полные данные задания, запроса и ответа RCS.</sys:String>
@@ -1360,8 +1358,6 @@
   <sys:String x:Key="Param.SearchEmpty" xml:space="preserve">Совпадений нет. Попробуйте другой запрос.</sys:String>
   <sys:String x:Key="Param.SearchCount" xml:space="preserve">Совпадения · {0}</sys:String>
   <sys:String x:Key="Param.SaveApply" xml:space="preserve">Сохранить и применить</sys:String>
-  <sys:String x:Key="Param.ApplyGuidance" xml:space="preserve">После сохранения появится информация о применении изменений.</sys:String>
-  <sys:String x:Key="Param.RestartGuidance" xml:space="preserve">Сохраните настройки и перезапустите программу для их применения.</sys:String>
   <sys:String x:Key="Param.AllApplied" xml:space="preserve">Все настройки применены</sys:String>
   <sys:String x:Key="Param.AppliedAfterRestart" xml:space="preserve">Сохранено · Применится после перезапуска</sys:String>
   <sys:String x:Key="Param.Dirty" xml:space="preserve">Несохранённые изменения</sys:String>
@@ -1890,4 +1886,29 @@
   <sys:String x:Key="Settings.FieldRequired" xml:space="preserve">Заполните поле «{0}».</sys:String>
   <sys:String x:Key="Settings.FieldNumberRange" xml:space="preserve">Введите целое число от {0} до {1}.</sys:String>
   <sys:String x:Key="Settings.FieldInvalid" xml:space="preserve">Проверьте формат, длину или допустимые значения поля «{0}».</sys:String>
+  <sys:String x:Key="Management.Menu" xml:space="preserve">Доступ к управлению</sys:String>
+  <sys:String x:Key="Management.Unavailable" xml:space="preserve">Доступ к управлению недоступен</sys:String>
+  <sys:String x:Key="Management.Remaining" xml:space="preserve">Доступ открыт · осталось {0}:{1:00}</sys:String>
+  <sys:String x:Key="Management.ExpirySoon" xml:space="preserve">Доступ истекает менее чем через пять минут. Его можно продлить. Несохранённые изменения сохранятся в форме.</sys:String>
+  <sys:String x:Key="Management.Exit" xml:space="preserve">Завершить сеанс управления</sys:String>
+  <sys:String x:Key="Management.SetPassword" xml:space="preserve">Задать пароль управления</sys:String>
+  <sys:String x:Key="Management.PasswordHint" xml:space="preserve">Введите пароль управления. Доступ действует {0} мин.</sys:String>
+  <sys:String x:Key="Settings.ApplyPreferences" xml:space="preserve">Применить настройки</sys:String>
+  <sys:String x:Key="Settings.LocalPreferencesApplied" xml:space="preserve">Локальные настройки сохранены и применены</sys:String>
+  <sys:String x:Key="Settings.SavingAndApplying" xml:space="preserve">Сохранение и применение…</sys:String>
+  <sys:String x:Key="Settings.BusinessSaved" xml:space="preserve">Настройки сохранены и применены</sys:String>
+  <sys:String x:Key="Settings.RecoverSave" xml:space="preserve">Нажмите «Перечитать конфигурацию», чтобы проверить сохранение. Ваши изменения сохранены в форме.</sys:String>
+  <sys:String x:Key="Settings.SaveServiceUnavailable" xml:space="preserve">Не удалось подключиться к локальной службе. Повторите попытку позже и нажмите «Перечитать конфигурацию». Ваши изменения сохранены в форме.</sys:String>
+  <sys:String x:Key="Settings.SaveRevisionChanged" xml:space="preserve">Версия конфигурации изменилась. Перед сохранением перечитайте конфигурацию.</sys:String>
+  <sys:String x:Key="Settings.ReloadConfiguration" xml:space="preserve">Перечитать конфигурацию</sys:String>
+  <sys:String x:Key="Settings.RestartTitle" xml:space="preserve">Перезапуск станции</sys:String>
+  <sys:String x:Key="Settings.RestartRequired" xml:space="preserve">Настройки сохранены. Перезапустите станцию, чтобы применить их.</sys:String>
+  <sys:String x:Key="Settings.RestartNow" xml:space="preserve">Перезапустить сейчас</sys:String>
+  <sys:String x:Key="Settings.RestartLater" xml:space="preserve">Перезапустить вручную позже</sys:String>
+  <sys:String x:Key="Settings.ChangePage" xml:space="preserve">Страница</sys:String>
+  <sys:String x:Key="Settings.ChangeBefore" xml:space="preserve">Прежнее значение</sys:String>
+  <sys:String x:Key="Settings.ChangeAfter" xml:space="preserve">Новое значение</sys:String>
+  <sys:String x:Key="Settings.ChangeActivation" xml:space="preserve">Когда применяется</sys:String>
+  <sys:String x:Key="Management.MinutesLeft" xml:space="preserve">Осталось минут доступа: {0}</sys:String>
+  <sys:String x:Key="Settings.BusinessReadOnly" xml:space="preserve">Рабочие параметры только для чтения</sys:String>
 </ResourceDictionary>

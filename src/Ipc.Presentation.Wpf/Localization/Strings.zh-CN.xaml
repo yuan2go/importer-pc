@@ -314,8 +314,8 @@
   <sys:String x:Key="Work.CheckRcsHelp" xml:space="preserve">点击检查 RCS 连接</sys:String>
   <sys:String x:Key="Work.NavWork" xml:space="preserve">作业</sys:String>
   <sys:String x:Key="Work.NavRecords" xml:space="preserve">记录</sys:String>
-  <sys:String x:Key="Work.SettingsHelp" xml:space="preserve">设置（查看不暂停，修改需验证密码）</sys:String>
-  <sys:String x:Key="Work.SettingsAccessible" xml:space="preserve">设置，查看不暂停，修改需验证密码</sys:String>
+  <sys:String x:Key="Work.SettingsHelp" xml:space="preserve">查看设置和修改本机偏好无需密码，修改业务参数需验证密码。</sys:String>
+  <sys:String x:Key="Work.SettingsAccessible" xml:space="preserve">查看设置和修改本机偏好无需密码，修改业务参数需验证密码。</sys:String>
   <sys:String x:Key="Work.CollapseMenu" xml:space="preserve">收起菜单</sys:String>
   <sys:String x:Key="Work.ExpandMenu" xml:space="preserve">展开菜单</sys:String>
   <sys:String x:Key="Work.DismissNotice" xml:space="preserve">关闭提示</sys:String>
@@ -1023,7 +1023,6 @@
   <sys:String x:Key="Settings.ResumeDraft" xml:space="preserve">继续编辑暂存的设置</sys:String>
   <sys:String x:Key="Settings.LoadAgain" xml:space="preserve">重新读取设置…</sys:String>
   <sys:String x:Key="Settings.AdvancedTools" xml:space="preserve">高级工具</sys:String>
-  <sys:String x:Key="Settings.LastSave" xml:space="preserve">查看上次保存结果</sys:String>
   <sys:String x:Key="Settings.ReconnectAll" xml:space="preserve">重新连接全部设备和服务</sys:String>
   <sys:String x:Key="Settings.SaveUnconfirmed" xml:space="preserve">保存结果未确认</sys:String>
   <sys:String x:Key="Lane.PriorCall" xml:space="preserve">本轮尚未提交；本位旧调用仍在收尾</sys:String>
@@ -1136,7 +1135,6 @@
   <sys:String x:Key="Settings.CloseIncomplete" xml:space="preserve">设置窗口尚未关闭，原授权和输入保留：</sys:String>
   <sys:String x:Key="Settings.CloseRetry" xml:space="preserve">授权结束或原操作收尾未确认，请再次关闭重试。</sys:String>
   <sys:String x:Key="Settings.CloseWait" xml:space="preserve">设置窗口仍有授权或关闭操作，请等待原结果。</sys:String>
-  <sys:String x:Key="Settings.CheckSave" xml:space="preserve">查看保存结果…</sys:String>
   <sys:String x:Key="Common.DisabledSetting" xml:space="preserve">关闭</sys:String>
   <sys:String x:Key="History.SearchBarcode" xml:space="preserve">查询完整条码</sys:String>
   <sys:String x:Key="History.CopiedComplete" xml:space="preserve">已复制作业、请求与 RCS 返回的完整数据。</sys:String>
@@ -1360,8 +1358,6 @@
   <sys:String x:Key="Param.SearchEmpty" xml:space="preserve">没有匹配项。请换一个关键词。</sys:String>
   <sys:String x:Key="Param.SearchCount" xml:space="preserve">匹配项 · {0}</sys:String>
   <sys:String x:Key="Param.SaveApply" xml:space="preserve">保存并应用</sys:String>
-  <sys:String x:Key="Param.ApplyGuidance" xml:space="preserve">保存后将提示设置何时生效。</sys:String>
-  <sys:String x:Key="Param.RestartGuidance" xml:space="preserve">保存设置后重启软件即可生效。</sys:String>
   <sys:String x:Key="Param.AllApplied" xml:space="preserve">所有设置已生效</sys:String>
   <sys:String x:Key="Param.AppliedAfterRestart" xml:space="preserve">已保存 · 重启后生效</sys:String>
   <sys:String x:Key="Param.Dirty" xml:space="preserve">有未保存更改</sys:String>
@@ -1890,4 +1886,29 @@
   <sys:String x:Key="Settings.FieldRequired" xml:space="preserve">请填写{0}。</sys:String>
   <sys:String x:Key="Settings.FieldNumberRange" xml:space="preserve">请填写 {0}～{1} 范围内的整数。</sys:String>
   <sys:String x:Key="Settings.FieldInvalid" xml:space="preserve">请检查{0}的格式、长度或可选值。</sys:String>
+  <sys:String x:Key="Management.Menu" xml:space="preserve">管理授权</sys:String>
+  <sys:String x:Key="Management.Unavailable" xml:space="preserve">管理授权不可用</sys:String>
+  <sys:String x:Key="Management.Remaining" xml:space="preserve">已授权 · 剩 {0}:{1:00}</sys:String>
+  <sys:String x:Key="Management.ExpirySoon" xml:space="preserve">授权将在五分钟内到期。可延长授权，未保存的输入会保留。</sys:String>
+  <sys:String x:Key="Management.Exit" xml:space="preserve">退出管理模式</sys:String>
+  <sys:String x:Key="Management.SetPassword" xml:space="preserve">设置管理密码</sys:String>
+  <sys:String x:Key="Management.PasswordHint" xml:space="preserve">输入管理密码以继续配置。授权有效期为 {0} 分钟。</sys:String>
+  <sys:String x:Key="Settings.ApplyPreferences" xml:space="preserve">应用偏好</sys:String>
+  <sys:String x:Key="Settings.LocalPreferencesApplied" xml:space="preserve">本机偏好已保存并生效</sys:String>
+  <sys:String x:Key="Settings.SavingAndApplying" xml:space="preserve">正在保存并应用…</sys:String>
+  <sys:String x:Key="Settings.BusinessSaved" xml:space="preserve">设置已保存并生效</sys:String>
+  <sys:String x:Key="Settings.RecoverSave" xml:space="preserve">请选择「重新读取配置」核对本次保存。输入已保留。</sys:String>
+  <sys:String x:Key="Settings.SaveServiceUnavailable" xml:space="preserve">无法连接本地服务，请稍后重试。恢复后请选择「重新读取配置」，输入已保留。</sys:String>
+  <sys:String x:Key="Settings.SaveRevisionChanged" xml:space="preserve">配置版本已变更，请重新读取配置后再保存。</sys:String>
+  <sys:String x:Key="Settings.ReloadConfiguration" xml:space="preserve">重新读取配置</sys:String>
+  <sys:String x:Key="Settings.RestartTitle" xml:space="preserve">重启供包台</sys:String>
+  <sys:String x:Key="Settings.RestartRequired" xml:space="preserve">设置已保存，需重启供包台后生效。</sys:String>
+  <sys:String x:Key="Settings.RestartNow" xml:space="preserve">立即重启</sys:String>
+  <sys:String x:Key="Settings.RestartLater" xml:space="preserve">稍后手动重启</sys:String>
+  <sys:String x:Key="Settings.ChangePage" xml:space="preserve">所在页面</sys:String>
+  <sys:String x:Key="Settings.ChangeBefore" xml:space="preserve">原值</sys:String>
+  <sys:String x:Key="Settings.ChangeAfter" xml:space="preserve">更改后</sys:String>
+  <sys:String x:Key="Settings.ChangeActivation" xml:space="preserve">生效方式</sys:String>
+  <sys:String x:Key="Management.MinutesLeft" xml:space="preserve">授权剩余 {0} 分钟</sys:String>
+  <sys:String x:Key="Settings.BusinessReadOnly" xml:space="preserve">业务参数只读</sys:String>
 </ResourceDictionary>

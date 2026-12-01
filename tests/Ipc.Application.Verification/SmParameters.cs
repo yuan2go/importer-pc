@@ -64,7 +64,9 @@ static class SmParameters
             var prefs = editor.DisplayPreferences!;
             prefs.ShowPace = false; prefs.CueVolume = 35; prefs.OpeningMode = PresentationPreferences.WindowOpeningMode.FullScreen;
             var capture = startup.Capture(); var restored = new StartupConfigurationDraft(initial, catalog, true).WithRestored(capture);
-            Check(restored.DisplayPreferences!.Signature == prefs.Signature && restored.DisplayPreferences.HasChanges && PresentationPreferences.ReadCueVolume("sportmaster") == PresentationPreferences.DefaultCueVolume, "current encrypted draft captures all local preferences without applying them");
+            Check(restored.DisplayPreferences is { HasChanges: true } restoredPreferences &&
+                PreferenceValues(restoredPreferences) == PreferenceValues(prefs) && PresentationPreferences.ReadCueVolume("sportmaster") == PresentationPreferences.DefaultCueVolume,
+                "current encrypted draft captures all local preferences without applying them");
             var template = StartupSiteTemplates.Export("sportmaster", capture);
             Check(!template.Defaults.Values.Keys.Any(k => k.StartsWith("preference.")), "portable site templates never carry another Windows user's preference drafts");
             var dir = Path.Combine(root, "preferences", "presentation"); Directory.CreateDirectory(dir);
@@ -75,7 +77,9 @@ static class SmParameters
             Check(File.ReadAllText(paceFile) == "{broken" && prefs.Changes().Select(x => x.Path).SequenceEqual(["ShowPace"]), "partial result does not retain already successful preference changes for retry");
             File.WriteAllText(paceFile, Wire.Encode(new { Schema = 1, Compact = true }));
             var second = prefs.Save();
-            Check(second.Length == 1 && second[0].Path == "ShowPace" && !prefs.HasChanges && new SmDisplayPreferenceDraft().Signature == prefs.Signature, "retry reconciles only the failed preference; reopening reads all successful values");
+            Check(second.Length == 1 && second[0].Path == "ShowPace" && !prefs.HasChanges &&
+                PreferenceValues(new SmDisplayPreferenceDraft()) == PreferenceValues(prefs),
+                "retry reconciles only the failed preference; reopening reads all successful values");
             prefs.CueVolume = 36;
             Action<string,int> brokenObserver = (_, _) => throw new IOException("synthetic observer failure after atomic commit");
             PresentationPreferences.CueVolumeChanged += brokenObserver;
@@ -85,6 +89,9 @@ static class SmParameters
         }
         finally { PresentationPreferences.UserRootForVerification = previous; }
     }
+    static (PresentationPreferences.WindowOpeningMode, bool, int, bool, string, string) PreferenceValues(SmDisplayPreferenceDraft draft) =>
+        (draft.OpeningMode, draft.ShowPace, draft.CueVolume, draft.AutoStart, draft.ThemeId, draft.Language);
+
     static async Task Runtime(string workspace, string root)
     {
         var seed = Wire.Decode<ParcelConfiguration>(File.ReadAllText(Path.Combine(workspace, "tests/Ipc.Application.Verification/sportmaster.synthetic.json")));
@@ -96,10 +103,12 @@ static class SmParameters
         var vm = new ParcelViewModel(app,"参数","合成验证"); await vm.RefreshAsync(); await vm.LoadCapabilitiesAsync(); vm.LoadWindowPreference("sportmaster");
         Check(vm.Snapshot!.AutomaticCleanup is { Enabled:false,NextCheck:null,State:"未启用自动清理" } && vm.AutomaticCleanupStatusText.Contains("未启用"), "disabled cleanup is projected as off, without a fictitious next execution");
         var revision=vm.Snapshot.Configuration.Revision;
+        await app.ExitManagementModeAsync(); await vm.RefreshManagementModeAsync();
         vm.SmPreferences.CueVolume=40;
-        Check(vm.HasUnsavedDisplayPreferences && vm.CanReviewConfiguration && await vm.PrepareConfigurationReviewAsync() && vm.ReviewedConfigurationChanges.Single().Path=="CueVolume", "daily audio participates in dirty state and review without business validation or an SDK lookup");
-        await vm.SaveWindowPreferenceAsync(); await vm.RefreshAsync();
-        Check(!vm.HasUnsavedDisplayPreferences && vm.Snapshot!.Configuration.Revision==revision && PresentationPreferences.ReadCueVolume("sportmaster")==40, "local save immediately applies to this Windows user and creates no business CAS revision");
+        Check(!vm.IsManagementMode && vm.HasUnsavedDisplayPreferences && vm.CanReviewConfiguration, "local audio is editable without management authorization");
+        await vm.SaveEditedConfigurationAsync(); await vm.RefreshAsync();
+        Check(!vm.HasUnsavedDisplayPreferences && vm.Snapshot!.Configuration.Revision==revision && PresentationPreferences.ReadCueVolume("sportmaster")==40, "password-free local save applies immediately without a business CAS revision");
+        await ManagementModeFixture.Authorize(app); await vm.RefreshManagementModeAsync();
         vm.StructuredPolicy!.ReadTimeoutMs="1100";
         Check(vm.GetConfigurationChangeItems().Any(i=>i.Path=="ReadTimeoutMs" && i.Before=="1000 毫秒" && i.After=="1100 毫秒"), "read deadline diff uses the same effective default, name and milliseconds as runtime");
         vm.StructuredPolicy.MinimumFreeMiB="512.5";

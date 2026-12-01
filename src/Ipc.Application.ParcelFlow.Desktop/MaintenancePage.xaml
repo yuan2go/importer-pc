@@ -37,8 +37,6 @@
         <MenuItem Header="{DynamicResource Advanced.ReviewBackup}" Tag="5" Click="TechnicalTool_Click"/>
         <MenuItem Header="{DynamicResource Advanced.ReviewExceptionsMenu}" Tag="7" Click="TechnicalTool_Click"/>
        </MenuItem>
-       <MenuItem x:Name="ConditionsTool" Header="{DynamicResource Advanced.Access}" Click="AuthorizeTool_Click"/>
-       <MenuItem Header="{DynamicResource Settings.LastSave}" Click="InspectSave_Click" IsEnabled="{Binding HasUnconfirmedConfigurationSubmission}"/>
        <MenuItem Header="{DynamicResource Settings.ReconnectAll}" AutomationProperties.AutomationId="ReconnectAllDevices" Click="Reconnect_Click" IsEnabled="{Binding CanStartFreshOperation}"/>
       </MenuItem>
      </Menu>
@@ -61,7 +59,16 @@
        </Style>
       </Button.Style>
      </Button>
-     <Button x:Name="SaveChanges" AutomationProperties.AutomationId="Parameters.Save" Content="{type:LocalizedLabel ConfigurationSaveActionText}"
+     <Button x:Name="ReloadChanges" AutomationProperties.AutomationId="Parameters.Reload" Content="{DynamicResource Settings.ReloadConfiguration}"
+             Click="Load_Click" IsEnabled="{Binding CanStartOperation}" Margin="0,0,8,0">
+      <Button.Style>
+       <Style TargetType="Button" BasedOn="{StaticResource ParameterPrimaryAction}">
+        <Setter Property="Visibility" Value="Collapsed"/>
+        <Style.Triggers><DataTrigger Binding="{Binding NeedsConfigurationReload}" Value="True"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
+       </Style>
+      </Button.Style>
+     </Button>
+     <Button x:Name="SaveChanges" AutomationProperties.AutomationId="Parameters.Save" Content="{DynamicResource Param.SaveApply}"
              Click="SaveChanges_Click" IsEnabled="{Binding CanReviewConfiguration}"
              ToolTip="{Binding ConfigurationFooterText}" ToolTipService.ShowOnDisabled="True" MinWidth="120">
       <Button.Style>
@@ -69,7 +76,7 @@
         <Setter Property="Visibility" Value="Collapsed"/>
         <Style.Triggers>
          <DataTrigger Binding="{Binding HasConfigurationEdits}" Value="True"><Setter Property="Visibility" Value="Visible"/></DataTrigger>
-         <DataTrigger Binding="{Binding HasUnconfirmedConfigurationSubmission}" Value="True"><Setter Property="Visibility" Value="Visible"/></DataTrigger>
+         <DataTrigger Binding="{Binding NeedsConfigurationReload}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
         </Style.Triggers>
        </Style>
       </Button.Style>
@@ -145,7 +152,7 @@
     <Button Content="{DynamicResource Advanced.ConfirmScan}" Click="InspectInput_Click" IsEnabled="{Binding CanConfigure}" HorizontalAlignment="Left" MinHeight="44" Margin="0,8"/>
     <TextBlock Text="{Binding IngressInspectionStatus}" TextWrapping="Wrap"/>
     </StackPanel></ScrollViewer></TabItem>
-   <TabItem Header="{DynamicResource Advanced.BackupTitle}"><ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="16"><TextBlock Text="{DynamicResource Advanced.BackupLocation}" FontSize="{x:Static type:UiTypography.Group}"/><TextBlock Text="{DynamicResource Advanced.BackupContents}" TextWrapping="Wrap" Margin="0,8"/><DockPanel><Button DockPanel.Dock="Right" Content="{DynamicResource Advanced.CreateBackup}" Click="Backup_Click" IsEnabled="{Binding CanConfigure}"/><TextBox Text="{Binding BackupPath,UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{DynamicResource Advanced.BackupPath}"/></DockPanel><Button Content="{DynamicResource Advanced.Access}" Click="AuthorizeTool_Click" HorizontalAlignment="Left" Margin="0,12,0,0"/></StackPanel></ScrollViewer></TabItem>
+   <TabItem Header="{DynamicResource Advanced.BackupTitle}"><ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="16"><TextBlock Text="{DynamicResource Advanced.BackupLocation}" FontSize="{x:Static type:UiTypography.Group}"/><TextBlock Text="{DynamicResource Advanced.BackupContents}" TextWrapping="Wrap" Margin="0,8"/><DockPanel><Button DockPanel.Dock="Right" Content="{DynamicResource Advanced.CreateBackup}" Click="Backup_Click" IsEnabled="{Binding CanConfigure}"/><TextBox Text="{Binding BackupPath,UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{DynamicResource Advanced.BackupPath}"/></DockPanel><Button Content="{DynamicResource Advanced.Access}" Click="ManagementMode_Click" HorizontalAlignment="Left" Margin="0,12,0,0"/></StackPanel></ScrollViewer></TabItem>
    <TabItem Header="{DynamicResource Advanced.TemplatesAndDisplay}"><ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="16"><TextBlock Text="{DynamicResource Advanced.Templates}" FontSize="{x:Static type:UiTypography.PageTitle}" FontWeight="{x:Static type:UiTypography.Emphasis}"/><TextBlock Text="{DynamicResource Advanced.TemplateHelp}" TextWrapping="Wrap" Margin="0,8"/><WrapPanel IsEnabled="{Binding CanStartOperation}"><Button Content="{DynamicResource Settings.ExportTemplate}" Click="ExportTemplate_Click"/><Button Content="{DynamicResource Advanced.PreviewTemplate}" Click="ImportTemplate_Click"/></WrapPanel><TextBlock Text="{DynamicResource Advanced.LocalDisplay}" FontSize="{x:Static type:UiTypography.PageTitle}" FontWeight="{x:Static type:UiTypography.Emphasis}" Margin="0,24,0,8"/><TextBlock Text="{DynamicResource Advanced.LocalDisplayHelp}" TextWrapping="Wrap"/></StackPanel></ScrollViewer></TabItem>
   </TabControl>
  </Grid>

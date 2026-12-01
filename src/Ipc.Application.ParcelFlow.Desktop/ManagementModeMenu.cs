@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using Ipc.Platform;
+using Ipc.Presentation.Wpf;
 
 namespace Ipc.Application.ParcelFlow.Desktop;
 
@@ -11,12 +12,12 @@ public sealed class ManagementModeMenu : Button
     public static readonly DependencyProperty StatusProperty = DependencyProperty.Register(nameof(Status), typeof(ManagementModeStatus), typeof(ManagementModeMenu),
         new PropertyMetadata(new ManagementModeStatus(false, false, null), (owner, _) => ((ManagementModeMenu)owner).Refresh()));
     public ManagementModeStatus Status { get => (ManagementModeStatus)GetValue(StatusProperty); set => SetValue(StatusProperty, value); }
-    string unauthorizedLabel = "普通模式";
-    public string UnauthorizedLabel { get => unauthorizedLabel; set { unauthorizedLabel = value; Refresh(); } }
+    string? unauthorizedLabel;
+    public string UnauthorizedLabel { get => unauthorizedLabel ?? UiText.Get("Ops.ReadOnly"); set { unauthorizedLabel = value; Refresh(); } }
     public event RoutedEventHandler? ModeActionRequested;
     public event RoutedEventHandler? RenewalRequested;
     readonly System.Windows.Threading.DispatcherTimer countdown = new() { Interval = TimeSpan.FromSeconds(1) };
-    readonly MenuItem renew = new() { Header = "续用 15 分钟" };
+    readonly MenuItem renew = new();
     readonly TextBlock label = new();
     readonly MenuItem expires = new() { IsEnabled = false };
     readonly MenuItem action = new();
@@ -40,7 +41,7 @@ public sealed class ManagementModeMenu : Button
         Unloaded += (_, _) => { countdown.Stop(); menu.IsOpen = false; };
         action.Click += (_, _) => ModeActionRequested?.Invoke(this, new RoutedEventArgs());
         ContextMenu = menu; Refresh();
-        System.Windows.Automation.AutomationProperties.SetName(this, "管理模式菜单");
+        SetResourceReference(System.Windows.Automation.AutomationProperties.NameProperty, "Management.Menu");
     }
     protected override void OnClick()
     {
@@ -50,13 +51,18 @@ public sealed class ManagementModeMenu : Button
     {
         if (label is null) return;
         var current = Status;
-        var remaining = current.ExpiresAt - DateTimeOffset.UtcNow;
-        label.Text = !current.Available ? "管理不可用" : current.Authorized ? (remaining <= TimeSpan.FromMinutes(2) ? "即将退出 · 剩 " : "管理 · 剩 ") + remaining?.ToString(@"mm\:ss") : UnauthorizedLabel;
-        ToolTip = current.Authorized && remaining <= TimeSpan.FromMinutes(2) ? "管理模式将在两分钟内退出；未保存输入保留。可在菜单中延长十五分钟。" : "管理模式菜单";
-        renew.Visibility = current.Authorized && remaining <= TimeSpan.FromMinutes(2) && RenewalRequested is not null ? Visibility.Visible : Visibility.Collapsed;
-        expires.Visibility = current.Authorized ? Visibility.Visible : Visibility.Collapsed;
-        expires.Header = current.ExpiresAt is { } end ? "将于 " + end.ToLocalTime().ToString("HH:mm") + " 自动退出" : "";
-        action.Header = current.Authorized ? "退出管理模式" : current.Configured || current.HasUnsupportedCredentials ? "进入管理模式" : "设置管理密码";
+        var remaining = (current.ExpiresAt - DateTimeOffset.UtcNow).GetValueOrDefault();
+        var granted = current.Authorized && remaining > TimeSpan.Zero;
+        var expiring = granted && remaining < TimeSpan.FromMinutes(5);
+        label.Text = !current.Available ? UiText.Get("Management.Unavailable") : granted ?
+            UiText.Format("Management.Remaining", (int)remaining.TotalMinutes, remaining.Seconds) : UnauthorizedLabel;
+        SetResourceReference(ForegroundProperty, expiring ? "OperatorWarning" : "Muted");
+        ToolTip = UiText.Get(expiring ? "Management.ExpirySoon" : "Management.Menu");
+        renew.Header = UiText.Get("Ops.RenewAccess");
+        renew.Visibility = granted && RenewalRequested is not null ? Visibility.Visible : Visibility.Collapsed;
+        expires.Visibility = granted ? Visibility.Visible : Visibility.Collapsed;
+        expires.Header = UiText.Format("Ops.GrantExpires", current.ExpiresAt?.ToLocalTime().ToString("HH:mm"));
+        action.Header = UiText.Get(granted ? "Management.Exit" : current.Configured || current.HasUnsupportedCredentials ? "Ops.VerifyPassword" : "Management.SetPassword");
         action.IsEnabled = current.Available;
     }
 }

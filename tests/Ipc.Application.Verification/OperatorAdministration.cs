@@ -85,7 +85,7 @@ static class OperatorAdministration
         Check(!missingMode.Status().Available && !missingMode.Status().Authorized, "missing current credential with a configured marker fails closed");
         await Reject<InvalidDataException>(() => Task.Run(() => missingMode.ConfigurePassword(password)), "configured marker prevents first-setup bypass after current credential removal");
         var expiry = new LocalManagementMode(Path.Combine(root, "expiry")); expiry.ConfigurePassword(password); expiry.Enter(password);
-        var expiryGrant = expiry.Require(); expiry.Clock = () => DateTimeOffset.UtcNow.AddMinutes(16);
+        var expiryGrant = expiry.Require(); var expiryTime = expiry.Status().ExpiresAt!.Value; expiry.Clock = () => expiryTime;
         Check(!expiry.Status().Authorized && expiryGrant.IsCancellationRequested, "session expiry revokes authorization and pending task tokens");
         Check(File.ReadAllText(Path.Combine(root, "expiry/security/diagnostics/runtime.jsonl")).Contains("ManagementModeExpired"), "session expiry is recorded in the actual authentication journal");
         var configRoot = Path.Combine(root, "admin-config"); Directory.CreateDirectory(configRoot);
@@ -244,9 +244,12 @@ static class OperatorAdministration
         now = now.AddMinutes(8);
         await Reject<UnauthorizedAccessException>(() => Task.Run(() => helper.ValidateDelegation(operation, hash, false)), "operation absolute budget expires before a still-live session");
         var sessionBound = mode.DelegateOperation(hash, TimeSpan.FromHours(2)); helper.ValidateDelegation(sessionBound, hash, true);
-        now = now.AddMinutes(5);
-        await Reject<UnauthorizedAccessException>(() => Task.Run(() => helper.ValidateDelegation(sessionBound, hash, false)), "two-hour operation budget never extends the original fifteen-minute session");
-        now = originalNow; Check(mode.Enter(password), "fresh explicit mode authentication is required after expiry");
+        var renewed = mode.Renew();
+        now = originalNow.AddMinutes(60);
+        await Reject<UnauthorizedAccessException>(() => Task.Run(() => helper.ValidateDelegation(sessionBound, hash, false)), "a long operation's original session deadline survives renewal unchanged");
+        Check(mode.Status().Authorized, "old operation expires while the renewed session remains active");
+        now = renewed.ExpiresAt!.Value;
+        Check(!mode.Status().Authorized && mode.Enter(password), "fresh explicit mode authentication is required after expiry");
         var exited = mode.DelegateOperation(hash, TimeSpan.FromHours(2)); helper.ValidateDelegation(exited, hash, true); mode.Exit();
         await Reject<UnauthorizedAccessException>(() => Task.Run(() => helper.ValidateDelegation(exited, hash, false)), "explicit mode exit revokes an admitted long operation");
         Check(mode.Enter(password), "mode can be explicitly reentered after operation revocation");

@@ -165,7 +165,8 @@ static partial class ArchitectureQualityRemediation
                 "authorized projection retains original descriptor and raw T1 payload");
             await app.ExitManagementModeAsync(); await Redacted("explicit exit");
             Check(await app.EnterManagementModeAsync(password), "re-entry retains original management credential");
-            var authority = LocalManagementMode.ForRoot(Launch(path).DataRoot); authority.Clock = () => DateTimeOffset.UtcNow.AddMinutes(16);
+            var authority = LocalManagementMode.ForRoot(Launch(path).DataRoot);
+            var actualExpiry = authority.Status().ExpiresAt!.Value; authority.Clock = () => actualExpiry;
             try { await Redacted("real session expiry"); } finally { authority.Clock = () => DateTimeOffset.UtcNow; }
             Check(await app.EnterManagementModeAsync(password), "re-entry after expiry");
             var replacement = "Aqa01-New-" + Wire.Id(); await app.ChangeManagementPasswordAsync(replacement); await Redacted("password change revokes session");

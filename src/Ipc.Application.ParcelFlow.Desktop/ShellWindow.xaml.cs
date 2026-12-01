@@ -48,10 +48,10 @@ public partial class ShellWindow : Window
         catch (Exception error) { vm.Message = "尚未进入到期维护：" + error.Message; }
     }
     public Func<string, bool>? ConfirmOwnerExit { get; set; }
-    bool activationRequested;
-    async Task RequestActivation()
+    bool activationRequested, activationConfirmed;
+    async Task RequestActivation(bool confirmed = false)
     {
-        try { if (root.ReopenOwnerAsync is null) throw new InvalidOperationException("无法从这里重新打开，请稍后从桌面图标重新打开软件。"); await vm.CheckActivationAsync(); root.activationRequested = true; root.Close(); }
+        try { if (root.ReopenOwnerAsync is null) throw new InvalidOperationException("无法从这里重新打开，请稍后从桌面图标重新打开软件。"); await vm.CheckActivationAsync(); root.activationRequested = true; root.activationConfirmed = confirmed; root.Close(); }
         catch (Exception error) { vm.Message = "尚未进入配置生效流程：" + error.Message; }
     }
     public ShellWindow(ParcelViewModel vm, Func<ParcelViewModel> newViewModel, Func<UserControl> workstation, string? view = null, string? layout = null, ShellWindow? owner = null)
@@ -146,7 +146,8 @@ public partial class ShellWindow : Window
             await Task.WhenAll(affected.SelectMany(x => new[] { x.pendingRefresh, x.pendingViewportPause, x.vm.DrainAsync() })).WaitAsync(TimeSpan.FromSeconds(5));
             // A root close owns the entire group, including an auxiliary close already draining.
             if (generation != closeGeneration || this != root && root.closing) return;
-            if (StopOwnerAsync is not null && !(ConfirmOwnerExit?.Invoke(vm.ExitImpact(activationRequested)) ?? ConfigurationCloseGuard.ConfirmExit(this, vm.ExitImpact(activationRequested)))) { RestoreAfterClose(); return; }
+            if (StopOwnerAsync is not null && !activationConfirmed &&
+                !(ConfirmOwnerExit?.Invoke(vm.ExitImpact(activationRequested)) ?? ConfigurationCloseGuard.ConfirmExit(this, vm.ExitImpact(activationRequested)))) { RestoreAfterClose(); return; }
             var dirtyWindows = affected.Where(x => !x.closed && windows.Contains(x) && ConfigurationCloseGuard.HasUnsaved(x.vm, x.maintenance)).ToArray(); var dirty = dirtyWindows.Length;
             if (dirty != 0 && !(ConfirmDiscardDrafts?.Invoke(dirty) ?? await ConfigurationCloseGuard.ReviewUnsavedAsync(this, dirty, dirty == 1 ? dirtyWindows[0].vm.SaveIncompleteEditorAsync : null, "关闭")))
             {
@@ -169,7 +170,7 @@ public partial class ShellWindow : Window
         }
         void RestoreAfterClose()
         {
-            activationRequested = false;
+            activationRequested = activationConfirmed = false;
             retentionRequested = false;
             closing = false;
             foreach (var window in affected.Where(x => !x.closed && windows.Contains(x)))

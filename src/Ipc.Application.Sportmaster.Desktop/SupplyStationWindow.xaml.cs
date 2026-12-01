@@ -164,13 +164,14 @@ public partial class SupplyStationWindow : Window
     public Func<int, bool>? ConfirmDiscardDrafts { get; set; }
     public Func<string, bool>? ConfirmOwnerExit { get; set; }
     public Func<Task>? ReopenOwnerAsync { get; set; }
-    bool activationRequested;
-    async Task RequestActivation()
+    bool activationRequested, activationConfirmed;
+    async Task RequestActivation(bool confirmed = false)
     {
         try
         {
             if (root.ReopenOwnerAsync is null) throw new InvalidOperationException("无法从这里重新打开，请稍后从桌面图标重新打开软件。");
-            await ViewModel.CheckActivationAsync(); root.activationRequested = true; root.Close();
+            await ViewModel.CheckActivationAsync();
+            root.activationRequested = true; root.activationConfirmed = confirmed; root.Close();
         }
         catch (Exception error) { ViewModel.Message = "尚未进入配置生效流程：" + error.Message; }
     }
@@ -198,7 +199,8 @@ public partial class SupplyStationWindow : Window
             await Task.WhenAll(affected.SelectMany(x => new[] { x.pendingRefresh, x.ViewModel.DrainAsync() })).WaitAsync(TimeSpan.FromSeconds(5));
             // A root close owns the entire group, including an auxiliary close already draining.
             if (generation != closeGeneration || this != root && root.closing) return;
-            if (stopOwner is not null && !(ConfirmOwnerExit?.Invoke(ViewModel.ExitImpact(activationRequested)) ?? ConfirmStationExit())) { RestoreAfterClose(); return; }
+            if (stopOwner is not null && !activationConfirmed &&
+                !(ConfirmOwnerExit?.Invoke(ViewModel.ExitImpact(activationRequested)) ?? ConfirmStationExit())) { RestoreAfterClose(); return; }
             var dirtyWindows = affected.Where(x => !x.closed && windows.Contains(x) && ConfigurationCloseGuard.HasUnsaved(x.ViewModel, x.maintenance)).ToArray();
             var dirty = dirtyWindows.Length;
             if (dirty != 0 && !(ConfirmDiscardDrafts?.Invoke(dirty) ?? await ConfigurationCloseGuard.ReviewUnsavedAsync(ManagementDialogOwner, dirty,
@@ -236,7 +238,7 @@ public partial class SupplyStationWindow : Window
         }
         void RestoreAfterClose()
         {
-            activationRequested = false;
+            activationRequested = activationConfirmed = false;
             closing = false;
             foreach (var window in affected.Where(x => !x.closed && windows.Contains(x)))
             { window.closing = false; window.IsEnabled = true; if (window.settingsWindow is { } settings) settings.IsEnabled = true; window.timer.Start(); }

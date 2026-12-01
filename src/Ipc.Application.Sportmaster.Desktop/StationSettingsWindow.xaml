@@ -24,12 +24,13 @@
   <Border Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1" Padding="20,12">
    <DockPanel>
     <Button AutomationProperties.AutomationId="StationSettings.EditSettings" x:Name="EditSettings" DockPanel.Dock="Right" Content="{DynamicResource Settings.UnlockEdit}" Click="Edit_Click" Style="{DynamicResource Primary}" VerticalAlignment="Center" Margin="12,0,0,0"/>
+    <Button AutomationProperties.AutomationId="StationSettings.RenewAuthorization" x:Name="RenewAuthorization" DockPanel.Dock="Right" Content="{DynamicResource Ops.RenewAccess}" Click="Renew_Click" Visibility="Collapsed" VerticalAlignment="Center" Margin="12,0,0,0"/>
     <Button AutomationProperties.AutomationId="Settings.FaultGuide" DockPanel.Dock="Right" Content="{DynamicResource Field.FaultGuide}" Click="FaultGuide_Click" MinHeight="44" Margin="12,0,0,0"/>
     <TextBlock DockPanel.Dock="Left" Text="{DynamicResource Settings.StationTitle}" FontSize="{x:Static type:UiTypography.PageTitle}"
                FontWeight="{x:Static type:UiTypography.Emphasis}" VerticalAlignment="Center"/>
     <Border Style="{DynamicResource OperatorStatusBadge}" Background="{DynamicResource Soft}" BorderBrush="{DynamicResource Line}"
             HorizontalAlignment="Left" VerticalAlignment="Center" Margin="12,0,0,0">
-     <TextBlock x:Name="AuthorizationText" Text="{DynamicResource Settings.ReadOnly}" FontSize="{x:Static type:UiTypography.Label}"
+     <TextBlock x:Name="AuthorizationText" Text="{DynamicResource Settings.BusinessReadOnly}" FontSize="{x:Static type:UiTypography.Label}"
                 Foreground="{DynamicResource Muted}" AutomationProperties.LiveSetting="Polite"/>
     </Border>
    </DockPanel>
@@ -38,6 +39,70 @@
    <ScrollViewer x:Name="ReadOnlyBody" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
     <StackPanel Margin="24">
      <TextBox AutomationProperties.AutomationId="StationSettings.ReadOnlySettings" x:Name="ReadOnlySettings" Style="{DynamicResource ReadonlyValue}" IsTabStop="True" Margin="0,0,0,12" AutomationProperties.Name="{DynamicResource Settings.VersionStatus}"/>
+     <Border Style="{StaticResource SettingsCard}">
+      <StackPanel>
+       <DockPanel Margin="0,0,0,8">
+        <Button DockPanel.Dock="Right" x:Name="ApplyPreferences" AutomationProperties.AutomationId="StationSettings.ApplyPreferences"
+                Content="{DynamicResource Settings.ApplyPreferences}" Click="ApplyPreferences_Click" MinHeight="44"
+                IsEnabled="{Binding SmPreferences.HasChanges}"/>
+        <TextBlock Text="{DynamicResource Common.SetupDisplay}" Style="{StaticResource SettingsCardHeading}" VerticalAlignment="Center"/>
+       </DockPanel>
+       <UniformGrid Columns="3">
+        <StackPanel Margin="0,0,12,8">
+         <TextBlock Text="{DynamicResource Settings.Language}" Style="{DynamicResource FieldLabel}"/>
+         <ComboBox x:Name="PreferenceLanguage" AutomationProperties.AutomationId="StationSettings.Language" AutomationProperties.Name="{DynamicResource Settings.Language}"
+                   DisplayMemberPath="NativeName" SelectedValuePath="Code" SelectedValue="{Binding SmPreferences.Language,Mode=TwoWay}" MinHeight="44"/>
+        </StackPanel>
+        <StackPanel Margin="0,0,12,8">
+         <TextBlock Text="{DynamicResource Settings.Theme}" Style="{DynamicResource FieldLabel}"/>
+         <ComboBox x:Name="PreferenceTheme" AutomationProperties.AutomationId="StationSettings.Theme" AutomationProperties.Name="{DynamicResource Settings.Theme}"
+                   SelectedValuePath="Tag" SelectedValue="{Binding SmPreferences.ThemeId,Mode=TwoWay}" MinHeight="44">
+          <ComboBoxItem Tag="{x:Static type:WorkstationThemeManager.IndustrialLightId}" Content="{DynamicResource Settings.Light}"/>
+          <ComboBoxItem Tag="{x:Static type:WorkstationThemeManager.IndustrialDarkId}" Content="{DynamicResource Settings.Dark}"/>
+         </ComboBox>
+        </StackPanel>
+        <StackPanel Margin="0,0,0,8">
+         <TextBlock Text="{DynamicResource Settings.AudioVolume}" Style="{DynamicResource FieldLabel}"/>
+         <DockPanel>
+          <Button x:Name="MutePreference" DockPanel.Dock="Right" Content="{DynamicResource Settings.Mute}" Click="MutePreference_Click" MinHeight="44" Margin="8,0,0,0"/>
+          <TextBlock DockPanel.Dock="Right" Text="{Binding SmPreferences.CueVolume,StringFormat={}{0}%}" MinWidth="44" VerticalAlignment="Center" Margin="8,0,0,0"/>
+          <Slider x:Name="PreferenceVolume" AutomationProperties.AutomationId="StationSettings.CueVolume" AutomationProperties.Name="{DynamicResource Settings.AudioVolume}"
+                  Minimum="0" Maximum="100" TickFrequency="10" IsSnapToTickEnabled="True" MinHeight="44" Value="{Binding SmPreferences.CueVolume,Mode=TwoWay}"/>
+         </DockPanel>
+        </StackPanel>
+        <StackPanel Margin="0,0,12,0">
+         <TextBlock Text="{DynamicResource Settings.WindowMode}" Style="{DynamicResource FieldLabel}"/>
+         <ComboBox x:Name="PreferenceWindowMode" AutomationProperties.AutomationId="StationSettings.WindowMode" AutomationProperties.Name="{DynamicResource Settings.WindowMode}"
+                   SelectedValuePath="Tag" SelectedValue="{Binding SmPreferences.OpeningMode,Mode=TwoWay}" MinHeight="44">
+          <ComboBoxItem x:Name="PreferenceWindowed" Content="{DynamicResource Settings.Windowed}"/>
+          <ComboBoxItem x:Name="PreferenceFullScreen" Content="{DynamicResource Settings.FullScreen}"/>
+         </ComboBox>
+        </StackPanel>
+        <StackPanel Margin="0,0,12,0">
+         <TextBlock Text="{DynamicResource Settings.Pace}" Style="{DynamicResource FieldLabel}"/>
+         <CheckBox x:Name="PreferencePace" AutomationProperties.AutomationId="StationSettings.Pace" Content="{DynamicResource Settings.Show}" ToolTip="{DynamicResource Settings.PaceToggle}"
+                   IsChecked="{Binding SmPreferences.ShowPace,Mode=TwoWay}" MinHeight="44"/>
+        </StackPanel>
+        <StackPanel>
+         <TextBlock Text="{DynamicResource Setup.AutoStartShort}" Style="{DynamicResource FieldLabel}"/>
+         <CheckBox x:Name="PreferenceAutoStart" AutomationProperties.AutomationId="StationSettings.AutoStart" Content="{DynamicResource Common.Enabled}" ToolTip="{DynamicResource Setup.AutoStartHelp}"
+                   IsChecked="{Binding SmPreferences.AutoStart,Mode=TwoWay}" MinHeight="44"/>
+        </StackPanel>
+       </UniformGrid>
+       <TextBlock Text="{Binding WindowPreferenceStatus}" Foreground="{DynamicResource Muted}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite">
+        <TextBlock.Style>
+         <Style TargetType="TextBlock">
+          <Setter Property="Visibility" Value="Collapsed"/>
+          <Style.Triggers>
+           <DataTrigger Binding="{Binding HasPreferenceSaveFailure}" Value="True">
+            <Setter Property="Visibility" Value="Visible"/>
+           </DataTrigger>
+          </Style.Triggers>
+         </Style>
+        </TextBlock.Style>
+       </TextBlock>
+      </StackPanel>
+     </Border>
      <StackPanel x:Name="EffectiveSettingsCards">
       <Border Style="{StaticResource SettingsCard}">
        <StackPanel>
@@ -73,12 +138,6 @@
        </Border>
       </Grid>
      </StackPanel>
-     <Border Style="{StaticResource SettingsCard}">
-      <StackPanel>
-       <TextBlock Text="{DynamicResource Common.SetupDisplay}" Style="{StaticResource SettingsCardHeading}"/>
-       <ItemsControl x:Name="PreferenceFields" ItemsPanel="{StaticResource SettingsThreeColumns}" ItemTemplate="{StaticResource ReadOnlySettingsField}"/>
-      </StackPanel>
-     </Border>
     </StackPanel>
    </ScrollViewer>
    <ContentControl x:Name="EditorHost" Visibility="Collapsed"/>

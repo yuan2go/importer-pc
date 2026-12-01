@@ -78,9 +78,10 @@ internal static class ConfigurationAndPreferences
             var vm = new ParcelViewModel(h.App, "参数", "合成 CR 回归");
             await vm.RefreshAsync(); await vm.LoadCapabilitiesAsync(); vm.LoadWindowPreference("sportmaster");
             vm.StructuredPolicy!.ReadTimeoutMs = "1700"; vm.SmPreferences.CueVolume = 101;
-            Check(!await vm.PrepareConfigurationReviewAsync() && !vm.CanSubmitReviewedConfiguration &&
-                vm.SmPreferences.CueVolume == 101 && (await h.App.SnapshotAsync()).Configuration.Revision == before.Configuration.Revision,
-                "combined business/preference review rejects an invalid volume before any business commit and preserves both drafts");
+            await vm.SaveEditedConfigurationAsync();
+            Check(vm.HasUnsavedConfiguration && vm.HasUnsavedDisplayPreferences && vm.SmPreferences.CueVolume == 101 &&
+                (await h.App.SnapshotAsync()).Configuration.Revision == before.Configuration.Revision,
+                "direct save rejects an invalid local field before any business commit and preserves both drafts");
         }
         finally { PresentationPreferences.UserRootForVerification = originalRoot; }
     }

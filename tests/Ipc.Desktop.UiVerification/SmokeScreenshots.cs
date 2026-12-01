@@ -34,6 +34,7 @@ static partial class Program
         await VerifyFirstConfigErrorVisibility(evidence, lines);
         await CaptureRcsLeaseConflict(root, evidence, lines);
         await CaptureUncalibrated(root, evidence, lines);
+        await VerifyPr10Settings(root, evidence, lines);
 
         var build = typeof(Program).Assembly.GetCustomAttribute<AssemblyConfigurationAttribute>()!.Configuration;
         var operations = Environment.GetEnvironmentVariable("IPC_OPERATIONS_VERIFICATION_EXECUTABLE") ??
@@ -62,6 +63,14 @@ static partial class Program
         using (var archive = ZipFile.Open(Path.Combine(evidence, "PR8-native-screenshots.zip"), ZipArchiveMode.Create))
             foreach (var png in Directory.EnumerateFiles(evidence, "pr8-*.png").Order(StringComparer.Ordinal))
                 archive.CreateEntryFromFile(png, Path.GetFileName(png), CompressionLevel.Optimal);
+
+        using (var archive = ZipFile.Open(Path.Combine(evidence, "PR10-streamlined-ux-125dpi.zip"), ZipArchiveMode.Create))
+            foreach (var name in new[]
+            {
+                "pr10-settings-readonly-prefs-zh", "pr10-settings-readonly-prefs-ru",
+                "pr10-settings-direct-save-toast-zh", "pr10-settings-restart-prompt-zh", "pr10-operations-auth-60min-zh"
+            })
+                archive.CreateEntryFromFile(Path.Combine(evidence, name + ".png"), name + ".png", CompressionLevel.Optimal);
 
         if (File.Exists(Path.Combine(evidence, "pr7a-installer-step1-ru.png")))
         {
@@ -289,9 +298,9 @@ static partial class Program
             var station = window.OwnedWindows.OfType<StationSettingsWindow>().Single(w => w.IsVisible);
             await using var stationOwner = new NativeWindowOwner(station);
             await Capture(station, 1220, 800, evidence, "settings-readonly", lines);
-            if (!Visuals<System.Windows.Controls.TextBox>(station).Any(value =>
-                AutomationProperties.GetAutomationId(value) == "StationSettings.CueVolume" && value.Text == "80%"))
-                throw new InvalidOperationException("The read-only station settings must show the default 80% cue volume.");
+            var volume = ById<Slider>(station, "StationSettings.CueVolume");
+            if (!volume.IsVisible || !volume.IsEnabled || volume.Value != 80)
+                throw new InvalidOperationException("The read-only station settings must offer the default 80% cue volume.");
             Press((Button)station.FindName("EditSettings"));
             ManagementModeWindow? login = null;
             await AwaitUi(() =>
@@ -335,11 +344,11 @@ static partial class Program
                 if (!editor.NavigateToParameter(nameof(SmDisplayPreferenceDraft.ThemeId)))
                     throw new InvalidOperationException("Theme is missing from display and cue preferences.");
                 await Capture(station, 1220, 800, evidence, "settings-edit-preferences-theme", lines);
-                var themePicker = Visuals<ComboBox>(station).Single(control => AutomationProperties.GetAutomationId(control) == "StationSettings.Theme");
+                var themePicker = Visuals<ComboBox>(station).Single(control => control.IsVisible && AutomationProperties.GetAutomationId(control) == "StationSettings.Theme");
                 if (!themePicker.IsEnabled || themePicker.ActualHeight < 44 || !Equals(themePicker.SelectedValue, WorkstationThemeManager.IndustrialLightId))
                     throw new InvalidOperationException("Theme selector must show the current preference and preserve a 44 DIP hit area.");
                 lines.Add("PASS THEME day-to-day settings show the 44 DIP theme selector");
-                var autoStart = Visuals<CheckBox>(station).Single(control => AutomationProperties.GetAutomationId(control) == "StationSettings.AutoStart");
+                var autoStart = Visuals<CheckBox>(station).Single(control => control.IsVisible && AutomationProperties.GetAutomationId(control) == "StationSettings.AutoStart");
                 if (autoStart.IsEnabled)
                     throw new InvalidOperationException("A source checkout must not be able to write the current Windows Startup folder.");
                 if ((await fixture.App.SnapshotAsync()).Paused)
@@ -348,8 +357,8 @@ static partial class Program
             finally { policy.StationCode = savedStationCode; }
 
             var beforeSave = await fixture.App.SnapshotAsync();
-            var themeControl = Visuals<ComboBox>(station).Single(control => AutomationProperties.GetAutomationId(control) == "StationSettings.Theme");
-            var languageControl = Visuals<ComboBox>(station).Single(control => AutomationProperties.GetAutomationId(control) == "StationSettings.Language");
+            var themeControl = Visuals<ComboBox>(station).Single(control => control.IsVisible && AutomationProperties.GetAutomationId(control) == "StationSettings.Theme");
+            var languageControl = Visuals<ComboBox>(station).Single(control => control.IsVisible && AutomationProperties.GetAutomationId(control) == "StationSettings.Language");
             if (!languageControl.IsEnabled || languageControl.Items.Count != 3 || languageControl.ActualHeight < 44)
                 throw new InvalidOperationException("Display preferences must show the 44 DIP language selector with three languages.");
             languageControl.SelectedValue = "ru-RU";
@@ -371,9 +380,9 @@ static partial class Program
                 !Equals(station.FindResource("Common.SetupDisplay"), UiText.Get("Common.SetupDisplay")) ||
                 !Equals(window.FindResource("Common.SetupDisplay"), UiText.Get("Common.SetupDisplay")))
                 throw new InvalidOperationException("The normal settings save did not apply Russian to both open windows.");
-            var appearanceToast = ById<WorkstationToastHost>(station, "Workstation.Toast");
+            var appearanceToast = ById<WorkstationToastHost>(station, "Technical.TemplateToast");
             await AwaitUi(() => appearanceToast.IsVisible &&
-                ById<TextBlock>(appearanceToast, "Workstation.ToastMessage").Text == UiText.Get("Settings.PreferencesApplied"));
+                ById<TextBlock>(appearanceToast, "Workstation.ToastMessage").Text == UiText.Get("Settings.LocalPreferencesApplied"));
             await Capture(station, 1220, 800, evidence, "settings-preferences-lang-theme-ru", lines);
             lines.Add("PASS THEME AND LANGUAGE normal settings save updates both open windows without advancing business configuration or pausing");
             PresentationPreferences.SaveLanguage("sportmaster", "zh-CN");

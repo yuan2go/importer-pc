@@ -14,6 +14,7 @@ public partial class StationSettingsWindow : Window
     readonly SupplyStationViewModel model;
     readonly MaintenancePage editor;
     readonly IWorkstationAdministration authority;
+    readonly ManagementEditRenewal renewal;
     sealed record DisplayField(string Label, string Value, string AutomationId);
     string? session, cameraCodePosition;
     bool authenticating, closing, closeReady;
@@ -23,48 +24,49 @@ public partial class StationSettingsWindow : Window
         SetResourceReference(TitleProperty, InstallationIdentity.IsTest ? "Window.SettingsTest" : "Settings.StationTitle");
         editor.SetStationSettingsLayout(EditActions);
         this.model = model; this.editor = editor; authority = (IWorkstationAdministration)model.Application;
+        renewal = new(model, authority, () => IsVisible && !closing && OwnsEditGrant);
+        renewal.Observe(EditorHost);
+        renewal.Observe(EditActions);
+        PreferenceLanguage.ItemsSource = WorkstationLocalizationManager.Languages;
+        PreferenceWindowed.Tag = PresentationPreferences.WindowOpeningMode.Window;
+        PreferenceFullScreen.Tag = PresentationPreferences.WindowOpeningMode.FullScreen;
         DataContext = model;
+        InitializeLocalPreferences();
         Width = Math.Min(Width, SystemParameters.WorkArea.Width); Height = Math.Min(Height, SystemParameters.WorkArea.Height);
         model.PropertyChanged += Changed;
-        model.AppearancePreferencesApplied += ShowAppearanceConfirmation;
         Loaded += (_, _) => UpdateState();
-        IsVisibleChanged += (_, _) => { if (IsVisible) RefreshSavedPreferences(); };
         Closing += ClosingSettings;
         Closed += (_, _) =>
         {
             model.PropertyChanged -= Changed;
-            model.AppearancePreferencesApplied -= ShowAppearanceConfirmation;
             editor.SetStationSettingsLayout(null);
             EditorHost.Content = null;
             if (model.OwnedManagementSession == session) model.OwnedManagementSession = null;
         };
     }
-    void ShowAppearanceConfirmation(bool theme, bool language)
-    {
-        if (IsVisible)
-            Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.ContextIdle, new Action(() =>
-                ToastHost.Show(UiText.Get(theme && language ? "Settings.PreferencesApplied" : theme ? "Settings.ThemeApplied" : "Settings.LanguageApplied"))));
-    }
-
     void Changed(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName is null) RefreshSavedPreferences();
         if (e.PropertyName is null or nameof(model.Snapshot) or nameof(model.IsManagementMode) or nameof(model.ManagementStatus) or nameof(model.Fresh)) UpdateState();
     }
+    bool OwnsEditGrant => ReferenceEquals(EditorHost.Content, editor) && session is not null && model.IsManagementMode && model.ManagementStatus.SessionId == session;
+
     void UpdateState()
     {
-        var granted = ReferenceEquals(EditorHost.Content, editor) && session is not null && model.IsManagementMode && model.ManagementStatus.SessionId == session;
+        var granted = OwnsEditGrant;
         EditorHost.IsEnabled = granted && model.Fresh;
         EditorHost.Visibility = granted ? Visibility.Visible : Visibility.Collapsed;
         ReadOnlyBody.Visibility = granted ? Visibility.Collapsed : Visibility.Visible;
         EditSettings.Visibility = granted ? Visibility.Collapsed : Visibility.Visible;
+        RenewAuthorization.Visibility = granted ? Visibility.Visible : Visibility.Collapsed;
         EditActions.Visibility = SettingsDraft.Visibility = granted ? Visibility.Visible : Visibility.Collapsed;
         ReturnToWorkstation.Content = granted ? UiText.Get("Settings.DisplayWork") : UiText.Get("Settings.ReturnWork");
         ReturnToWorkstation.ToolTip = granted ? UiText.Get("Settings.HideDraft") : UiText.Get("Settings.HideAndReturn");
         CloseSettings.Content = granted ? UiText.Get("Settings.CloseEdit") : UiText.Get("Common.Close");
         CloseSettings.ToolTip = granted ? UiText.Get("Settings.CloseEndGrant") : UiText.Get("Settings.CloseWindow");
         AuthorizationText.Text = granted ? UiText.Format("Settings.GrantUntil", model.ManagementStatus.ExpiresAt?.ToLocalTime().ToString("HH:mm")) :
-            session is null ? UiText.Get("Settings.ReadOnly") : UiText.Get("Ops.AuthorizationPending");
+            session is null ? UiText.Get("Settings.BusinessReadOnly") : UiText.Get("Ops.AuthorizationPending");
+        AuthorizationText.SetResourceReference(System.Windows.Controls.TextBlock.ForegroundProperty,
+            granted && model.ManagementStatus.ExpiresAt - DateTimeOffset.UtcNow < TimeSpan.FromMinutes(5) ? "OperatorWarning" : "Muted");
         EffectiveSettingsCards.Visibility = model.Fresh && model.Snapshot is not null ? Visibility.Visible : Visibility.Collapsed;
         if (!model.Fresh || model.Snapshot is not { } snapshot)
         {
@@ -111,27 +113,36 @@ public partial class StationSettingsWindow : Window
         if (target.ItemsSource is not DisplayField[] current || !current.SequenceEqual(fields))
             target.ItemsSource = fields;
     }
-    void RefreshSavedPreferences()
+    void InitializeLocalPreferences()
     {
-        // Read the saved per-user files independently of the edit session and its draft.
-        var saved = new SmDisplayPreferenceDraft();
-        PreferenceFields.ItemsSource = new DisplayField[]
+        var draft = model.SmPreferences;
+        foreach (var (field, path) in new (FrameworkElement, string)[]
         {
-            new(UiText.Get("Settings.WindowMode"), Value("WindowOpeningMode", saved.OpeningMode == PresentationPreferences.WindowOpeningMode.FullScreen ? UiText.Get("Settings.FullScreen") : UiText.Get("Settings.Windowed")), "StationSettings.WindowMode"),
-            new(UiText.Get("Settings.Pace"), Value("ShowPace", saved.ShowPace ? UiText.Get("Settings.Show") : UiText.Get("Settings.Hide")), "StationSettings.Pace"),
-            new(UiText.Get("Settings.AudioVolume"), Value("CueVolume", saved.CueVolume == 0 ? UiText.Get("Settings.Mute") : $"{saved.CueVolume}%"), "StationSettings.CueVolume"),
-            new(UiText.Get("Settings.Theme"), saved.ReadFailure(nameof(saved.ThemeId)) is { Length: > 0 } themeError ? themeError : UiText.Get(saved.ThemeId == WorkstationThemeManager.IndustrialDarkId ? "Settings.Dark" : "Settings.Light"), "StationSettings.Theme.ReadOnly"),
-            new(UiText.Get("Settings.Language"), saved.ReadFailure(nameof(saved.Language)) is { Length: > 0 } languageError ? languageError : WorkstationLocalizationManager.Languages.Single(item => item.Code == saved.Language).NativeName, "StationSettings.Language.ReadOnly"),
-            new(UiText.Get("Setup.AutoStart"), saved.CanEdit("AutoStart") ? saved.AutoStart ? UiText.Get("Common.Enabled") : UiText.Get("Common.DisabledSetting") : saved.ReadFailure("AutoStart"), "StationSettings.AutoStart")
-        };
-        string Value(string path, string value)
+            (PreferenceLanguage, nameof(draft.Language)), (PreferenceTheme, nameof(draft.ThemeId)),
+            (PreferenceWindowMode, "WindowOpeningMode"), (PreferencePace, nameof(draft.ShowPace)),
+            (PreferenceVolume, nameof(draft.CueVolume)), (MutePreference, nameof(draft.CueVolume)),
+            (PreferenceAutoStart, nameof(draft.AutoStart))
+        })
         {
-            var key = path switch { "WindowOpeningMode" => "window", "ShowPace" => "pace", _ => "audio" };
-            var name = path switch { "WindowOpeningMode" => UiText.Get("Settings.OpenMode"), "ShowPace" => UiText.Get("Settings.Pace"), _ => UiText.Get("Settings.Cues") };
-            model.SetPreferenceNotice(key, saved.CanEdit(path) ? null : name + UiText.Get("Settings.PrefReadFailure"));
-            return saved.CanEdit(path) ? value : UiText.Get("Settings.Unreadable");
+            if (draft.CanEdit(path)) continue;
+            field.IsEnabled = false;
+            field.ToolTip = draft.ReadFailure(path);
+            System.Windows.Controls.ToolTipService.SetShowOnDisabled(field, true);
         }
     }
+
+    void MutePreference_Click(object sender, RoutedEventArgs e) => model.SmPreferences.CueVolume = 0;
+
+    async void ApplyPreferences_Click(object sender, RoutedEventArgs e)
+    {
+        if (model.Busy || !model.SmPreferences.HasChanges) return;
+        await model.RunAsync(model.SaveSmPreferencesAsync, UiText.Get("Settings.ApplyPreferences"));
+        if (!model.SmPreferences.HasChanges && !model.HasPreferenceSaveFailure)
+            ToastHost.Show(UiText.Get("Settings.LocalPreferencesApplied"));
+    }
+    async void Renew_Click(object sender, RoutedEventArgs e) =>
+        await model.RunAsync(renewal.RenewAsync, UiText.Get("Ops.RenewAccess"));
+
     async void Edit_Click(object sender, RoutedEventArgs e)
     {
         if (authenticating || closing) return;

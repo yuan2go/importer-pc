@@ -25,12 +25,13 @@ static class UiSpec24
         Check(true, "renewal rejects before password authentication");
         management.ConfigurePassword("SYNTH-Ui24-Password"); Check(management.Enter("SYNTH-Ui24-Password"), "synthetic management authority authenticates");
         var before = management.Status(); var originalEntered = management.Evidence!.EnteredAt; var authority = management.Require(); var delegation = management.Delegate(Wire.Hash("synthetic-operation"));
-        clock = clock.AddMinutes(14); var renewed = management.Renew();
-        Check(renewed.SessionId == before.SessionId && renewed.ExpiresAt == clock.AddMinutes(15) && !authority.IsCancellationRequested, "renewal preserves session ownership and reschedules its original authority token");
+        Check(before.ExpiresAt == clock.AddMinutes(60), "password authentication grants exactly 60 minutes");
+        clock = clock.AddMinutes(10); var renewed = management.Renew();
+        Check(renewed.SessionId == before.SessionId && renewed.ExpiresAt == clock.AddMinutes(60) && !authority.IsCancellationRequested, "early renewal preserves session ownership and resets the original authority to 60 minutes");
         try { management.ValidateDelegation(delegation, Wire.Hash("synthetic-operation"), true); throw new Exception("old ticket extended"); } catch (UnauthorizedAccessException) { }
         Check(true, "renewal never extends an already-issued delegation deadline");
         Check(management.Evidence?.EnteredAt == originalEntered, "renewal preserves the original authentication timestamp in audit evidence");
-        clock = clock.AddMinutes(16);
+        clock = clock.AddMinutes(60);
         try { management.Renew(); throw new Exception("expired renewal accepted"); } catch (UnauthorizedAccessException) { }
         Check(true, "expired authority cannot be revived by renewal");
         management.Exit();

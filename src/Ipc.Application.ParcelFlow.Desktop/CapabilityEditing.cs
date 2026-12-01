@@ -247,7 +247,6 @@ public partial class ParcelViewModel
             throw new InvalidOperationException(UiText.Get("Settings.RecoverSave"));
         var c = loaded.Configuration.Pending ?? loaded.Configuration.Effective;
         var catalog = await ServiceAsync(() => application.CapabilitiesAsync());
-        var baseline = await ReadEditorBaseline(loaded.Configuration.Revision);
         var currentAuthority = await ServiceAsync(administration.ManagementModeStatusAsync);
         if (!currentAuthority.Authorized || currentAuthority.SessionId != authority.SessionId)
             throw new UnauthorizedAccessException("管理授权已变化，请重新读取参数；现有输入保留。");
@@ -263,7 +262,6 @@ public partial class ParcelViewModel
         configurationSubmissionOutcome = configurationSubmissionDetail = "";
         SetConfigurationCheckSummary(null);
         NotifyConfigurationReview();
-        editorConfigurationHash = baseline.Hash; availableEditorDraft = baseline.Draft; savedEditorHash = baseline.Draft?.DraftHash;
         SetPresentationMessage(DesktopProfile.UsesWorkstationSettingsFlow ? OperatorCopy.SmConfigurationLoaded : OperatorCopy.ConfigurationLoaded, PresentationFeedbackKind.ConfigurationRead);
     }
     public async Task SaveCapabilitiesAsync()
@@ -271,7 +269,6 @@ public partial class ParcelViewModel
         RequireFreshSnapshot(); RequireFormConfigurationAuthority();
         if (Snapshot is not null) await SaveStructuredConfigurationAsync();
     }
-    public async Task AuthorizeMaintenanceAsync(string proof) { RequireFreshSnapshot(); var r = await ServiceAsync(() => application.AuthorizeMaintenanceAsync(proof)); Message = r.Status + " · " + r.Reason; }
     public async Task InstallAsync()
     {
         RequireFreshSnapshot();

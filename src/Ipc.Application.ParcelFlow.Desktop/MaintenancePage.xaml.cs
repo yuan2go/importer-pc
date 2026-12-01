@@ -188,8 +188,7 @@ public partial class MaintenancePage : UserControl
             }
         }
         var afterRestart = vm.CanReloadAfterServiceRestart;
-        if (ConfigurationCloseGuard.HasUnsaved(vm, this) && !await ConfigurationCloseGuard.ReviewUnsavedAsync(
-            Window.GetWindow(this), 1, afterRestart ? null : vm.SaveIncompleteEditorAsync, UiText.Get("Settings.ReloadConfiguration"))) return;
+        if (ConfigurationCloseGuard.HasUnsaved(vm, this) && !ConfigurationCloseGuard.ConfirmDiscard(Window.GetWindow(this), 1)) return;
         await vm.RunAsync(() => vm.LoadCapabilitiesAsync(afterRestart), UiText.Get("Settings.ReloadConfiguration"));
     }
     async void Reconnect_Click(object sender, RoutedEventArgs e)

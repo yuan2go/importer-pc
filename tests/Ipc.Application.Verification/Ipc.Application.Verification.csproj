@@ -17,7 +17,6 @@
  <Compile Include="../../src/Ipc.Assembly/HikrobotReaderBindings.cs" Link="HikrobotReaderBindings.cs"/>
  <Compile Include="../../src/Ipc.Assembly/DeferredConnectionPorts.cs" Link="DeferredConnectionPorts.cs"/>
  <Compile Include="../../src/Ipc.Application.ParcelFlow.Desktop/ParcelSnapshotValidity.cs" Link="Client/ParcelSnapshotValidity.cs"/>
- <Compile Include="../../src/Ipc.Application.ParcelFlow.Desktop/DispatcherProgressMonitor.cs" Link="Client/DispatcherProgressMonitor.cs"/>
  <Compile Include="../../src/Ipc.Application.ParcelFlow.Desktop/ParcelTargets.cs" Link="Client/ParcelTargets.cs"/>
  <Compile Include="../../src/Ipc.Application.ParcelFlow.Desktop/IngressRecoveryPresentation.cs" Link="Client/IngressRecoveryPresentation.cs"/>
  <Compile Include="../../src/Ipc.Application.ParcelFlow.Desktop/HistoryRequestGuidance.cs" Link="Client/HistoryRequestGuidance.cs"/>
@@ -36,7 +35,6 @@
  <Compile Include="../../src/Ipc.Application.ParcelFlow.Desktop/CapabilityEditing.cs" Link="Client/CapabilityEditing.cs"/>
  <Compile Include="../../src/Ipc.Application.ParcelFlow.Desktop/StartupConfigurationDraft.cs" Link="Client/StartupConfigurationDraft.cs"/>
  <Compile Include="../../src/Ipc.Application.ParcelFlow.Desktop/StartupSiteTemplates.cs" Link="Client/StartupSiteTemplates.cs"/>
- <Compile Include="../../src/Ipc.Application.ParcelFlow.Desktop/PersistentConfigurationDrafts.cs" Link="Client/PersistentConfigurationDrafts.cs"/>
  <Compile Include="../../src/Ipc.Desktop/DesktopLaunchOptions.cs" Link="Client/DesktopLaunchOptions.cs"/>
  <Compile Include="../../src/Ipc.Application.Sportmaster.Desktop/OperatorWorkspacePresentation.cs" Link="Client/OperatorWorkspacePresentation.cs"/>
  <Compile Include="../../src/Ipc.Application.Sportmaster.Desktop/CameraAcquisitionPresentation.cs" Link="Client/CameraAcquisitionPresentation.cs"/>
@@ -46,7 +44,6 @@
  <Compile Include="../../src/Ipc.Application.Sportmaster.Desktop/StationCenteredStates.cs" Link="Client/StationCenteredStates.cs"/>
  <Compile Include="../../src/Ipc.Application.Sportmaster.Desktop/StationPositionControl.cs" Link="Client/StationPositionControl.cs"/>
  <Compile Include="../../src/Ipc.Application.Sportmaster.Desktop/SupplyStationViewModel.cs" Link="Client/SupplyStationViewModel.cs"/>
- <Compile Include="../../src/Ipc.Application.Sportmaster.Desktop/SupplyStationWindow.xaml.cs" Link="Client/SupplyStationWindow.xaml.cs"/>
  <Compile Include="../../src/Ipc.Application.ParcelFlow.Desktop/ParameterEditorModel.cs" Link="Client/ParameterEditorModel.cs"/>
  <Compile Include="../../src/Ipc.Application.ParcelFlow.Desktop/ParameterOwnership.cs" Link="Client/ParameterOwnership.cs"/>
  <Compile Include="../../src/Ipc.Application.ParcelFlow.Desktop/ConfigurationChangeReview.cs" Link="Client/ConfigurationChangeReview.cs"/>

@@ -6,14 +6,7 @@ namespace Ipc.Platform;
 
 public sealed record DeploymentHistoryItem(string Kind, string OperationId, string RecordedStatus, string Status, string Detail,
     string OperationFile, DeploymentLocation? Deployment, string[] Remaining, DeploymentVersionRetention[] Retained, bool CanResume = false,
-    int TotalRemaining = 0, int TotalRetained = 0, DateTimeOffset? At = null, string? OriginalScope = null)
-{
-    public string? RestoreSummary { get; init; }
-    public string? RestoreState { get; init; }
-    public bool? EverEnabled { get; init; }
-    public bool? BusinessPaused { get; init; }
-}
-public sealed record DeploymentHistoryPage(DeploymentHistoryItem[] Items, bool HasMore);
+    int TotalRemaining = 0, int TotalRetained = 0, DateTimeOffset? At = null, string? OriginalScope = null);
 
 public static partial class WindowsDeploymentSetup
 {
@@ -23,44 +16,6 @@ public static partial class WindowsDeploymentSetup
             kind is not ("setup" or "rollback" or "migration" or "restore" or "remove" or "prune" or "assets" or "purge"))
             throw new InvalidDataException("历史维护操作身份无效。");
         return Path.Combine(MachineRoot, "deployments", application + "." + kind + "-" + operation + ".json");
-    }
-
-    public static DeploymentHistoryPage ReadMaintenanceHistory(string application, int offset = 0)
-    {
-        if (offset is < 0 or > 8192 || !ExtensionSchema.IsId(application)) throw new InvalidDataException("历史分页无效。");
-        var directory = Path.Combine(MachineRoot, "deployments");
-        if (!Directory.Exists(directory)) return new([], false);
-        using var owner = new FileStream(Path.Combine(directory, application + ".lease"), FileMode.Open, FileAccess.Read, FileShare.None);
-        var selections = new List<(string Kind, string Operation)>();
-        foreach (var kind in new[] { "setup", "rollback", "migration", "restore", "remove", "prune", "assets", "purge" })
-        {
-            var prefix = application + "." + kind + "-";
-            var files = Directory.EnumerateFiles(directory, prefix + "*.json").Take(1025).ToArray();
-            if (files.Length > 1024) throw new InvalidDataException("历史维护记录超过读取预算，原件保留。");
-            selections.AddRange(files.Select(f => Path.GetFileName(f)[prefix.Length..^5]).Where(IsInstallationOperationId).Select(op => (kind, op)));
-        }
-        var page = selections.OrderBy(p => p.Kind, StringComparer.Ordinal).ThenBy(p => p.Operation, StringComparer.Ordinal).Skip(offset).Take(13).ToArray();
-        // List only original fields. Full result projection is a separate read of
-        // the selected operation, under the same deployment exclusion boundary.
-        return new(page.Take(12).Select(p =>
-        {
-            var file = HistoryFile(application, p.Kind, p.Operation); MachineRuntimePolicy.RequireProtectedEvidence(file);
-            var maximum = p.Kind == "assets" ? 32 * 1024 * 1024 : p.Kind == "purge" ? 8 * 1024 * 1024 : 4 * 1024 * 1024;
-            if (new FileInfo(file).Length > maximum) return new DeploymentHistoryItem(p.Kind, p.Operation, "Unknown", "Unknown", "记录超过读取预算，保留原件。", file, null, [], []);
-            try
-            {
-                using var document = JsonDocument.Parse(File.ReadAllText(file)); var root = document.RootElement;
-                var status = p.Kind == "restore" ? "CopyIntentPrepared" : root.GetProperty("Status").GetString() ?? "Unknown";
-                DateTimeOffset? at = root.TryGetProperty("At", out var time) && time.TryGetDateTimeOffset(out var stamp) ? stamp : null;
-                DeploymentLocation? deployment = null;
-                var locationKey = p.Kind == "migration" ? "Next" : p.Kind == "rollback" ? "Target" : p.Kind == "restore" ? "Source" : "Location";
-                if (root.TryGetProperty(locationKey, out var location) && location.ValueKind == JsonValueKind.Object) deployment = Wire.Decode<DeploymentLocation>(location.GetRawText());
-                string? scope = root.TryGetProperty("Plan", out var plan) && plan.TryGetProperty(p.Kind == "assets" ? "Scope" : "ExpectedRegistrationHash", out var originalScope) ? originalScope.GetString() : null;
-                return new DeploymentHistoryItem(p.Kind, p.Operation, status, "Uninspected", "选择此操作核对原部署、原结果和当前余项。", file, deployment, [], [], At: at, OriginalScope: scope);
-            }
-            catch (Exception error) when (error is JsonException or InvalidOperationException or KeyNotFoundException)
-            { return new DeploymentHistoryItem(p.Kind, p.Operation, "Unknown", "Unknown", "原记录无法完整读取，待核实：" + error.Message, file, null, [], []); }
-        }).ToArray(), page.Length > 12);
     }
 
     public static DeploymentHistoryItem InspectMaintenanceHistory(string application, string kind, string operation)

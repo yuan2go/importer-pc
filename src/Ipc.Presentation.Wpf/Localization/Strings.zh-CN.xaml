@@ -2132,5 +2132,5 @@
   <sys:String x:Key="Management.RecoveryCanRetry" xml:space="preserve">上次重置未完成，可以重新发起。</sys:String>
   <sys:String x:Key="Management.LogAccessEnded" xml:space="preserve">管理授权已结束，请重新解锁后查看日志。</sys:String>
   <sys:String x:Key="Settings.PackageHashInvalid" xml:space="preserve">请填写 64 位十六进制的包 SHA256。</sys:String>
-  <sys:String x:Key="Settings.DraftSourceChanged" xml:space="preserve">设置版本已更新。输入和草稿已保留，请重新读取并比较后再保存。</sys:String>
+  <sys:String x:Key="Settings.DiscardWindowChanges" xml:space="preserve">有 {0} 个窗口包含未保存的更改。是否放弃更改并继续？</sys:String>
 </ResourceDictionary>

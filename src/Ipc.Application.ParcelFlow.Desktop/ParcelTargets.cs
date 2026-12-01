@@ -43,15 +43,10 @@ public partial class ParcelViewModel
     public string CapacityState => Snapshot?.Capacity is { } c
         ? (DesktopProfile.UsesSmCapacityProjection ? $"当前作业 {c.Unresolved}" : $"未完成 {c.Unresolved}/{c.MaximumUnresolved}") + $" · 在库 {c.Resident} · 已归档 {c.Archived}" : "容量未取得";
     public string AuxiliaryState => string.Join("\n", Snapshot?.AuxiliaryReasons ?? []);
-    public string InstalledProviderParameters { get; private set; } = "";
-    public async Task ValidateConfigurationDraftAsync() { var candidate = Wire.Decode<ParcelConfiguration>(ConfigurationDraft); var r = await ServiceAsync(() => application.ValidateConfigurationAsync(candidate)); Message = r.Status + " · " + r.Reason; }
     // The note belongs to one save: a confirmed save clears it, so the next change record
     // cannot silently reuse an earlier note or an earlier automatic summary.
     string configurationReason = "";
     public string ConfigurationReason { get => configurationReason; set { value ??= ""; if (configurationReason == value) return; configurationReason = value; Changed(); } }
-    public string ExtensionAction { get; set; } = "extension-recover";
-    public string ExtensionIdentity { get; set; } = "";
-    public string IdentityConflictId { get; set; } = "";
     public ParcelHistoryItem[] HistoryItems { get; private set; } = [];
     ParcelHistoryItem? selectedHistory;
     bool rebindingHistory;
@@ -182,13 +177,6 @@ public partial class ParcelViewModel
         var detail = await ServiceAsync(() => application.OperationAsync(op.Id));
         if (generation == selectionGeneration && Selected?.Id == op.Id) Selected = detail;
     }
-    public async Task ManageExtensionAsync() { RequireFreshSnapshot(); var action = ExtensionAction; var identity = ExtensionIdentity; var r = await ServiceAsync(() => application.ManageCapabilityAsync(action, identity)); Message = r.Status + " · " + r.Reason; }
-    public async Task ArchiveHistoryAsync() { RequireFreshSnapshot(); var command = new BusinessCommand(Wire.Id(), Snapshot!.Revision, "ArchiveHistory", Value: InspectionReason); var r = await ServiceAsync(() => application.CommandAsync(command)); Message = r.Status + " · " + r.Reason; }
-    public async Task AcknowledgeIdentityAsync() { RequireFreshSnapshot(); var command = new BusinessCommand(Wire.Id(), Snapshot!.Revision, "AcknowledgeIdentityConflict", IdentityConflictId, InspectionReason); var r = await ServiceAsync(() => application.CommandAsync(command)); Message = r.Status + " · " + r.Reason; }
-    public string EffectiveConfiguration => Snapshot is null ? "未加载" : Wire.Encode(Snapshot.Configuration.Effective);
-    public string EffectiveConfigurationHeading => Snapshot?.Configuration.Confirmation is { Required: false } ? "最后确认生效" : "当前运行输入 · 尚待确认";
-    public string PendingConfiguration => Snapshot?.Configuration.Pending is { } pending ? Wire.Encode(pending) : "无待保存的设置";
-    public string ReceiptOccurrenceId { get; set; } = "";
     string? inspectedRestoreId;
     public string RestoreInspection { get; private set; } = "数据已从备份恢复，尚未完成换机交接。完成换机接管后读取交接信息；权限、密码、设备和编号范围需实际交接。";
     public string RestoreInspectionReason { get; set; } = "";
@@ -206,49 +194,10 @@ public partial class ParcelViewModel
         var receipt = await ServiceAsync(() => application.CommandAsync(new(Wire.Id(), Snapshot!.Revision, "ConfirmRestore", inspectedRestoreId, Wire.Encode(new RestoreVerificationInput(RestoreInspectionReason, highWater)))));
         Message = receipt.Status + " · " + receipt.Reason;
     }
-    string? receiptInventoryOwner;
-    string[] receiptInventoryIds = [];
-    public string ReceiptInventory { get; private set; } = "请先在记录页选择作业，再读取扫描记录。";
-    public async Task LoadReceiptResponsibilitiesAsync()
-    {
-        RequireFreshSnapshot();
-        var op = Selected ?? throw new InvalidOperationException("请先在记录中选择作业");
-        var generation = selectionGeneration;
-        receiptInventoryOwner = null; receiptInventoryIds = [];
-        var command = new BusinessCommand(Wire.Id(), Snapshot!.Revision, "ReceiptResponsibilities", op.Id);
-        var r = await ServiceAsync(() => application.CommandAsync(command));
-        if (generation != selectionGeneration || Selected?.Id != op.Id) return;
-        var ids = Array.Empty<string>();
-        if (r.Status == "ReceiptResponsibilities")
-        {
-            using var json = System.Text.Json.JsonDocument.Parse(r.Reason);
-            ids = json.RootElement.EnumerateArray().Select(x => x.GetProperty("Id").GetString()!).ToArray();
-            if (ids.Any(id => !Guid.TryParseExact(id, "N", out _))) throw new InvalidOperationException("扫描记录身份未核对，请重新读取。");
-        }
-        ReceiptInventory = r.Reason; receiptInventoryIds = ids;
-        receiptInventoryOwner = r.Status == "ReceiptResponsibilities" ? op.Id : null;
-        Changed(nameof(ReceiptInventory));
-    }
-    public async Task ReconcileReceiptAsync()
-    {
-        RequireFreshSnapshot();
-        if (Selected?.Id != receiptInventoryOwner || !receiptInventoryIds.Contains(ReceiptOccurrenceId))
-            throw new InvalidOperationException("重新读取所选作业的扫描记录，并选择其中对应的一条");
-        var command = new BusinessCommand(Wire.Id(), Snapshot!.Revision, "ReconcileReceipt", ReceiptOccurrenceId, InspectionReason);
-        var r = await ServiceAsync(() => application.CommandAsync(command));
-        Message = r.Status + " · " + r.Reason;
-        await LoadReceiptResponsibilitiesAsync();
-    }
-    readonly Dictionary<string, string> publishedText = [];
     public bool HistoryLoaded => historyLoaded;
     void NotifyTargets()
     {
-        foreach (var name in new[] { nameof(ViewportFits), nameof(ViewportReady), nameof(CanUseWorkspace), nameof(CanResumeInViewport), nameof(CanAcknowledgeViewport), nameof(ViewportWarningVisibility), nameof(ViewportStatus), nameof(Current), nameof(CurrentInput), nameof(CurrentInputUnadmitted), nameof(CurrentInputSummary), nameof(CurrentBarcode), nameof(CurrentInputReason), nameof(CurrentResponsibility), nameof(CurrentPresentation), nameof(NextAction), nameof(StatusPresentation), nameof(HistorySelectionState), nameof(HistoryQueryGuidance), nameof(ConfigurationEditorState), nameof(CurrentSlot), nameof(CurrentStage), nameof(CurrentWeight), nameof(OperationOperator), nameof(CurrentImage), nameof(CaptureState), nameof(UploadState), nameof(PositionIds), nameof(PositionRows), nameof(CurrentCommandTarget), nameof(HistoryCommandTarget), nameof(CanQueryCurrent), nameof(CanHistoryContinue), nameof(CanHistoryQuery), nameof(CanContinue), nameof(CanContinueUpload), nameof(CanAbandon), nameof(CapacityState), nameof(AuxiliaryState), nameof(EffectiveConfigurationHeading) }) Changed(name);
+        foreach (var name in new[] { nameof(ViewportFits), nameof(ViewportReady), nameof(CanUseWorkspace), nameof(CanResumeInViewport), nameof(CanAcknowledgeViewport), nameof(ViewportWarningVisibility), nameof(ViewportStatus), nameof(Current), nameof(CurrentInput), nameof(CurrentInputUnadmitted), nameof(CurrentInputSummary), nameof(CurrentBarcode), nameof(CurrentInputReason), nameof(CurrentResponsibility), nameof(CurrentPresentation), nameof(NextAction), nameof(StatusPresentation), nameof(HistorySelectionState), nameof(HistoryQueryGuidance), nameof(ConfigurationEditorState), nameof(CurrentSlot), nameof(CurrentStage), nameof(CurrentWeight), nameof(OperationOperator), nameof(CurrentImage), nameof(CaptureState), nameof(UploadState), nameof(PositionIds), nameof(PositionRows), nameof(CurrentCommandTarget), nameof(HistoryCommandTarget), nameof(CanQueryCurrent), nameof(CanHistoryContinue), nameof(CanHistoryQuery), nameof(CanContinue), nameof(CanContinueUpload), nameof(CanAbandon), nameof(CapacityState), nameof(AuxiliaryState) }) Changed(name);
         RefreshDetailsProjection();
-        foreach (var (name, value) in new[] { (nameof(EffectiveConfiguration), EffectiveConfiguration), (nameof(PendingConfiguration), PendingConfiguration) })
-        {
-            if (publishedText.TryGetValue(name, out var prior) && prior == value) continue;
-            publishedText[name] = value; Changed(name);
-        }
     }
 }

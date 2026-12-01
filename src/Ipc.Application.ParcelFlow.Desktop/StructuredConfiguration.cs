@@ -293,7 +293,6 @@ public partial class ParcelViewModel
     void ApplyInstalledCatalog(CapabilityCatalog catalog)
     {
         installedCatalog = catalog;
-        InstalledProviderParameters = Wire.Encode(catalog); Changed(nameof(InstalledProviderParameters));
         InstalledPackages = (catalog.InventoryDiagnostic is null ? "" : catalog.InventoryDiagnostic + "\n") + UiText.Get("Param.InstalledSignedPackages") + string.Join(" · ", catalog.InstalledPackages); Changed(nameof(InstalledPackages));
         InstalledPackageReferences = (catalog.Packages?.Select(x => x.Package) ?? catalog.Providers.Select(x => x.Package).OfType<PackageReference>()).Distinct().ToArray();
         if (SelectedInstalledPackage is null || !InstalledPackageReferences.Contains(SelectedInstalledPackage)) SelectedInstalledPackage = InstalledPackageReferences.FirstOrDefault();
@@ -502,8 +501,6 @@ public partial class ParcelViewModel
         else if (configurationAuthority == "未加载") throw new InvalidOperationException("先读取当前配置，再切换编辑来源");
         configurationAuthority = "高级JSON"; Changed(nameof(ConfigurationDraft)); NotifyConfigurationEditorState(); Message = "高级JSON为当前编辑来源；表单保存已停用。返回表单须显式加载此JSON。"; return Task.CompletedTask;
     }
-    public async Task ValidateAdvancedConfigurationAsync()
-    { RequireAdvancedConfigurationAuthority(); await ValidateConfigurationDraftAsync(); }
     public async Task SaveAdvancedConfigurationAsync()
     {
         RequireAdvancedConfigurationAuthority(); RequireFreshSnapshot(); var expected = RequireDraftRevision();

@@ -8,7 +8,7 @@ SM 的相机、RCS 与人工输入独立判断。新站可将连接留待配置�
 
 原始BLOB缺失/损坏、Committed原hash缺失、可读spool的hash矛盾均抛出完整性故障并沿原路径停供。启动原件及回复身份核验优先使用已校验的数据库归档原件，临时不可读的冗余副本不会单独阻止启动；活动/未归档原件的必要校验不放宽。
 
-`dotnet run --project tests/Ipc.Application.Verification -c Release -- . --p0-cleanup`覆盖Windows独占句柄、继续输入、解锁自动清理、三类损坏和单调退避。
+现行的存储与清理回归范围见[活跃验证清单](current-contract-cleanup-01.md#活跃验证清单)。
 
 ## 保留装配的 TCP 存活检测（SM 不使用 TCP 读码）
 

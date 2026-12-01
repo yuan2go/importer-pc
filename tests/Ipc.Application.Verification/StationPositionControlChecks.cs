@@ -58,7 +58,7 @@ internal static class StationPositionControlChecks
             Check(records.Length == 3 && records.Any(r => r.State.TaskId == "SYNTH-TASK") && records.All(r => r.State.ChangedAt is not null && r.State.ChangedBy is not null), "audit retains the three actual operator switches, time and task identity across restart");
             Check((await h.App.ReadPositionControlHistoryAsync(records[0].Sequence, 1, default)).Single().Sequence == records[1].Sequence, "audit cursor pages earlier records without repeating current row");
         }
-        await using (var h = new CameraRoundHarness(workspace, Path.Combine(root, "camera-drain")) { StationClock = new TimeStorageFaultChecks.ManualTime() })
+        await using (var h = new CameraRoundHarness(workspace, Path.Combine(root, "camera-drain")) { StationClock = new ManualTimeProvider() })
         {
             await h.StartAsync(); await h.App.ExitManagementModeAsync(); await h.WaitForCameraAdmissionAsync();
             uint frame = 0;

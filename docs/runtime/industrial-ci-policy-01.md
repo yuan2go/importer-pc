@@ -34,7 +34,7 @@ Industrial core 的 `scope` 默认是 `regression`：
 
 所有选择都保留文档/选择检查和最终汇总；并发取消按 ref 和 scope 区分，独立专项不会互相取消。PDF 和分支证据不属于每次 PR 的必需交付物，相关源文件和报告解析器的检查仍保留。
 
-[sportmaster-commercial.yml](../../.github/workflows/sportmaster-commercial.yml) 也是手动入口，按 `contracts`、`installation`、`delivery`、`entrypoints` 或 `all` 选择，默认 `contracts`。SDK 与完整 Windows 发布仍使用各自入口；[SM 离线运行库安装](../../.github/workflows/sm-runtime-install.yml) 继续按其真实依赖路径自动触发。不能把这些手动任务算成每次 PR 都执行，也不能用普通回归替代其原生边界。
+[Sportmaster 交付工作流](../../.github/workflows/sportmaster-commercial.yml) 提供三种手动范围。默认的 `installation` 运行受保护的 Windows 安装、升级、回滚与卸载路径。`delivery` 构建冻结介质、核验交付物并打包同源安装器。`all` 覆盖这两项。海康 SDK、[SM 离线运行库安装](../../.github/workflows/sm-runtime-install.yml) 各有独立工作流。
 
 ## 固定汇总检查与建议保护配置
 

@@ -102,7 +102,7 @@ PR 5 和 PR 6 两列用 `git grep -o -F '"sportmaster"'` 核对。按全源码�
 各步均保留编译期选择并单独合并。每个 PR 都运行锁定依赖的 SM Desktop 构建、完整 Core 回归和文档门禁。触及的业务装配单独构建。下面列出每步最能揭示行为变化的附加对照。
 
 1. **部署与基座声明，已完成。** 平台集中声明产品部署能力，启动、安装和独立运维核验同一产品 ID。保留原登记键、受保护路径、快捷方式、恢复凭据和正式／测试实例的权限边界。对照 `--shortcut-lifecycle`、`--installation-resource-boundary`、离线部署回归及 Operations.Verification。[产品部署声明](../../src/Ipc.Platform/ProductDeploymentProfile.cs)
-2. **集中装配与能力选择，已完成。** 装配根按产品注册读头、相机发现、协议和可选硬件提供者。三套业务分别编译，保持 SM 内置 MVID/MVS 和 RCS 的依赖闭包。对照注册表用例、`--sm-built-in-only`、`--sm-camera-reconfiguration`、`--version-compatibility` 和驱动回归。
+2. **集中装配与能力选择，已完成。** 装配根按产品注册读头、相机发现、协议和可选硬件提供者。三套业务分别编译，保持 SM 内置 MVID/MVS 和 RCS 的依赖闭包。对照注册表用例、`--sm-built-in-only`、`--sm-camera-reconfiguration`及驱动与受保护安装生命周期回归。
 3. **迁移字段与页面选择。** 从共享设置页和偏好草稿移出 SM 字段归属，由已选业务向工作站和运维视图传入声明。对照旧配置、完整候选和冻结请求的序列化结果、并发保存与偏好部分保存失败后的重试。运行 `--sm-configuration-preferences`、`--sm-parameters` 及 WPF 字体门禁。
 4. **抽出轮次与协议决策。** 将基于原状态和证据的判断迁到 SM 模块，保留原调用点的提交事务、锁顺序、I/O 和回执持久化。对照同车下一件、A→B→A、左右位并行、取件后迟到回包、原生预览及单工位校准。重开应用仍须核对原请求、Unknown 和原编号。
 
@@ -187,7 +187,6 @@ PR 5 和 PR 6 两列用 `git grep -o -F '"sportmaster"'` 核对。按全源码�
 | [ParameterSettingsControl.cs](../../src/Ipc.Application.ParcelFlow.Desktop/ParameterSettingsControl.cs) | 5 | `SectionLayout`、`ShowPage` | 参数 · 设置页布局及区段选择 |
 | [ParcelPresentation.cs](../../src/Ipc.Application.ParcelFlow.Desktop/ParcelPresentation.cs) | 1 | `SetViewport` | 工作区 · 根据工作站布局设置视口恢复状态 |
 | [ParcelTargets.cs](../../src/Ipc.Application.ParcelFlow.Desktop/ParcelTargets.cs) | 2 | `CapacityState`、`AppendHistory` | 工作区 / 历史与恢复 · 作业容量与历史记录的显示口径 |
-| [PersistentConfigurationDrafts.cs](../../src/Ipc.Application.ParcelFlow.Desktop/PersistentConfigurationDrafts.cs) | 3 | `SaveIncompleteEditorAsync`、`ContinueIncompleteEditorAsync` | 参数 · 未完成草稿保存、续办时带回用户偏好 |
 | [SmDisplayPreferenceDraft.cs](../../src/Ipc.Application.ParcelFlow.Desktop/SmDisplayPreferenceDraft.cs) | 7 | `SmDisplayPreferenceDraft`、`SaveOne` | 参数 · 个人窗口、节拍、音量等偏好的持久化分区键 |
 | [StartupConfigurationDraft.cs](../../src/Ipc.Application.ParcelFlow.Desktop/StartupConfigurationDraft.cs) | 8 | `StartupConfigurationDraft`、`CreateParameterEditor` | 参数 / 拓扑 · 首配候选、读头草稿及字段恢复 |
 | [StartupWorkflowWindow.cs](../../src/Ipc.Application.ParcelFlow.Desktop/StartupWorkflowWindow.cs) | 2 | `StartupWorkflowWindow` | 工作区 · 启动窗口的业务缺省参数和窗口偏好 |

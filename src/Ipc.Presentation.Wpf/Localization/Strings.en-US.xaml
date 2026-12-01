@@ -2132,5 +2132,5 @@ Current check:
   <sys:String x:Key="Management.RecoveryCanRetry" xml:space="preserve">The previous reset did not complete. You can start a new one.</sys:String>
   <sys:String x:Key="Management.LogAccessEnded" xml:space="preserve">Management access has ended. Unlock it to view logs.</sys:String>
   <sys:String x:Key="Settings.PackageHashInvalid" xml:space="preserve">Enter the 64-character hexadecimal package SHA256.</sys:String>
-  <sys:String x:Key="Settings.DraftSourceChanged" xml:space="preserve">The settings version changed. Your input and draft are kept. Reload and compare them before saving.</sys:String>
+  <sys:String x:Key="Settings.DiscardWindowChanges" xml:space="preserve">Unsaved changes in {0} window(s). Discard the changes and continue?</sys:String>
 </ResourceDictionary>

@@ -131,13 +131,9 @@ static class CommercialProductization
             Check(vm.CapabilityDrafts.Select(d => d.InstanceId).SequenceEqual(originalInstances), "rejected retired login leaves the complete capability draft intact");
             repairedFactory.HoldHealth = true; monitorPermit.Release();
             await repairedFactory.HealthEntered.Task.WaitAsync(TimeSpan.FromSeconds(3));
-            var configurationBeforeBusy = Wire.FileHash(Path.Combine(directory, "configuration.json"));
             try
             {
                 Check((await repaired.SnapshotAsync()).Availability!.Configure, "current SM contract permits draft editing while a health reservation is in flight");
-                await vm.SaveIncompleteEditorAsync();
-                Check(Wire.FileHash(Path.Combine(directory, "configuration.json")) == configurationBeforeBusy && vm.StructuredPolicy.Precision == "unfinished-precision" && repairedFactory.Sends == 0,
-                    "saving an invalid encrypted draft cannot activate configuration or dispatch work through the in-flight reservation");
                 var blockedBackup = Path.Combine(root, "inflight-blocked.db");
                 var blockedResult = await repaired.BackupAsync(blockedBackup);
                 Check(blockedResult.Status == "Rejected" && !File.Exists(blockedBackup), "actual in-flight health reservation still blocks consistent backup even after authentication");
@@ -151,10 +147,6 @@ static class CommercialProductization
                 await Task.Delay(20);
             }
             Check(releasedResult?.Status == "BackupCreated" && File.Exists(releasedBackup + ".recovery/COMPLETED.json"), "consistent maintenance becomes available only after the actual external reservation drains");
-            await vm.SaveIncompleteEditorAsync();
-            var resumedVm = new ParcelViewModel(repaired, "synthetic", "sportmaster"); await resumedVm.RefreshAsync(); await resumedVm.LoadCapabilitiesAsync(); await resumedVm.ContinueIncompleteEditorAsync();
-            Check(resumedVm.StructuredPolicy!.Precision == "unfinished-precision" && resumedVm.CapabilityDrafts.Select(c => c.InstanceId).SequenceEqual(originalInstances) && (await repaired.SnapshotAsync()).Configuration.Effective.TimeoutMs == 2000,
-                "running settings resume invalid fields and complete retained inventory from the same encrypted CAS store without activating configuration");
             var backupAt = now.AddMinutes(42);
             for (int attempt = 0; attempt < 30; attempt++)
             {

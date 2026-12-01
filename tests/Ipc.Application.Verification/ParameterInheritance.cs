@@ -69,29 +69,6 @@ static class ParameterInheritance
             await app.CommandAsync(new(Wire.Id(), accepted.Revision, "Pause")); await ManagementModeFixture.Authorize(app);
             app.BeforeMonitorProbe = (_, token) => Task.Delay(Timeout.Infinite, token); await Wait(app, s => s.Availability!.Configure);
             await vm.RefreshAsync(); vm.StructuredPolicy!.BarcodeExclusionPattern = "OK00[1-3]"; vm.StructuredPolicy.DiagnosticLogDays = "3"; vm.ConfigurationReason = "Synthetic inheritance revision";
-            await vm.SaveIncompleteEditorAsync(); vm.DisplayNameDraft = "changed"; vm.TargetEfficiencyDraft = "1";
-            await vm.ContinueIncompleteEditorAsync();
-            Check(vm.DisplayNameDraft == "未应用草稿" && vm.TargetEfficiencyDraft == "0" && !vm.HasUnsavedDisplayPreferences && vm.StationDisplaySummary.Contains("1800"), "shared encrypted draft retains optional raw display values while SM no longer treats removed display inputs as unsaved work");
-            var access = (IParcelConfigurationDraftApplication)app;
-            var originalDraft = (await access.ReadEditorDraftAsync())!;
-            var previousFields = new Dictionary<string, string>(originalDraft.Editor.Values);
-            previousFields.Remove("policy.WorkstationPage");
-            var legacy = await access.SaveEditorDraftAsync(originalDraft.BaseConfigurationHash, originalDraft.DraftHash, new(previousFields));
-            await vm.ContinueIncompleteEditorAsync();
-            Check(vm.StructuredPolicy!.WorkstationPage is null, "legacy encrypted draft without a workstation page still follows the package default");
-            originalDraft = await access.SaveEditorDraftAsync(legacy.BaseConfigurationHash, legacy.DraftHash, originalDraft.Editor);
-            var draftFile = Directory.EnumerateFiles(launch.DataRoot, "editor-draft.bin", SearchOption.AllDirectories).Single();
-            foreach (var key in new[] { "display.identity", "display.name", "display.target", "policy.TimeoutMs" })
-            {
-                var values = new Dictionary<string, string>(originalDraft.Editor.Values); values.Remove(key);
-                var malformed = await access.SaveEditorDraftAsync(originalDraft.BaseConfigurationHash, originalDraft.DraftHash, new(values));
-                var bytes = File.ReadAllBytes(draftFile); var before = vm.ConfigurationDraft;
-                try { await vm.ContinueIncompleteEditorAsync(); Check(false, "incomplete old draft must refuse"); }
-                catch (InvalidDataException)
-                { Check(File.ReadAllBytes(draftFile).SequenceEqual(bytes) && vm.ConfigurationDraft == before, "missing required draft field preserves encrypted bytes and current input"); }
-                originalDraft = await access.SaveEditorDraftAsync(originalDraft.BaseConfigurationHash, malformed.DraftHash, originalDraft.Editor);
-            }
-            await vm.ContinueIncompleteEditorAsync();
             var changes = vm.GetConfigurationChangeItems();
             Check(changes.Any(x => x.Path == "BarcodeExclusionPattern" && x.Category == "业务模块") && changes.Any(x => x.Path == "DiagnosticLogDays" && x.Category == "系统"), "review uses the same business/system field paths as navigation and errors");
             // The native host refreshes during draft review. This headless fixture

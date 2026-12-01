@@ -34,6 +34,6 @@ RuntimeJournal故障重探测用单调经过时间，时钟回拨不推迟恢复
 
 源码回滚使用正常反向提交并重新构建验证。非当前数据库不能交给回滚程序读取；首次安装清理后使用全新数据目录，不能用备份覆盖较新责任账。
 
-Windows先执行`. ./scripts/project-environment.ps1`。真实代码的独立验证入口为`dotnet run --project tests/Ipc.Application.Verification -c Release -- . --reliability-02`和`--h02-crashes`；后者由外部控制器强杀测试子进程，独立来源/模拟HTTP接收账及退出结果写入输出的EvidenceRoot。原生WPF用`tests/Ipc.Desktop.UiVerification`的`--reliability-logs`；冻结介质用`scripts/verify-commercial-wpf.ps1 -Media <介质> -Output <新D盘目录> -ReliabilityLogs`。
+Windows 先执行 `. ./scripts/project-environment.ps1`。当前回归通过 `Ipc.Core.Tests` 运行 `--acquisition-lifecycle`、`--state-journal` 及请求、回执和离线恢复测试。原生窗口使用 `Ipc.Desktop.UiVerification --smoke-screenshots`。
 
 所有命令只可对隔离合成环境执行。目标IPC、真实SDK/RCS合同、物理断电、完整24h/72h及现场验收未由本轮短测替代；具体已执行范围以验证记录为准。

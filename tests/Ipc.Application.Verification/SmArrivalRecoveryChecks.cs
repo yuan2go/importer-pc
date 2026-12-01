@@ -18,7 +18,7 @@ internal static class SmArrivalRecoveryChecks
     }
     static async Task SameVehicle(string workspace, string root)
     {
-        var clock = new TimeStorageFaultChecks.ManualTime();
+        var clock = new ManualTimeProvider();
         await using var h = new ManualSupplyHarness(workspace, Path.Combine(root, "same-car-recovery"), deferred: false, mode: RunMode.Simulation) { StationClock = clock };
         ExtensionStore.AtomicWrite(Path.Combine(h.Launch.ConfigurationDirectory, "business.json"), h.Config with { BarcodeFilter = new("", "BOTTOM-[0-9]+"), ReadTimeoutMs = 1000 });
         await h.StartAsync();

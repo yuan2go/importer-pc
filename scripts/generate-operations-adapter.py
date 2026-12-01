@@ -5,7 +5,7 @@ import re
 ROOT = Path(__file__).resolve().parents[1]
 INTERFACES = ['IBusinessApplication', 'IParcelApplication', 'IWorkstationAdministration',
               'ICameraDiagnostics', 'ICameraAcquisitionDiagnostics', 'ICameraInspection',
-              'ICameraReadRounds', 'IParcelConfigurationDraftApplication', 'IRuntimeDiagnosticsControl',
+              'ICameraReadRounds', 'IRuntimeDiagnosticsControl',
               'IStationOperations', 'IDiagnosticPackageApplication', 'IStationDiagnostics',
               'ISmRemoteRecovery', 'IManagementWorkspace', 'IParcelHistoryApplication',
               'IParcelHistorySessionApplication', 'IParcelHistoryBatchApplication', 'ICompleteBackupSetMaintenance']

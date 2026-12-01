@@ -1457,7 +1457,7 @@ Startup configuration · {3}</sys:String>
   <sys:String x:Key="Ops.ExportDiagnostics" xml:space="preserve">Export Diagnostics…</sys:String>
   <sys:String x:Key="Ops.DiagnosticsFile" xml:space="preserve">Diagnostic bundle</sys:String>
   <sys:String x:Key="Ops.Exporting" xml:space="preserve">Exporting diagnostics…</sys:String>
-  <sys:String x:Key="Ops.ExportHelp" xml:space="preserve">Export system logs and current device status.</sys:String>
+  <sys:String x:Key="Ops.ExportHelp" xml:space="preserve">Export runtime events, redacted station status, and recent maintenance results.</sys:String>
   <sys:String x:Key="Ops.BackupPauseHint" xml:space="preserve">New parcels are paused before backup.</sys:String>
   <sys:String x:Key="Ops.ManageBackups" xml:space="preserve">Manage Backups</sys:String>
   <sys:String x:Key="Ops.BackupHelp" xml:space="preserve">Verify, export, or remove backups.</sys:String>
@@ -1475,7 +1475,7 @@ Startup configuration · {3}</sys:String>
   <sys:String x:Key="Ops.TraceTaskHelp" xml:space="preserve">Use a task ID to find records and logs.</sys:String>
   <sys:String x:Key="Ops.OfflineMaintenanceTitle" xml:space="preserve">Open Offline Maintenance</sys:String>
   <sys:String x:Key="Ops.OfflineMaintenanceGroup" xml:space="preserve">Offline Maintenance</sys:String>
-  <sys:String x:Key="Ops.OfflineMaintenanceScope" xml:space="preserve">Manage backups, settings, recovery, rollback, cleanup, and removal.</sys:String>
+  <sys:String x:Key="Ops.OfflineMaintenanceScope" xml:space="preserve">Repair startup, restore or roll back, export diagnostics, or uninstall.</sys:String>
   <sys:String x:Key="Ops.BackupFile" xml:space="preserve">Full backup database</sys:String>
   <sys:String x:Key="Ops.BackupConfirm" xml:space="preserve">Backup pauses new parcels. When it finishes, check the workstation and resume feeding.</sys:String>
   <sys:String x:Key="Ops.BackupNotStarted" xml:space="preserve">The pause was not confirmed. Check the workstation before creating the backup.</sys:String>
@@ -1968,4 +1968,12 @@ Startup configuration · {3}</sys:String>
   <sys:String x:Key="Maintenance.SelectBackup" xml:space="preserve">Select complete backup…</sys:String>
   <sys:String x:Key="Maintenance.RestoreDestination" xml:space="preserve">Restore to a new folder</sys:String>
   <sys:String x:Key="Maintenance.RestoreChoosePaths" xml:space="preserve">Select a complete backup and a new folder, or check the previous restore result.</sys:String>
+  <sys:String x:Key="Ops.ReviewLeftTitle" xml:space="preserve">Review the unresolved left-lane request</sys:String>
+  <sys:String x:Key="Ops.ReviewRightTitle" xml:space="preserve">Review the unresolved right-lane request</sys:String>
+  <sys:String x:Key="Ops.LaneStillDisabling" xml:space="preserve">Disable this lane on the workstation. You can record the original request review here once the lane is disabled.</sys:String>
+  <sys:String x:Key="Ops.RemoteReviewInstructions" xml:space="preserve">Verify in the customer’s RCS that the original chute request was bound or explicitly canceled and cannot bind later. Confirm earlier heartbeat membership changes have settled and this lane is disabled.</sys:String>
+  <sys:String x:Key="Ops.RemoteReviewEvidence" xml:space="preserve">Record the customer log, ticket, or reviewer and findings. A timeout or a new heartbeat does not settle the original request.</sys:String>
+  <sys:String x:Key="Ops.RecordRemoteReview" xml:space="preserve">Record review result</sys:String>
+  <sys:String x:Key="Ops.RemoteReviewEvidenceRequired" xml:space="preserve">Enter the evidence from the external review.</sys:String>
+  <sys:String x:Key="Ops.RemoteReviewChanged" xml:space="preserve">The original request or workstation has changed. Close this window and review the current request.</sys:String>
 </ResourceDictionary>

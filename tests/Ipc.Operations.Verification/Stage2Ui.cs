@@ -156,6 +156,25 @@ internal static partial class Program
                     AutomationProperties.GetAutomationId(choice) == "Technical.WorkstationPage" && choice.IsVisible);
                 Check(editor.NavigateToParameter("WorkstationPage"), "technical page selector is reachable");
                 await Until(PageChoiceVisible);
+                var directory = Visuals(editor).OfType<ListBox>().Single(list => list.Name == "ParameterDirectory");
+                var groups = directory.Items.Groups!.OfType<System.Windows.Data.CollectionViewGroup>().ToArray();
+                Check(groups.Select(group => (string)group.Name).SequenceEqual(new[] { "本站接入", "相机", "分拣规则", "系统维护" }) &&
+                    groups.Single(group => Equals(group.Name, "系统维护")).Items.Contains(directory.SelectedItem),
+                    "professional parameters have four groups and the selected workstation page belongs to system maintenance");
+                Check(!Visuals(editor).OfType<TabControl>().Any(control => control.Name == "TechnicalTabs"),
+                    "professional parameters use the shared form with no engineering tab shell");
+                var toolMenu = Visuals(editor).OfType<MenuItem>().Single(item => item.Name == "AdvancedToggle" && item.IsVisible);
+                Check(toolMenu.Items.OfType<MenuItem>().Select(AutomationProperties.GetAutomationId)
+                    .SequenceEqual(new[] { "Technical.ImportTemplate", "Technical.ExportTemplate", "ReconnectAllDevices" }) &&
+                    toolMenu.Items.Count == 3, "More tools has only station template import/export and reconnect");
+                if (smoke)
+                {
+                    toolMenu.IsSubmenuOpen = true;
+                    var popup = (System.Windows.Controls.Primitives.Popup)toolMenu.Template.FindName("PART_Popup", toolMenu);
+                    await Until(() => popup?.Child is FrameworkElement { IsVisible: true, ActualHeight: > 0 });
+                    Capture("pr11-ops-params-clean-nav-and-tools-zh", (FrameworkElement)popup!.Child);
+                    toolMenu.IsSubmenuOpen = false;
+                }
                 var pageChoice = PageChoice();
                 var originalPage = pageChoice.SelectedValue;
                 var originalPolicyPage = model.StructuredPolicy!.WorkstationPage;
@@ -339,6 +358,14 @@ internal static partial class Program
                 tabs.SelectedIndex = 4;
                 await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
                 Capture("operations-maintenance");
+                var banner = Visuals(window).OfType<Border>().Single(item =>
+                    AutomationProperties.GetAutomationId(item) == "Operations.Maintenance.ActiveExceptions");
+                var actionIds = new[] { "Operations.Maintenance.Diagnostics", "Operations.Maintenance.Backups", "Operations.Maintenance.Supply", "Operations.Maintenance.Offline" };
+                Check(banner.Visibility == Visibility.Collapsed && actionIds.All(id => Visuals(window).OfType<FrameworkElement>()
+                    .Count(item => item.IsVisible && AutomationProperties.GetAutomationId(item) == id) == 1) &&
+                    !Visuals(window).OfType<FrameworkElement>().Any(item => item.IsVisible &&
+                        AutomationProperties.GetAutomationId(item) is "Operations.Maintenance.Responsibilities" or "Settings.FaultGuide"),
+                    "normal maintenance shows the four direct actions and collapses exception responsibility");
                 foreach (var locale in new[] { "zh-CN", "en-US", "ru-RU" })
                 {
                     PresentationPreferences.SaveLanguage(installation.Location.ApplicationId, locale);
@@ -349,7 +376,11 @@ internal static partial class Program
                     var view = Visuals(window).OfType<ScrollViewer>().Single(scroll =>
                         scroll.Content is Panel group && Visuals(group).Contains(offline));
                     var footerText = Visuals(offline).OfType<TextBlock>().ToArray();
-                    if (smoke) Capture("pr8-operations-maintenance-" + locale);
+                    if (smoke)
+                    {
+                        Capture("pr8-operations-maintenance-" + locale);
+                        if (locale is "zh-CN" or "ru-RU") Capture("pr11-ops-maintenance-clean-" + locale[..2]);
+                    }
                     Check(view.VerticalOffset == 0 && offline.ActualHeight >= 64 && footerText.Length == 2 &&
                         footerText[0].Text == UiText.Get("Ops.OpenOfflineAction") && footerText[1].Text == UiText.Get("Ops.OfflineMaintenanceScope") &&
                         footerText.All(text => text.TextWrapping == TextWrapping.Wrap &&
@@ -357,14 +388,35 @@ internal static partial class Program
                         $"{locale} maintenance shows the full offline title and description at 1280×760 DIP " +
                         $"(viewport {view.ViewportHeight:F1}, button {offline.ActualHeight:F1}, bottom {offline.TranslatePoint(new Point(0, offline.ActualHeight), view).Y:F1}).");
                 }
-                var guideEntry = FindButton("Settings.FaultGuide");
-                Press(guideEntry);
-                await Until(() => window.OwnedWindows.OfType<FaultQuickReferenceWindow>().Any(guide => guide.IsVisible));
-                var faultGuide = window.OwnedWindows.OfType<FaultQuickReferenceWindow>().Single();
-                Check(window.IsEnabled, "operations fault guide is modeless");
-                faultGuide.Close();
                 PresentationPreferences.SaveLanguage(installation.Location.ApplicationId, "zh-CN");
                 await Until(() => UiText.Language == "zh-CN");
+                if (smoke)
+                {
+                    File.WriteAllText(Path.Combine(root, "pr11-request-unknown"), "fixture");
+                    await Until(() => model.Fresh && banner.IsVisible && model.Snapshot?.Operations.Any(operation =>
+                        operation.PositionId == "right" && operation.State == Ipc.Application.Contracts.ParcelState.WcsUnknown) == true);
+                    var recover = FindButton("Operations.Maintenance.RecoverRight");
+                    Check(recover.IsVisible && recover.IsEnabled && !FindButton("Operations.Maintenance.RecoverLeft").IsVisible &&
+                        !FindButton("Operations.Maintenance.ConfirmRestore").IsVisible,
+                        "one real Unknown target displays only its own direct recovery action");
+                    Capture("pr11-ops-maintenance-exception-banner-zh");
+                    Press(recover);
+                    Window? recovery = null;
+                    try
+                    {
+                        await Until(() => (recovery = window.OwnedWindows.OfType<Window>().SingleOrDefault(child => child.IsVisible &&
+                            child.Title == UiText.Get("Ops.ReviewRightTitle"))) is not null);
+                    }
+                    catch (TimeoutException error)
+                    {
+                        throw new InvalidOperationException("Original-request evidence did not open: " + model.Message +
+                            " / " + string.Join(", ", window.OwnedWindows.OfType<Window>().Where(child => child.IsVisible).Select(child => child.Title)), error);
+                    }
+                    Check(Visuals(recovery!).OfType<TextBox>().Single().MaxLength == 2048 && Visuals(recovery!).OfType<TextBlock>()
+                        .Any(text => text.Text == UiText.Get("Ops.LaneStillDisabling")),
+                        "exception button opens original-request evidence and explains the real lane stop prerequisite");
+                    recovery!.Close();
+                }
                 tabs.SelectedIndex = 1;
                 var offlineLogMode = (RadioButton)window.FindName("OfflineLogMode");
                 var onlineLogMode = (RadioButton)window.FindName("OnlineLogMode");

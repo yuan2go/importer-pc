@@ -1457,7 +1457,7 @@
   <sys:String x:Key="Ops.ExportDiagnostics" xml:space="preserve">Экспорт диагностики…</sys:String>
   <sys:String x:Key="Ops.DiagnosticsFile" xml:space="preserve">Пакет диагностики</sys:String>
   <sys:String x:Key="Ops.Exporting" xml:space="preserve">Экспорт диагностики…</sys:String>
-  <sys:String x:Key="Ops.ExportHelp" xml:space="preserve">Экспорт журналов и текущего состояния устройств.</sys:String>
+  <sys:String x:Key="Ops.ExportHelp" xml:space="preserve">Экспорт событий работы, обезличенного состояния станции и последних результатов обслуживания.</sys:String>
   <sys:String x:Key="Ops.BackupPauseHint" xml:space="preserve">Перед копированием приём посылок приостанавливается.</sys:String>
   <sys:String x:Key="Ops.ManageBackups" xml:space="preserve">Управление резервными копиями</sys:String>
   <sys:String x:Key="Ops.BackupHelp" xml:space="preserve">Проверка, экспорт и удаление резервных копий.</sys:String>
@@ -1475,7 +1475,7 @@
   <sys:String x:Key="Ops.TraceTaskHelp" xml:space="preserve">Найдите записи и журналы по номеру задачи.</sys:String>
   <sys:String x:Key="Ops.OfflineMaintenanceTitle" xml:space="preserve">Открыть автономное обслуживание</sys:String>
   <sys:String x:Key="Ops.OfflineMaintenanceGroup" xml:space="preserve">Автономное обслуживание</sys:String>
-  <sys:String x:Key="Ops.OfflineMaintenanceScope" xml:space="preserve">Управление копиями, настройками, восстановлением, откатом, очисткой и удалением.</sys:String>
+  <sys:String x:Key="Ops.OfflineMaintenanceScope" xml:space="preserve">Восстановите запуск или данные, выполните откат, экспортируйте диагностику или удалите программу.</sys:String>
   <sys:String x:Key="Ops.BackupFile" xml:space="preserve">База данных полной резервной копии</sys:String>
   <sys:String x:Key="Ops.BackupConfirm" xml:space="preserve">Копирование приостанавливает приём посылок. После завершения проверьте станцию и возобновите подачу.</sys:String>
   <sys:String x:Key="Ops.BackupNotStarted" xml:space="preserve">Пауза не подтверждена. Проверьте станцию перед созданием копии.</sys:String>
@@ -1968,4 +1968,12 @@
   <sys:String x:Key="Maintenance.SelectBackup" xml:space="preserve">Выбрать полную копию…</sys:String>
   <sys:String x:Key="Maintenance.RestoreDestination" xml:space="preserve">Восстановить в новую папку</sys:String>
   <sys:String x:Key="Maintenance.RestoreChoosePaths" xml:space="preserve">Выберите полную копию и новую папку или проверьте результат предыдущего восстановления.</sys:String>
+  <sys:String x:Key="Ops.ReviewLeftTitle" xml:space="preserve">Проверить неподтверждённый запрос слева</sys:String>
+  <sys:String x:Key="Ops.ReviewRightTitle" xml:space="preserve">Проверить неподтверждённый запрос справа</sys:String>
+  <sys:String x:Key="Ops.LaneStillDisabling" xml:space="preserve">Отключите эту позицию на рабочей станции. Когда отключение завершится, здесь можно записать результат проверки исходного запроса.</sys:String>
+  <sys:String x:Key="Ops.RemoteReviewInstructions" xml:space="preserve">В RCS заказчика проверьте, что исходный запрос привязан или явно отменён и поздняя привязка невозможна. Убедитесь, что предыдущие изменения состава участников обмена завершены и позиция отключена.</sys:String>
+  <sys:String x:Key="Ops.RemoteReviewEvidence" xml:space="preserve">Укажите журнал заказчика, заявку или проверявшего сотрудника и результат. Тайм-аут или новый сигнал связи не подтверждают завершение исходного запроса.</sys:String>
+  <sys:String x:Key="Ops.RecordRemoteReview" xml:space="preserve">Записать результат проверки</sys:String>
+  <sys:String x:Key="Ops.RemoteReviewEvidenceRequired" xml:space="preserve">Укажите основания проверки во внешней системе.</sys:String>
+  <sys:String x:Key="Ops.RemoteReviewChanged" xml:space="preserve">Исходный запрос или рабочая станция изменились. Закройте окно и проверьте текущий запрос.</sys:String>
 </ResourceDictionary>

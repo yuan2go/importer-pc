@@ -1,7 +1,6 @@
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
-using System.Windows.Controls.Primitives;
 using Ipc.Application.Contracts;
 using Ipc.Application.ParcelFlow.Desktop;
 using Ipc.Assembly;
@@ -21,14 +20,14 @@ public sealed class MaintenanceCenterWindow : Window
     {
         SelectedLaunch = launch;
         Title = UiText.Get("Maintenance.Title");
-        Width = 880; Height = 570; MinWidth = 620; MinHeight = 440;
+        Width = 880; Height = 620; MinWidth = 620; MinHeight = 440;
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
         SetResourceReference(BackgroundProperty, "Background");
         SetResourceReference(ForegroundProperty, "Ink");
         ProductBrand.Apply(this); UiTypography.Apply(this); StartupAppearance.FitToWorkArea(this);
 
         var feedback = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new(4, 12, 4, 0) }.Themed(TextBlock.ForegroundProperty, "Muted");
-        var layout = new DockPanel();
+        var layout = new DockPanel().Themed(Panel.BackgroundProperty, "Background");
         var footer = new WrapPanel { HorizontalAlignment = HorizontalAlignment.Right };
         var footerCard = new Border { Child = footer }.Themed(StyleProperty, "OperatorActionFooter");
         DockPanel.SetDock(footerCard, Dock.Bottom); layout.Children.Add(footerCard);
@@ -41,7 +40,12 @@ public sealed class MaintenanceCenterWindow : Window
 
         var body = new StackPanel { Margin = new(24, 20, 24, 20) };
         body.Children.Add(new TextBlock { Text = Title, FontSize = UiTypography.PageTitle, FontWeight = UiTypography.Emphasis });
-        var cards = new UniformGrid { Columns = 2, Margin = new(0, 12, 0, 0) };
+        var cards = new Grid { Margin = new(0, 12, 0, 0) };
+        for (var i = 0; i < 2; i++)
+        {
+            cards.ColumnDefinitions.Add(new ColumnDefinition());
+            cards.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        }
         body.Children.Add(cards); body.Children.Add(feedback);
         layout.Children.Add(new ScrollViewer { Content = body, VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
         Content = layout;
@@ -130,6 +134,8 @@ public sealed class MaintenanceCenterWindow : Window
             content.Children.Add(copy);
             var card = new Border { Child = content, Margin = new(4) }.Themed(StyleProperty, "WorkstationCard");
             AutomationProperties.SetAutomationId(card, "MaintenanceCard." + key["Maintenance.".Length..]);
+            Grid.SetRow(card, cards.Children.Count / 2);
+            Grid.SetColumn(card, cards.Children.Count % 2);
             cards.Children.Add(card);
         }
     }

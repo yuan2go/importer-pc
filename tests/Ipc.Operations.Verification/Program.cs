@@ -79,10 +79,25 @@ internal static partial class Program
             await Ready(server);
             using var capture = Child("ui-smoke");
             var output = capture.StandardOutput.ReadToEndAsync();
-            try { await capture.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(90)); }
+            var captureTimedOut = false;
+            try
+            {
+                var finished = capture.WaitForExitAsync();
+                using var budget = new CancellationTokenSource(TimeSpan.FromSeconds(140));
+                var trigger = Path.Combine(root, "pr11-request-unknown");
+                while (!finished.IsCompleted && !File.Exists(trigger)) await Task.Delay(50, budget.Token);
+                if (!finished.IsCompleted)
+                {
+                    await server.StandardInput.WriteLineAsync("maintenance-unknown");
+                    await server.StandardInput.FlushAsync();
+                }
+                await finished.WaitAsync(budget.Token);
+            }
+            catch (OperationCanceledException) { captureTimedOut = true; }
             finally { if (!capture.HasExited) capture.Kill(entireProcessTree: true); }
             Console.Write(await output);
             Console.Error.Write(await ErrorText(capture));
+            if (captureTimedOut) throw new TimeoutException("The native operations screenshot fixture did not close.");
             return capture.ExitCode;
         }
         finally
@@ -239,6 +254,19 @@ internal static partial class Program
                     await CameraRoundHarness.Until(async () => (await h.App.SnapshotAsync()).Operations.Any(o => o.State == ParcelState.SlotResolved));
                     Check(receipt.Status == "Admitted" && h.Peer.Requests.Count == 1 && !(await h.App.SnapshotAsync()).Paused,
                         "read-only observer leaves real Application admission and one RCS loopback request intact");
+                }
+                if (command == "maintenance-unknown" && smoke)
+                {
+                    // Keep heartbeat traffic real while this original take-slot response times out.
+                    h.Peer.Hold = new(TaskCreationOptions.RunContinuationsAsynchronously);
+                    try
+                    {
+                        var accepted = await h.App.SubmitParcelBarcodeAsync(await h.Command("right", "SYNTH-MAINTENANCE-UNKNOWN"), default);
+                        Check(accepted is { Status: "Admitted", OperationId: not null }, "maintenance fixture submits a real right-side RCS request");
+                        await CameraRoundHarness.Until(async () => (await h.App.OperationAsync(accepted.OperationId!))?.State == ParcelState.WcsUnknown);
+
+                    }
+                    finally { h.Peer.Hold.TrySetResult(); h.Peer.Hold = null; }
                 }
                 if (command == "owner")
                 {

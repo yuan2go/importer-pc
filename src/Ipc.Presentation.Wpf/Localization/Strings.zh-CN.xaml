@@ -1457,7 +1457,7 @@
   <sys:String x:Key="Ops.ExportDiagnostics" xml:space="preserve">导出诊断包…</sys:String>
   <sys:String x:Key="Ops.DiagnosticsFile" xml:space="preserve">诊断包</sys:String>
   <sys:String x:Key="Ops.Exporting" xml:space="preserve">正在导出诊断包…</sys:String>
-  <sys:String x:Key="Ops.ExportHelp" xml:space="preserve">导出系统日志和当前设备状态。</sys:String>
+  <sys:String x:Key="Ops.ExportHelp" xml:space="preserve">导出运行事件、脱敏站点状态和最近的维护结果。</sys:String>
   <sys:String x:Key="Ops.BackupPauseHint" xml:space="preserve">备份前会暂停接收新包裹。</sys:String>
   <sys:String x:Key="Ops.ManageBackups" xml:space="preserve">管理备份</sys:String>
   <sys:String x:Key="Ops.BackupHelp" xml:space="preserve">核验、导出或清理备份。</sys:String>
@@ -1475,7 +1475,7 @@
   <sys:String x:Key="Ops.TraceTaskHelp" xml:space="preserve">用任务号查找作业记录和日志。</sys:String>
   <sys:String x:Key="Ops.OfflineMaintenanceTitle" xml:space="preserve">打开离线维护</sys:String>
   <sys:String x:Key="Ops.OfflineMaintenanceGroup" xml:space="preserve">离线维护</sys:String>
-  <sys:String x:Key="Ops.OfflineMaintenanceScope" xml:space="preserve">管理备份、配置、恢复、回滚、清理和卸载。</sys:String>
+  <sys:String x:Key="Ops.OfflineMaintenanceScope" xml:space="preserve">修复启动、恢复或回退、导出诊断、卸载软件。</sys:String>
   <sys:String x:Key="Ops.BackupFile" xml:space="preserve">完整备份数据库</sys:String>
   <sys:String x:Key="Ops.BackupConfirm" xml:space="preserve">备份会暂停接收新包裹。完成后，请检查工作站并恢复供包。</sys:String>
   <sys:String x:Key="Ops.BackupNotStarted" xml:space="preserve">尚未确认暂停。请检查工作站后再创建备份。</sys:String>
@@ -1968,4 +1968,12 @@
   <sys:String x:Key="Maintenance.SelectBackup" xml:space="preserve">选择完整备份…</sys:String>
   <sys:String x:Key="Maintenance.RestoreDestination" xml:space="preserve">恢复到新目录</sys:String>
   <sys:String x:Key="Maintenance.RestoreChoosePaths" xml:space="preserve">选择完整备份和新目录，或核对上次恢复结果。</sys:String>
+  <sys:String x:Key="Ops.ReviewLeftTitle" xml:space="preserve">核对左位未决请求</sys:String>
+  <sys:String x:Key="Ops.ReviewRightTitle" xml:space="preserve">核对右位未决请求</sys:String>
+  <sys:String x:Key="Ops.LaneStillDisabling" xml:space="preserve">请在工作站停用该投递位。停用完成后，可在此记录原请求的核对结果。</sys:String>
+  <sys:String x:Key="Ops.RemoteReviewInstructions" xml:space="preserve">在客户 RCS 核对原取格口请求已完成绑定或被明确取消，且不能迟到绑定。确认旧心跳成员变更已结束、当前停用状态已确认。</sys:String>
+  <sys:String x:Key="Ops.RemoteReviewEvidence" xml:space="preserve">填写客户日志、工单或核对人员及结论。超时和新心跳不能证明原请求已结束。</sys:String>
+  <sys:String x:Key="Ops.RecordRemoteReview" xml:space="preserve">记录核对结果</sys:String>
+  <sys:String x:Key="Ops.RemoteReviewEvidenceRequired" xml:space="preserve">请填写实际外部核对依据。</sys:String>
+  <sys:String x:Key="Ops.RemoteReviewChanged" xml:space="preserve">原请求或工作站已变化。请关闭此窗口后重新核对。</sys:String>
 </ResourceDictionary>

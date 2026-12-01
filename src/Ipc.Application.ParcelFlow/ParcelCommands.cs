@@ -168,7 +168,12 @@ public sealed partial class ParcelRuntime
                     repository.Commit(null, "EmptyTrayCalibrationRequested", Wire.Encode(new
                     { Camera = camera, calibratedReader.Epoch, Scope = calibrationScope, Actor = ManagementEvidence }), command: command);
                     break;
-                case "Pause": repository.Commit(null, "AdmissionPaused", command.Value ?? "Software pause only; caller did not supply a trigger", paused: true, command: command); resumePriorPause = false; break;
+                case "Pause":
+                    var priorPause = repository.Paused;
+                    repository.Commit(null, "AdmissionPaused", command.Value ?? "Software pause", paused: true, command: command);
+                    WriteRuntimeLog("供包状态", "软件暂停状态已记录", new
+                    { CommandId = command.Id, Before = priorPause, After = repository.Paused, Reason = command.Value, Actor = currentOperator?.Subject });
+                    resumePriorPause = false; break;
                 case "Resume" when CanResume():
                     repository.Commit(null, "AdmissionResumed", "Other stage guards remain independent",
                         paused: false, command: command);

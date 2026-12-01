@@ -58,7 +58,7 @@ public sealed partial class ParcelRuntime
             if (repository is not null && (retentionChecked == default || StorageTimeForVerification.GetElapsedTime(retentionCheckedTimestamp, timestamp) >= TimeSpan.FromMinutes(1)))
             {
                 retentionWarning = Retention.HistoryDays is not { } days ? "HistoryRetentionNotConfigured: select 7..30 days in system settings; no expiry deletion" :
-                    repository.RetentionDue(days, StorageTimeForVerification.GetUtcNow()) ? "HistoryRetentionMaintenanceDue: aged history exists; pause, stop and run matching-release expire-history; unresolved originals are retained" : null;
+                    repository.RetentionDue(days, StorageTimeForVerification.GetUtcNow()) ? "HistoryRetentionMaintenanceDue: expired history is eligible for automatic cleanup" : null;
                 retentionChecked = StorageTimeForVerification.GetUtcNow();
                 retentionCheckedTimestamp = timestamp;
             }

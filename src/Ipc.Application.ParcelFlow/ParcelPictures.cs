@@ -19,7 +19,7 @@ public sealed partial class ParcelRuntime
         try
         {
             parcelPictures = new(directory!, () => Effective.Retention?.MinimumFreeBytes ?? SystemParameterDefaults.MinimumFreeBytes,
-                automatic: true, retentionDays: () => Effective.Retention?.HistoryDays ?? 7);
+                automatic: true, retentionDays: () => Effective.Retention?.HistoryDays ?? SystemParameterDefaults.HistoryDays);
         }
         catch (Exception error) when (error is IOException or InvalidDataException or UnauthorizedAccessException or Microsoft.Data.Sqlite.SqliteException)
         { parcelPictureFailure = "日常包裹留图不可用，原件保留：" + error.GetType().Name; }
@@ -28,7 +28,7 @@ public sealed partial class ParcelRuntime
     {
         if (parcelPictures is not { } pictures || DateTimeOffset.UtcNow < nextParcelPictureRetention) return;
         nextParcelPictureRetention = DateTimeOffset.UtcNow.AddMinutes(1);
-        pictures.ScheduleParcelRetention(Effective.Retention?.HistoryDays ?? 7);
+        pictures.ScheduleParcelRetention(Effective.Retention?.HistoryDays ?? SystemParameterDefaults.HistoryDays);
     }
     public async Task<ParcelPictureResult> ReadParcelPictureAsync(ParcelPictureQuery query, CancellationToken token)
     {

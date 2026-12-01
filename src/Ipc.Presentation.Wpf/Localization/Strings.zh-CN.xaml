@@ -2133,4 +2133,9 @@
   <sys:String x:Key="Management.LogAccessEnded" xml:space="preserve">管理授权已结束，请重新解锁后查看日志。</sys:String>
   <sys:String x:Key="Settings.PackageHashInvalid" xml:space="preserve">请填写 64 位十六进制的包 SHA256。</sys:String>
   <sys:String x:Key="Settings.DiscardWindowChanges" xml:space="preserve">有 {0} 个窗口包含未保存的更改。是否放弃更改并继续？</sys:String>
+  <sys:String x:Key="Maintenance.RestoreLastGood" xml:space="preserve">恢复上次生效配置</sys:String>
+  <sys:String x:Key="Maintenance.RestoreLastGoodHelp" xml:space="preserve">恢复最近一次可用的配置，或回退程序版本。</sys:String>
+  <sys:String x:Key="Maintenance.NoLastGood" xml:space="preserve">暂无可恢复的上次生效配置。</sys:String>
+  <sys:String x:Key="Maintenance.ConfirmLastGood" xml:space="preserve">恢复上次生效配置？未生效的更改将被清除。</sys:String>
+  <sys:String x:Key="Maintenance.LastGoodRestored" xml:space="preserve">已恢复上次生效配置。请重启供包台。</sys:String>
 </ResourceDictionary>

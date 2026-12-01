@@ -541,7 +541,7 @@ static partial class Program
                 var cards = Visuals<Border>(window).Where(card => AutomationProperties.GetAutomationId(card)
                     .StartsWith("MaintenanceCard.", StringComparison.Ordinal)).ToArray();
                 var scroll = Visuals<ScrollViewer>(window).Single(view => view.Content is StackPanel);
-                var expected = new[] { "RepairConfig", "RollbackPrevious", "ExportLogs", "Uninstall" }.Select(id => "MaintenanceCard." + id);
+                var expected = new[] { "RepairConfig", "RestoreLastGood", "ExportLogs", "Uninstall" }.Select(id => "MaintenanceCard." + id);
                 if (!cards.Select(AutomationProperties.GetAutomationId).SequenceEqual(expected) ||
                     cards.Any(card => card.TranslatePoint(new Point(0, card.ActualHeight), scroll).Y > scroll.ViewportHeight) ||
                     Visuals<Expander>(window).Any() || scroll.VerticalOffset != 0)

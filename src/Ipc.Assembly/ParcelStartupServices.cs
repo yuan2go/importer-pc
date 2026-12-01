@@ -34,7 +34,7 @@ public static partial class ParcelStartupServices
         password => ResetManagementPassword(launch, password), () => InspectManagementPasswordRecovery(launch));
     static readonly AsyncLocal<Action?> delegatedAuthority = new();
     static readonly AsyncLocal<string?> delegatedPrincipal = new();
-    static bool RequiresManagementMode(string action) => action is "Stage" or "RepairInitial" or "ResetStartupBaseline" or "SaveDraft" or "PlanChange" or "PrepareChange";
+    static bool RequiresManagementMode(string action) => action is "Stage" or "RepairInitial" or "ResetStartupBaseline" or "SaveDraft" or "PlanChange" or "RestoreLastGoodConfiguration";
     static string ManagementRequestHash(StartupMaintenanceRequest r) => Wire.Hash(Wire.Encode(r with { ManagementGrant = null }));
     [DllImport("kernel32.dll", SetLastError = true)]
     static extern bool GetNamedPipeClientProcessId(Microsoft.Win32.SafeHandles.SafePipeHandle pipe, out uint processId);
@@ -250,6 +250,10 @@ public static partial class ParcelStartupServices
                 await ExecuteAsync(new("Install", Deployment: request.Deployment), progress, execution);
                 break;
             case "Stage": await Core(request.Launch ?? throw new InvalidDataException("Missing launch"), installer: true).StageAsync(request.ExpectedHash!, request.Candidate!, request.Reason!); break;
+            case "RestoreLastGoodConfiguration":
+                await Core(request.Launch ?? throw new InvalidDataException("Missing launch"), installer: true)
+                    .RestoreLastGoodConfigurationAsync(request.ExpectedHash!);
+                break;
             case "ResetStartupBaseline": await Core(request.Launch ?? throw new InvalidDataException("Missing launch"), installer: true).ResetToStartupBaselineAsync(request.ExpectedHash!); break;
             case "RepairInitial": await Core(request.Launch ?? throw new InvalidDataException("Missing launch"), installer: true).RepairInitialAsync(request.ExpectedHash!, request.Candidate!, request.Reason!); break;
             case "SaveDraft": return Wire.Encode(await Core(request.Launch ?? throw new InvalidDataException("Missing launch"), installer: true).SaveDraftAsync(request.ExpectedHash!, request.DraftHash, request.Editor!));
@@ -479,6 +483,16 @@ public static partial class ParcelStartupServices
         void RequireManagementMode() => LocalManagementMode.ForRoot(launch.DataRoot).Require();
         public Task<StartupClassification> ClassifyAsync() => core.ClassifyAsync();
         public Task<StartupMaintenanceDocument> ReadAsync() => core.ReadAsync();
+        public string? FindLastGoodConfiguration() => core.FindLastGoodConfiguration();
+        public async Task RestoreLastGoodConfigurationAsync(string expected)
+        {
+            RequireManagementMode();
+            if (OperatingSystem.IsWindows())
+                await ElevateAsync(new("RestoreLastGoodConfiguration", launch, expected));
+            else
+                await core.RestoreLastGoodConfigurationAsync(expected);
+        }
+
         public Task<DiscoveredCamera[]> DiscoverCamerasAsync(string readerEngine) => core.DiscoverCamerasAsync(readerEngine);
         public Task<string> ReadCameraSerialAsync(string ip, string readerEngine) => core.ReadCameraSerialAsync(ip, readerEngine);
         public ValueTask DisposeAsync() => core.DisposeAsync();

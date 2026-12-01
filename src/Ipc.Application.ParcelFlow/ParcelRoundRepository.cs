@@ -110,27 +110,23 @@ public sealed partial class ParcelRepository
         using var q = db.CreateCommand(); q.CommandText = "SELECT body FROM sm_parcel_rounds WHERE json_extract(body,'$.OriginalFrame.State')='Pending' LIMIT 64";
         using var r = q.ExecuteReader(); List<SmParcelRound> rounds = []; while (r.Read()) rounds.Add(Wire.Decode<SmParcelRound>(r.GetString(0))); return rounds.ToArray();
     }
-    // Only stopped retention calls this after the complete backup is verified.
-    // Keep identities/outcomes; retire large evidence only after original custody.
+    // Keep round identity and outcome when expired evidence is removed.
     void RetireSmRoundEvidence(DateTimeOffset cutoff, Action authority)
     {
-        while (true)
-        {
-            authority(); List<string> ids = [];
+        authority();
+        List<string> ids = [];
             using (var q = db.CreateCommand())
             {
                 q.CommandText = "SELECT id FROM sm_parcel_rounds WHERE active=0 AND julianday(json_extract(body,'$.EndedAt'))<julianday($cutoff) AND (operation IS NULL OR EXISTS(SELECT 1 FROM parcel_retired_operations t WHERE t.id=operation)) AND (json_extract(body,'$.Observation') IS NOT NULL OR json_extract(body,'$.OriginalFrame.State') IN ('Saved','Failed','Interrupted')) LIMIT 128";
                 q.Parameters.AddWithValue("$cutoff", cutoff.ToString("O"));
                 using var r = q.ExecuteReader(); while (r.Read()) ids.Add(r.GetString(0));
             }
-            if (ids.Count == 0) return;
             foreach (var id in ids)
             {
                 authority(); var round = Round(id)!;
                 var compact = round with { Version = round.Version + 1, Observation = null,
-                    OriginalFrame = round.OriginalFrame is { } frame ? frame with { State = "Retired", Failure = "Evidence retained in verified complete retention backup" } : null };
-                Commit(null, "RoundEvidenceRetired", Wire.Encode(new { RoundId = id, OriginalHash = Wire.Hash(Wire.Encode(round)) }), round: compact);
+                    OriginalFrame = round.OriginalFrame is { } frame ? frame with { State = "Retired", Failure = "Image removed by retention policy" } : null };
+                Commit(null, "RoundEvidenceRetired", id, round: compact);
             }
-        }
     }
 }

@@ -35,6 +35,8 @@ public interface IStartupMaintenance : IAsyncDisposable
     Task<string> ReadCameraSerialAsync(string ip, string readerEngine) => throw new NotSupportedException("相机身份读取不可用");
     Task<StartupClassification> ClassifyAsync() => throw new NotSupportedException("Startup routing metadata unavailable");
     Task<BarcodeFilterResult> TestBarcodeFilterAsync(BarcodeFilterPolicy? policy, string[] candidates) => throw new NotSupportedException("Barcode filter preview unavailable");
+    string? FindLastGoodConfiguration() => null;
+    Task RestoreLastGoodConfigurationAsync(string expected) => throw new NotSupportedException();
     Task<StartupMaintenanceDocument> ReadAsync();
     Task<BusinessReceipt> ValidateAsync(ParcelConfiguration candidate);
     Task<StartupCheckReport> CheckAsync(ParcelConfiguration candidate);

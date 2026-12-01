@@ -2133,4 +2133,9 @@
   <sys:String x:Key="Management.LogAccessEnded" xml:space="preserve">Доступ к управлению завершён. Откройте его снова для просмотра журналов.</sys:String>
   <sys:String x:Key="Settings.PackageHashInvalid" xml:space="preserve">Введите SHA256 пакета из 64 шестнадцатеричных символов.</sys:String>
   <sys:String x:Key="Settings.DiscardWindowChanges" xml:space="preserve">Несохранённые изменения в окнах: {0}. Отменить изменения и продолжить?</sys:String>
+  <sys:String x:Key="Maintenance.RestoreLastGood" xml:space="preserve">Восстановить прошлую конфигурацию</sys:String>
+  <sys:String x:Key="Maintenance.RestoreLastGoodHelp" xml:space="preserve">Восстановите рабочую конфигурацию или вернитесь к предыдущей версии программы.</sys:String>
+  <sys:String x:Key="Maintenance.NoLastGood" xml:space="preserve">Предыдущая рабочая конфигурация недоступна.</sys:String>
+  <sys:String x:Key="Maintenance.ConfirmLastGood" xml:space="preserve">Восстановить рабочую конфигурацию и отменить ожидающие изменения?</sys:String>
+  <sys:String x:Key="Maintenance.LastGoodRestored" xml:space="preserve">Конфигурация восстановлена. Перезапустите станцию, чтобы применить её.</sys:String>
 </ResourceDictionary>

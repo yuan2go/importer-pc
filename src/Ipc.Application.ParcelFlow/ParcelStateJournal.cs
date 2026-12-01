@@ -5,21 +5,18 @@ using Ipc.Platform;
 
 namespace Ipc.Application.ParcelFlow;
 
-internal sealed record SoftwarePauseEvidence(DateTimeOffset At, long Revision, bool Before, bool After,
-    string Event, string Reason, string? CommandId, string? CommandKind, string Actor);
-
 public sealed partial class ParcelRepository
 {
-    internal SoftwarePauseEvidence? LastSoftwarePause { get; private set; }
-    internal Action<SoftwarePauseEvidence>? SoftwarePauseCommitted { get; set; }
-    internal Func<string?>? SoftwarePauseActor { get; set; }
-    internal void LoadSoftwarePauseEvidence()
+    internal string? LastPauseEvent { get; private set; }
+
+    internal void ReadLastPauseEvent()
     {
         using var query = db.CreateCommand();
-        // The existing owner/at index limits this to pause records, not the
-        // station's potentially very large stream of barcode audit entries.
-        query.CommandText = "SELECT detail FROM parcel_audit WHERE owner='software-pause' AND event='SoftwarePauseRecorded' ORDER BY seq DESC LIMIT 1";
-        if (query.ExecuteScalar() is string body) LastSoftwarePause = Wire.Decode<SoftwarePauseEvidence>(body);
+        query.CommandText = """
+            SELECT CASE WHEN event='SoftwarePauseRecorded' THEN json_extract(detail,'$.Event') ELSE event END
+            FROM parcel_audit WHERE owner='software-pause' ORDER BY seq DESC LIMIT 1
+            """;
+        LastPauseEvent = query.ExecuteScalar() as string;
     }
 }
 
@@ -56,9 +53,6 @@ public sealed partial class ParcelRuntime
             if (debug) current.WriteDebug(entry); else current.Write(entry);
         }
     }
-
-    void LogSoftwarePause(SoftwarePauseEvidence evidence) => WriteRuntimeLog("供包状态", "软件暂停状态已记录", new
-    { Evidence = evidence });
 
     // Caller owns gate. Exclude frame numbers, confirmation refresh times and
     // observation IDs from change detection; include them in emitted evidence.
@@ -179,8 +173,7 @@ public sealed partial class ParcelRuntime
         var stable = new
         {
             SoftwarePaused = repository.Paused,
-            PauseOriginKnown = repository.LastSoftwarePause?.After == repository.Paused,
-            PauseEvidence = repository.LastSoftwarePause,
+            repository.LastPauseEvent,
             ManagementWindowId = Volatile.Read(ref managementWorkspace),
             Accepting = Volatile.Read(ref accepting),
             Stopping = stopping.IsCancellationRequested,

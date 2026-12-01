@@ -86,6 +86,79 @@ public sealed partial class ParcelStartupMaintenance(BusinessLaunch launch, Flow
         if (envelope.Pending is { } pending) RequireIdentity(seed, pending);
         return (seed, envelope, directory, file, Hash(bytes));
     }
+    (ParcelConfiguration Seed, string File) LocateRecovery()
+    {
+        if (ProductDeploymentCatalog.Find(definition.Id)?.UsesStrictWindowsStorage == true)
+        {
+            InstallationIdentity.RequireDataRoot(launch.DataRoot);
+            InstallationIdentity.RequireIndependentPath(launch.ConfigurationDirectory);
+        }
+        var seed = Wire.Decode<ParcelConfiguration>(Text(ReadBytes(Seed)));
+        if (seed.ApplicationId != definition.Id || !ExtensionSchema.IsId(seed.StationId) || !Enum.IsDefined(seed.Mode) || seed.SchemaVersion != 3)
+            throw new InvalidDataException("无法定位本站配置目录。");
+        var directory = Path.GetFullPath(Path.Combine(launch.DataRoot, seed.Mode.ToString(), seed.StationId, definition.Id));
+        RecoveryFiles.RequireOrdinaryAncestors(directory);
+        return (seed, Path.Combine(directory, "configuration.json"));
+    }
+
+    (ConfigurationRevision<ParcelConfiguration> Prior, ConfigurationRevision<ParcelConfiguration>? Current, string Check)?
+        ReadRecovery(ParcelConfiguration seed, string file)
+    {
+        var lastGood = ConfigurationRevisions<ParcelConfiguration>.LastGoodPath(file);
+        if (!File.Exists(lastGood)) return null;
+        var bytes = ReadBytes(lastGood);
+        var prior = ConfigurationRevisions<ParcelConfiguration>.ReadCurrentEnvelope(Text(bytes));
+        RequireIdentity(seed, prior.Effective);
+        if (prior is not { Status: "Effective", Pending: null, Confirmation.Required: false })
+            throw new InvalidDataException("上次生效配置的记录无效。");
+        var currentBytes = File.Exists(file) ? ReadBytes(file) : null;
+        ConfigurationRevision<ParcelConfiguration>? current = null;
+        if (currentBytes is not null)
+        {
+            try { current = ConfigurationRevisions<ParcelConfiguration>.ReadCurrentEnvelope(Text(currentBytes)); }
+            catch (InvalidDataException) { /* Repair unreadable configuration under the original station identity. */ }
+            if (current is not null) RequireIdentity(seed, current.Effective);
+        }
+        return (prior, current, Wire.Hash(Hash(bytes) + ":" + (currentBytes is null ? "missing" : Hash(currentBytes))));
+    }
+
+    public string? FindLastGoodConfiguration()
+    {
+        Authorize();
+        var (seed, file) = LocateRecovery();
+        return ReadRecovery(seed, file)?.Check;
+    }
+
+    public async Task RestoreLastGoodConfigurationAsync(string expected)
+    {
+        Authorize();
+        var (seed, file) = LocateRecovery();
+        var directory = Path.GetDirectoryName(file)!;
+        using var owner = new ResourceLease(directory, ["application-owner"]);
+        var locked = LocateRecovery();
+        if (locked.File != file || Wire.Encode(locked.Seed) != Wire.Encode(seed))
+            throw new InvalidOperationException("站点配置已变化，请重新检查。");
+        var recovery = ReadRecovery(seed, file);
+        if (recovery is null || recovery.Value.Check != expected)
+            throw new InvalidOperationException("上次生效配置已变化，请重新检查。");
+        var (prior, current, _) = recovery.Value;
+        var database = Path.Combine(directory, definition.Id + ".db");
+        if (File.Exists(database) && ReadVersionFromCopy(database) != ParcelRepository.CurrentStorageVersion)
+            throw new InvalidDataException("业务库格式与当前版本不同。");
+        var errors = definition.Validate(prior.Effective);
+        if (errors.Length != 0) throw new InvalidDataException(string.Join("；", errors));
+        await using var ports = factory();
+        ports.ValidateStructure(ports.Normalize(prior.Effective));
+        var restored = prior with
+        {
+            Revision = checked(Math.Max(prior.Revision + 1, current?.Revision ?? 0) + 1),
+            Status = "ConfirmationRequired",
+            Confirmation = prior.Confirmation! with { Required = true, State = "Required", Attempts = [], ConfirmedBy = null, ConfirmedAt = null }
+        };
+        Authorize();
+        Wire.AtomicWrite(file, restored);
+    }
+
     static void RequireIdentity(ParcelConfiguration original, ParcelConfiguration candidate)
     {
         if (original.ApplicationId != candidate.ApplicationId || original.StationId != candidate.StationId || original.Mode != candidate.Mode)

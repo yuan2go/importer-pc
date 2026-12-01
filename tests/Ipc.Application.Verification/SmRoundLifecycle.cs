@@ -412,7 +412,7 @@ internal static class SmRoundLifecycle
                 StartedAt = DateTimeOffset.UtcNow.AddDays(-10),
                 EndedAt = DateTimeOffset.UtcNow.AddDays(-10).AddSeconds(1)
             });
-            repo.ExpireHistoryCore(new Ipc.Application.Sportmaster.SportmasterFlow(), 7, DateTimeOffset.UtcNow, "", () => { }, onlineOwned: true);
+            repo.ExpireHistoryCore(new Ipc.Application.Sportmaster.SportmasterFlow(), 7, DateTimeOffset.UtcNow);
             Check(repo.Round(readEvidenceRound!) is { Observation: null, OriginalFrame.State: "Retired", EndedAt: not null },
                 "T17 verified stopped retention compacts expired unsubmitted evidence while preserving round identity/outcome");
             Check(!File.Exists(Path.Combine(directory, "images", "original-frames", "round." + readEvidenceRound + ".png")),

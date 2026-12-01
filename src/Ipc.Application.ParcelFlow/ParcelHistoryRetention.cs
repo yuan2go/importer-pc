@@ -4,7 +4,7 @@ using Microsoft.Data.Sqlite;
 
 namespace Ipc.Application.ParcelFlow;
 
-public sealed record ParcelRetentionResult(string Run, int Days, DateTimeOffset Cutoff, long Operations, long Inputs, string BackupHash, long ReusableBytes);
+internal sealed record ParcelRetentionResult(long Operations, long Inputs);
 public sealed partial class ParcelRepository
 {
     // NOT INDEXED applies only to the outer input table: rowid remains indexed,
@@ -68,20 +68,25 @@ public sealed partial class ParcelRepository
             """;
         c.Parameters.AddWithValue("$id", id); c.Parameters.AddWithValue("$cutoff", cutoff.ToString("O")); return (long)c.ExecuteScalar()! != 0;
     }
-    internal ParcelRetentionResult ExpireHistoryCore(FlowDefinition flow, int days, DateTimeOffset now, string backupHash, Action authority, bool onlineOwned = false, int maximumOperations = int.MaxValue, int maximumInputs = int.MaxValue)
+    internal string[] ArchiveExpiredSettled(FlowDefinition flow, DateTimeOffset cutoff)
     {
-        if (days is < 7 or > 30 || (!Paused && !onlineOwned) || StorageVersion != ParcelRepository.CurrentStorageVersion) throw new InvalidOperationException("Invalid retention maintenance state");
-        var cutoff = now.AddDays(-days); var run = Wire.Id(); long removed = 0, inputs = 0, cursor = 0;
         PrepareRetentionCommandOwners();
-        using (var start = db.CreateCommand())
-        {
-            start.CommandText = "INSERT INTO parcel_retention_runs VALUES($id,$at,$days,$cutoff,$backup,'InProgress; committed tombstones remain authoritative after interruption')";
-            start.Parameters.AddWithValue("$id", run); start.Parameters.AddWithValue("$at", now.ToString("O")); start.Parameters.AddWithValue("$days", days);
-            start.Parameters.AddWithValue("$cutoff", cutoff.ToString("O")); start.Parameters.AddWithValue("$backup", backupHash); start.ExecuteNonQuery();
-        }
+        var archived = Load().Where(op => op.ObservedAt < cutoff && RetentionSettled(op, flow) && RetentionClear(op.Id, cutoff))
+            .Select(op => op.Id).Take(64).ToArray();
+        if (archived.Length > 0) Archive(archived, "Archive expired settled records before cleanup");
+        return archived;
+    }
+
+    internal ParcelRetentionResult ExpireHistoryCore(FlowDefinition flow, int days, DateTimeOffset now, CancellationToken token = default)
+    {
+        if (days is < 7 or > 30 || StorageVersion != ParcelRepository.CurrentStorageVersion) throw new InvalidOperationException("Invalid retention maintenance state");
+        var cutoff = now.AddDays(-days); var run = Wire.Id(); long removed = 0, inputs = 0, cursor = 0;
+        const int maximumOperations = 64;
+        const int maximumInputs = 256;
+        PrepareRetentionCommandOwners();
         while (true)
         {
-            authority(); List<(long Sequence, string Id)> candidates = [];
+            token.ThrowIfCancellationRequested(); List<(long Sequence, string Id)> candidates = [];
             using (var c = db.CreateCommand())
             {
                 c.CommandText = "SELECT h.seq,h.id FROM parcel_history_index h JOIN parcel_archives a ON a.id=h.id JOIN parcel_history_projection p ON p.id=h.id WHERE h.seq>$after AND p.observed<julianday($cutoff) ORDER BY h.seq LIMIT 64";
@@ -102,7 +107,7 @@ public sealed partial class ParcelRepository
                     using var r = files.ExecuteReader(); while (r.Read()) if (File.Exists(Path.Combine(rawRoot, r.GetString(0) + ".json")))
                         throw new IOException("Archived raw spool cleanup still pending; original retained");
                 }
-                authority(); using var tx = db.BeginTransaction();
+                token.ThrowIfCancellationRequested(); using var tx = db.BeginTransaction();
                 using var c = db.CreateCommand(); c.Transaction = tx;
                 c.Parameters.AddWithValue("$id", op.Id); c.Parameters.AddWithValue("$run", run); c.Parameters.AddWithValue("$at", now.ToString("O")); c.Parameters.AddWithValue("$admission", op.AdmissionId);
                 RetainOperationStatistics(op, tx);
@@ -134,7 +139,7 @@ public sealed partial class ParcelRepository
         long inputCursor = 0;
         while (true)
         {
-            authority(); List<(long Row, string Id)> expired = [];
+            token.ThrowIfCancellationRequested(); List<(long Row, string Id)> expired = [];
             using (var select = db.CreateCommand())
             {
                 select.CommandText = ExpiredInputPageSql;
@@ -151,23 +156,19 @@ public sealed partial class ParcelRepository
             delete.Prepare();
             foreach (var input in expired)
             {
-                authority(); RetainInputStatistics(input.Id, tx); idParameter.Value = input.Id; delete.ExecuteNonQuery();
+                token.ThrowIfCancellationRequested(); RetainInputStatistics(input.Id, tx); idParameter.Value = input.Id; delete.ExecuteNonQuery();
                 Boundary?.Invoke("AfterRetentionInputDelete");
             }
-            Boundary?.Invoke("BeforeRetentionInputCommit"); authority(); tx.Commit();
+            Boundary?.Invoke("BeforeRetentionInputCommit"); token.ThrowIfCancellationRequested(); tx.Commit();
             inputCursor = expired[^1].Row; inputs += expired.Count;
             Boundary?.Invoke("AfterRetentionInputCommit");
         }
-        authority();
-        RetireSmRoundEvidence(cutoff, authority);
-        CleanupRetiredOriginalFrames(authority);
-        using var finish = db.CreateCommand(); finish.CommandText = "UPDATE parcel_retention_runs SET summary=$summary WHERE id=$id";
-        finish.Parameters.AddWithValue("$id", run); finish.Parameters.AddWithValue("$summary", Wire.Encode(new { Status = "Completed", Operations = removed, Inputs = inputs, Policy = "Permanent identity/reply/measurement/numeric ownership retained; no replay" })); finish.ExecuteNonQuery();
-        finish.CommandText = "PRAGMA freelist_count"; var pages = (long)finish.ExecuteScalar()!; finish.CommandText = "PRAGMA page_size";
-        return new(run, days, cutoff, removed, inputs, backupHash, pages * (long)finish.ExecuteScalar()!);
+        token.ThrowIfCancellationRequested();
+        RetireSmRoundEvidence(cutoff, token.ThrowIfCancellationRequested);
+        CleanupRetiredOriginalFrames(token.ThrowIfCancellationRequested);
+        return new(removed, inputs);
     }
-    // Called only by stopped retention after complete backup and committed
-    // retirement tombstones. A failed deletion is retried by the next run.
+    // Retry file deletion only for identities already retired in SQLite.
     internal void CleanupRetiredOriginalFrames(Action authority)
     {
         var directory = Path.GetDirectoryName(rawRoot)!;

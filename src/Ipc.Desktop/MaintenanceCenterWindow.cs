@@ -56,7 +56,12 @@ public sealed class MaintenanceCenterWindow : Window
         cancelExport.Click += (_, _) => export?.Cancel();
         AddCard("Maintenance.RepairConfig", "Maintenance.RepairConfigHelp",
             ActionButton("Maintenance.CheckStartup", () => { Repair(); return Task.CompletedTask; }));
-        AddCard("Maintenance.RollbackPrevious", "Maintenance.RestoreOrRollbackHelp",
+        AddCard("Maintenance.RestoreLastGood", "Maintenance.RestoreLastGoodHelp",
+            ActionButton("Maintenance.RestoreLastGood", () => WithAuthorization(async _ =>
+            {
+                await using var maintenance = ParcelStartupServices.Maintenance(SelectedLaunch);
+                feedback.Text = await LastGoodConfigurationAction.Run(this, maintenance);
+            })),
             ActionButton("Maintenance.RollbackPrevious", () => WithAuthorization(authority =>
             {
                 new StartupRollbackWindow(authority, SelectedLaunch.DataRoot) { Owner = this }.ShowDialog();

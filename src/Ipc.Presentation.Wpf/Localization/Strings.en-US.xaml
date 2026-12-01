@@ -2133,4 +2133,9 @@ Current check:
   <sys:String x:Key="Management.LogAccessEnded" xml:space="preserve">Management access has ended. Unlock it to view logs.</sys:String>
   <sys:String x:Key="Settings.PackageHashInvalid" xml:space="preserve">Enter the 64-character hexadecimal package SHA256.</sys:String>
   <sys:String x:Key="Settings.DiscardWindowChanges" xml:space="preserve">Unsaved changes in {0} window(s). Discard the changes and continue?</sys:String>
+  <sys:String x:Key="Maintenance.RestoreLastGood" xml:space="preserve">Restore Last Good Config</sys:String>
+  <sys:String x:Key="Maintenance.RestoreLastGoodHelp" xml:space="preserve">Restore the last working configuration or roll back the program version.</sys:String>
+  <sys:String x:Key="Maintenance.NoLastGood" xml:space="preserve">No previous working configuration is available.</sys:String>
+  <sys:String x:Key="Maintenance.ConfirmLastGood" xml:space="preserve">Restore the last working configuration and discard pending changes?</sys:String>
+  <sys:String x:Key="Maintenance.LastGoodRestored" xml:space="preserve">Configuration restored. Restart the workstation to apply it.</sys:String>
 </ResourceDictionary>

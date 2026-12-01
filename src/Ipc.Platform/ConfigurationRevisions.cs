@@ -39,6 +39,19 @@ public sealed class ConfigurationRevisions<T> where T : class
         { persistenceFailure?.Invoke(error); throw; }
     }
     void Save(ConfigurationRevision<T> next) => Persistence(() => { Wire.AtomicWrite(path, next); return true; });
+    public static string LastGoodPath(string path) =>
+        Path.Combine(Path.GetDirectoryName(Path.GetFullPath(path))!, "config.last-good.json");
+
+    void SaveReplacingEffective(ConfigurationRevision<T> next)
+    {
+        if (current.Confirmation is { Required: false } && current.Confirmation.EffectiveHash != next.Confirmation?.EffectiveHash)
+        {
+            var prior = current with { Pending = null, Status = "Effective", Failure = null, Activation = null, InitialRepair = null };
+            Persistence(() => { Wire.AtomicWrite(LastGoodPath(path), prior); return true; });
+        }
+        Save(next);
+    }
+
     static ConfigurationRevision<T> ReadCurrentEnvelope(byte[] bytes)
     {
         try { return ReadCurrentEnvelope(DecodeEnvelope(bytes)); }
@@ -86,7 +99,7 @@ public sealed class ConfigurationRevisions<T> where T : class
                 ConfirmedAt = DateTimeOffset.UtcNow
             }
         };
-        Save(next); current = next; return Copy(current);
+        SaveReplacingEffective(next); current = next; return Copy(current);
     }
     public ConfigurationRevision<T> Stage(long expectedRevision, T candidate)
     {
@@ -186,7 +199,7 @@ public sealed class ConfigurationRevisions<T> where T : class
         var next = new ConfigurationRevision<T>(current.Revision + 1, candidate, null, "Effective", null,
             current.Activation with { FinishedAt = DateTimeOffset.UtcNow, Outcome = "Activated" },
             current.Confirmation is { } confirmation ? confirmation with { EffectiveHash = Wire.Hash(Wire.Encode(candidate)), Required = false, State = "Confirmed", ConfirmedBy = "resource-startup", ConfirmedAt = DateTimeOffset.UtcNow } : null, current.InitialRepair);
-        Save(next); current = next;
+        SaveReplacingEffective(next); current = next;
     }
     // Validation only. Missing evidence on an existing envelope cannot acquire invented startup authority.
     public void PrepareEffectiveConfirmation() => ValidateEffectiveConfirmation(current);

@@ -141,10 +141,8 @@ public sealed partial class ParcelRuntime(BusinessLaunch launch, FlowDefinition 
             {
                 Boundary = point => Boundary?.Invoke(point),
                 ProjectionChanged = InvalidatePresentation,
-                SoftwarePauseCommitted = LogSoftwarePause,
-                SoftwarePauseActor = () => currentOperator?.Subject
             };
-            repository.LoadSoftwarePauseEvidence();
+            repository.ReadLastPauseEvent();
             if (launch.RequireRecoveryReview && definition.RequiresRecoveryReviewOnStart)
                 repository.Commit(null, "ProcessRecoveryReviewRequired", "Supervised startup retains software pause; inspect original entities and storage before explicit Resume; no replay", paused: true);
             await RefreshArchiveCountAsync().ConfigureAwait(false); // Startup has not acquired the business gate.
@@ -165,7 +163,7 @@ public sealed partial class ParcelRuntime(BusinessLaunch launch, FlowDefinition 
         WriteRuntimeLog("供包状态", "供包台开始启动", new
         {
             SoftwarePaused = repository.Paused,
-            PauseEvidence = repository.LastSoftwarePause,
+            repository.LastPauseEvent,
             launch.RequireRecoveryReview,
             StorageVersion = repository.StorageVersion,
             ConfigurationRevision = configuration.Current.Revision

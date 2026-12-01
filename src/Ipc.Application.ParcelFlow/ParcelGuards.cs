@@ -179,7 +179,7 @@ public sealed partial class ParcelRuntime
                     MaintainPositionControls();
                     if (resumePriorPause && CanResume() && maintenanceOperations.Count == 0)
                     { repository!.Commit(null, "AutomaticSupplyRestored", "Retired manual pause restored after startup readiness checks", paused: false); resumePriorPause = false; }
-                    ExpireWeights(); ReleaseCompletedImages(); ArchiveSettled(); repository!.RetryArchiveCleanup(); TryAutomaticCleanup(cleanupClock.GetUtcNow());
+                    ExpireWeights(); ReleaseCompletedImages(); ArchiveSettled(); repository!.RetryArchiveCleanup(); TryAutomaticCleanup(DateTimeOffset.UtcNow);
                     RefreshStorageCapacity();
                     WriteStationState("RuntimeMonitor");
                     FlushIngressTimings();

@@ -45,13 +45,13 @@ static partial class StabilityRemediation
                 db.Open(); using var q = db.CreateCommand(); q.CommandText = "UPDATE parcel_ingress SET state='Interrupted' WHERE json_extract(body,'$.Observation.AdmissionId')=$admission"; q.Parameters.AddWithValue("$admission", originals[3].AdmissionId); q.ExecuteNonQuery();
             }
             repo.Boundary = point => { if (point == "BeforeRetentionCommit") throw new IOException("Synthetic precommit interruption"); };
-            try { repo.ExpireHistoryCore(new SportmasterFlow(), 7, DateTimeOffset.UtcNow.AddDays(8), new string('A', 64), () => { }); throw new Exception("Missing injected fault"); }
+            try { repo.ExpireHistoryCore(new SportmasterFlow(), 7, DateTimeOffset.UtcNow.AddDays(8)); throw new Exception("Missing injected fault"); }
             catch (IOException) { Check(Scalar(database, "SELECT count(*) FROM parcel_retired_operations") == 0 && repo.ReadOperation(originals[0].Id) is not null, "retention precommit interruption retains original details and permanent identities"); }
             repo.Boundary = point => { if (point == "AfterRetentionCommit") throw new IOException("Synthetic postcommit interruption"); };
-            try { repo.ExpireHistoryCore(new SportmasterFlow(), 7, DateTimeOffset.UtcNow.AddDays(8), new string('A', 64), () => { }); throw new Exception("Missing injected fault"); }
+            try { repo.ExpireHistoryCore(new SportmasterFlow(), 7, DateTimeOffset.UtcNow.AddDays(8)); throw new Exception("Missing injected fault"); }
             catch (IOException) { Check(repo.ReadOperation(originals[0].Id) is null && repo.RetiredIdentity(originals[0].AdmissionId, originals[0].ObservationId) is not null, "postcommit interruption preserves durable retirement; no resurrection"); }
             repo.Boundary = null;
-            var result = repo.ExpireHistoryCore(new SportmasterFlow(), 7, DateTimeOffset.UtcNow.AddDays(8), new string('A', 64), () => { });
+            var result = repo.ExpireHistoryCore(new SportmasterFlow(), 7, DateTimeOffset.UtcNow.AddDays(8));
             Check(result.Operations == 0 && originals.Skip(1).All(o => repo.ReadOperation(o.Id) is not null), "unknown, unacknowledged conflict, pending command and interrupted input all prevent expiry");
             Check(Scalar(database, "SELECT count(*) FROM parcel_history_index") == 5 && repo.History(long.MaxValue, 50).Items.Length == 4,
                 "expired details disappear from history while all five permanent admission identities remain");
@@ -59,7 +59,7 @@ static partial class StabilityRemediation
             try { repo.Commit(originals[0], "InvalidResurrection", "Must refuse"); throw new Exception("Resurrected retired entity"); }
             catch (InvalidDataException) { Check(true, "repository independently rejects retired identity recreation"); }
             repo.CompleteCommand(pendingCommand, new("Inspected", "Original interrupted command checked; no replay", repo.Revision));
-            var afterCommand = repo.ExpireHistoryCore(new SportmasterFlow(), 7, DateTimeOffset.UtcNow.AddDays(8), new string('A', 64), () => { });
+            var afterCommand = repo.ExpireHistoryCore(new SportmasterFlow(), 7, DateTimeOffset.UtcNow.AddDays(8));
             Check(afterCommand.Operations == 1 && repo.ReadOperation(originals[2].Id) is null &&
                 new[] { originals[1], originals[3], originals[4] }.All(o => repo.ReadOperation(o.Id) is not null),
                 "each maintenance rebuilds pending-command owners from current facts; settling one command never clears another responsibility");

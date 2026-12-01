@@ -26,10 +26,11 @@ sealed class StartupRepairWindow : StartupWorkflowWindow
     bool SaveIsComplete => lastSaveConfirmed && !startupSaveUncertain && savedInput == Input() && draft?.DisplayPreferences?.HasChanges != true;
     bool savingCandidate;
     string? checkedCandidateHash;
-    enum RepairAction { Check, ResetDefault, Start, SaveDraft, Import, Previous, Next, SaveAndStart, Reload, Exit }
+    enum RepairAction { Check, ResetDefault, RestoreLastGood, Start, SaveDraft, Import, Previous, Next, SaveAndStart, Reload, Exit }
     readonly Dictionary<RepairAction, Button> actionButtons = [];
     int selectedParameterCategory;
     bool authorityAllowed;
+    bool lastGoodAvailable;
     readonly ManagementModeMenu managementMenu = new() { UnauthorizedLabel = "未授权" };
     readonly TextBlock saveState = new TextBlock() { Text = UiText.Get("First.NotSaved"), FontSize = UiTypography.Label, TextWrapping = TextWrapping.NoWrap, TextTrimming = TextTrimming.CharacterEllipsis, MaxWidth = 300, VerticalAlignment = VerticalAlignment.Center, Margin = new(12, 0, 12, 0) }.Themed(TextBlock.ForegroundProperty, "Muted");
     Button? headerImport;
@@ -118,6 +119,12 @@ sealed class StartupRepairWindow : StartupWorkflowWindow
                 Render();
                 repairDetails.Text = UiText.Get("Maintenance.ResetComplete");
                 Message("");
+            });
+            Action(RepairAction.RestoreLastGood, UiText.Get("Maintenance.RestoreLastGood"), async () =>
+            {
+                var result = await LastGoodConfigurationAction.Run(this, maintenance);
+                await Read(true);
+                Message(result);
             });
             Action(RepairAction.Start, UiText.Get("Maintenance.RetryStartup"), async () =>
             {
@@ -376,6 +383,7 @@ sealed class StartupRepairWindow : StartupWorkflowWindow
         return kind switch
         {
             RepairAction.Check or RepairAction.Start or RepairAction.Reload or RepairAction.Exit => true,
+            RepairAction.RestoreLastGood => lastGoodAvailable && !UnknownOutcome,
             RepairAction.ResetDefault => document?.Candidate is not null && !UnknownOutcome,
             RepairAction.SaveAndStart => parameterControl?.IsReviewPage == true && parameterEditor?.HasValidStationCode == true && !startupSaveUncertain,
             _ => draft is not null && (!startupSaveUncertain || kind == RepairAction.SaveDraft)
@@ -472,6 +480,13 @@ sealed class StartupRepairWindow : StartupWorkflowWindow
             maintenance = ParcelStartupServices.Maintenance(SelectedLaunch);
             maintenanceReleased = false;
             document = await Task.Run(maintenance.ReadAsync); startupSaveUncertain = false; savedDraft = null;
+            lastGoodAvailable = false;
+            if (!initialConfiguration && document.Candidate is null)
+            {
+                try { lastGoodAvailable = await Task.Run(maintenance.FindLastGoodConfiguration) is not null; }
+                catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidDataException or System.Text.Json.JsonException)
+                { System.Diagnostics.Trace.TraceWarning(error.Message); }
+            }
             string? unavailableDraft = null;
             try { if (initialConfiguration && document.Candidate is not null) savedDraft = await Task.Run(maintenance.ReadDraftAsync); }
             catch (System.ComponentModel.Win32Exception error)
@@ -595,7 +610,8 @@ sealed class StartupRepairWindow : StartupWorkflowWindow
                 RepairAction.SaveAndStart => parameterControl?.IsReviewPage == true && !startupSaveUncertain,
                 RepairAction.Reload => startupSaveUncertain,
                 _ => false
-            } : kind is RepairAction.Check or RepairAction.ResetDefault or RepairAction.Start or RepairAction.Exit;
+            } : kind is RepairAction.Check or RepairAction.ResetDefault or RepairAction.Start or RepairAction.Exit ||
+                kind == RepairAction.RestoreLastGood && lastGoodAvailable;
             button.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
             button.IsEnabled = CanExecute(kind);
             button.IsDefault = false;

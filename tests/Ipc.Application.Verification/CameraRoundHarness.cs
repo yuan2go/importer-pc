@@ -409,7 +409,7 @@ internal sealed class CameraRoundHarness : IAsyncDisposable
     }
     internal sealed class RoundApi(DeviceBinding binding) : IMvsApi
     {
-        readonly ConcurrentQueue<(RoundPixels Pixels, uint Number, RecognitionSymbol[]? Symbols, MvsFrameRejection? Rejection)> queue = new();
+        readonly ConcurrentQueue<(RoundPixels Pixels, uint Number, RecognitionSymbol[]? Symbols, MvsFrameRejection? Rejection, bool RecognitionOnly)> queue = new();
         readonly object frameAvailable = new();
         public int Releases, Acquires, Clears, Creates, Opens, Starts, Stops, Closes, Destroys, Finalizes;
         public int StopError = 0, CloseError = 0, DestroyError = 0;
@@ -439,10 +439,10 @@ internal sealed class CameraRoundHarness : IAsyncDisposable
         long lastAutomaticFrame;
         public bool HasFrame { get; private set; }
         public bool ReturnsDecodedFrames => binding.Parameters?.GetValueOrDefault("reader.engine") == "mvid-native";
-        public void Enqueue(RoundPixels p, uint number) => EnqueueFrame((p, number, null, null));
-        public void EnqueueNative(RoundPixels p, uint number, RecognitionSymbol[] symbols, MvsFrameRejection? rejection = null)
-            => EnqueueFrame((p, number, symbols, rejection));
-        void EnqueueFrame((RoundPixels, uint, RecognitionSymbol[]?, MvsFrameRejection?) frame)
+        public void Enqueue(RoundPixels p, uint number) => EnqueueFrame((p, number, null, null, false));
+        public void EnqueueNative(RoundPixels p, uint number, RecognitionSymbol[] symbols, MvsFrameRejection? rejection = null, bool recognitionOnly = false)
+            => EnqueueFrame((p, number, symbols, rejection, recognitionOnly));
+        void EnqueueFrame((RoundPixels, uint, RecognitionSymbol[]?, MvsFrameRejection?, bool) frame)
         {
             lock (frameAvailable)
             {
@@ -473,24 +473,27 @@ internal sealed class CameraRoundHarness : IAsyncDisposable
         public Action? BeforeAcquireReturn { get; set; }
         public MvsFrame? AcquirePreview()
         {
-            Interlocked.Increment(ref PreviewAcquires); var frame = AcquireFrame();
+            Interlocked.Increment(ref PreviewAcquires); var frame = AcquireFrame(previewOnly: true);
             if (frame is not null) { LastRawFrame = frame.Number; BeforePreviewReturn?.Invoke(); }
             return frame;
         }
-        MvsFrame? AcquireFrame()
+        // A test can schedule its synthetic decode result on the next recognition
+        // call when a preview read from before the arrival cutover is still in flight.
+        bool CanTakeFrame(bool previewOnly) => queue.TryPeek(out var next) && (!previewOnly || !next.RecognitionOnly);
+        MvsFrame? AcquireFrame(bool previewOnly = false)
         {
-            (RoundPixels Pixels, uint Number, RecognitionSymbol[]? Symbols, MvsFrameRejection? Rejection) frame;
+            (RoundPixels Pixels, uint Number, RecognitionSymbol[]? Symbols, MvsFrameRejection? Rejection, bool RecognitionOnly) frame;
             lock (frameAvailable)
             {
-                if (queue.IsEmpty)
+                if (!CanTakeFrame(previewOnly))
                     Monitor.Wait(frameAvailable, TimeSpan.FromMilliseconds(4));
-                if (!queue.TryDequeue(out frame))
+                if (!CanTakeFrame(previewOnly) || !queue.TryDequeue(out frame))
                 {
                     if (AutomaticPreview is not { } preview ||
                         System.Diagnostics.Stopwatch.GetElapsedTime(lastAutomaticFrame) < TimeSpan.FromMilliseconds(75))
                         return null;
                     lastAutomaticFrame = System.Diagnostics.Stopwatch.GetTimestamp();
-                    frame = (preview, ++automaticFrame, [], null);
+                    frame = (preview, ++automaticFrame, [], null, false);
                 }
             }
             if (HasFrame) throw new InvalidOperationException("Synthetic SDK loan leaked");

@@ -20,6 +20,10 @@ static partial class Program
         await NativeClientSize.Set(window, surface, 1366, 768);
         await AwaitUi(() => window.ViewModel.Fresh && window.ViewModel.Left.CanSubmitBarcode);
         var refresh = typeof(ToteSupplyStationWindow).GetMethod("Refresh", BindingFlags.Instance | BindingFlags.NonPublic)!;
+        var retries = Visuals<Button>(page).Where(button =>
+            AutomationProperties.GetAutomationId(button) == "Tote.RetryConnection").ToArray();
+        if (retries.Length != 2 || retries.Any(button => button.IsVisible))
+            throw new InvalidOperationException("Fresh workstation status should hide the reconnect controls.");
         window.ViewModel.RefreshFreshness(DateTimeOffset.UtcNow.AddSeconds(4));
         try
         {
@@ -29,15 +33,27 @@ static partial class Program
                 !Visuals<TextBlock>(page).Any(item => item.IsVisible &&
                     AutomationProperties.GetAutomationId(item) == "Tote.BlockedReason" && item.Text == UiText.Get("Work.StateExpired")))
                 throw new InvalidOperationException("An overdue snapshot must stop submissions and show the syncing banner.");
+            var taskValues = Visuals<TextBlock>(page).Where(text =>
+                text.GetBindingExpression(TextBlock.TextProperty)?.ParentBinding.Path?.Path
+                    is nameof(SupplyStationPositionViewModel.WaveNo) or nameof(SupplyStationPositionViewModel.TaskId)).ToArray();
+            if (taskValues.Length != 4 || taskValues.Any(text => !text.IsVisible || text.Text != UiText.Get("Common.Expired")) ||
+                retries.Any(button => !button.IsVisible || !button.IsEnabled || !Equals(button.Content, UiText.Get("Work.RetryConnection"))) ||
+                Visuals<Button>(page).Any(button => button.IsVisible &&
+                    AutomationProperties.GetAutomationId(button) == "Tote.ConfigureCameraCode"))
+                throw new InvalidOperationException("Both lanes must show syncing task values and offer only the reconnect action.");
+
             CaptureInternal(evidence, "pr12-workstation-syncing-zh", surface, lines);
+            foreach (var retry in retries) retry.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            if (!window.ViewModel.Fresh && retries.Any(button => button.IsEnabled))
+                throw new InvalidOperationException("A manual status read must disable both retry buttons while it is running.");
+            await AwaitUi(() => window.ViewModel.Fresh && window.ViewModel.Left.CanSubmitBarcode && retries.All(button => !button.IsVisible));
         }
         finally
         {
             window.ViewModel.RefreshFreshness();
             refresh.Invoke(page, null);
         }
-        await AwaitUi(() => window.ViewModel.Fresh && window.ViewModel.Left.CanSubmitBarcode);
-        lines.Add("PASS PR12 the tote workstation shows syncing while its snapshot is overdue and restores readiness with fresh status");
+        lines.Add("PASS PR12 the tote workstation shows syncing task values and the shared reconnect action restores readiness and hides both buttons");
     }
 
     static async Task CaptureToteStation(string root, string evidence, List<string> lines)

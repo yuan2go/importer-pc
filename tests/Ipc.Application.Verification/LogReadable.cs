@@ -36,7 +36,10 @@ internal static class LogReadable
         Check(SoftwareLogText.SourceName("StorageCapacity") == "存储容量" && SoftwareLogText.SourceName("StorageWal") == "存储日志文件" && SoftwareLogText.SourceName("相机通信") == "相机通信",
             "internal source names are shown in station words");
         var notice = QueryTime.DisplayNotice("现存日志记录时间：2026-11-03T08:39:56.0000000+00:00 ～ 2026-11-03T16:05:53.0000000+00:00。早于首条/晚于末条的请求范围无法证明完整；无记录不等于无异常。");
-        Check(notice.StartsWith("可查询的日志（本机时间）：") && notice.Contains("没有记录不代表没有异常") && !notice.Contains("无法证明完整") && !notice.Contains('T'),
+        Check(notice.StartsWith(Ipc.Presentation.Wpf.UiText.Get("Ops.LogRangePrefix"), StringComparison.Ordinal) &&
+            notice.EndsWith(Ipc.Presentation.Wpf.UiText.Get("Ops.LogRangeHelp"), StringComparison.Ordinal) &&
+            notice.Contains(QueryTime.Display("2026-11-03T08:39:56Z"), StringComparison.Ordinal) &&
+            notice.Contains(QueryTime.Display("2026-11-03T16:05:53Z"), StringComparison.Ordinal) && !notice.Contains('T'),
             "the footer states the available range in local time and plain words");
     }
 }

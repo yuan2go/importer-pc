@@ -17,6 +17,7 @@ using Ipc.Diagnostics;
 using Ipc.Operations;
 using Ipc.Operations.Desktop;
 using Ipc.Platform;
+using Ipc.Presentation.Wpf;
 
 internal static partial class Program
 {
@@ -693,9 +694,19 @@ internal static partial class Program
                 if (attempts > 100) throw new TimeoutException("WPF read-only query did not complete");
                 var tabs = (TabControl)window.FindName("Pages");
                 var areas = (ComboBox)window.FindName("LogAreas");
-                if (!queried && areas.SelectedIndex >= 0)
+                var connection = ((TextBlock)window.FindName("ConnectionText")).Text;
+                if (!queried && areas.SelectedIndex >= 0 && connection == UiText.Get(expectOffline ? "Ops.NotConnected" : "Ops.Connected"))
                 {
-                    tabs.SelectedIndex = 1; ((Button)window.FindName("QueryButton")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); queried = true;
+                    tabs.SelectedIndex = 1;
+                    var offline = (RadioButton)window.FindName("OfflineLogMode");
+                    var online = (RadioButton)window.FindName("OnlineLogMode");
+                    Check((expectOffline ? offline : online).IsChecked == true, "log source on entry matches the verified connection state");
+                    if (!expectOffline)
+                    {
+                        offline.IsChecked = true;
+                        offline.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    }
+                    ((Button)window.FindName("QueryButton")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); queried = true;
                     if (cancelOnQuery) { timer.Stop(); window.Close(); return; }
                 }
                 var grid = (DataGrid)window.FindName("LogGrid");
@@ -706,8 +717,7 @@ internal static partial class Program
                     Check(grid.Items.Count == 0 && !((Button)window.FindName("NextButton")).IsEnabled, "changing log filters invalidates old results and pinned pagination");
                     ((Button)window.FindName("QueryButton")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); return;
                 }
-                var connection = ((TextBlock)window.FindName("ConnectionText")).Text;
-                if (expectOffline ? !connection.StartsWith("未连接") : connection != "工作站已连接") return;
+                if (connection != UiText.Get(expectOffline ? "Ops.NotConnected" : "Ops.Connected")) return;
                 Check(expectOffline ? ((ItemsControl)window.FindName("PositionCards")).Items.Count == 0 :
                     ((ItemsControl)window.FindName("PositionCards")).Items.Count == 2, "online overview and offline invalidation reflect actual connection");
                 Check(grid.Items.Count <= 200 && window.ActualWidth >= 880, "WPF presents bounded real log page using shared native resources");

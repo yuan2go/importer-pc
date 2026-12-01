@@ -94,7 +94,7 @@ internal static class MvidReader
         await DebugFlow(workspace, root);
         await RcsOfflineCameraReads.Run(workspace, Path.Combine(root, "rcs-native"), nativeResults: true);
         await using var h = new CameraRoundHarness(workspace, Path.Combine(root, "mvid-reader"), stillMs: "50", nativeResults: true)
-        { StationClock = new TimeStorageFaultChecks.ManualTime() };
+        { StationClock = new ManualTimeProvider() };
         await h.StartAsync(); await h.WaitForCameraAdmissionAsync();
         await h.TrayAsync(h.Left, TrayPresence.Present);
         var vm = new SupplyStationViewModel(h.App); vm.SetViewport(1366, 768);
@@ -161,7 +161,7 @@ internal static class MvidReader
     {
         var exclusion = new BarcodeFilterPolicy("(?:SYNTH-PACKAGE-[0-9]+|SYNTH-VEHICLE)", "SYNTH-VEHICLE");
         await using var h = new CameraRoundHarness(workspace, Path.Combine(root, "native-rejected-placement"), nativeResults: true, barcodeFilter: exclusion)
-        { StationClock = new TimeStorageFaultChecks.ManualTime() };
+        { StationClock = new ManualTimeProvider() };
         await h.StartAsync(); await h.WaitForCameraAdmissionAsync();
         var vm = new SupplyStationViewModel(h.App); vm.SetViewport(1366, 768);
         var parcel = new CameraRoundHarness.RoundPixels(Enumerable.Repeat((byte)95, 640 * 240).ToArray(), 640, 240);
@@ -255,7 +255,7 @@ internal static class MvidReader
     static async Task ManualCorrection(string workspace, string root)
     {
         await using var h = new CameraRoundHarness(workspace, Path.Combine(root, "native-manual-correction"), nativeResults: true)
-        { StationClock = new TimeStorageFaultChecks.ManualTime() };
+        { StationClock = new ManualTimeProvider() };
         await h.StartAsync(); await h.WaitForCameraAdmissionAsync();
         var parcel = new CameraRoundHarness.RoundPixels(Enumerable.Repeat((byte)90, 640 * 240).ToArray(), 640, 240);
         async Task Frame(uint number, params RecognitionSymbol[] symbols)

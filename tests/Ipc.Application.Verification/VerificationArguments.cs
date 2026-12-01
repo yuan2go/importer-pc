@@ -9,8 +9,6 @@ internal static class VerificationArguments
         string[] values = selector switch
         {
             "--mvs-latency" => ["--timing-output", "--repeats", "--private-pgm-directory"],
-            "--decode-format-benchmark" => ["--rounds"],
-            "--decode-tilt-benchmark" => ["--rounds", "--scale", "--images", "--expect"],
             "--mvs-software-flow" => ["--live-ip", "--private-pgm", "--rcs-endpoint", "--rcs-ledger", "--sdk-directory", "--seconds", "--serial-file"],
             "--sm-built-in-only" => ["--installed-configuration-directory", "--installed-configuration-file", "--installed-data-root"],
             "--installer-options" or "--shortcut-lifecycle" => ["--expected-acp"],
@@ -21,7 +19,6 @@ internal static class VerificationArguments
             "--mvs-latency" => ["--reference-contrast", "--compare-fast-search"],
             "--mvs-software-flow" => ["--bundled-native", "--isolated-simulation-preflight", "--six-megapixel"],
             "--installer-storage-matrix-direct" => ["--fresh-d-only"],
-            "--p0-supervised-child" => ["--sleep", "--normal", "--fail"],
             _ => []
         };
         HashSet<string> seen = [selector];

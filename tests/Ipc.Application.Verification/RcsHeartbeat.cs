@@ -59,7 +59,7 @@ static partial class SportmasterRcs
                 Check(peer.Requests.Count == sent + 1, "each controlled periodic tick owns exactly one heartbeat");
             }
             var evidence = await service.HealthAsync(default);
-            var time = new TimeStorageFaultChecks.ManualTime { Utc = evidence.RemoteValidUntil!.Value.AddTicks(1) };
+            var time = new ManualTimeProvider { Utc = evidence.RemoteValidUntil!.Value.AddTicks(1) };
             service.HeartbeatTimeForVerification = time;
             var expired = await service.HealthAsync(default);
             Check(expired.RemoteConfirmation == RemoteConnectionConfirmation.Unconfirmed && expired.RemoteConfirmedAt == evidence.RemoteConfirmedAt && expired.RemoteValidUntil == evidence.RemoteValidUntil,

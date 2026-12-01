@@ -18,7 +18,7 @@ internal static class RepeatedPlacementChecks
                 !ExtensionSchema.Validate(Ipc.Drivers.Hikrobot.Mvs.BundledMvs.ReaderDescriptor.Parameters, r.Parameters).Any(e => e.Contains("code.formats", StringComparison.Ordinal))) &&
             Ipc.Drivers.Hikrobot.Mvs.ReaderSettings.Read(initial.Topology.Readers[0].Parameters!).Formats.SequenceEqual(new[] { "All" }),
             "new-site template selects native reading with the complete code list and passes the reader schema");
-        await using var h = new CameraRoundHarness(workspace, Path.Combine(root, "same-placement-29")) { PlacementReleaseMs = 5000, StationClock = new TimeStorageFaultChecks.ManualTime() };
+        await using var h = new CameraRoundHarness(workspace, Path.Combine(root, "same-placement-29")) { PlacementReleaseMs = 5000, StationClock = new ManualTimeProvider() };
         var siteDecoder = new Ipc.Drivers.Hikrobot.Mvs.SoftwareDecoder("utf-8", () => { }, settings: Ipc.Drivers.Hikrobot.Mvs.ReaderSettings.Read(initial.Topology.Readers[0].Parameters!));
         siteDecoder.Prepare();
         try
@@ -179,7 +179,7 @@ internal static class RepeatedPlacementChecks
     // the frames keep the scene of the frame that read the code. A real lift changes the scene and still counts.
     static async Task StillScene(string workspace, string root)
     {
-        await using var h = new CameraRoundHarness(workspace, Path.Combine(root, "same-placement-scene"), stillMs: "40") { PlacementReleaseMs = 5000, StationClock = new TimeStorageFaultChecks.ManualTime() };
+        await using var h = new CameraRoundHarness(workspace, Path.Combine(root, "same-placement-scene"), stillMs: "40") { PlacementReleaseMs = 5000, StationClock = new ManualTimeProvider() };
         await h.StartAsync();
         await h.WaitForCameraAdmissionAsync();
         await h.TrayAsync(h.Left, TrayPresence.Present);

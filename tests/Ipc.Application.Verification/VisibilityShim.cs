@@ -1,5 +1,4 @@
-// Projection tests replace the visibility enum. WindowEventShim separately supplies
-// an event/timer boundary for close-control tests; neither represents native WPF.
+// Projection tests need the enum. Native controls are exercised by UiVerification.
 namespace System.Windows;
 
 public enum Visibility { Visible, Hidden, Collapsed }

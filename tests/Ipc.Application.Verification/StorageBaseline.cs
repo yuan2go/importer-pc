@@ -1,7 +1,5 @@
 using System.Reflection;
 using Ipc.Application.ParcelFlow;
-using Ipc.Application.Sportmaster;
-using Ipc.Assembly;
 using Ipc.Platform;
 using Ipc.Supply;
 using Microsoft.Data.Sqlite;
@@ -10,12 +8,11 @@ static class StorageBaseline
 {
     static void Check(bool ok, string reason)
     { if (!ok) throw new InvalidDataException(reason); Console.WriteLine("PASS BASELINE " + reason); }
-    public static async Task Run(string workspace, string root, bool smoke)
+    public static async Task Run(string workspace, string root)
     {
         await CurrentStorageChecks.Run(workspace, root);
         var parcelRoot = Path.Combine(root, "baseline-parcel");
-        // DB14 accepts registered business identities. Exercise shared storage with
-        // a different supported owner from the SM application smoke test below.
+        // DB14 also accepts the registered Direct PLC identity.
         var applicationId = new Ipc.Application.DirectPlc.DirectPlcFlow().Id;
         var parcelName = applicationId + ".db";
         var parcelFile = Path.Combine(parcelRoot, parcelName);
@@ -88,17 +85,5 @@ static class StorageBaseline
         // a historical diagnostic phrase is not the storage safety contract.
         catch (InvalidDataException)
         { Check(Wire.FileHash(broken) == before && !Directory.Exists(Path.Combine(brokenRoot, "receipts")), "missing identity table refuses without database writes or receipt directories"); }
-        if (!smoke) return;
-        var syntheticConfiguration = Path.Combine(root, "fresh-config"); Directory.CreateDirectory(syntheticConfiguration);
-        File.Copy(Path.Combine(workspace, "tests", "Ipc.Application.Verification", "sportmaster.synthetic.json"), Path.Combine(syntheticConfiguration, "business.json"));
-        var launch = new BusinessLaunch(syntheticConfiguration, Path.Combine(root, "fresh-runtime"), null, null);
-        await using (var runtime = new ParcelRuntime(launch, new SportmasterFlow(), new ParcelCapabilityFactory(launch)) { RuntimeIdentityPreflight = () => { } })
-        {
-            await runtime.StartAsync(default);
-            var snapshot = await runtime.SnapshotAsync();
-            Check(snapshot.Operations.Length == 0, "fresh Simulation runtime starts with no operations");
-            await runtime.StopAsync(default);
-        }
-        Check(Directory.EnumerateFiles(launch.DataRoot, "sportmaster.db", SearchOption.AllDirectories).Count() == 1, "fresh Simulation runtime creates one database and stops cleanly");
     }
 }

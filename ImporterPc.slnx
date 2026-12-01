@@ -31,7 +31,6 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Ipc.Operations.Verification/Ipc.Operations.Verification.csproj" />
-    <Project Path="tests/Ipc.Installer.Verification/Ipc.Installer.Verification.csproj" />
     <Project Path="tests/Ipc.Application.Verification/Ipc.Application.Verification.csproj" />
     <Project Path="tests/Ipc.Verification/Ipc.Verification.csproj" />
   </Folder>

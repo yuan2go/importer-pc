@@ -12,7 +12,7 @@ internal static class ReaderRobustnessChecks
     static void Check(bool ok, string message) { if (!ok) throw new InvalidOperationException(message); Console.WriteLine("PASS READER " + message); }
     internal static async Task Run(string workspace, string root)
     {
-        await using var h = new CameraRoundHarness(workspace, Path.Combine(root, "reader28"), barcodeFilter: new("", "BG-28")) { StationClock = new TimeStorageFaultChecks.ManualTime() };
+        await using var h = new CameraRoundHarness(workspace, Path.Combine(root, "reader28"), barcodeFilter: new("", "BG-28")) { StationClock = new ManualTimeProvider() };
         DecodeCases();
         await h.StartAsync();
         await SnapshotOrdering(h);

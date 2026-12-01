@@ -246,7 +246,12 @@ static class OperatorAdministration
         var now = DateTimeOffset.UtcNow; var originalNow = now;
         var mode = new LocalManagementMode(root) { Clock = () => now };
         var helper = new LocalManagementMode(root) { Clock = () => now };
+        await Reject<UnauthorizedAccessException>(() => Task.Run(mode.Renew), "renewal requires password authentication");
         var password = "Synthetic-" + Wire.Id(); mode.ConfigurePassword(password); Check(mode.Enter(password), "operation lifetime uses the real mode credential and controllable clock");
+        var session = mode.Status();
+        var enteredAt = mode.Evidence!.EnteredAt;
+        var authority = mode.Require();
+        Check(session.ExpiresAt == originalNow.AddMinutes(60), "password authentication grants 60 minutes");
         var hash = new string('D', 64);
         var operation = mode.DelegateOperation(hash, TimeSpan.FromMinutes(10));
         var ordinary = mode.Delegate(hash); var notAdmitted = mode.DelegateOperation(hash, TimeSpan.FromMinutes(10));
@@ -261,10 +266,14 @@ static class OperatorAdministration
         await Reject<UnauthorizedAccessException>(() => Task.Run(() => helper.ValidateDelegation(operation, hash, false)), "operation absolute budget expires before a still-live session");
         var sessionBound = mode.DelegateOperation(hash, TimeSpan.FromHours(2)); helper.ValidateDelegation(sessionBound, hash, true);
         var renewed = mode.Renew();
+        Check(renewed.SessionId == session.SessionId && renewed.ExpiresAt == now.AddMinutes(60)
+            && mode.Evidence?.EnteredAt == enteredAt && !authority.IsCancellationRequested,
+            "early renewal keeps the original session and extends its deadline by 60 minutes");
         now = originalNow.AddMinutes(60);
         await Reject<UnauthorizedAccessException>(() => Task.Run(() => helper.ValidateDelegation(sessionBound, hash, false)), "a long operation's original session deadline survives renewal unchanged");
         Check(mode.Status().Authorized, "old operation expires while the renewed session remains active");
         now = renewed.ExpiresAt!.Value;
+        await Reject<UnauthorizedAccessException>(() => Task.Run(mode.Renew), "renewal cannot revive an expired session");
         Check(!mode.Status().Authorized && mode.Enter(password), "fresh explicit mode authentication is required after expiry");
         var exited = mode.DelegateOperation(hash, TimeSpan.FromHours(2)); helper.ValidateDelegation(exited, hash, true); mode.Exit();
         await Reject<UnauthorizedAccessException>(() => Task.Run(() => helper.ValidateDelegation(exited, hash, false)), "explicit mode exit revokes an admitted long operation");

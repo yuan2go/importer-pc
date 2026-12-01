@@ -93,7 +93,7 @@ internal static class CustodyAndIsolationChecks
             catch (ArgumentException) { refused = true; }
             Check(refused, "an unsupported option or second suite is refused before dispatch: " + extra);
         }
-        VerificationArguments.Require([workspace, "--decode-tilt-benchmark", "--expect", "--literal-barcode", "--rounds", "1"]);
+        VerificationArguments.Require([workspace, "--mvs-latency", "--private-pgm-directory", "--literal-directory", "--repeats", "1", "--compare-fast-search"]);
         Check(true, "a documented option consumes its literal value without mistaking it for another suite");
         var start = new System.Diagnostics.ProcessStartInfo(Environment.ProcessPath!) { RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false, CreateNoWindow = true };
         if (string.Equals(Path.GetFileNameWithoutExtension(Environment.ProcessPath), "dotnet", StringComparison.OrdinalIgnoreCase)) start.ArgumentList.Add(typeof(CustodyAndIsolationChecks).Assembly.Location);

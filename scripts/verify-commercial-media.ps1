@@ -36,7 +36,7 @@ foreach ($dependency in @('CurrentConfigurationFixture.cs', 'NonCurrentStorageFi
     if ($LASTEXITCODE -ne 0) { throw ('Frozen core fixture dependency is unavailable: ' + $dependency) }
     [IO.File]::WriteAllLines((Join-Path $Output $dependency), [string[]]$source)
 }
-$batch = & git -C $repository show ($FixtureCommit + ':tests/Ipc.Deployment.Verification/DeploymentBatchVerification.cs')
+$batch = & git -C $repository show ($FixtureCommit + ':tests/FrozenMedia/DeploymentBatchVerification.cs')
 if ($LASTEXITCODE -ne 0) { throw 'Frozen deployment batch fixture source is unavailable' }
 [IO.File]::WriteAllLines((Join-Path $Output 'DeploymentBatchVerification.cs'), [string[]]$batch)
 $lifecycle = & git -C $repository show ($FixtureCommit + ':tests/Ipc.Application.Verification/LifecycleOptimization.cs')

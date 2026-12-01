@@ -12,7 +12,7 @@ internal static class SmRoundLifecycle
     static SmParcelRound? Current(ParcelSnapshot s, string side = "left") => s.Rounds.SingleOrDefault(r => r.PositionId == side);
     public static async Task Run(string workspace, string root)
     {
-        var clock = new TimeStorageFaultChecks.ManualTime();
+        var clock = new ManualTimeProvider();
         await using var h = new ManualSupplyHarness(workspace, Path.Combine(root, "round-lifecycle"), deferred: false, mode: RunMode.Simulation)
         {
             StationClock = clock,
@@ -443,7 +443,7 @@ internal static class SmRoundLifecycle
 
     static async Task VerifyAdmissionDeadline(string workspace, string root)
     {
-        var clock = new TimeStorageFaultChecks.ManualTime();
+        var clock = new ManualTimeProvider();
         await using var h = new ManualSupplyHarness(workspace, Path.Combine(root, "admission-deadline"), deferred: false, mode: RunMode.Simulation) { StationClock = clock };
         ExtensionStore.AtomicWrite(Path.Combine(h.Launch.ConfigurationDirectory, "business.json"), h.Config with
         { BarcodeFilter = new("", MultiCodeSeparator: "|"), ReadTimeoutMs = 1000 });

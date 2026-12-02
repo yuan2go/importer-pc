@@ -24,11 +24,19 @@ static partial class Program
 
     static async Task AssertSinglePreferenceToast(StationSettingsWindow station, WorkstationToastHost toast)
     {
-        await AwaitUi(() => toast.IsVisible &&
-            ById<TextBlock>(toast, "Workstation.ToastMessage").Text == UiText.Get("Settings.LocalPreferencesApplied"));
-        if (((TextBlock)station.FindName("SettingsFeedback")).Text.Length != 0 ||
-            !ReferenceEquals(((Border)toast.FindName("Toast")).Style, toast.FindResource("StatusPillSuccess")))
-            throw new InvalidOperationException("A successful local preference save must show the success toast and leave the footer empty.");
+        var message = ById<TextBlock>(toast, "Workstation.ToastMessage");
+        var feedback = (TextBlock)station.FindName("SettingsFeedback");
+        var border = (Border)toast.FindName("Toast");
+        bool HasSuccessStyle() => ReferenceEquals(border.Style, toast.FindResource("StatusPillSuccess"));
+        try
+        {
+            await AwaitUi(() => toast.IsVisible && message.Text == UiText.Get("Settings.LocalPreferencesApplied") &&
+                feedback.Text.Length == 0 && HasSuccessStyle());
+        }
+        catch (TimeoutException error)
+        {
+            throw new InvalidOperationException($"A successful local preference save must show the success toast and leave the footer empty. Footer='{feedback.Text}', toast='{message.Text}', success style={HasSuccessStyle()}.", error);
+        }
     }
 
     static async Task SmokeScreenshots(string root, string evidence, List<string> lines)

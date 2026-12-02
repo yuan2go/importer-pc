@@ -281,8 +281,21 @@ try {
     if ($LASTEXITCODE) { Get-Content "$evidence/build-previous-installer.log" -Tail 20; throw 'Previous installer build failed' }
 } finally { Pop-Location }
 $previousInstaller = (Get-ChildItem -LiteralPath "$verificationRoot/previous-installer" -File -Filter '*.exe' | Select-Object -First 1).FullName
-$previousProcess = Start-Process -FilePath $previousInstaller -ArgumentList @('/quiet','/norestart',"/operationid=$([Guid]::NewGuid().ToString('N'))","/log=$testArea/DeploymentLogs/previous-install.jsonl") -PassThru -Wait -WindowStyle Hidden
-if ($previousProcess.ExitCode) { throw "Previous test installation failed: $($previousProcess.ExitCode)" }
+$previousOperation = [Guid]::NewGuid().ToString('N')
+$previousLog = "$testArea/DeploymentLogs/previous-install.jsonl"
+$previousError = "$evidence/previous-install-stderr.log"
+$previousProcess = Start-Process -FilePath $previousInstaller -ArgumentList @('/quiet', '/norestart', "/operationid=$previousOperation", "/log=$previousLog") -PassThru -Wait -WindowStyle Hidden -RedirectStandardError $previousError
+if (Test-Path -LiteralPath $previousLog) { Copy-Item -LiteralPath $previousLog -Destination "$evidence/previous-install.jsonl" }
+if ($previousProcess.ExitCode) {
+    if (Test-Path -LiteralPath $previousLog) { Get-Content -LiteralPath $previousLog -Tail 12 }
+    Get-Content -LiteralPath $previousError -Tail 12
+    $legacyRegistration = 'D:/ImporterPcTest/Machine/deployments'
+    if (Test-Path -LiteralPath $legacyRegistration) {
+        Get-ChildItem -LiteralPath $legacyRegistration -File -Filter "*$previousOperation*" |
+            Copy-Item -Destination $evidence
+    }
+    throw "Previous test installation failed: $($previousProcess.ExitCode)"
+}
 $menuLink = Join-Path ([Environment]::GetFolderPath('CommonPrograms')) '菜鸟供包台（测试）/供包运维工具（测试）.lnk'
 function Read-OperationsLink {
     if (!(Test-Path -LiteralPath $menuLink)) { throw 'Installed operations menu link missing' }

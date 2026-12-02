@@ -15,7 +15,7 @@ public sealed class DeploymentProgramUse : IDisposable
         var roots = new List<string>();
         for (var remaining = 16; location is not null; location = location.PreviousDeployment)
         {
-            if (--remaining < 0) throw new InvalidDataException("程序部署关系超出核对范围，原文件保留。");
+            if (--remaining < 0) throw new InvalidDataException("安装版本关联过多，无法确认清理范围。");
             roots.Add(location.ReleaseRoot);
             if (location.MaintenanceRoot is { } cache) roots.Add(cache);
         }

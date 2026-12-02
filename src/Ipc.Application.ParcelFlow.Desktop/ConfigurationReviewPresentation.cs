@@ -155,9 +155,6 @@ public partial class ParcelViewModel
                     "OperationsPolicy.CleanupHour" => ("系统", "数据与记录", "清理时刻", "CleanupHour"),
                     "OperationsPolicy.TimeZoneId" => ("系统", "数据与记录", "清理时区", "CleanupTimeZoneId"),
                     "OperationsPolicy.MaximumBackupSets" => ("系统", "数据与记录", "清理前备份份数上限", "CleanupMaximumBackupSets"),
-                    "BackupSchedule.Directory" => ("系统", "自动备份", "备份目录", "BackupDirectory"),
-                    "BackupSchedule.IntervalMinutes" => ("系统", "自动备份", "备份间隔（分钟）", "BackupIntervalMinutes"),
-                    "BackupSchedule.MaximumSets" => ("系统", "自动备份", "备份份数上限", "BackupMaximumSets"),
                     _ => ((string, string, string, string)?)null
                 };
                 if (policy is { } known) { (category, owner, label, fieldPath) = known; showValues = true; }
@@ -173,8 +170,7 @@ public partial class ParcelViewModel
             {
                 "Retention.DiagnosticLogDays" or "Retention.HistoryDays" => "天",
                 "Retention.ResidentHistory" => "条",
-                "BackupSchedule.IntervalMinutes" => "分钟",
-                "BackupSchedule.MaximumSets" or "OperationsPolicy.MaximumBackupSets" => "份",
+                "OperationsPolicy.MaximumBackupSets" => "份",
                 "OperationsPolicy.CleanupHour" => "时",
                 _ => null
             };

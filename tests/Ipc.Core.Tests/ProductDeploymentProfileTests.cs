@@ -21,7 +21,6 @@ public sealed class ProductDeploymentProfileTests
         Assert.AreEqual(workstation, profile.SupportsAutoStart);
         Assert.AreEqual(workstation, profile.UsesStrictWindowsStorage);
         Assert.AreEqual(workstation, profile.UsesProgramUseLock);
-        Assert.AreEqual(workstation, profile.RequiresRestoreHandoff);
         Assert.AreEqual(workstation, profile.RequiresBundledCameraDependencies);
         Assert.AreEqual(workstation, profile.RequiresBundledMvidVcRuntime);
         Assert.AreEqual(workstation, profile.SupportsStandaloneOperationsTool);
@@ -40,6 +39,20 @@ public sealed class ProductDeploymentProfileTests
         CollectionAssert.AreEqual(new[] { "sportmaster" }, ProductDeploymentCatalog.KnownManagedIds.ToArray());
         CollectionAssert.AreEqual(new[] { "sportmaster" }, ProductDeploymentCatalog.CameraDependencyProducts.ToArray());
         CollectionAssert.AreEqual(new[] { "sportmaster" }, ProductDeploymentCatalog.OperationsEnabledProducts.ToArray());
+    }
+
+    [TestMethod]
+    public void HistoricalRestoreKeyIsReadWithoutRelaxingOtherRegistrationKeys()
+    {
+        var location = Location("sportmaster");
+        var legacy = System.Text.Json.Nodes.JsonNode.Parse(Wire.Encode(location))!.AsObject();
+        legacy["RestoreHandoffHash"] = new string('f', 64);
+        var read = Wire.Decode<DeploymentLocation>(legacy.ToJsonString());
+        Assert.AreEqual(location, read);
+        Assert.IsFalse(Wire.Encode(read).Contains("RestoreHandoffHash", StringComparison.Ordinal));
+
+        legacy["UnexpectedKey"] = true;
+        Assert.ThrowsExactly<System.Text.Json.JsonException>(() => Wire.Decode<DeploymentLocation>(legacy.ToJsonString()));
     }
 
     [TestMethod]

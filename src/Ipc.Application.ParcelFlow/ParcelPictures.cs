@@ -22,7 +22,7 @@ public sealed partial class ParcelRuntime
                 automatic: true, retentionDays: () => Effective.Retention?.HistoryDays ?? SystemParameterDefaults.HistoryDays);
         }
         catch (Exception error) when (error is IOException or InvalidDataException or UnauthorizedAccessException or Microsoft.Data.Sqlite.SqliteException)
-        { parcelPictureFailure = "日常包裹留图不可用，原件保留：" + error.GetType().Name; }
+        { parcelPictureFailure = "无法保存包裹图片：" + error.GetType().Name; }
     }
     void MaintainParcelPictures()
     {

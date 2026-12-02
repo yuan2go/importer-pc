@@ -17,7 +17,7 @@ public static class WindowsMaintenanceProcess
             0 => result.Output,
             2 => throw new IOException(result.Error ?? "维护未完成。"),
             3 => throw new MaintenanceCancelledException(result.Error ?? "维护已取消。"),
-            _ => throw new InstallationOutcomeUnknownException(result.Error ?? "维护结果未确认。")
+            _ => throw new InstallationOutcomeUnknownException(result.Error ?? "维护状态未知，请重新读取安装状态。")
         };
     }
 

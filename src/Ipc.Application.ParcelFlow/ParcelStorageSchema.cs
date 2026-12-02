@@ -21,6 +21,6 @@ public sealed partial class ParcelRepository
         using var expected = new SqliteConnection("Data Source=:memory:;Pooling=False"); expected.Open();
         Database.CreateBaseline(expected, application, CurrentStorageVersion, Baseline);
         if (!StorageSchema(db, tx).SequenceEqual(StorageSchema(expected), StringComparer.Ordinal))
-            throw new InvalidDataException("数据库实际结构与获准格式不同；原文件保留，拒绝仅改版本号");
+            throw new InvalidDataException("数据库结构与当前版本不匹配。请使用匹配版本打开，勿修改版本号。");
     }
 }

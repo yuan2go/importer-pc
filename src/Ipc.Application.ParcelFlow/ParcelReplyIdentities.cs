@@ -28,7 +28,7 @@ public sealed partial class ParcelRepository
         {
             schema.CommandText = "SELECT count(*) FROM sqlite_master WHERE type='table' AND name='parcel_reply_identities'";
             if (Convert.ToInt64(schema.ExecuteScalar()) != 1)
-                throw new InvalidDataException("OriginalReplyIdentityMissing: 当前回包身份索引缺失；原件保留，请使用全新数据目录。");
+                throw new InvalidDataException("OriginalReplyIdentityMissing: 缺少回包身份索引，请选择新的空数据目录。");
         }
         using var tx = db.BeginTransaction(deferred: true);
         using var rows = db.CreateCommand(); rows.Transaction = tx;
@@ -50,7 +50,7 @@ public sealed partial class ParcelRepository
             var reply = Wire.Decode<StageReply>(System.Text.Encoding.UTF8.GetString(bytes));
             if (Wire.Hash(Wire.Encode(reply)) != reader.GetString(5)) throw new InvalidDataException("Original reply hash differs: " + id);
             if (OriginalReplyHash(reader.GetString(1), reply.Id) is null)
-                throw new InvalidDataException("OriginalReplyIdentityMissing: 当前回包身份索引缺失；原件保留，请使用全新数据目录。");
+                throw new InvalidDataException("OriginalReplyIdentityMissing: 缺少回包身份索引，请选择新的空数据目录。");
             if (reader.GetString(4) != "Committed" || reply.RequestId == reader.GetString(1) && OriginalReplyHash(reader.GetString(1), reply.Id) == Wire.Hash(Wire.Encode(reply))) continue;
             var operation = ReadOperation(reader.GetString(2)) ?? throw new InvalidDataException("Original reply operation unavailable");
             var stage = reader.GetString(3) switch

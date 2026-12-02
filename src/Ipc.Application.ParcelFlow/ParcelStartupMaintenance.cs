@@ -188,7 +188,7 @@ public sealed partial class ParcelStartupMaintenance(BusinessLaunch launch, Flow
                 ["离线维护：未启动设备或业务；保存只生成待生效修订。", .. (state.Envelope?.Failure is { } failure ? new[] { failure } : Array.Empty<string>())], state.Envelope?.Status ?? (File.Exists(Seed) ? "Seed" : "MissingConfiguration"));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or System.Text.Json.JsonException or Microsoft.Data.Sqlite.SqliteException)
-        { return new(null, ports.Catalog(), "", 0, false, null, [ex.Message, "原配置未载入，参数没有被清空。请核对下方原目录或查看诊断；程序修复不能转换原数据格式。原件保留，不能覆盖原账。"]); }
+        { return new(null, ports.Catalog(), "", 0, false, null, [ex.Message, "无法加载配置。请检查下方数据目录或查看诊断。程序修复无法转换数据格式，请勿覆盖现有配置。"]); }
     }
     public async Task<BusinessReceipt> ValidateAsync(ParcelConfiguration candidate)
     {
@@ -242,7 +242,7 @@ public sealed partial class ParcelStartupMaintenance(BusinessLaunch launch, Flow
         if (locked.Hash != expectedHash) throw new InvalidOperationException("配置在获取所有权时变化；保留当前草稿并重新读取");
         var database = Path.Combine(state.Directory, definition.Id + ".db");
         if (File.Exists(database) && ReadVersionFromCopy(database) != ParcelRepository.CurrentStorageVersion)
-            throw new InvalidDataException("原库不是当前格式；原文件保留，请使用全新数据目录");
+            throw new InvalidDataException("数据库格式不受支持，请选择新的空目录。");
         if (initialRepair) RequireInitialRepairClear(state.Directory, database);
         var errors = definition.Validate(candidate);
         if (errors.Length != 0) throw new InvalidDataException(string.Join("; ", errors));
@@ -283,7 +283,7 @@ public sealed partial class ParcelStartupMaintenance(BusinessLaunch launch, Flow
                 throw new IOException("维护临时卷空间不足以无写入检查原库；请释放维护卷空间后重试");
             foreach (var source in sources) File.Copy(source, Path.Combine(scratch, Path.GetFileName(source)), false);
             if (sources.Any(p => Wire.FileHash(p) != originalHashes[p]) || File.Exists(database + "-wal") != originalHashes.ContainsKey(database + "-wal"))
-                throw new IOException("读取期间原库发生变化；请关闭供包台后重新读取，原文件保留。");
+                throw new IOException("读取期间数据库发生变化，请关闭供包台后重试。");
             var copied = Path.Combine(scratch, Path.GetFileName(database));
             return ParcelRepository.ReadStorageVersion(copied, definition);
         }

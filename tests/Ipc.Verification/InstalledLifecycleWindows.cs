@@ -196,6 +196,19 @@ static class InstalledLifecycleWindows
         var outside = Path.Combine(dataParent, appId + "-outside.txt"); File.WriteAllText(outside, "outside this installation");
         try { WindowsDeploymentSetup.Uninstall(appId, new string('a', 64), true, _ => { }); throw new Exception("Removal accepted stale registration"); }
         catch (InvalidOperationException) { Check(Wire.FileHash(data) == dataHash && File.Exists(foreign) && File.Exists(outside), "stale uninstall is refused before any deletion"); }
+        var symbol = Path.Combine(dataRoot, "outside-link.txt");
+        File.CreateSymbolicLink(symbol, outside);
+        try
+        {
+            WindowsDeploymentSetup.Uninstall(appId, committedHash, true, _ => throw new Exception("Removal projected shortcuts before rejecting the link"));
+            throw new Exception("Site deletion accepted a symbolic link");
+        }
+        catch (InvalidDataException error) when (error.Message.Contains(symbol, StringComparison.OrdinalIgnoreCase))
+        {
+            Check(Wire.FileHash(WindowsDeploymentSetup.Registration(appId)) == committedHash && Wire.FileHash(data) == dataHash &&
+                File.ReadAllText(outside) == "outside this installation", "protected uninstall refuses an actual symbolic link before modifying registration, data or its external target");
+        }
+        finally { File.Delete(symbol); }
         var removed = WindowsDeploymentSetup.Uninstall(appId, committedHash, false, d => DeploymentShortcuts.Remove(ShortcutLocation(d), menu, desktop));
         Check(removed.Status == "Partial" && File.ReadAllText(foreign) == "retain outside inventory" && Wire.FileHash(data) == dataHash &&
             File.ReadAllText(outside) == "outside this installation" && DeploymentShortcuts.Plan(ShortcutLocation(updated), menu, desktop).All(entry => !File.Exists(entry.Path)),

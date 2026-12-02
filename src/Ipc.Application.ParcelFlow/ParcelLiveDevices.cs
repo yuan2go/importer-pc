@@ -56,8 +56,7 @@ public sealed partial class ParcelRuntime
             using var budget = CancellationTokenSource.CreateLinkedTokenSource(stopping.Token, Management.Require()); budget.CancelAfter(Effective.TimeoutMs);
             // Register any ranges declared by the replacement adapter before it can allocate request IDs.
             if (built.Wcs is IWcsRequestPreparer preparer)
-                repository.RegisterIntegrationRequestRanges(preparer, [Effective, candidate],
-                    File.Exists(Path.Combine(directory!, "RESTORED-ISOLATED.json")) ? Wire.FileHash(Path.Combine(directory!, "RESTORED-ISOLATED.json")) : null);
+                repository.RegisterIntegrationRequestRanges(preparer, [Effective, candidate]);
             try
             {
                 await ExternalAsync(async () =>

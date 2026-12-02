@@ -106,6 +106,8 @@ public sealed partial class ParcelRuntime(BusinessLaunch launch, FlowDefinition 
         try
         {
             if (File.Exists(Path.Combine(directory, "MIGRATION-SOURCE-FENCED.json"))) throw new InvalidOperationException("原数据根已在迁移中退役；保留原件，从部署登记的新根继续隔离核对，不能双活");
+            if (File.Exists(Path.Combine(directory, "RESTORE-INCOMPLETE.json")) || File.Exists(Path.Combine(directory, "RESTORED-ISOLATED.json")))
+                throw new InvalidDataException("该目录带有旧版数据库恢复标记。请联系维护人员检查原数据目录。");
             if (!File.Exists(configurationFile) && File.Exists(Path.Combine(directory, Id + ".db")))
                 throw new InvalidDataException("原数据库存在但配置账缺失；保留原目录，通过完整备份恢复，不允许使用种子补建配置账");
             if (!File.Exists(Path.Combine(directory, Id + ".db")) && File.Exists(configurationFile))
@@ -118,8 +120,7 @@ public sealed partial class ParcelRuntime(BusinessLaunch launch, FlowDefinition 
             }
             if (!File.Exists(Path.Combine(directory, Id + ".db")) && new[] { "receipts", "images" }.Any(n => Directory.Exists(Path.Combine(directory, n)) && Directory.EnumerateFileSystemEntries(Path.Combine(directory, n)).Any()))
                 throw new InvalidDataException("缺少业务库但存在原件；保留原根，不创建空库代替原责任");
-            if (!File.Exists(Path.Combine(directory, "RESTORED-ISOLATED.json")) && !File.Exists(Path.Combine(directory, "RESTORE-INCOMPLETE.json")))
-                ParcelMachineOrigin.EnsureNew(directory, seed, RestoreEvidence);
+            ParcelMachineOrigin.EnsureNew(directory, seed);
             overloadMarker = Path.Combine(directory, "overload.json"); overload = File.Exists(overloadMarker) ? 1 : 0;
             if (overload != 0)
             {
@@ -127,7 +128,6 @@ public sealed partial class ParcelRuntime(BusinessLaunch launch, FlowDefinition 
                 if (marker.RootElement.TryGetProperty("Positions", out var priorPositions))
                     foreach (var position in priorPositions.EnumerateArray()) overloadedPositions.TryAdd(position.GetString()!, 0);
             }
-            if (File.Exists(Path.Combine(directory, "RESTORE-INCOMPLETE.json"))) throw new InvalidDataException("Interrupted restore remains isolated; preserve original recovery set");
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         { StorageFailed(error, "StartupFiles"); throw; }
@@ -173,8 +173,6 @@ public sealed partial class ParcelRuntime(BusinessLaunch launch, FlowDefinition 
         foreach (var conflict in repository.LoadConflicts()) identityConflicts.Add(conflict.Id, conflict);
         RefreshStorageCapacity();
         RecoverOverloadAcknowledgement();
-        if (File.Exists(Path.Combine(directory, "RESTORED-ISOLATED.json")) && !RestoreConfirmed)
-            repository!.Commit(null, "RestoredIsolated", "Original recovery set loaded; operator must reconcile external effects", paused: true);
         foreach (var op in repository.Load())
         {
             operations.Add(op.Id, op);
@@ -208,7 +206,7 @@ public sealed partial class ParcelRuntime(BusinessLaunch launch, FlowDefinition 
                 {
                     configuration.RequireInitialRepairIdentity();
                     RequireSameIdentity(seed, candidate);
-                    return overload == 0 && !File.Exists(Path.Combine(directory, "RESTORED-ISOLATED.json")) && repository.InitialRepairResponsibilitiesClear(definition);
+                    return overload == 0 && repository.InitialRepairResponsibilitiesClear(definition);
                 }, factory.Validate);
             }
         }
@@ -222,8 +220,7 @@ public sealed partial class ParcelRuntime(BusinessLaunch launch, FlowDefinition 
             ClassifyIncompatibleOriginals();
             RetainReleasedSmUnknowns();
             if (ports.Wcs is IWcsRequestPreparer numericPreparer)
-                repository.RegisterIntegrationRequestRanges(numericPreparer, new[] { priorEffective, Effective, configuration.Current.Pending }.OfType<ParcelConfiguration>(),
-                    File.Exists(Path.Combine(directory!, "RESTORED-ISOLATED.json")) ? Wire.FileHash(Path.Combine(directory!, "RESTORED-ISOLATED.json")) : null);
+                repository.RegisterIntegrationRequestRanges(numericPreparer, new[] { priorEffective, Effective, configuration.Current.Pending }.OfType<ParcelConfiguration>());
             RefreshIntegrationBudget();
             foreach (var binding in ParcelBindings.Positions(Effective))
             {
@@ -293,8 +290,7 @@ public sealed partial class ParcelRuntime(BusinessLaunch launch, FlowDefinition 
                 try { repository.ValidateStationProjection(); repository.OpenStationShift(runtimeId, StationTime, stationOpeningAt, stationOpeningTicks); }
                 finally { gate.Release(); }
             }
-            resumePriorPause = definition.AutomaticConfigurationQuiescence && repository.Paused && (!definition.RequiresRecoveryReviewOnStart || !launch.RequireRecoveryReview) &&
-                !File.Exists(Path.Combine(directory, "RESTORED-ISOLATED.json"));
+            resumePriorPause = definition.AutomaticConfigurationQuiescence && repository.Paused && (!definition.RequiresRecoveryReviewOnStart || !launch.RequireRecoveryReview);
             foreach (var port in CapabilityPorts()) backgroundTasks.TryAdd("capability:" + port.InstanceId, Task.Run(() => MonitorAsync(port), CancellationToken.None));
             backgroundTasks.TryAdd("maintenance", Task.Run(MaintainAsync, CancellationToken.None));
             backgroundTasks.TryAdd("wal-checkpoint", Task.Run(ObserveWalAsync, CancellationToken.None));

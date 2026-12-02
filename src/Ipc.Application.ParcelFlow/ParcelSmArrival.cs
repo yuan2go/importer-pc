@@ -52,7 +52,7 @@ public sealed partial class ParcelRuntime : IStationHeartbeatOwner, ISmRemoteRec
         if (cycle.RecoveryReason is not null) return cycle.RecoveryReason;
         if (cycle.TargetOperation is { } target && target != exceptOperation)
             return CurrentRound(position)?.OperationId == target ? "本件已请求格口，请先取下包裹结束本件，勿重复提交。" :
-                "原取格口请求的远端绑定尚未确认，本位暂不能请求下一件；请停用本位并联系维护核对原请求是否已绑定或取消。";
+                "RCS 尚未确认前一件的格口绑定。本位暂停发送，请停用本位并联系维护确认该请求已绑定或已取消。";
         if (debug && CurrentRound(position)?.OperationId is { } production && production != exceptOperation)
             return "本位生产请求尚未结束；请先处理本位原责任，再明确接管调试。";
         if (!SmArrivalConfirmed(position)) return "等待小车确认；保留输入，确认后再提交。";
@@ -250,7 +250,7 @@ public sealed partial class ParcelRuntime : IStationHeartbeatOwner, ISmRemoteRec
             SmArrivalConfirmed(position) && capture is { Ready: true } && capture.Generation == cycle.Generation &&
                 capture.Epoch == readers[positions[position].ReaderDeviceId].Epoch && capture.Until > DateTimeOffset.UtcNow,
             cycle.RecoveryReason ?? (CurrentRound(position) is null && cycle.TargetOperation is not null ?
-                "本件已结束，原请求的远端绑定尚未确认；请停用本位并联系维护核对原请求是否已绑定或取消，再处理下一件。" : null), cycle.TargetOperation)
+                "本件已结束，RCS 尚未确认格口绑定。请停用本位并联系维护确认该请求已绑定或已取消，再处理下一件。" : null), cycle.TargetOperation)
         { Configured = PositionHasRcsCode(position), CaptureFailure = capture?.Failure is not null ? "相机换车边界未确认；可核对后人工提交，或联系维护检查相机。" : null,
             SubmissionAttempted = cycle.SubmissionAttempted, PlacementBoundary = cycle.PlacementGeneration ?? cycle.Generation, RecoveryToken = cycle.RecoveryToken, PlacementClosed = UsesSmArrival(position) && cycle.AutoSuppressed && cycle.SubmittedOperation is null && CurrentRound(position) is null };
     }

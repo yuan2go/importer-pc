@@ -1,6 +1,6 @@
 # 代码签名证书接入（P06）
 
-状态：**阻塞，等待公司提供签名资格**。本文写明需要谁提供什么、拿到后按什么顺序签名和核验。仓库里没有证书、私钥、签名服务凭据或正式发布者名称，也不会为了演示而编造。门禁的形成背景见[历史发布策略](../archive/runtime/industrial-release-policy-01.md)。
+状态：**阻塞，等待公司提供签名资格**。本文写明需要谁提供什么、拿到后按什么顺序签名和核验。仓库里没有证书、私钥、签名服务凭据或正式发布者名称，也不会为了演示而编造。门禁的形成背景见[历史发布策略](https://github.com/yuan2go/importer-pc/blob/a9eb0e808a80071bc7e097c46dac31fd5e23343e/docs/archive/runtime/industrial-release-policy-01.md)。
 
 ## 需要公司提供
 

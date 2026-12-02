@@ -38,7 +38,7 @@ public static class RcsRequestPolicy
     {
         var values = binding.Parameters;
         if (values.ContainsKey("heartbeat-interval-ms") && values.ContainsKey("heartbeat-interval-seconds"))
-            throw new InvalidDataException("心跳间隔存在两种单位，请核对原配置。");
+            throw new InvalidDataException("心跳间隔同时填写了秒和毫秒，请只保留一个设置。");
         var milliseconds = values.TryGetValue("heartbeat-interval-ms", out var text);
         if (!milliseconds && !values.TryGetValue("heartbeat-interval-seconds", out text)) return DefaultHeartbeatMs;
         if (!int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out var number) ||

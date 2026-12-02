@@ -32,4 +32,4 @@ Parcel 使用 DB14，读取时校验版本、基线哈希和真实完整性。�
 
 观察与称重只有受控注册端口。所有调用端、驱动、测试替身与示例按当前契约编译；外部RCS version1、厂商SDK签名及SIMULATION-v1语义不变。
 
-定向验证覆盖当前成功路径、非当前格式只读拒绝、基线等价、原始回包/Unknown及崩溃恢复。结构证据见[快照比对](../archive/verification/fresh-baseline-01/README.md)；Windows CI、真实SDK和现场验收分开记录，原D/RV不由本轮测试自动关闭。
+定向验证覆盖当前成功路径、非当前格式只读拒绝、基线等价、原始回包/Unknown及崩溃恢复。结构证据见[快照比对](https://github.com/yuan2go/importer-pc/blob/a9eb0e808a80071bc7e097c46dac31fd5e23343e/docs/archive/verification/fresh-baseline-01/README.md)；Windows CI、真实SDK和现场验收分开记录，原D/RV不由本轮测试自动关闭。

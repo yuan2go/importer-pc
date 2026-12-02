@@ -171,7 +171,7 @@ static class CommercialProductization
         ParcelMachineOrigin.Require(directory, candidate);
         var copied = Path.Combine(root, "copied-origin"); Directory.CreateDirectory(copied);
         File.Copy(Path.Combine(directory, "machine-origin.bin"), Path.Combine(copied, "machine-origin.bin"));
-        await Reject<IOException>(() => { ParcelMachineOrigin.Require(copied, candidate); return Task.CompletedTask; }, "a copied origin file without a fenced handoff cannot certify another source directory");
+        await Reject<InvalidDataException>(() => { ParcelMachineOrigin.Require(copied, candidate); return Task.CompletedTask; }, "a copied origin file cannot certify another source directory");
         await using (var runtime = new ParcelRuntime(launch, new SportmasterFlow(), new SyntheticFactory(launch, failOriginal: true)) { RuntimeIdentityPreflight = () => { } })
         { await runtime.StartAsync(default); Check((await runtime.SnapshotAsync()).Configuration is { Effective.TimeoutMs: 2000, Confirmation.Required: false }, "explicit new-site configuration starts the approved candidate without first starting the reference seed"); }
         var firstDatabase = Path.Combine(directory, seed.ApplicationId + ".db"); var preserved = firstDatabase + ".preserved-synthetic";

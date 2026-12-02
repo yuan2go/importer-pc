@@ -16,7 +16,7 @@
 
 [.NET10官方系统列表](https://github.com/dotnet/core/blob/main/release-notes/10.0/supported-os.md)当前列出的Windows10为特定Enterprise/LTSC/IoT版本，不能将其泛化到所有Home/Pro22H2。Win10 Home/Pro常规支持已在2025-10-14结束，见[微软生命周期](https://learn.microsoft.com/en-us/lifecycle/products/windows-10-home-and-pro)；ESU资格另行核对，不能因为购买ESU就自行声称已进入.NET10完整官方支持矩阵。本产品以用户明确的现场系统为功能适配目标，同时明确厂商支持风险和实际验证边界，不通过伪改版本/兼容模式或静默降级运行时假装全覆盖。
 
-海康SDK/驱动须核对厂商对Win10/Win11具体版本、CPU和驱动的说明，当前精确SDK资格仍按[原驱动指南](../archive/runtime/hikrobot-reader-01.md)。未授权SDK再分发，不捆绑厂商安装器，不把普通软件启动当成真实读码通过。
+海康SDK/驱动须核对厂商对Win10/Win11具体版本、CPU和驱动的说明，当前精确SDK资格仍按[原驱动指南](https://github.com/yuan2go/importer-pc/blob/a9eb0e808a80071bc7e097c46dac31fd5e23343e/docs/archive/runtime/hikrobot-reader-01.md)。未授权SDK再分发，不捆绑厂商安装器，不把普通软件启动当成真实读码通过。
 
 ## 本轮验证与剩余矩阵
 

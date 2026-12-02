@@ -114,7 +114,6 @@ public static partial class WindowsDeploymentSetup
         {
             ConfigurationDirectory = actual.Current.ConfigurationDirectory,
             MaintenanceOperation = actual.Current.MaintenanceOperation,
-            RestoreHandoffHash = actual.Current.RestoreHandoffHash,
             Shortcuts = actual.Current.Shortcuts is { } options
                 ? options with { AutoStart = DeploymentShortcuts.ReadAutoStart(actual.Current, DeploymentShortcuts.CurrentUserStartupDirectory()) } : null,
             Recovery = actual.Current.Recovery,
@@ -134,15 +133,5 @@ public static partial class WindowsDeploymentSetup
     public static void RequireInstalledReady(DeploymentLocation location)
     {
         if (location.LifecycleState != "Installed") throw new InvalidOperationException("当前程序已卸载。");
-        if (ProductDeploymentCatalog.Find(location.ApplicationId)?.RequiresRestoreHandoff == true)
-        {
-            RequireNoUnresolvedRestore(location.ApplicationId);
-            RequireRestoreReady(location);
-        }
-    }
-
-    static void RequireNoUnresolvedLifecycle(string application)
-    {
-        if (ProductDeploymentCatalog.Find(application)?.RequiresRestoreHandoff == true) RequireNoUnresolvedRestore(application);
     }
 }

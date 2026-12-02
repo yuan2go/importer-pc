@@ -4,8 +4,8 @@
 
 
 # 原生安装、启动修复与独立基础配置
-> 单 EXE 交付增量见[菜鸟供包台安装程序](../archive/runtime/single-exe-installer-01.md)：现场双击一个 EXE，自动准备固定介质后进入本页原生向导。原 ZIP 仍为兼容介质，历史验证按原来源保留。
-> COMM-00～10 当前操作见[产品操作指南](commercial-productization-01-operations.md)，实现与冻结验证见[实施结果](../archive/runtime/commercial-productization-01-results.md)。本页的历史版本/原验收不改写；当前边界仍受四层职责、唯一权威、指定账户和原请求守卫约束。
+> 单 EXE 交付增量见[菜鸟供包台安装程序](https://github.com/yuan2go/importer-pc/blob/a9eb0e808a80071bc7e097c46dac31fd5e23343e/docs/archive/runtime/single-exe-installer-01.md)：现场双击一个 EXE，自动准备固定介质后进入本页原生向导。原 ZIP 仍为兼容介质，历史验证按原来源保留。
+> COMM-00～10 当前操作见[产品操作指南](commercial-productization-01-operations.md)，实现与冻结验证见[实施结果](https://github.com/yuan2go/importer-pc/blob/a9eb0e808a80071bc7e097c46dac31fd5e23343e/docs/archive/runtime/commercial-productization-01-results.md)。本页的历史版本/原验收不改写；当前边界仍受四层职责、唯一权威、指定账户和原请求守卫约束。
 
 本指南属于 STARTUP-DEPLOYMENT-02，记录当时的 Windows 安装候选。旧媒介按其 SourceCommit 和随包指南操作。本实现采用 Windows 程序/数据分离、按需提升、并排部署和失败保旧等实践；不宣称 MSI 事务、工业标准认证或现场验收通过。Windows 原生 UAC/ACL/快捷方式及实际窗口交互为 NOT_RUN，真实 SDK/设备/合同为 BLOCKED，Production 仍为 NotReady。
 
@@ -33,13 +33,11 @@ Windows 保存使用已安装的受保护匹配 helper 提升；日常业务不�
 
 保存成功只表示 Pending 已读回。正常启动仍执行原责任、确认、资源启动和 Production 守卫；不会因修复自动 Resume、改写旧请求或重发 Unknown。配置已被其他维护修改时保留草稿并报冲突，须重新读取比较。
 
-原账损坏时只显示诊断，不写空账替代。旧支持摘要导出已删除；使用当前复制诊断、管理模式日志查询/导出及真实维护入口。程序文件/种子问题走安装修复；完整账或存储故障使用下述恢复。
+原账损坏时只显示诊断，不写空账替代。旧支持摘要导出已删除；使用当前复制诊断、管理模式日志查询/导出及真实维护入口。程序文件/种子问题走安装修复；配置或存储故障请使用下述维护入口。
 
-## 完整备份恢复
+## 配置恢复与存储故障
 
-在离线维护页选择备份数据库及其同名 `.recovery` 同伴目录，选择一个新的隔离数据根，点击“检查恢复计划”。程序检查 COMPLETED、完整文件集合、所有 hash、原 Application/站/模式和容量；预检不创建目标。核对显示目标后明确执行恢复，Windows 请求维护授权并要求原应用所有权释放。
-
-恢复固定 DB 与 COMPLETED 身份，再次校验并复用 ParcelRecovery，不覆盖已有目标。成功生成 RESTORED-ISOLATED 标记，界面重新读取新目录，原损坏账/原库保持不变。重试启动仍隔离、暂停并核对原请求、原回执、真实外部事实及数字范围；不得在原根和新根同时操作设备。创建完整备份的既有运行内/离线命令见 [Windows交付指南](windows-application-delivery.md)。不把手工复制在线 db 当完整备份。
+关闭供包台后，从离线维护选择「恢复上次生效配置」。数据库和原请求仍在原位置。旧版数据库恢复目录保持停用，请联系维护人员检查原目录。操作见[当前运维指南](operations.md)。
 
 ## 可选扩展与基础配置
 

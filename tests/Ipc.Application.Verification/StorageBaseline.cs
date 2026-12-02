@@ -59,8 +59,11 @@ static class StorageBaseline
                 using var denied = new ParcelRepository(directory, applicationId);
                 throw new Exception("Malformed format identity accepted");
             }
-            catch (InvalidDataException ex) when (ex.Message.Contains("原文件已保留"))
-            { Check(Wire.FileHash(file) == hash, "malformed Parcel identity refuses with fresh-directory guidance and unchanged database bytes"); }
+            catch (InvalidDataException error)
+            {
+                Check(error.Message.Contains("请使用匹配版本", StringComparison.Ordinal) && Wire.FileHash(file) == hash,
+                    "malformed Parcel identity gives version guidance and leaves the database bytes unchanged");
+            }
         }
         var brokenRoot = Path.Combine(root, "missing-index"); Directory.CreateDirectory(brokenRoot);
         var broken = Path.Combine(brokenRoot, parcelName); File.Copy(parcelFile, broken);

@@ -11,7 +11,7 @@ public sealed partial class ParcelRuntime
     static DeviceBinding OperatorReader(DeviceBinding r) => r with { Parameters = null };
     ParcelConfiguration WorkstationConfiguration(ParcelConfiguration original)
         => definition.ProjectWorkstationConfiguration(original, OperatorConfiguration(original));
-    static ParcelConfiguration OperatorConfiguration(ParcelConfiguration c) => c with
+    static ParcelConfiguration OperatorConfiguration(ParcelConfiguration c) => c.WithoutRetiredMetadata() with
     {
         Reader = OperatorReader(c.Reader),
         Scale = OperatorBinding(c.Scale),
@@ -22,7 +22,6 @@ public sealed partial class ParcelRuntime
         CapabilityInstances = null,
         Extensions = null,
         BarcodeFilter = null,
-        BackupSchedule = null,
         Topology = c.Topology is null ? null : c.Topology with { Readers = c.Topology.Readers.Select(OperatorReader).ToArray() },
         Images = c.Images is null ? null : c.Images with { Camera = OperatorBinding(c.Images.Camera)!, Uploader = OperatorBinding(c.Images.Uploader)! }
     };

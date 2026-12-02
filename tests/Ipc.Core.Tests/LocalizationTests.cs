@@ -87,27 +87,26 @@ public sealed class LocalizationTests : CoreRegression
     }
 
     [TestMethod]
-    public void DesktopUiSourceExcludesAuditJargon()
+    public void FullSourceExcludesAuditJargon()
     {
-        var root = RepositoryRoot();
-        string[] projects = ["Ipc.Application.Sportmaster.Desktop", "Ipc.Application.ParcelFlow.Desktop"];
-        string[] banned = ["不代表", "不表示", "原文件保留", "原件保留", "状态已失效", "状态已过期", "已失效", "核对原"];
+        var root = Path.Combine(RepositoryRoot(), "src");
+        string[] banned = ["原件保留", "原文件保留", "核对原", "结果未确认", "不代表", "不自动重发", "不重复提交", "状态已失效", "状态已过期"];
+        string[] desktopBanned = ["不表示", "已失效"];
         // Recognize quoted values before comment delimiters so an inline URL or a
         // sample containing slashes does not hide the rest of its source line.
         var tokens = new Regex("""(?<comment>//[^\r\n]*|/\*[\s\S]*?\*/)|(?<quotes>"{3,})[\s\S]*?\k<quotes>|@"(?:""|[^"])*"|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'""");
         var violations = new List<string>();
-        foreach (var project in projects)
+        foreach (var file in Directory.EnumerateFiles(root, "*.cs", SearchOption.AllDirectories))
         {
-            var path = Path.Combine(root, "src", project);
-            foreach (var file in Directory.EnumerateFiles(path, "*.cs", SearchOption.AllDirectories))
-            {
-                var relative = Path.GetRelativePath(path, file);
-                if (relative.Split(Path.DirectorySeparatorChar).Any(part => part is "bin" or "obj" or ".artifacts")) continue;
-                var code = tokens.Replace(File.ReadAllText(file), match => match.Groups["comment"].Success
-                    ? string.Concat(match.Value.Where(c => c is '\r' or '\n')) : match.Value);
-                foreach (var phrase in banned.Where(phrase => code.Contains(phrase, StringComparison.Ordinal)))
-                    violations.Add($"{project}/{relative}: {phrase}");
-            }
+            var relative = Path.GetRelativePath(root, file);
+            var parts = relative.Split(Path.DirectorySeparatorChar);
+            if (parts.Any(part => part is "bin" or "obj" or ".artifacts")) continue;
+            var phrases = parts[0] is "Ipc.Application.Sportmaster.Desktop" or "Ipc.Application.ParcelFlow.Desktop"
+                ? banned.Concat(desktopBanned) : banned;
+            var code = tokens.Replace(File.ReadAllText(file), match => match.Groups["comment"].Success
+                ? string.Concat(match.Value.Where(c => c is '\r' or '\n')) : match.Value);
+            foreach (var phrase in phrases.Where(phrase => code.Contains(phrase, StringComparison.Ordinal)))
+                violations.Add($"src/{relative}: {phrase}");
         }
         Assert.HasCount(0, violations, string.Join(Environment.NewLine, violations));
     }

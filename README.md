@@ -8,4 +8,4 @@
 - 现场与实施：[供包员作业卡](docs/operator/quick-guide.md)、[部署卡](docs/operator/deployment-card.md)、[实施与维护手册](docs/operator/implementation-guide.md)、[故障目录](docs/operator/fault-codes.md)
 - 公开范围：[PUBLICATION](docs/baseline/PUBLICATION.md)。不提交客户原稿、生产数据、凭据或 SDK。
 
-历史工作包、验证记录和发布说明在 [docs/archive](docs/archive/)，只作背景。
+历史工作包、验证记录和发布说明可在 Git 历史中查阅。

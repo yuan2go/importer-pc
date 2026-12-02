@@ -100,7 +100,6 @@ public static partial class WindowsDeploymentSetup
         using var setup = new FileStream(Path.Combine(MachineRoot, "deployments", location.ApplicationId + ".lease"), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
         if (Wire.FileHash(Registration(location.ApplicationId)) != expectedRegistrationHash || location.LifecycleState != "Installed")
             throw new InvalidOperationException("安装登记已变化；请重新启动核对。");
-        RequireNoUnresolvedLifecycle(location.ApplicationId);
         _ = TrustedProgramRoots.RequireBoundary(location.ReleaseRoot);
         using var programUse = DeploymentProgramUse.Maintain(location);
         var files = CameraInventory(location);

@@ -43,7 +43,6 @@ public static class SmParameterOwnership
             WorkstationPage = field ? original.WorkstationPage : edited.WorkstationPage,
             BarcodeFilter = field ? original.BarcodeFilter : edited.BarcodeFilter,
             Retention = field ? original.Retention : edited.Retention,
-            BackupSchedule = field ? original.BackupSchedule : edited.BackupSchedule,
             OperationsPolicy = field ? original.OperationsPolicy : edited.OperationsPolicy,
             Images = field ? original.Images : edited.Images,
             Reader = Reader(original.Reader),

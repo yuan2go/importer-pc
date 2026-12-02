@@ -94,7 +94,7 @@ public sealed class OperationsControlClient(OperationsInstallation installation)
         if (reply.Protocol != OperationsControlProtocol.Version || reply.Installation != installation.Identity || reply.Runtime != runtime ||
             reply.Request != id || reply.ProcessId != peer.Id || reply.StartedTicks != peer.StartTime.ToUniversalTime().Ticks ||
             reply.Session == Guid.Empty || !opening && reply.Session != session)
-            throw new UnauthorizedAccessException("运维响应身份不匹配，原命令结果未确认。");
+            throw new UnauthorizedAccessException("运维响应与请求不匹配，请重新连接后查看命令状态。");
         if (reply.Error is not { } error) return;
         throw reply.ErrorKind switch
         {
@@ -120,7 +120,7 @@ public sealed class OperationsControlClient(OperationsInstallation installation)
         catch (Ipc.Platform.MaintenanceCancelledException) { throw; }
         catch (Exception error) when (error is IOException or OperationCanceledException)
         {
-            if (attempted) throw new Ipc.Platform.InstallationOutcomeUnknownException("原维护请求结果未确认；请按原备份、目标与回执核对，不重复提交。", error);
+            if (attempted) throw new Ipc.Platform.InstallationOutcomeUnknownException("维护请求未收到可靠回执。请重新连接并查看此次操作状态，勿再次提交。", error);
             throw new Ipc.Platform.MaintenanceNotStartedException("尚未提交维护命令；原文件与意图保留，请核对连接后重试。", error);
         }
     }
@@ -130,7 +130,7 @@ public sealed class OperationsControlClient(OperationsInstallation installation)
         var expectedGrant = Ipc.Platform.LocalManagementMode.ExpectedCommandSession ?? authenticatedGrant;
         var originalRuntime = runtime;
         var originalSession = session;
-        if (!Connected) throw new IOException("运维控制连接已失效；原命令结果未确认，请重新连接并核对原结果。");
+        if (!Connected) throw new IOException("运维控制连接已断开，请重连后查看最近一次命令状态。");
         using var budget = CancellationTokenSource.CreateLinkedTokenSource(token, lifetime.Token);
         budget.CancelAfter(sending is not null ? TimeSpan.FromHours(2) : TimeSpan.FromMinutes(10));
         using var pipe = await Pipe(budget.Token).ConfigureAwait(false);

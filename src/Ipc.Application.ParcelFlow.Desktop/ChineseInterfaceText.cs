@@ -220,7 +220,6 @@ public static class ChineseInterfaceText
         ("IngressInterrupted:left; pause, enter management mode and inspect original input responsibilities", "左位有未处理的扫码；请暂停供包，进入管理模式，在“异常作业处理”中逐笔处理"),
         ("IngressInterrupted:right; pause, enter management mode and inspect original input responsibilities", "右位有未处理的扫码；请暂停供包，进入管理模式，在“异常作业处理”中逐笔处理"),
         ("IngressInterrupted:main; pause, enter management mode and inspect original input responsibilities", "有未处理的扫码；请暂停供包，进入管理模式，在“异常作业处理”中逐笔处理"),
-        ("RestoreHandoffRequired: keep isolated; verify same-machine source retirement and authenticate maintenance; cross-machine evidence still required", "数据已从备份恢复，需完成换机交接后才能供包"),
         ("MaintenanceInProgress:", "维护进行中："), ("Capability unavailable: ", "能力不可用："),
         ("Measurement missing/expired for admission ", "本件测量数据缺失或已过期："),
         ("Application stopped", "业务已停止"), ("Refresh the current application projection", "请重新读取当前业务状态"),

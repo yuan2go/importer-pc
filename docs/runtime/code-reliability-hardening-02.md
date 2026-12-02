@@ -2,7 +2,7 @@
 
 # 代码可靠性02 · 运行与维护
 
-2026-10-25与PR103/main的同步见[集成及验证身份](../archive/runtime/validation/pr104-main-integration-01.md)。本次保留1.12.1/1.6.1可靠性源码和全部历史证据；60.48万完整维护FAIL、259.2万未运行和60.48万恢复UAC取消继续有效。输入分页与命令预算修复在独立PR105，本次合并不包含或验收该修复。
+2026-10-25与PR103/main的同步见[集成及验证身份](https://github.com/yuan2go/importer-pc/blob/a9eb0e808a80071bc7e097c46dac31fd5e23343e/docs/archive/runtime/validation/pr104-main-integration-01.md)。本次保留1.12.1/1.6.1可靠性源码和全部历史证据；60.48万完整维护FAIL、259.2万未运行和60.48万恢复UAC取消继续有效。输入分页与命令预算修复在独立PR105，本次合并不包含或验收该修复。
 
 当前可靠性约束与数据库格式分开验证；历史问题卡及运行回执保留原SourceCommit，不能作为本轮通过证据。
 

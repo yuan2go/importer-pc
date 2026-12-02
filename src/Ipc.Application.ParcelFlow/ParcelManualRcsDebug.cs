@@ -62,7 +62,7 @@ public sealed partial class ParcelRuntime
                 if (command.RuntimeId != runtimeId || command.ConfigurationRevision != configuration!.Current.Revision || configuration.Current.Pending is not null)
                     throw new CameraReadRoundConflictException("运行或生效配置已变化，请重新核对请求。");
                 if (readRound?.Id != command.ExpectedRoundId || readRound?.State is "Preparing" or "Reading" or "Sealing" or "Sending" || readRound?.Worker is { IsCompleted: false })
-                    throw new CameraReadRoundConflictException("当前轮次已变化或仍在读取/发送；核对原轮次后再准备请求。");
+                    throw new CameraReadRoundConflictException("轮次已变化或仍在扫码、发送。请确认当前轮次后再准备请求。");
                 if (UsesSmArrival(command.PositionId) && command.ExpectedArrivalGeneration != SmCycle(command.PositionId).Generation)
                     throw new CameraReadRoundConflictException("目标小车已变化；请重新核对本位后准备请求。");
                 var reasons = ManualInputReasons(command.PositionId, debugRequest: true);

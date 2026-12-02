@@ -5,7 +5,7 @@ public enum RecoveryFailureOrigin { Source, Destination, Undetermined }
 public sealed class RecoveryFileFailure(RecoveryFailureOrigin origin, string phase, Exception error, bool sourceBytesVerified = false)
     : IOException(origin switch
     {
-        RecoveryFailureOrigin.Source => "源文件读取或校验失败；原件保留，按存储保护处理。",
+        RecoveryFailureOrigin.Source => "无法读取或校验源文件，请检查存储设备。",
         RecoveryFailureOrigin.Destination => "目标文件写入或校验失败；残件保留，不能作为完整恢复集。",
         _ => "文件操作未完成，故障归属尚未核实；原件和残件保留。"
     }, error)

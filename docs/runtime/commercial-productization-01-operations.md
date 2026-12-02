@@ -4,13 +4,13 @@
 
 > 当前管理能力为[管理模式](management-mode-01.md)，不是软件管理员账号。四类参数、原请求及历史账号证据各守原身份；本轮稳定性和到期维护见[长稳指南](win11-24x7-stability-remediation-01.md)。
 
-> Sportmaster本轮缺省界面为supply-station，保留显式 `--ui classic`；展示设置提供布局/辅助窗/来源诊断，其他Application缺省不变。当时的运行与 Windows 合成验证见[视觉产品化（历史背景）](../archive/runtime/sportmaster-visual-productization-01.md)，原发行证据保持其SourceCommit。
+> Sportmaster本轮缺省界面为supply-station，保留显式 `--ui classic`；展示设置提供布局/辅助窗/来源诊断，其他Application缺省不变。当时的运行与 Windows 合成验证见[视觉产品化（历史背景）](https://github.com/yuan2go/importer-pc/blob/a9eb0e808a80071bc7e097c46dac31fd5e23343e/docs/archive/runtime/sportmaster-visual-productization-01.md)，原发行证据保持其SourceCommit。
 
 # Importer PC 商业交付操作指南
 
 COMM-00～10的当前操作机制适用于本次完整同源发布。当前版本和格式以唯一入口及本次构建清单核对；历史ZIP、实施结果和PASS保留原SourceCommit，不作为当前操作指令。
 
-> 当前安装交付为普通人工安装包和必要说明，见[范围收敛记录](../archive/runtime/installation-delivery-scope-01.md)。下列人工向导是正常路径；已有高级部署入口仅保留实现说明，不是交付前置条件。
+> 当前安装交付为普通人工安装包和必要说明，见[范围收敛记录](https://github.com/yuan2go/importer-pc/blob/a9eb0e808a80071bc7e097c46dac31fd5e23343e/docs/archive/runtime/installation-delivery-scope-01.md)。下列人工向导是正常路径；已有高级部署入口仅保留实现说明，不是交付前置条件。
 
 ## 安装和首次配置
 
@@ -51,19 +51,9 @@ COMM-00～10的当前操作机制适用于本次完整同源发布。当前版�
 
 指标分别计实体作业、WCS请求、WCS接受、待核对、物理完成、发送尝试；不把取得格口当作实体完成。CSV 最多10万作业/64MiB/2分钟，独立只读连接、流式输出，停止会等待读取者释放。导出到业务根之外的新文件；可取消，取消/失败不发布部分 CSV，保留 `.result.json`。若最终 CSV 已落盘而回执写入失败，按 CompletedReceiptPending 核对文件和空间，不重覆盖结果。字符串列带显式文本标记，条码另有 UTF-8 base64 精确列，保留前导零/长码并防公式解释；使用文本/显式解码导入。
 
-## 完整备份、隔离恢复和原机迁移
+## 配置恢复
 
-创建备份复用原完整恢复集引擎，保留数据库及同名 `.recovery` 全目录（配置、原回执/图片、独立维护原配置/操作证据、加密草稿/历史、COMPLETED 清单及引用）。不得只复制在线 DB。完整集包含业务数据、配置参数及私有维护证据，须选择受控私有备份目录并按授权保管；DPAPI密文不因此获得跨机器解密或资格。独立维护可以在业务无法启动时创建完整备份；预检对原 DB+WAL/原件作私有完整副本，不以 SQLite 打开原库。
-
-备份列表最多256份，显示时间/大小/完整性，逐文件核验原集合；InvalidOrIncomplete 保留、不隐藏。计划备份在唯一配置账显式启用并指定绝对目录、周期15～10080分钟、份数上限1～1000；未配置不启用。只有已暂停、维护授权有效且无在途外呼时触发；不会自动暂停生产。条件不足 Pending、目标/容量失败 Failed，到限保留全部备份、不自动删除。
-
-恢复先检查计划，再复制到新的隔离 Application 目录；不覆盖原根。Windows 新数据根按原机指定 SID 创建 Modify 权限，既有目录必须能核验权限，不递归重置原 ACL。恢复完成仍有 RESTORED-ISOLATED，保持暂停与原请求责任。
-
-核对保留原根的 Parcel 恢复交接时，原根与目标都须匹配当前格式和完整备份身份。SM 清理卸载后重装的交接另见[生命周期操作](lifecycle-ux-current-guidance-01.md)。原机迁移另选“接管已恢复的原机目录”：原根/新根 owner 均空闲，数据库逻辑内容、配置和全部原件与备份一致，原机政策和登记匹配后，先持久化原根退役围栏，再切唯一登记到新根。备份后原根有新事实则拒绝，须停机重做完整备份/恢复。中断后围栏保留，可按同一备份和目标继续，不让两根双活。新根重启后在维护页读取交接，认证并填写核对原因；受保护登记/原围栏/审计一致才确认，仍保持暂停，准入继续由原请求/设备/数字范围守卫决定。
-
-换机缺少可验证的来源退役、Windows账户/秘密作用域、精确组件/设备资格或外部编号范围时保持 BLOCKED/隔离。安全站点模板只含同版本白名单策略/提供者选择，排除站点、稳定设备、目标、参数、凭据、备份路径、原请求和已用编号；不能代替换机恢复证明。
-
-新空站建账前形成私有 `machine-origin.bin`，沿机器DPAPI和指定运行SID ACL绑定原Application/站/模式/目录，完整恢复集保全其原密文。原机接管及确认还须能解密并核对来源；复制政策hash不能证明同一机器。合法迁移沿原围栏/交接链核验，最多16级且不补发来源。既有库无该证据时不自动补盖本机证明：完整备份/隔离恢复可用，自动原机接管BLOCKED；原根和接管链证据须保留。portable来源只用于显式Simulation，无Windows机器资格。
+当前 SM 可从离线维护恢复上次生效配置。数据库和已冻结请求仍在原目录中。带旧版恢复或迁移退役标记的目录会在启动时停止，以便维护检查。具体操作见[当前运维指南](operations.md)。
 
 ## 升级、修复和保留数据卸载
 
@@ -77,7 +67,7 @@ COMM-00～10的当前操作机制适用于本次完整同源发布。当前版�
 
 ## 管理模式、操作员与日志
 
-当前完整操作见[管理模式](management-mode-01.md)与[当前日志入口](lifecycle-ux-current-guidance-01.md)。SM没有作业登录，现场设置编辑和运维控制使用管理密码临时授权；打开、登录和切页不暂停生产，明确进入运维设备调试才暂停整站自动供包、识码及人工提交，保留连接与预览。结束、断连及异常退出由原业务所有者按本会话收口，按原启停、软件暂停及当前准入核对恢复。参数保存仍按执行/放置责任、CAS及唯一账执行，受限读取和操作由服务鉴权。帮助与支持及旧摘要已删除；运维日志中心按时间/级别/来源/关键词或显式正则查询实际日志，查看原始上下文，并按固定匹配或整个时间范围导出。[账号版旧说明](../archive/runtime/operator-administrator-logs-01.md)只保留原来源与结论，不作当前操作指令。
+当前完整操作见[管理模式](management-mode-01.md)与[当前日志入口](lifecycle-ux-current-guidance-01.md)。SM没有作业登录，现场设置编辑和运维控制使用管理密码临时授权；打开、登录和切页不暂停生产，明确进入运维设备调试才暂停整站自动供包、识码及人工提交，保留连接与预览。结束、断连及异常退出由原业务所有者按本会话收口，按原启停、软件暂停及当前准入核对恢复。参数保存仍按执行/放置责任、CAS及唯一账执行，受限读取和操作由服务鉴权。帮助与支持及旧摘要已删除；运维日志中心按时间/级别/来源/关键词或显式正则查询实际日志，查看原始上下文，并按固定匹配或整个时间范围导出。[账号版旧说明](https://github.com/yuan2go/importer-pc/blob/a9eb0e808a80071bc7e097c46dac31fd5e23343e/docs/archive/runtime/operator-administrator-logs-01.md)只保留原来源与结论，不作当前操作指令。
 
 ### 已有高级部署入口（按需使用）
 
@@ -92,4 +82,4 @@ COMM-00～10的当前操作机制适用于本次完整同源发布。当前版�
 
 退出0为 PreflightPassed/Installed/同一计划 AlreadyInstalled，2为无效格式/输入或原登记变化/LegacyPlanNeedsReview，5为缺维护权限，10为IO失败/OriginalOperationNeedsInspection。逐站回执必须用新文件，原 Reviewing/成功/失败回执均不覆盖。相同计划多次预检保留原 OperationId 和 PlanSha256；完整请求比较和登记 CAS 不省略。原记录存在即禁止再次提交，Unknown 只沿原计划调用既有 InspectInstallation 核对；明确 Failed/NotCommitted 后才能显式审阅新动作。无 OperationId 的 Schema1 旧计划允许原哈希只读预检及原提交的 AlreadyInstalled 核对，未提交计划执行须重新显式审阅，不自动补身份。成功重入只核验原已提交计划，不重置站点。预检不安装/启动，不替代正常部署验证；输入变化须重新审阅。资格、真实 SDK/协议/实体及现场授权未获得时逐项 BLOCKED，不生成生产默认或虚假商业许可。
 
-开发者冻结后可运行 `scripts/verify-commercial-media.ps1 -Media <同一win-x64介质目录> -Output <新证据目录> -Dotnet <固定SDK>`，将该提交的现有合成夹具绑定到介质真实 DLL，校验原介质未变化。该夹具显式注入内部合成身份/端口，不提供运行时绕过选项，不构成实际UAC安装或现场资格证据。原生权限/重启清理/跨账户、触控DPI、设备组合逐项按[验收计划](../archive/runtime/validation/commercial-productization-01.md)后验。
+开发者冻结后可运行 `scripts/verify-commercial-media.ps1 -Media <同一win-x64介质目录> -Output <新证据目录> -Dotnet <固定SDK>`，将该提交的现有合成夹具绑定到介质真实 DLL，校验原介质未变化。该夹具显式注入内部合成身份/端口，不提供运行时绕过选项，不构成实际UAC安装或现场资格证据。原生权限/重启清理/跨账户、触控DPI、设备组合逐项按[验收计划](https://github.com/yuan2go/importer-pc/blob/a9eb0e808a80071bc7e097c46dac31fd5e23343e/docs/archive/runtime/validation/commercial-productization-01.md)后验。

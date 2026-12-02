@@ -27,7 +27,6 @@ public sealed partial class ParcelRuntime
         if (!debugRequest && !PositionSupplyEnabled(position)) reasons.Add("本位已请求停用，不再接收新条码。");
         if (Volatile.Read(ref accepting) != 1 || stopping.IsCancellationRequested) reasons.Add("程序正在停止，暂不接收新包裹。");
         if (configuration?.Current.Confirmation?.Required == true) reasons.Add("当前配置尚未完成启用确认。");
-        if (!RestoreConfirmed) reasons.Add("原数据恢复交接尚未核对。");
         if (factory.AdmissionFailure(Effective) is not null) reasons.Add(ParcelInputReasons.ActionableNotice(ParcelInputBlockReason.InstallationNotReady)!);
         if (!SessionValid) reasons.Add("操作员会话已失效，请重新登录。");
         if (failure is not null && !fatalStorage.Task.IsCompleted) reasons.Add(ParcelInputReasons.ActionableNotice(ParcelInputBlockReason.RuntimeFault)!);
@@ -52,7 +51,7 @@ public sealed partial class ParcelRuntime
             else if (!health.Ready) reasons.Add(label + "离线，请恢复连接后提交。");
             else if (health.ConfirmedAt > now || health.ValidUntil <= now) reasons.Add(label + "连接状态待刷新，请稍候。");
         }
-        if (HasIdentityConflict(position)) reasons.Add("本位存在身份冲突，需先核对原包裹。");
+        if (HasIdentityConflict(position)) reasons.Add("本位包裹身份有冲突，请先确认现场包裹。");
         if (interruptedPositions.ContainsKey(position)) reasons.Add("本位存在未核对的中断输入责任。");
         if (overloadedPositions.ContainsKey(position) || overload != 0 && overloadedPositions.IsEmpty) reasons.Add("本位输入过载责任尚未核对。");
         if (storageCapacityFailure is not null || fatalStorage.Task.IsCompleted)

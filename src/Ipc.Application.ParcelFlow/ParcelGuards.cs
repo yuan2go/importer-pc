@@ -9,7 +9,6 @@ public sealed partial class ParcelRuntime
     {
         if (Volatile.Read(ref accepting) != 1 || stopping.IsCancellationRequested) return ParcelInputBlockReason.StationStartingOrStopping;
         if (configuration?.Current.Confirmation?.Required == true) return ParcelInputBlockReason.ConfigurationUnconfirmed;
-        if (!RestoreConfirmed) return ParcelInputBlockReason.RestoreUnconfirmed;
         if (ParcelConnectionSetup.BlocksWork(Effective, definition.UsesDeferredConnections)) return ParcelInputBlockReason.ConnectionNotConfigured;
         if (factory.AdmissionFailure(Effective) is not null) return ParcelInputBlockReason.InstallationNotReady;
         if (!SessionValid) return ParcelInputBlockReason.OperatorSessionExpired;

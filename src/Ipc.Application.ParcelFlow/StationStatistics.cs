@@ -23,7 +23,7 @@ public sealed partial class ParcelRuntime : IStationOperations
             finally { gate.Release(); }
             var rows = StationStatisticsReader.Read(Path.Combine(directory!, Id + ".db"), from, toExclusive, owned);
             return new StationStatistics(from, toExclusive, policy.TimeZoneId, rows, policy,
-                ["按独立识别和原请求统计，不按条码去重；格口取得次数不代表实物完成件数。", "调试请求不计入生产统计；时间范围采用整分钟、左闭右开边界。"]);
+                ["同码的独立识别和请求分别计数。格口取得次数只统计分配结果。", "调试请求不计入生产统计；时间范围采用整分钟、左闭右开边界。"]);
         }, token);
     public async Task<BusinessReceipt> SaveOperationsPolicyAsync(long expectedRevision, StationOperationsPolicy policy)
     {

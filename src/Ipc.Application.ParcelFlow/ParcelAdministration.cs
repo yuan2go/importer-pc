@@ -11,9 +11,7 @@ public sealed partial class ParcelRuntime : IWorkstationAdministration, ISoftwar
     void Diagnostic(string source, string action, string level = "信息", string? detail = null) => WriteRuntimeLog(source, action, detail, level);
     public Func<string, Task>? ManagementPasswordSetupApproval { get; set; }
     public Func<string, Task>? ManagementPasswordResetApproval { get; set; }
-    public Func<Task<ManagementPasswordRecoveryReceipt?>>? ManagementPasswordRecoveryInspection { get; set; }
-    public Task<ManagementPasswordRecoveryReceipt?> InspectManagementPasswordRecoveryAsync() =>
-        ManagementPasswordRecoveryInspection?.Invoke() ?? Task.FromResult<ManagementPasswordRecoveryReceipt?>(null);
+    public Func<string, long, Task>? ManagementPasswordChangeApproval { get; set; }
     Task<ManagementModeStatus>? managementStatusRead, managementStatusTail;
     public Task<ManagementModeStatus> ManagementModeStatusAsync()
     {
@@ -48,7 +46,7 @@ public sealed partial class ParcelRuntime : IWorkstationAdministration, ISoftwar
         try
         {
             Diagnostic("管理模式", accepted ? "已进入管理模式" : "管理密码验证失败", accepted ? "信息" : "警告");
-            var evidence = grant is { Authorized: true, SessionId: { } id, ExpiresAt: { } until } ? new ManagementModeEvidence(id, until.AddMinutes(-15), until) : null;
+            var evidence = grant is { Authorized: true, SessionId: { } id, ExpiresAt: { } until } ? new ManagementModeEvidence(id, until - LocalManagementMode.DefaultSessionLifetime, until) : null;
             repository?.Commit(null, accepted ? "ManagementModeEntered" : "ManagementModeEnterFailed", accepted ? Wire.Encode(new { Authorization = evidence, Operator = currentOperator }) : "Credential rejected");
             return grant;
         }
@@ -74,7 +72,12 @@ public sealed partial class ParcelRuntime : IWorkstationAdministration, ISoftwar
     });
     public Task ResetManagementPasswordAsync(string retiredPassword, string newPassword) =>
         Task.FromException(new UnauthorizedAccessException("共享恢复口令已停用。"));
-    public Task ChangeManagementPasswordAsync(string password) => OwnedAdministration(_ => { Management.ChangePassword(password); InvalidateManagementStatus(); InvalidatePresentation(); Diagnostic("管理模式", "管理密码已修改，原授权已撤销"); return Task.FromResult(true); });
+    public Task ChangeManagementPasswordAsync(string password) => OwnedAdministration(async _ =>
+    {
+        await new ParcelManagementMode(launch.DataRoot, changeApproval: ManagementPasswordChangeApproval)
+            .ChangeManagementPasswordAsync(password).ConfigureAwait(false);
+        InvalidateManagementStatus(); InvalidatePresentation(); Diagnostic("管理模式", "管理密码已修改，原授权已撤销"); return true;
+    });
     public Task<SoftwareLogPage> QueryLogsAsync(SoftwareLogQuery query, string? selection, int offset, CancellationToken token)
         => OwnedRead(t => Logs.QueryAsync(query, selection, offset, t), token);
     public Task<SoftwareLogContext> LogContextAsync(string selection, SoftwareLogLocation location, int before, int after, CancellationToken token)

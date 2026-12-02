@@ -16,7 +16,7 @@ public sealed class ProductDeploymentProfile
     public bool UsesStrictWindowsStorage { get; init; }
     public bool UsesProgramUseLock { get; init; }
     public bool CloseUncommittedOnInstall { get; init; }
-    public bool UsesManagementModeBroker { get; init; }
+    public bool UsesProtectedManagementPassword { get; init; }
     public bool UsesRecoveryEntry { get; init; }
     public bool SupportsOpaqueRemoval { get; init; }
     public bool RequiresRestoreHandoff { get; init; }
@@ -47,7 +47,7 @@ public static class ProductDeploymentCatalog
         UsesStrictWindowsStorage = true,
         UsesProgramUseLock = true,
         CloseUncommittedOnInstall = true,
-        UsesManagementModeBroker = true,
+        UsesProtectedManagementPassword = true,
         UsesRecoveryEntry = true,
         SupportsOpaqueRemoval = true,
         RequiresRestoreHandoff = true,
@@ -75,7 +75,7 @@ public static class ProductDeploymentCatalog
         throw new NotSupportedException("未声明此产品的部署能力：" + applicationId);
 
     public static IReadOnlyList<string> RegisteredIds { get; } = SelectIds(_ => true);
-    public static IReadOnlyList<string> KnownManagedIds { get; } = SelectIds(p => p.UsesManagementModeBroker);
+    public static IReadOnlyList<string> KnownManagedIds { get; } = SelectIds(p => p.UsesProtectedManagementPassword);
     internal static IReadOnlyList<string> RecoveryEntryProducts { get; } = SelectIds(p => p.UsesRecoveryEntry);
     internal static IReadOnlyList<string> RestoreHandoffProducts { get; } = SelectIds(p => p.RequiresRestoreHandoff);
     public static IReadOnlyList<string> CameraDependencyProducts { get; } = SelectIds(p => p.RequiresBundledCameraDependencies);

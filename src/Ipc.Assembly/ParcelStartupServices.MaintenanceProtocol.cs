@@ -95,14 +95,6 @@ public static partial class ParcelStartupServices
         try
         {
             MachineRuntimePolicy.RequireExtensionInstallerAuthority();
-            if (RequiresManagementMode(request.Action))
-            {
-                var authority = LocalManagementMode.ForRoot(request.Launch?.DataRoot ?? throw new InvalidDataException("Missing administrator root"));
-                var grant = request.ManagementGrant ?? throw new UnauthorizedAccessException("管理模式授权缺失，Windows资格不能代替管理密码。");
-                var requestHash = ManagementRequestHash(request); authority.ValidateDelegation(grant, requestHash, true);
-                delegatedPrincipal.Value = "management-mode." + grant.SessionId;
-                delegatedAuthority.Value = () => authority.ValidateDelegation(grant, requestHash, false);
-            }
             if (!MediaCommand(request.Action)) RequireProtectedHelper(AppContext.BaseDirectory);
             controls = ReadControls();
             if (execution is not null)
@@ -121,7 +113,6 @@ public static partial class ParcelStartupServices
         {
             execution?.Finish(); // No late Cancel may be accepted after an outcome is fixed.
             controlLifetime.Cancel(); if (controls is not null) await controls;
-            delegatedAuthority.Value = null; delegatedPrincipal.Value = null;
         }
         if (protocolFailure is not null) { status = "Unknown"; errorText = "维护控制或观察通道未完成可信闭环，保留原件及回执核对。"; Environment.ExitCode = 2; }
         var terminal = BoundMaintenanceTerminal(status, hash, errorText, result);

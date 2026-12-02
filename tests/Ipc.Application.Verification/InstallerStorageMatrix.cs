@@ -112,47 +112,30 @@ static class InstallerStorageMatrix
                 WindowsDeploymentSetup.PreviewDataAccess(data, policy.RuntimeAccountSid);
                 TrustedProgramRoots.Preview(program, data);
                 Check(!Directory.Exists(program) && !Directory.Exists(data), mode + " read-only preflight accepts a new protected hierarchy without creating it");
-                // Later appends validate the journal's trusted ancestry, just like
-                // production receipts. A user-writable report folder is not authority.
-                var serviceJournal = Path.Combine(program, "service.jsonl");
-                var ownedHosts = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-                var diagnosticMethod = typeof(WindowsDeploymentSetup).GetMethod("AppendServiceDiagnostic", BindingFlags.Static | BindingFlags.NonPublic)!;
-                void Diagnostic(ManagementServiceInstallationDiagnostic entry)
-                {
-                    if (entry.Executable is { } executable) ownedHosts.Add(Path.GetDirectoryName(executable)!);
-                    diagnosticMethod.Invoke(null, [serviceJournal, entry, sid]);
-                }
                 WindowsDeploymentRequest Request() => new(mediaRoot, appId, medium.SourceCommit, policy.RuntimeAccountSid, data, seed,
                     RunMode.Simulation, null, null, [], ConfigurationHashes: new() { ["business.json"] = Wire.FileHash(Path.Combine(seed, "business.json")) },
                     ProgramRoot: program, ExpectedRegistrationHash: File.Exists(WindowsDeploymentSetup.Registration(appId)) ? Wire.FileHash(WindowsDeploymentSetup.Registration(appId)) : null,
                     Shortcuts: new(false, false), OperationId: Wire.Id());
-                var brokerCreated = false; var releases = new List<string>();
+                var releases = new List<string>();
                 [SupportedOSPlatform("windows")]
-                DeploymentLocation Install(WindowsDeploymentRequest request) => WindowsDeploymentSetup.Install(request, _ => { }, _ => { }, stage =>
+                DeploymentLocation Install(WindowsDeploymentRequest request)
                 {
-                    if (!OperatingSystem.IsWindows()) throw new PlatformNotSupportedException();
-                    if (stage != WindowsInstallationStage.RegisteringManagementService) return;
-                    var operation = System.Text.Json.JsonDocument.Parse(File.ReadAllText(WindowsDeploymentSetup.InstallationOperationFile(request)));
-                    using (operation)
-                    {
-                        var release = operation.RootElement.GetProperty("ReleaseRoot").GetString()!;
-                        releases.Add(release);
-                        // Unique synthetic product exercises the common installation kernel;
-                        // attach its real SCM service at the same management-service stage.
-                        brokerCreated = true; ManagementModeBroker.Install(data, Path.Combine(release, "app"), Diagnostic);
-                    }
-                });
+                    var location = WindowsDeploymentSetup.Install(request, _ => { }, _ => { });
+                    releases.Add(location.ReleaseRoot);
+                    LocalManagementMode.Provision(data);
+                    return location;
+                }
                 try
                 {
                     var request = Request(); var first = Install(request);
                     Check(WindowsDeploymentSetup.InspectInstallation(request).Status == "Completed" && new LocalManagementMode(data).InspectStatus().Available,
-                        mode + " genuine protected install and SCM/System service complete");
+                        mode + " genuine protected install and password directory complete");
                     var sentinel = Path.Combine(data, "original-data.txt"); File.WriteAllText(sentinel, "SYNTHETIC CUSTODY " + appId); var dataHash = Wire.FileHash(sentinel);
                     var password = "Synthetic-" + Wire.Id(); var client = new LocalManagementMode(data); client.ConfigurePassword(password); Check(client.Enter(password), mode + " isolated management password works");
                     void VerifyOrdinaryAccess(DeploymentLocation location)
                     {
                         using var ordinary = OrdinaryRuntimeProcess.Start(Environment.ProcessPath!, [.. Prefix, "--installation-storage-ordinary-child", Path.Combine(location.ReleaseRoot, "app", "Ipc.Platform.dll"), data], Environment.CurrentDirectory);
-                        try { Check(ordinary.Wait(30000) == 0 && File.Exists(Path.Combine(data, "ordinary-result.txt")), mode + " actual ordinary account reads program, cannot modify it, writes an image sample on D and queries service"); }
+                        try { Check(ordinary.Wait(30000) == 0 && File.Exists(Path.Combine(data, "ordinary-result.txt")), mode + " actual ordinary account reads program, cannot modify it, writes an image sample on D and reads protected password status"); }
                         finally
                         {
                             try { using var process = Process.GetProcessById(checked((int)ordinary.Id)); if (!process.HasExited) { process.Kill(entireProcessTree: true); if (!process.WaitForExit(10000)) throw new TimeoutException("Owned ordinary child did not stop"); } }
@@ -162,7 +145,7 @@ static class InstallerStorageMatrix
                     if (freshDOnly)
                     {
                         VerifyOrdinaryAccess(first);
-                        Check(Wire.FileHash(sentinel) == dataHash && !File.ReadAllText(serviceJournal).Contains(password, StringComparison.Ordinal), mode + " new data retained and service journal excludes password");
+                        Check(Wire.FileHash(sentinel) == dataHash && !File.ReadAllText(Path.Combine(LocalManagementMode.ProtectedRoot(data), "management-mode.json")).Contains(password, StringComparison.Ordinal), mode + " new data retained and credential file contains no plaintext password");
                         File.WriteAllText(Path.Combine(sample, "RESULT.json"), Wire.Encode(new
                         {
                             Status = "PASS",
@@ -172,12 +155,10 @@ static class InstallerStorageMatrix
                             DataRoot = data,
                             SyntheticApplication = appId,
                             MediumSource = medium.SourceCommit,
-                            ServiceHostRoot = WindowsStoragePaths.ProgramRoot("ImporterPc.Administrator"),
                             Receipt = WindowsDeploymentSetup.InstallationOperationFile(request),
-                            ServiceJournal = serviceJournal,
                             Reinstall = "NOT_RUN",
                             FailureRecovery = "NOT_RUN",
-                            Boundary = "Common installation kernel plus real SCM/System service and ordinary image write; synthetic product, no devices or production launch"
+                            Boundary = "Common installation kernel plus protected password storage and ordinary image write; synthetic product, no devices or production launch"
                         }));
                         continue;
                     }
@@ -186,21 +167,6 @@ static class InstallerStorageMatrix
                         mode + " reinstall preserves original data and configured credential authority");
                     Check(new LocalManagementMode(data).Enter(password), mode + " original synthetic password still validates after reinstall");
                     VerifyOrdinaryAccess(second);
-                    ManagementServiceInstallationException? failure = null;
-                    try
-                    {
-                        ManagementModeBroker.Install(data, Path.Combine(second.ReleaseRoot, "app"), entry =>
-                        {
-                            Diagnostic(entry);
-                            if (entry.Stage == "ConfigureRecovery" && entry.State == "Started")
-                            { var error = new Win32Exception(1783, "Synthetic injected RPC failure; not a field reproduction"); error.Data["WindowsApi"] = "ChangeServiceConfig2W(injected)"; throw error; }
-                        });
-                    }
-                    catch (ManagementServiceInstallationException error) { failure = error; }
-                    Check(failure is not null && WindowsInstallationError.Capture(failure).NativeErrorCode == 1783 &&
-                        new LocalManagementMode(data).InspectStatus().Available && new LocalManagementMode(data).InspectStatus().Configured && Wire.FileHash(sentinel) == dataHash,
-                        mode + " injected registration failure retains native code and actually restores previous service/data/password authority");
-                    Check(File.ReadAllText(serviceJournal).Contains("NativeErrorCode", StringComparison.Ordinal) && !File.ReadAllText(serviceJournal).Contains(password, StringComparison.Ordinal), mode + " protected per-step service journal retains failure and excludes password");
                     File.WriteAllText(Path.Combine(sample, "RESULT.json"), Wire.Encode(new
                     {
                         Status = "PASS",
@@ -209,17 +175,13 @@ static class InstallerStorageMatrix
                         DataRoot = data,
                         SyntheticApplication = appId,
                         MediumSource = medium.SourceCommit,
-                        ServiceHostRoot = WindowsStoragePaths.ProgramRoot("ImporterPc.Administrator"),
                         Receipt = WindowsDeploymentSetup.InstallationOperationFile(secondRequest),
-                        ServiceJournal = serviceJournal,
-                        Failure = WindowsInstallationError.Capture(failure!),
                         CredentialAuthorityPreserved = true,
-                        Boundary = "Common installation kernel plus real SCM/System service; 1783 deliberately injected, not target-machine reproduction; no devices or production launch"
+                        Boundary = "Common installation kernel plus protected password storage; no devices or production launch"
                     }));
                 }
                 finally
                 {
-                    Cleanup(() => { if (brokerCreated) ManagementModeBroker.RemoveIfUnused(data); });
                     Cleanup(() => { if (WindowsDeploymentSetup.Current(appId) is { LifecycleState: "Installed" }) WindowsDeploymentSetup.Remove(appId, Wire.FileHash(WindowsDeploymentSetup.Registration(appId)), _ => { }, _ => { }); });
                     foreach (var release in releases.Distinct(StringComparer.OrdinalIgnoreCase))
                     {
@@ -229,28 +191,6 @@ static class InstallerStorageMatrix
                         if (!full.StartsWith(Path.Combine(program, "releases") + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)) throw new InvalidOperationException("Refuse cleanup outside the fixture's exact program root");
                         var cleanup = WindowsDeploymentSetup.CleanRemovalInventory(full, medium.Files.Keys.Append("deployment-location.json").Append("deployment-retired.json").ToArray(), _ => false);
                         Check(!cleanup.RestartRequired && cleanup.Remaining.Length == 0, mode + " only the exact synthetic release inventory removed; no recursive C/data cleanup");
-                        });
-                    }
-                    foreach (var host in ownedHosts)
-                    {
-                        Cleanup(() =>
-                        {
-                        var full = Path.GetFullPath(host);
-                        var hostParent = Path.Combine(WindowsStoragePaths.ProgramRoot("ImporterPc.Administrator"), "hosts") + Path.DirectorySeparatorChar;
-                        if (!full.StartsWith(hostParent, StringComparison.OrdinalIgnoreCase) || !Path.GetFileName(full).StartsWith(medium.SourceCommit + "-", StringComparison.Ordinal))
-                            throw new InvalidOperationException("Refuse cleanup of any unobserved/non-fixture service host");
-                        var files = medium.Files.Keys.Where(n => n.StartsWith("app/", StringComparison.Ordinal)).Select(n => n[4..]).ToArray();
-                        var waiting = Stopwatch.StartNew();
-                        while (true)
-                        {
-                            try
-                            {
-                                var cleanup = WindowsDeploymentSetup.CleanRemovalInventory(full, files, _ => false);
-                                Check(!cleanup.RestartRequired && cleanup.Remaining.Length == 0, mode + " exact owned service-host inventory removed after service stop; original hosts retained");
-                                break;
-                            }
-                            catch (Win32Exception) when (waiting.Elapsed < TimeSpan.FromSeconds(15)) { Thread.Sleep(50); }
-                        }
                         });
                     }
                 }

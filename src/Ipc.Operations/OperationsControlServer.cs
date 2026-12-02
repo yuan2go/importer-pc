@@ -176,8 +176,7 @@ public sealed class OperationsControlServer : IAsyncDisposable
             if (session.LogSelections.Remove(selection)) ((ISoftwareLogSelectionLifetime)application).ReleaseLogSelection(selection);
             return null;
         }
-        if (name is "IWorkstationAdministration.InspectManagementPasswordRecoveryAsync/0" or
-            "IWorkstationAdministration.ResetManagementPasswordAsync/1" or "IWorkstationAdministration.ConfigureManagementPasswordAsync/1")
+        if (name is "IWorkstationAdministration.ResetManagementPasswordAsync/1" or "IWorkstationAdministration.ConfigureManagementPasswordAsync/1")
             return await OperationsDispatch.Invoke(application, name, request.Arguments, token).ConfigureAwait(false);
         if (name == "IWorkstationAdministration.ManagementModeStatusAsync/0")
         {

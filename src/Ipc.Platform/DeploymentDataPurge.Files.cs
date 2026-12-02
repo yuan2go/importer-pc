@@ -11,10 +11,10 @@ public static partial class WindowsDeploymentSetup
     internal static string[] DataPurgeRoots(DeploymentLocation location, string machineRoot)
     {
         var roots = new[] { Path.GetFullPath(location.DataRoot), Path.GetFullPath(location.ConfigurationDirectory) };
-        // The service keys its credential store by the canonical data root. Use
+        // The installation keys its credential store by the canonical data root. Use
         // that same mapping, never a caller-supplied credential deletion path.
         return ProductDeploymentCatalog.Find(location.ApplicationId)?.SupportsOpaqueRemoval == true
-            ? [.. roots, ManagementModeBroker.ProtectedRoot(location.DataRoot, Path.Combine(Path.GetDirectoryName(Path.GetFullPath(machineRoot))!, "Administrators"))]
+            ? [.. roots, LocalManagementMode.ProtectedRoot(location.DataRoot, Path.Combine(Path.GetDirectoryName(Path.GetFullPath(machineRoot))!, "Administrators"))]
             : roots;
     }
     static void RequirePurgeScope(DeploymentLocation location, string machineRoot)

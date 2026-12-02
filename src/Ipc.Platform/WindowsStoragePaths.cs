@@ -230,10 +230,8 @@ public static class WindowsStoragePaths
                 if (!Directory.Exists(path))
                 {
                     if (new WindowsPrincipal(identity).IsInRole(WindowsBuiltInRole.Administrator)) return ProvisionUserRoot(sid);
-                    var deployment = WindowsDeploymentSetup.Current(ProductDeploymentCatalog.IsolatedWorkstation.ApplicationId) ?? throw new UnauthorizedAccessException("个人目录尚未准备，请先完成供包台安装。");
-                    try { _ = ManagementModeBroker.Call<string>(deployment.DataRoot, new("ProvisionUserRoot")); }
-                    catch (Exception error) when (error is InvalidOperationException or OperationCanceledException)
-                    { throw new IOException("个人偏好目录准备未完成，请检查安装和管理授权服务。", error); }
+                    // Unprovisioned Windows users keep their local preferences private.
+                    return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), InstallationIdentity.ProductName);
                 }
                 MachineRuntimePolicy.RequireProtectedAcl(new DirectoryInfo(Path.Combine(root, "UserData")), null);
                 RequireUserDirectory(path, sid);

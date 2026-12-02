@@ -50,7 +50,7 @@ static class InstalledLifecycleWindows
                 var files = names.ToDictionary(n => n, n => Wire.FileHash(Path.Combine(directory, n)));
                 var contract = Wire.Hash("same current contract");
                 var compatibility = new DeploymentRuntimeCompatibility(1, 14, 3, LocalManagementMode.CredentialSchemaVersion,
-                    ManagementModeBroker.ProtocolVersion, RecoverySecurityPolicy.CurrentEpoch, DeploymentRuntimeCompatibility.CurrentLifecycleProtocol,
+                    LocalManagementMode.AuthorityVersion, RecoverySecurityPolicy.CurrentEpoch, DeploymentRuntimeCompatibility.CurrentLifecycleProtocol,
                     "1.0.0", contract, DeploymentRuntimeCompatibility.DependencyHash(files));
                 Wire.AtomicWrite(Path.Combine(directory, DeploymentRuntimeCompatibility.FileName), compatibility);
                 files.Add(DeploymentRuntimeCompatibility.FileName, Wire.FileHash(Path.Combine(directory, DeploymentRuntimeCompatibility.FileName)));

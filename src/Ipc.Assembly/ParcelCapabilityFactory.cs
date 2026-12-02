@@ -27,7 +27,7 @@ public sealed class ParcelCapabilityFactory : IParcelCapabilityFactory
     readonly List<IAsyncDisposable> constructed = [];
     readonly List<IAsyncDisposable> failedLiveCleanup = [];
     internal Action<string>? Boundary { get; set; }
-    internal Action<string> RequireProductionManagement { get; init; } = ManagementModeBroker.RequireProduction;
+    internal Action<string> RequireProductionManagement { get; init; } = LocalManagementMode.RequireProduction;
     internal Func<string?, string> ResolveDeviceLeaseRoot { get; init; } = MachineRuntimePolicy.ResolveLeaseRoot;
     bool transferred;
     public DiscoveredCamera[] DiscoverCameras(string readerEngine) =>

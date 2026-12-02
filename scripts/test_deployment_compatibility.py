@@ -13,7 +13,7 @@ class RuntimeCompatibility(unittest.TestCase):
             ('DataFormat', 'src/Ipc.Application.ParcelFlow/ParcelRepository.cs', 'CurrentStorageVersion', 17),
             ('ConfigurationSchema', 'src/Ipc.Application.ParcelFlow/ParcelConfigurationRules.cs', 'CurrentConfigurationSchema', 19),
             ('CredentialSchema', 'src/Ipc.Platform/LocalManagementMode.cs', 'CredentialSchemaVersion', 23),
-            ('ManagementProtocol', 'src/Ipc.Platform/ManagementModeBroker.Protocol.cs', 'ProtocolVersion', 29),
+            ('ManagementProtocol', 'src/Ipc.Platform/LocalManagementMode.cs', 'AuthorityVersion', 29),
             ('RecoverySecurityEpoch', 'src/Ipc.Platform/RecoverySecurityPolicy.cs', 'CurrentEpoch', 31),
             ('LifecycleProtocol', 'src/Ipc.Platform/DeploymentRuntimeCompatibility.cs', 'CurrentLifecycleProtocol', 37),
         ]

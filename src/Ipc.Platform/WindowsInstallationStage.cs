@@ -4,7 +4,7 @@ namespace Ipc.Platform;
 public enum WindowsInstallationStage
 {
     WaitingForAuthorization, CheckingInstallation, CopyingFiles = 3,
-    PreparingConfiguration, InstallingComponents, RegisteringManagementService,
+    PreparingConfiguration, InstallingComponents, PreparingManagementPassword,
     CommittingInstallation, CreatingShortcuts, RegisteringApplication, VerifyingReceipt, InstallingCameraRuntime
 }
 

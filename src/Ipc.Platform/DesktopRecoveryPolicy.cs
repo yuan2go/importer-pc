@@ -37,6 +37,6 @@ public static partial class DesktopRecoveryInstallation
                 E("Command", Path.Combine(location.ReleaseRoot, "desktop", InstallationIdentity.DesktopExecutable)), E("Arguments", "--supervise-desktop " + location.ApplicationId),
                 E("WorkingDirectory", location.ReleaseRoot) })));
         return new(name, task.ToString(), DumpKey, dumps, location.Recovery is not null
-            ? ["ScheduledTask:" + name, "HKLM64:" + DumpKey, "OwnedDumps:" + dumps, "RuntimeRecoveryRetainedWithData:" + DesktopRecoverySupervisor.StateDirectory(location), "SCMRecovery:" + ManagementModeBroker.RecoveryServiceIdentity(location.DataRoot)] : []);
+            ? ["ScheduledTask:" + name, "HKLM64:" + DumpKey, "OwnedDumps:" + dumps, "RuntimeRecoveryRetainedWithData:" + DesktopRecoverySupervisor.StateDirectory(location)] : []);
     }
 }

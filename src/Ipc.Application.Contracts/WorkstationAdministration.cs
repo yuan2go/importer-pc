@@ -8,7 +8,6 @@ public interface IManagementMode
     Task<bool> EnterManagementModeAsync(string password);
     Task ExitManagementModeAsync();
     Task ChangeManagementPasswordAsync(string password);
-    Task<ManagementPasswordRecoveryReceipt?> InspectManagementPasswordRecoveryAsync() => Task.FromResult<ManagementPasswordRecoveryReceipt?>(null);
     Task ResetManagementPasswordAsync(string newPassword) => throw new NotSupportedException("当前管理服务不支持Windows管理员密码恢复，请使用同版软件。");
     Task ResetManagementPasswordAsync(string retiredPassword, string newPassword) => throw new UnauthorizedAccessException("共享恢复口令已停用，请使用Windows管理员恢复入口。");
 }
@@ -22,7 +21,6 @@ public interface IWorkstationAdministration
     Task<bool> EnterManagementModeAsync(string password);
     Task ExitManagementModeAsync();
     Task ChangeManagementPasswordAsync(string password);
-    Task<ManagementPasswordRecoveryReceipt?> InspectManagementPasswordRecoveryAsync() => Task.FromResult<ManagementPasswordRecoveryReceipt?>(null);
     Task ResetManagementPasswordAsync(string newPassword) => throw new NotSupportedException("当前管理服务不支持Windows管理员密码恢复，请使用同版软件。");
     Task ResetManagementPasswordAsync(string retiredPassword, string newPassword) => throw new UnauthorizedAccessException("共享恢复口令已停用，请使用Windows管理员恢复入口。");
     Task<SoftwareLogPage> QueryLogsAsync(SoftwareLogQuery query, string? selection, int offset, CancellationToken token);

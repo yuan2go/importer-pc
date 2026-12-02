@@ -139,7 +139,7 @@
     <sys:String x:Key="Setup.CameraRuntime" xml:space="preserve">Проверяем и устанавливаем компоненты камер</sys:String>
     <sys:String x:Key="Setup.PreparingData" xml:space="preserve">Подготавливаем настройки и папки данных</sys:String>
     <sys:String x:Key="Setup.InstallingComponents" xml:space="preserve">Устанавливаем проверенные компоненты</sys:String>
-    <sys:String x:Key="Setup.ManagementService" xml:space="preserve">Регистрируем службу управления</sys:String>
+    <sys:String x:Key="Setup.ManagementCredentials" xml:space="preserve">Подготовка хранилища пароля управления…</sys:String>
     <sys:String x:Key="Setup.Committing" xml:space="preserve">Сохраняем запись об установке</sys:String>
     <sys:String x:Key="Setup.CreatingShortcuts" xml:space="preserve">Создаём выбранные ярлыки</sys:String>
     <sys:String x:Key="Setup.Registering" xml:space="preserve">Регистрируем программу в Windows</sys:String>
@@ -2064,7 +2064,6 @@
 {0}
 Текущая проверка:
 {1}</sys:String>
-  <sys:String x:Key="Management.RecoveryCanRetry" xml:space="preserve">Предыдущий сброс не завершён. Можно начать заново.</sys:String>
   <sys:String x:Key="Management.LogAccessEnded" xml:space="preserve">Доступ к управлению завершён. Откройте его снова для просмотра журналов.</sys:String>
   <sys:String x:Key="Settings.PackageHashInvalid" xml:space="preserve">Введите SHA256 пакета из 64 шестнадцатеричных символов.</sys:String>
   <sys:String x:Key="Settings.DiscardWindowChanges" xml:space="preserve">Несохранённые изменения в окнах: {0}. Отменить изменения и продолжить?</sys:String>

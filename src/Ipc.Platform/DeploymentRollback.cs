@@ -205,7 +205,6 @@ public static partial class WindowsDeploymentSetup
     {
         _ = DeploymentMedia.Inspect(target.ReleaseRoot, target.ApplicationId);
         RecoverySecurityPolicy.RequireRelease(Path.Combine(target.ReleaseRoot, "app"));
-        if (ProductDeploymentCatalog.Find(target.ApplicationId)?.UsesManagementModeBroker == true) ManagementModeBroker.Install(target.DataRoot, Path.Combine(target.ReleaseRoot, "app"));
         var sid = new SecurityIdentifier(target.RuntimeAccountSid);
         void Project()
         {

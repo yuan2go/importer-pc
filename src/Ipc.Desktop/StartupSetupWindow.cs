@@ -449,7 +449,7 @@ public sealed class StartupSetupWindow : StartupWorkflowWindow
             WindowsInstallationStage.InstallingCameraRuntime => UiText.Get("Setup.CameraRuntime"),
             WindowsInstallationStage.PreparingConfiguration => UiText.Get("Setup.PreparingData"),
             WindowsInstallationStage.InstallingComponents => UiText.Get("Setup.InstallingComponents"),
-            WindowsInstallationStage.RegisteringManagementService => UiText.Get("Setup.ManagementService"),
+            WindowsInstallationStage.PreparingManagementPassword => UiText.Get("Setup.ManagementCredentials"),
             WindowsInstallationStage.CommittingInstallation => UiText.Get("Setup.Committing"),
             WindowsInstallationStage.CreatingShortcuts => UiText.Get("Setup.CreatingShortcuts"),
             WindowsInstallationStage.RegisteringApplication => UiText.Get("Setup.Registering"),

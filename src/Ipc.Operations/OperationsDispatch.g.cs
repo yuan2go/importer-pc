@@ -74,9 +74,6 @@ internal static class OperationsDispatch
             case "IWorkstationAdministration.ChangeManagementPasswordAsync/1":
                 if (args.Length != 1) throw new InvalidDataException("命令参数数量无效。");
                 await ((IWorkstationAdministration)application).ChangeManagementPasswordAsync(Arg<string>(args, 0)).ConfigureAwait(false); return null;
-            case "IWorkstationAdministration.InspectManagementPasswordRecoveryAsync/0":
-                if (args.Length != 0) throw new InvalidDataException("命令参数数量无效。");
-                return await ((IWorkstationAdministration)application).InspectManagementPasswordRecoveryAsync().ConfigureAwait(false);
             case "IWorkstationAdministration.ResetManagementPasswordAsync/1":
                 if (args.Length != 1) throw new InvalidDataException("命令参数数量无效。");
                 await ((IWorkstationAdministration)application).ResetManagementPasswordAsync(Arg<string>(args, 0)).ConfigureAwait(false); return null;

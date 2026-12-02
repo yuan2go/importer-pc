@@ -37,7 +37,6 @@ public sealed class OperationsRemoteApplication(OperationsControlClient channel,
     Task<bool> IWorkstationAdministration.EnterManagementModeAsync(string password) => throw new NotSupportedException("此能力不属于运维控制契约。");
     Task IWorkstationAdministration.ExitManagementModeAsync() => channel.CallAsync("IWorkstationAdministration.ExitManagementModeAsync/0", [], CancellationToken.None);
     Task IWorkstationAdministration.ChangeManagementPasswordAsync(string password) => channel.CallAsync("IWorkstationAdministration.ChangeManagementPasswordAsync/1", [password], CancellationToken.None);
-    Task<ManagementPasswordRecoveryReceipt?> IWorkstationAdministration.InspectManagementPasswordRecoveryAsync() => channel.CallAsync<ManagementPasswordRecoveryReceipt?>("IWorkstationAdministration.InspectManagementPasswordRecoveryAsync/0", [], CancellationToken.None);
     Task IWorkstationAdministration.ResetManagementPasswordAsync(string newPassword) => channel.CallAsync("IWorkstationAdministration.ResetManagementPasswordAsync/1", [newPassword], CancellationToken.None);
     Task IWorkstationAdministration.ResetManagementPasswordAsync(string retiredPassword, string newPassword) => throw new NotSupportedException("此能力不属于运维控制契约。");
     Task<SoftwareLogPage> IWorkstationAdministration.QueryLogsAsync(SoftwareLogQuery query, string? selection, int offset, CancellationToken token) => channel.CallAsync<SoftwareLogPage>("IWorkstationAdministration.QueryLogsAsync/3", [query, selection, offset], token);

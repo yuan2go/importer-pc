@@ -74,9 +74,7 @@ static partial class SportmasterRcs
             app.ManagementPasswordResetApproval = replacement =>
             {
                 var mode = LocalManagementMode.ForRoot(launch.DataRoot);
-                var syntheticCaller = new ManagementRecoveryCaller("SYNTHETIC", false, 100, 12345, 1);
-                var challenge = mode.IssueRecoveryChallenge(syntheticCaller);
-                mode.CompleteRecoveryCore(challenge, replacement, syntheticCaller with { Administrator = true });
+                mode.ChangePassword(replacement);
                 return Task.CompletedTask;
             };
             await app.ResetManagementPasswordAsync("Recovered-12345");

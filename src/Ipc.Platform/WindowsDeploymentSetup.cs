@@ -211,9 +211,8 @@ public static partial class WindowsDeploymentSetup
             preparedLocation = location;
             WriteProtected(Path.Combine(releaseRoot, "deployment-location.json"), location, sid);
             MachineRuntimePolicy.RequireProtectedApplicationInstaller(Path.Combine(releaseRoot, "app"), ["Ipc.Assembly.exe", "Ipc.Assembly.dll", "Ipc.Platform.dll"]);
-            progress?.Invoke(WindowsInstallationStage.RegisteringManagementService);
-            if (profile?.UsesManagementModeBroker == true) ManagementModeBroker.Install(data, Path.Combine(releaseRoot, "app"),
-                entry => AppendServiceDiagnostic(operation + ".service.jsonl", entry, sid));
+            progress?.Invoke(WindowsInstallationStage.PreparingManagementPassword);
+            if (profile?.UsesProtectedManagementPassword == true) LocalManagementMode.Provision(data);
             WriteProtected(operation, new { Status = "ReadyToCommit", RequestIdentity = InstallationRequestIdentity(request), Request = request, request.ChangePlanIdentity, Location = location, Previous = before, BusinessStarted = false, CameraRuntime = cameraRuntime }, sid);
             progress?.Invoke(WindowsInstallationStage.CommittingInstallation);
             WriteProtected(Registration(request.ApplicationId), location, sid); // Sole authoritative deployment commit.
@@ -225,6 +224,7 @@ public static partial class WindowsDeploymentSetup
             // registration, never by choosing a registry value as a second authority.
             progress?.Invoke(WindowsInstallationStage.RegisteringApplication);
             ProjectInstalledApplication(location);
+            if (before is not null && profile?.UsesProtectedManagementPassword == true) RemoveLegacyManagementService(data);
             WriteProtected(operation, new { Status = "Completed", RequestIdentity = InstallationRequestIdentity(request), Request = request, request.ChangePlanIdentity, Location = location, Previous = before, BusinessStarted = false, CameraRuntime = cameraRuntime }, sid);
             return location;
         }
@@ -242,7 +242,6 @@ public static partial class WindowsDeploymentSetup
                     request.ChangePlanIdentity,
                     ErrorCode = error.GetType().Name,
                     Error = WindowsInstallationError.Capture(error),
-                    ServiceDiagnosticFile = operation + ".service.jsonl",
                     Previous = before,
                     Location = committed ? preparedLocation : null,
                     ReleaseRoot = releaseRoot,
@@ -260,16 +259,6 @@ public static partial class WindowsDeploymentSetup
         }
     }
     [SupportedOSPlatform("windows")]
-    static void AppendServiceDiagnostic(string path, ManagementServiceInstallationDiagnostic entry, SecurityIdentifier sid)
-    {
-        DeploymentPaths.RequireOrdinaryAncestors(path);
-        if (File.Exists(path)) MachineRuntimePolicy.RequireProtectedEvidence(path);
-        using var output = new FileInfo(path).Create(FileMode.Append, FileSystemRights.AppendData, FileShare.Read, 4096,
-            FileOptions.WriteThrough, MachineRuntimeSetup.FileAcl(sid, FileSystemRights.ReadAndExecute));
-        if (output.Length > 1024 * 1024) throw new IOException("本次服务安装诊断超过1MiB预算：" + path);
-        output.Write(System.Text.Encoding.UTF8.GetBytes(DiagnosticText.Protect(Wire.Encode(entry)) + "\n")); output.Flush(true);
-    }
-    [SupportedOSPlatform("windows")]
     static void WriteProtected<T>(string path, T value, SecurityIdentifier sid, bool overwrite = true)
         => WriteProtectedBytes(path, System.Text.Encoding.UTF8.GetBytes(Wire.Encode(value)), sid, overwrite);
     [SupportedOSPlatform("windows")]
@@ -281,6 +270,26 @@ public static partial class WindowsDeploymentSetup
         { output.Write(bytes); output.Flush(true); }
         File.Move(temporary, path, overwrite);
     }
+    [SupportedOSPlatform("windows")]
+    static void RemoveLegacyManagementService(string dataRoot)
+    {
+        var key = Wire.Hash(WindowsStoragePaths.CanonicalDirectory(dataRoot).TrimEnd(Path.DirectorySeparatorChar).ToUpperInvariant())[..24];
+        foreach (var command in new[] { "stop", "delete" })
+        {
+            var info = new System.Diagnostics.ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "sc.exe"))
+            { UseShellExecute = false, CreateNoWindow = true };
+            info.ArgumentList.Add(command);
+            info.ArgumentList.Add("ImporterPc.Administrator." + key);
+            try
+            {
+                using var process = System.Diagnostics.Process.Start(info);
+                if (process is not null && (!process.WaitForExit(3000) || process.ExitCode is not (0 or 1060 or 1062 or 1072)))
+                    System.Diagnostics.Trace.TraceWarning("Legacy management service cleanup {0} incomplete for {1}", command, key);
+            }
+            catch (System.ComponentModel.Win32Exception error) { System.Diagnostics.Trace.TraceWarning("{0}", error.Message); }
+        }
+    }
+
     public static string[] ConfigurationFiles(string root)
     {
         root = Path.GetFullPath(root); DeploymentPaths.RequireOrdinaryAncestors(root);

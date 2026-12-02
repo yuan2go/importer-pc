@@ -139,7 +139,7 @@ Original operation: </sys:String>
     <sys:String x:Key="Setup.CameraRuntime" xml:space="preserve">Checking and installing camera runtime files</sys:String>
     <sys:String x:Key="Setup.PreparingData" xml:space="preserve">Preparing settings and data folders</sys:String>
     <sys:String x:Key="Setup.InstallingComponents" xml:space="preserve">Installing verified components</sys:String>
-    <sys:String x:Key="Setup.ManagementService" xml:space="preserve">Registering the management service</sys:String>
+    <sys:String x:Key="Setup.ManagementCredentials" xml:space="preserve">Preparing management password storage…</sys:String>
     <sys:String x:Key="Setup.Committing" xml:space="preserve">Saving the installation record</sys:String>
     <sys:String x:Key="Setup.CreatingShortcuts" xml:space="preserve">Creating selected shortcuts</sys:String>
     <sys:String x:Key="Setup.Registering" xml:space="preserve">Registering the app in Windows</sys:String>
@@ -2064,7 +2064,6 @@ Source evidence: {3}</sys:String>
 {0}
 Current check:
 {1}</sys:String>
-  <sys:String x:Key="Management.RecoveryCanRetry" xml:space="preserve">The previous reset did not complete. You can start a new one.</sys:String>
   <sys:String x:Key="Management.LogAccessEnded" xml:space="preserve">Management access has ended. Unlock it to view logs.</sys:String>
   <sys:String x:Key="Settings.PackageHashInvalid" xml:space="preserve">Enter the 64-character hexadecimal package SHA256.</sys:String>
   <sys:String x:Key="Settings.DiscardWindowChanges" xml:space="preserve">Unsaved changes in {0} window(s). Discard the changes and continue?</sys:String>

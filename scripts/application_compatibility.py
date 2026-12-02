@@ -43,7 +43,7 @@ def read_deployment_compatibility(root, database_format, business, files):
     return dict(SchemaVersion=1, DataFormat=database_format,
                 ConfigurationSchema=constant('src/Ipc.Application.ParcelFlow/ParcelConfigurationRules.cs', 'CurrentConfigurationSchema'),
                 CredentialSchema=constant('src/Ipc.Platform/LocalManagementMode.cs', 'CredentialSchemaVersion'),
-                ManagementProtocol=constant('src/Ipc.Platform/ManagementModeBroker.Protocol.cs', 'ProtocolVersion'),
+                ManagementProtocol=constant('src/Ipc.Platform/LocalManagementMode.cs', 'AuthorityVersion'),
                 RecoverySecurityEpoch=constant('src/Ipc.Platform/RecoverySecurityPolicy.cs', 'CurrentEpoch'),
                 LifecycleProtocol=constant('src/Ipc.Platform/DeploymentRuntimeCompatibility.cs', 'CurrentLifecycleProtocol'),
                 ApplicationContractVersion=contract, ProviderPolicySha256=business['CompatibilitySha256'],

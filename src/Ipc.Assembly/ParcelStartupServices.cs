@@ -11,10 +11,10 @@ namespace Ipc.Assembly;
 
 public sealed record StartupMaintenanceRequest(string Action, BusinessLaunch? Launch = null, string? ExpectedHash = null,
     ParcelConfiguration? Candidate = null, string? Reason = null, string? Backup = null, string? Destination = null,
-    WindowsDeploymentRequest? Deployment = null, string? Pipe = null, StartupEditorState? Editor = null, string? DraftHash = null, string? ChangePlanIdentity = null, ManagementModeDelegation? ManagementGrant = null,
+    WindowsDeploymentRequest? Deployment = null, string? Pipe = null, StartupEditorState? Editor = null, string? DraftHash = null, string? ChangePlanIdentity = null,
     string? ManagementPassword = null)
 {
-    public ManagementPasswordRecoveryChallenge? RecoveryChallenge { get; init; }
+    public long? CredentialRevision { get; init; }
     public DeploymentRollbackPlan? RollbackPlan { get; init; }
     public string? RollbackOperationId { get; init; }
     public DeploymentPrunePlan? VersionPrunePlan { get; init; }
@@ -31,11 +31,22 @@ public static partial class ParcelStartupServices
 {
     public static IManagementMode ManagementMode(BusinessLaunch launch) => new ParcelManagementMode(launch.DataRoot,
         async password => { _ = await ElevateAsync(new("ConfigureManagementPassword", Launch: launch, ManagementPassword: password)); },
-        password => ResetManagementPassword(launch, password), () => InspectManagementPasswordRecovery(launch));
-    static readonly AsyncLocal<Action?> delegatedAuthority = new();
-    static readonly AsyncLocal<string?> delegatedPrincipal = new();
+        async password => { _ = await ElevateAsync(new("ResetManagementPassword", Launch: launch, ManagementPassword: password)); },
+        (password, revision) => ChangeInstalledManagementPassword(launch, password, revision));
+    internal static async Task ChangeInstalledManagementPassword(BusinessLaunch launch, string password, long revision) =>
+        _ = await ElevateAsync(new("ChangeManagementPassword", Launch: launch, ManagementPassword: password) { CredentialRevision = revision });
+
     static bool RequiresManagementMode(string action) => action is "Stage" or "RepairInitial" or "ResetStartupBaseline" or "SaveDraft" or "PlanChange" or "RestoreLastGoodConfiguration";
-    static string ManagementRequestHash(StartupMaintenanceRequest r) => Wire.Hash(Wire.Encode(r with { ManagementGrant = null }));
+    static LocalManagementMode InstalledPasswordAuthority(BusinessLaunch? launch)
+    {
+        if (!OperatingSystem.IsWindows()) throw new PlatformNotSupportedException();
+        MachineRuntimePolicy.RequireExtensionInstallerAuthority();
+        var installed = WindowsDeploymentSetup.Current(ApplicationId);
+        if (installed is not { LifecycleState: "Installed" } || launch is null)
+            throw new UnauthorizedAccessException("当前安装缺少本站密码存储。");
+        DeploymentMedia.RequireRuntimeLocation(installed, installed, launch.DataRoot, launch.ConfigurationDirectory);
+        return LocalManagementMode.ForRoot(installed.DataRoot);
+    }
     [DllImport("kernel32.dll", SetLastError = true)]
     static extern bool GetNamedPipeClientProcessId(Microsoft.Win32.SafeHandles.SafePipeHandle pipe, out uint processId);
     public static void CreateSiteSeed(DeploymentMedia media, string destination, string station, RunMode mode)
@@ -147,8 +158,8 @@ public static partial class ParcelStartupServices
     public static async Task RepairRegistrationAsync(string expectedRegistrationHash, WindowsDeploymentRequest? original, IProgress<MaintenanceProgress>? progress, CancellationToken token)
         => _ = await ElevateAsync(new("RepairSystem", ExpectedHash: expectedRegistrationHash, Deployment: original), maintenanceProgress: progress, cancellationToken: token);
     static ParcelStartupMaintenance Core(BusinessLaunch launch, bool installer = false) => new(launch, ParcelAssembly.Definition(), () => new ParcelCapabilityFactory(launch,
-        BusinessCompatibility.Read(ParcelAssembly.Definition().GetType().Assembly)), installer ? () => { MachineRuntimePolicy.RequireExtensionInstallerAuthority(); delegatedAuthority.Value?.Invoke(); }
-    : () => { LocalManagementMode.ForRoot(launch.DataRoot).Require(); }, () => delegatedPrincipal.Value ?? LocalManagementMode.ForRoot(launch.DataRoot).Evidence?.AuditActor);
+        BusinessCompatibility.Read(ParcelAssembly.Definition().GetType().Assembly)), installer ? MachineRuntimePolicy.RequireExtensionInstallerAuthority
+    : () => { LocalManagementMode.ForRoot(launch.DataRoot).Require(); }, () => LocalManagementMode.ForRoot(launch.DataRoot).Evidence?.AuditActor);
     public static async Task ExportOfflineDiagnosticsAsync(BusinessLaunch launch, string destination, CancellationToken token)
     {
         await using var maintenance = Core(launch);
@@ -235,16 +246,17 @@ public static partial class ParcelStartupServices
             case "Rollback": return await ExecuteRollbackCore(request, execution);
             case "InspectRollback": return await InspectRollbackCore(request, repair: false);
             case "RepairRollback": return await InspectRollbackCore(request, repair: true);
-            case "InspectManagementPasswordRecovery":
-                MachineRuntimePolicy.RequireExtensionInstallerAuthority();
-                return Wire.Encode(LocalManagementMode.ForRoot(request.Launch!.DataRoot).InspectPasswordRecovery(
-                    request.RecoveryChallenge?.Id ?? throw new UnauthorizedAccessException("缺少原重置操作。")));
             case "ResetManagementPassword":
-                WindowsManagementRecovery.RequireConfirmation(request.Launch?.DataRoot ?? throw new InvalidDataException("恢复数据根缺失。"));
-                return Wire.Encode(LocalManagementMode.ForRoot(request.Launch!.DataRoot).CompletePasswordRecovery(
-                    request.RecoveryChallenge ?? throw new UnauthorizedAccessException("缺少本站恢复确认。"), request.ManagementPassword ?? ""));
+                var passwordAuthority = InstalledPasswordAuthority(request.Launch);
+                WindowsManagementRecovery.RequireConfirmation(request.Launch!.DataRoot);
+                passwordAuthority.ResetPasswordAsAdministrator(request.ManagementPassword ?? "");
+                break;
             case "ConfigureManagementPassword":
-                LocalManagementMode.ForRoot(request.Launch?.DataRoot ?? throw new InvalidDataException("管理模式数据目录缺失。")).ConfigurePassword(request.ManagementPassword ?? "");
+                InstalledPasswordAuthority(request.Launch).ConfigurePassword(request.ManagementPassword ?? "");
+                break;
+            case "ChangeManagementPassword":
+                InstalledPasswordAuthority(request.Launch).ChangePasswordAsAdministrator(request.ManagementPassword ?? "",
+                    request.CredentialRevision ?? throw new InvalidDataException("缺少管理密码版本。"));
                 break;
             case "InstallWithPreflight":
                 await ExecuteAsync(new("Install", Deployment: request.Deployment), progress, execution);
@@ -384,14 +396,7 @@ public static partial class ParcelStartupServices
         var path = Path.Combine(Path.GetTempPath(), "ipc-maintenance-" + Wire.Id() + ".bin");
         using var initiator = Process.GetCurrentProcess();
         request = request with { Pipe = pipeName, InitiatorProcessId = initiator.Id, InitiatorStartedTicks = initiator.StartTime.ToUniversalTime().Ticks };
-        if (RequiresManagementMode(request.Action))
-        {
-            var mode = LocalManagementMode.ForRoot(request.Launch!.DataRoot); var identity = ManagementRequestHash(request);
-            request = request with
-            {
-                ManagementGrant = CancellableMaintenance(request.Action) ? mode.DelegateOperation(identity, TimeSpan.FromMinutes(10)) : mode.Delegate(identity)
-            };
-        }
+        if (RequiresManagementMode(request.Action)) LocalManagementMode.ForRoot(request.Launch!.DataRoot).Require();
         ProtectedDraftPayload.Write(path, Wire.Encode(request), false);
         var retainRequest = false;
         try

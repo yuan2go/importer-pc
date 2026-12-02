@@ -122,17 +122,6 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $release = Get-Content D:/scd/release/RELEASE.json -Raw | ConvertFrom-Json
           if ($release.SourceCommit -ne '${{ github.sha }}') { throw 'Frozen release differs from the checked source commit' }
-      - name: Protected local administrator boundary on Windows
-        shell: pwsh
-        run: |
-          . ./scripts/project-environment.ps1
-          $ErrorActionPreference = 'Stop'
-          $release = Get-Content D:/scd/release/RELEASE.json -Raw | ConvertFrom-Json
-          $package = @($release.Packages | Where-Object { $_.Application -eq 'sportmaster' -and $_.Target -eq 'win-x64' })
-          if ($package.Count -ne 1) { throw 'Expected one verified Windows medium' }
-          $media = Join-Path D:/scd/release ([IO.Path]::GetFileNameWithoutExtension($package[0].File))
-          ./scripts/verify-administrator-broker.ps1 -Media $media -Output D:/scd/administrator-broker
-          if (-not $?) { throw 'Actual Windows administrator boundary verification failed' }
       - name: Native frozen journeys and separate production rejection
         shell: pwsh
         run: |
@@ -207,8 +196,6 @@ jobs:
             D:/scd/evidence/wpf/RUN.log
             D:/scd/evidence/wpf/WINDOWS-WPF.log
             D:/scd/evidence/wpf/*.png
-            D:/scd/administrator-broker/RESULT.json
-            D:/scd/administrator-broker/RUN.log
             D:/scd/maintenance-helper/RESULT.json
             D:/scd/maintenance-helper/RUN.log
             D:/scd/maintenance-helper/synthetic/*-process.log

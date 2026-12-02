@@ -131,7 +131,7 @@ static class PermanentDeletionChecks
 
         var password = Station("password");
         var authority = WindowsDeploymentSetup.DataPurgeRoots(password, machine)[2];
-        Check(authority == ManagementModeBroker.ProtectedRoot(password.DataRoot, Path.Combine(root, "Administrators")),
+        Check(authority == LocalManagementMode.ProtectedRoot(password.DataRoot, Path.Combine(root, "Administrators")),
             "password deletion uses exactly the service's data-root identity within this machine anchor");
         Directory.CreateDirectory(authority);
         foreach (var name in new[] { "management-mode.json", "MODE-CONFIGURED", "AUTHORITY.json", "management-mode.json.lock" })

@@ -15,7 +15,7 @@ public sealed class ProductDeploymentProfileTests
         Assert.AreEqual(id, profile.ApplicationId);
         Assert.AreEqual(workstation ? InstallationIdentity.DisplayName : "菜鸟供包台 · " + id, profile.DisplayName);
         Assert.AreEqual(shortcuts, profile.SupportsWindowsShortcuts);
-        Assert.AreEqual(managed, profile.UsesManagementModeBroker);
+        Assert.AreEqual(managed, profile.UsesProtectedManagementPassword);
         Assert.AreEqual(managed, profile.UsesRecoveryEntry);
         Assert.AreEqual(workstation, profile.UseDualProgramShortcuts);
         Assert.AreEqual(workstation, profile.SupportsAutoStart);

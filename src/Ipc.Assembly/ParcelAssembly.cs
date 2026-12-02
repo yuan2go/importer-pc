@@ -51,7 +51,7 @@ public static class ParcelAssembly
             });
         }
         runtime.ManagementPasswordResetApproval = password => ParcelStartupServices.ManagementMode(launch).ResetManagementPasswordAsync(password);
-        runtime.ManagementPasswordRecoveryInspection = () => ParcelStartupServices.ManagementMode(launch).InspectManagementPasswordRecoveryAsync();
+        runtime.ManagementPasswordChangeApproval = (password, revision) => ParcelStartupServices.ChangeInstalledManagementPassword(launch, password, revision);
         ApplicationReleaseValidation.ValidateIfPublished(AppContext.BaseDirectory, runtime.Id, runtime.Presentation, businessAssembly);
         return runtime;
     }

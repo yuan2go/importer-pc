@@ -8,22 +8,20 @@ public interface IManagementMode
     Task<bool> EnterManagementModeAsync(string password);
     Task ExitManagementModeAsync();
     Task ChangeManagementPasswordAsync(string password);
-    Task<ManagementPasswordRecoveryReceipt?> InspectManagementPasswordRecoveryAsync() => Task.FromResult<ManagementPasswordRecoveryReceipt?>(null);
-    Task ResetManagementPasswordAsync(string newPassword) => throw new NotSupportedException("当前管理服务不支持Windows管理员密码恢复，请使用同版软件。");
+    Task ResetManagementPasswordAsync(string newPassword) => throw new NotSupportedException("当前管理入口不支持Windows管理员密码恢复，请使用同版软件。");
     Task ResetManagementPasswordAsync(string retiredPassword, string newPassword) => throw new UnauthorizedAccessException("共享恢复口令已停用，请使用Windows管理员恢复入口。");
 }
 public interface IWorkstationAdministration
 {
-    Task<ManagementModeStatus?> EnterManagementSessionAsync(string password) => throw new NotSupportedException("当前管理服务不支持按窗口核验授权，请使用同版软件。");
-    Task ExitManagementModeAsync(string expectedSessionId) => throw new NotSupportedException("当前管理服务不支持按窗口结束授权，请使用同版软件。");
-    Task<ManagementModeStatus> RenewManagementModeAsync() => throw new NotSupportedException("当前管理服务不支持续期，请重新验证管理密码。");
+    Task<ManagementModeStatus?> EnterManagementSessionAsync(string password) => throw new NotSupportedException("当前管理入口不支持按窗口核验授权，请使用同版软件。");
+    Task ExitManagementModeAsync(string expectedSessionId) => throw new NotSupportedException("当前管理入口不支持按窗口结束授权，请使用同版软件。");
+    Task<ManagementModeStatus> RenewManagementModeAsync() => throw new NotSupportedException("当前管理入口不支持续期，请重新验证管理密码。");
     Task<ManagementModeStatus> ManagementModeStatusAsync();
     Task ConfigureManagementPasswordAsync(string password);
     Task<bool> EnterManagementModeAsync(string password);
     Task ExitManagementModeAsync();
     Task ChangeManagementPasswordAsync(string password);
-    Task<ManagementPasswordRecoveryReceipt?> InspectManagementPasswordRecoveryAsync() => Task.FromResult<ManagementPasswordRecoveryReceipt?>(null);
-    Task ResetManagementPasswordAsync(string newPassword) => throw new NotSupportedException("当前管理服务不支持Windows管理员密码恢复，请使用同版软件。");
+    Task ResetManagementPasswordAsync(string newPassword) => throw new NotSupportedException("当前管理入口不支持Windows管理员密码恢复，请使用同版软件。");
     Task ResetManagementPasswordAsync(string retiredPassword, string newPassword) => throw new UnauthorizedAccessException("共享恢复口令已停用，请使用Windows管理员恢复入口。");
     Task<SoftwareLogPage> QueryLogsAsync(SoftwareLogQuery query, string? selection, int offset, CancellationToken token);
     Task<SoftwareLogContext> LogContextAsync(string selection, SoftwareLogLocation location, int before, int after, CancellationToken token);

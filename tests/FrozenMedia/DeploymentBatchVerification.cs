@@ -154,25 +154,6 @@ public static class DeploymentBatchVerification
         }
         cases.Add("committed-reentry-refuses-registration-target-drift-with-unchanged-plan-fingerprint");
 
-        // Synthetic original journals exercise the actual published batch fence.
-        // Never write HKLM, the protected machine store or an installation record.
-        var journal = Path.Combine(evidence, "synthetic-original-operation.json");
-        DeploymentBatch.RequireUnsubmittedOperation(journal);
-        Check(!File.Exists(journal), "Readonly check created an operation");
-        foreach (var state in new[] { "Prepared", "ReadyToCommit", "Unknown", "Failed", "Completed" })
-        {
-            File.WriteAllText(journal, Wire.Encode(new { Status = state, original.OperationId })); var hash = Wire.FileHash(journal);
-            for (var retry = 0; retry < 2; retry++)
-            {
-                var refused = false;
-                try { DeploymentBatch.RequireUnsubmittedOperation(journal); } catch (IOException) { refused = true; }
-                Check(refused && Wire.FileHash(journal) == hash, state + ": original operation was reused or overwritten");
-            }
-        }
-        File.WriteAllText(journal, "{\"Status\":"); var partialHash = Wire.FileHash(journal); var partialRefused = false;
-        try { DeploymentBatch.RequireUnsubmittedOperation(journal); } catch (IOException) { partialRefused = true; }
-        Check(partialRefused && Wire.FileHash(journal) == partialHash, "Partial original journal was treated as permission to retry");
-        cases.Add("original-prepared-ready-unknown-failed-completed-journals-all-fence-retries");
         Check(Wire.FileHash(planFile) == planHash && Wire.FileHash(receiptFile) == receiptHash, "Original plan/receipt changed after failures");
         Check(Invoke("restored-preflight", planFile, 0)["Status"]!.GetValue<string>() == "PreflightPassed", "Restored unchanged inputs did not recover");
         cases.Add("restored-inputs-repreflight-with-original-identity");
@@ -188,7 +169,7 @@ public static class DeploymentBatchVerification
             Installation = "NOT_RUN",
             MachineRegistrationMutation = "NOT_RUN",
             Equipment = "NOT_RUN",
-            Scope = "Readonly actual batch entry and synthetic journal fence; not a deployment success"
+            Scope = "Read-only batch entry and exact committed-registration identity checks"
         }));
         Console.WriteLine("PASS deployment batch identity, integrity, unsupported input refusal, original receipt and original-operation fences (" + cases.Count + " cases); no installation/device startup");
     }

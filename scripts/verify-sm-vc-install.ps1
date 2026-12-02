@@ -15,7 +15,7 @@ $verificationRoot = 'D:/sm-vc-acceptance'
 $evidence = Join-Path $verificationRoot 'evidence'
 $inputRoot = Join-Path $verificationRoot 'redist'
 New-Item -ItemType Directory -Path $evidence,$inputRoot | Out-Null
-# Quiet deployment only writes a receipt under administrator-controlled ancestors.
+# Keep the quiet deployment result under administrator-controlled ancestors.
 $administrators = [Security.Principal.SecurityIdentifier]::new('S-1-5-32-544')
 $system = [Security.Principal.SecurityIdentifier]::new('S-1-5-18')
 $protected = [Security.AccessControl.DirectorySecurity]::new()
@@ -79,18 +79,19 @@ Write-Output "PASS baseline: VC++ 2010 absent; exact packaged VC90 activation=$a
 $installer = (Get-ChildItem -LiteralPath "$verificationRoot/installer" -File -Filter '*.exe' | Select-Object -First 1).FullName
 function Install-Verification([string]$name, [string]$vc90, [string]$vc100, [string[]]$extra) {
     $id = [Guid]::NewGuid().ToString('N')
-    $installerArguments = @('/quiet', '/norestart', "/operationid=$id", "/dataroot=$verificationRoot/data", "/log=$evidence/$name.jsonl") + $extra
+    $log = "$evidence/$name.jsonl"
+    $installerArguments = @('/quiet', '/norestart', "/operationid=$id", "/dataroot=$verificationRoot/data", "/log=$log") + $extra
     $process = Start-Process -FilePath $installer -ArgumentList $installerArguments -PassThru -Wait -WindowStyle Hidden
-    $receipt = "D:/ImporterPc/Machine/deployments/sportmaster.setup-$id.json"
-    if (Test-Path -LiteralPath $receipt) { Copy-Item -LiteralPath $receipt -Destination "$evidence/$name-receipt.json" }
     if ($process.ExitCode -ne 0) {
-        if (Test-Path -LiteralPath "$evidence/$name.jsonl") { Get-Content -LiteralPath "$evidence/$name.jsonl" -Tail 8 }
+        if (Test-Path -LiteralPath $log) { Get-Content -LiteralPath $log -Tail 8 }
         throw "$name installer failed with exit code $($process.ExitCode)"
     }
-    $proof = Get-Content -LiteralPath $receipt -Raw | ConvertFrom-Json
+    $summary = Get-Content -LiteralPath $log -Raw | ConvertFrom-Json
+    $proof = $summary.Result
     $vc90Status = ($proof.CameraRuntime | Where-Object Package -EQ 'Visual C++ 2008 SP1 x64').Status
     $vc100Status = ($proof.CameraRuntime | Where-Object Package -EQ 'Visual C++ 2010 SP1 x64').Status
-    if ($proof.Status -ne 'Completed' -or $proof.BusinessStarted -or $proof.CameraRuntime.Count -ne 2 -or
+    if ($summary.OperationId -ne $id -or $summary.ExitCode -ne 0 -or $summary.BusinessStarted -ne $false -or
+        $proof.Status -ne 'Completed' -or $proof.CameraRuntime.Count -ne 2 -or
         $vc90Status -ne $vc90 -or $vc100Status -ne $vc100) {
         throw "$name reported unexpected results: VC++ 2008=$vc90Status, VC++ 2010=$vc100Status"
     }
@@ -280,8 +281,21 @@ try {
     if ($LASTEXITCODE) { Get-Content "$evidence/build-previous-installer.log" -Tail 20; throw 'Previous installer build failed' }
 } finally { Pop-Location }
 $previousInstaller = (Get-ChildItem -LiteralPath "$verificationRoot/previous-installer" -File -Filter '*.exe' | Select-Object -First 1).FullName
-$previousProcess = Start-Process -FilePath $previousInstaller -ArgumentList @('/quiet','/norestart',"/operationid=$([Guid]::NewGuid().ToString('N'))","/log=$testArea/DeploymentLogs/previous-install.jsonl") -PassThru -Wait -WindowStyle Hidden
-if ($previousProcess.ExitCode) { throw "Previous test installation failed: $($previousProcess.ExitCode)" }
+$previousOperation = [Guid]::NewGuid().ToString('N')
+$previousLog = "$testArea/DeploymentLogs/previous-install.jsonl"
+$previousError = "$evidence/previous-install-stderr.log"
+$previousProcess = Start-Process -FilePath $previousInstaller -ArgumentList @('/quiet', '/norestart', "/operationid=$previousOperation", "/log=$previousLog") -PassThru -Wait -WindowStyle Hidden -RedirectStandardError $previousError
+if (Test-Path -LiteralPath $previousLog) { Copy-Item -LiteralPath $previousLog -Destination "$evidence/previous-install.jsonl" }
+if ($previousProcess.ExitCode) {
+    if (Test-Path -LiteralPath $previousLog) { Get-Content -LiteralPath $previousLog -Tail 12 }
+    Get-Content -LiteralPath $previousError -Tail 12
+    $legacyRegistration = 'D:/ImporterPcTest/Machine/deployments'
+    if (Test-Path -LiteralPath $legacyRegistration) {
+        Get-ChildItem -LiteralPath $legacyRegistration -File -Filter "*$previousOperation*" |
+            Copy-Item -Destination $evidence
+    }
+    throw "Previous test installation failed: $($previousProcess.ExitCode)"
+}
 $menuLink = Join-Path ([Environment]::GetFolderPath('CommonPrograms')) '菜鸟供包台（测试）/供包运维工具（测试）.lnk'
 function Read-OperationsLink {
     if (!(Test-Path -LiteralPath $menuLink)) { throw 'Installed operations menu link missing' }

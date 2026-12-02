@@ -16,7 +16,7 @@ static class OperatorAdministration
     { try { await action(); throw new Exception("Expected rejection: " + message); } catch (T) { Check(true, message); } }
     public static async Task Run(string workspace, string root)
     {
-        await DelegatedOperationLifetime(Path.Combine(root, "operation-lifetime"));
+        await ManagementSessionLifetime(Path.Combine(root, "session-lifetime"));
         var data = Path.Combine(root, "admin-log-data"); var admin = LocalManagementMode.ForRoot(data);
         var password = "Synthetic-" + Guid.NewGuid().ToString("N");
         var simpleRoot = Path.Combine(root, "five-character-mode"); var simple = new LocalManagementMode(simpleRoot);
@@ -25,21 +25,14 @@ static class OperatorAdministration
         Check(!simple.Status().Configured, "rejected new passwords leave the original unconfigured state");
         simple.ConfigurePassword("11111"); Check(simple.Enter("11111"), "five repeated numeric characters can configure and enter the real management authority");
         var simpleGrant = simple.Require();
-        await Reject<InvalidDataException>(() => Task.Run(() => simple.ChangePassword("1234")), "changing to fewer than five characters is rejected by the same service policy");
+        await Reject<InvalidDataException>(() => Task.Run(() => simple.ChangePassword("1234")), "changing to fewer than five characters is rejected by the same password policy");
         Check(simple.Status().Authorized && !simpleGrant.IsCancellationRequested, "rejected password replacement preserves the current grant and credential");
-        var tokenField = typeof(LocalManagementMode).GetField("sessionSecret", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!;
-        var originalToken = (string)tokenField.GetValue(simple)!;
-        var originalStatus = simple.Status();
-        Check(!simple.ObserveRemoteStatus(originalToken, null).Authorized && !simpleGrant.IsCancellationRequested && (string)tokenField.GetValue(simple)! == originalToken,
-            "transport failure denies the observation without erasing the active password token");
-        Check(simple.ObserveRemoteStatus(originalToken, originalStatus).Authorized,
-            "next confirmed status recovers the same password grant without another password entry");
-        simple.Enter("11111"); var replacementGrant = simple.Require(); var replacementToken = (string)tokenField.GetValue(simple)!;
-        Check(simple.ObserveRemoteStatus(originalToken, new(false, false, null)).Authorized && !replacementGrant.IsCancellationRequested && (string)tokenField.GetValue(simple)! == replacementToken,
-            "late status for an older token cannot revoke a newly entered password grant");
-        Check(!simple.ObserveRemoteStatus(replacementToken, new(true, false, null)).Authorized && replacementGrant.IsCancellationRequested,
-            "confirmed rejection of the current token still revokes management authority");
-        simple.Enter("11111");
+        var originalSession = simple.Status().SessionId!;
+        Check(simple.Enter("11111") && simpleGrant.IsCancellationRequested, "entering again revokes the previous session");
+        using (LocalManagementMode.BindCommandSession(originalSession))
+            await Reject<UnauthorizedAccessException>(() => Task.Run(() => simple.Require()), "old commands cannot use the replacement grant");
+        simple.Exit(originalSession);
+        Check(simple.Status().Authorized, "closing an old window preserves the replacement grant");
         var currentGrant = simple.Require(); Check(!currentGrant.IsCancellationRequested, "the password replacement begins with a live current grant");
         simple.ChangePassword("22222");
         Check(currentGrant.IsCancellationRequested && !simple.Status().Authorized && !simple.Enter("11111") && simple.Enter("22222"), "five-digit replacement revokes the actual current authorization and authenticates only the new password");
@@ -54,19 +47,12 @@ static class OperatorAdministration
         Check(new LocalManagementMode(missingRoot).Status() is { Configured: false, Authorized: false, Available: false, HasUnsupportedCredentials: true }, "configured-mode marker exposes unavailable status and prevents setup");
         await Reject<InvalidDataException>(() => Task.Run(() => new LocalManagementMode(missingRoot).ConfigurePassword(password)), "missing configured mode credentials cannot be silently replaced");
         for (var i = 0; i < 5; i++) Check(!admin.Enter("wrong"), "invalid credential grants no session " + i);
-        await Reject<UnauthorizedAccessException>(() => Task.Run(() => new LocalManagementMode(data).Enter(password)), "persisted login lockout survives a new authenticator");
+        await Reject<UnauthorizedAccessException>(() => Task.Run(() => admin.Enter(password)), "repeated incorrect passwords lock this authenticator");
         // A separate store verifies the remaining session cases without bypassing lockout.
         data = Path.Combine(root, "runtime-admin-data"); admin = LocalManagementMode.ForRoot(data); admin.ConfigurePassword(password); Check(admin.Enter(password), "real password hash authentication succeeds");
-        var delegated = admin.Delegate(new string('A', 64)); var helper = new LocalManagementMode(data);
-        await Reject<UnauthorizedAccessException>(() => Task.Run(() => helper.ValidateDelegation(delegated with { RequestHash = new string('B', 64) }, new string('B', 64), true)), "a copied helper ticket cannot change its server-bound request hash");
-        await Reject<UnauthorizedAccessException>(() => Task.Run(() => helper.ValidateDelegation(delegated with { ExpiresAt = delegated.ExpiresAt.AddMinutes(5) }, new string('A', 64), true)), "a helper ticket cannot extend its server-bound expiry");
-        await Reject<UnauthorizedAccessException>(() => Task.Run(() => helper.ValidateDelegation(delegated with { Id = Wire.Id() }, new string('A', 64), true)), "a helper ticket cannot mint another one-use authorization");
-        await Reject<UnauthorizedAccessException>(() => Task.Run(() => helper.ValidateDelegation(delegated with { SessionId = Wire.Id() }, new string('A', 64), true)), "helper proof cannot borrow or forge a different management-mode session");
-        helper.ValidateDelegation(delegated, new string('A', 64), true);
-        await Reject<UnauthorizedAccessException>(() => Task.Run(() => helper.ValidateDelegation(delegated, new string('A', 64), true)), "elevated helper delegation is single-use rather than Windows-only authorization");
-        await Reject<UnauthorizedAccessException>(() => Task.Run(() => helper.ValidateDelegation(delegated, new string('B', 64), false)), "helper authorization is bound to the exact original maintenance request");
+        var independent = new LocalManagementMode(data);
+        Check(independent.Status().Configured && !independent.Status().Authorized, "a separate authenticator reads the password file without inheriting the grant");
         var grant = admin.Require(); admin.ChangePassword(password + "-2"); Check(grant.IsCancellationRequested && !admin.Status().Authorized, "changing the one mode password immediately revokes pending tasks and the original mode");
-        await Reject<UnauthorizedAccessException>(() => Task.Run(() => helper.ValidateDelegation(delegated, new string('A', 64), false)), "password replacement invalidates already-issued helper delegation");
         Check(!admin.Enter(password) && admin.Enter(password + "-2"), "old password stops working and the replacement re-enters management mode without a username");
         admin.ChangePassword(password); Check(admin.Enter(password), "one management password is changed only from an active mode");
         Check(typeof(IManagementMode).GetMethod("EnterManagementModeAsync")!.GetParameters().Length == 1 && !typeof(IManagementMode).GetMethods().Any(m => m.Name.Contains("Accounts")), "normal management mode API has one password and no account enumeration or maintenance");
@@ -241,49 +227,29 @@ static class OperatorAdministration
         Check(reader.OpenSources == 0, "failed new query retires its unpublished selection and all source handles");
     }
 
-    internal static async Task DelegatedOperationLifetime(string root)
+    internal static async Task ManagementSessionLifetime(string root)
     {
         var now = DateTimeOffset.UtcNow; var originalNow = now;
         var mode = new LocalManagementMode(root) { Clock = () => now };
-        var helper = new LocalManagementMode(root) { Clock = () => now };
         await Reject<UnauthorizedAccessException>(() => Task.Run(mode.Renew), "renewal requires password authentication");
         var password = "Synthetic-" + Wire.Id(); mode.ConfigurePassword(password); Check(mode.Enter(password), "operation lifetime uses the real mode credential and controllable clock");
         var session = mode.Status();
         var enteredAt = mode.Evidence!.EnteredAt;
         var authority = mode.Require();
         Check(session.ExpiresAt == originalNow.AddMinutes(60), "password authentication grants 60 minutes");
-        var hash = new string('D', 64);
-        var operation = mode.DelegateOperation(hash, TimeSpan.FromMinutes(10));
-        var ordinary = mode.Delegate(hash); var notAdmitted = mode.DelegateOperation(hash, TimeSpan.FromMinutes(10));
-        helper.ValidateDelegation(operation, hash, true); helper.ValidateDelegation(ordinary, hash, true);
-        now = now.AddMinutes(3); helper.ValidateDelegation(operation, hash, false);
-        Check(true, "consumed operation reauthorizes beyond two-minute admission while the original session remains live");
-        await Reject<UnauthorizedAccessException>(() => Task.Run(() => helper.ValidateDelegation(ordinary, hash, false)), "ordinary delegation keeps its original two-minute limit");
-        await Reject<UnauthorizedAccessException>(() => Task.Run(() => helper.ValidateDelegation(notAdmitted, hash, true)), "expired admission cannot start a long operation");
-        await Reject<UnauthorizedAccessException>(() => Task.Run(() => helper.ValidateDelegation(operation, new string('E', 64), false)), "long operation cannot switch its fixed request");
-        await Reject<UnauthorizedAccessException>(() => Task.Run(() => helper.ValidateDelegation(operation, hash, true)), "consumed long operation cannot start a second helper");
-        now = now.AddMinutes(8);
-        await Reject<UnauthorizedAccessException>(() => Task.Run(() => helper.ValidateDelegation(operation, hash, false)), "operation absolute budget expires before a still-live session");
-        var sessionBound = mode.DelegateOperation(hash, TimeSpan.FromHours(2)); helper.ValidateDelegation(sessionBound, hash, true);
+        now = now.AddMinutes(10);
         var renewed = mode.Renew();
         Check(renewed.SessionId == session.SessionId && renewed.ExpiresAt == now.AddMinutes(60)
             && mode.Evidence?.EnteredAt == enteredAt && !authority.IsCancellationRequested,
             "early renewal keeps the original session and extends its deadline by 60 minutes");
         now = originalNow.AddMinutes(60);
-        await Reject<UnauthorizedAccessException>(() => Task.Run(() => helper.ValidateDelegation(sessionBound, hash, false)), "a long operation's original session deadline survives renewal unchanged");
-        Check(mode.Status().Authorized, "old operation expires while the renewed session remains active");
+        Check(mode.Status().Authorized, "the renewed session remains active past the original deadline");
         now = renewed.ExpiresAt!.Value;
         await Reject<UnauthorizedAccessException>(() => Task.Run(mode.Renew), "renewal cannot revive an expired session");
         Check(!mode.Status().Authorized && mode.Enter(password), "fresh explicit mode authentication is required after expiry");
-        var exited = mode.DelegateOperation(hash, TimeSpan.FromHours(2)); helper.ValidateDelegation(exited, hash, true); mode.Exit();
-        await Reject<UnauthorizedAccessException>(() => Task.Run(() => helper.ValidateDelegation(exited, hash, false)), "explicit mode exit revokes an admitted long operation");
-        Check(mode.Enter(password), "mode can be explicitly reentered after operation revocation");
-        var replaced = mode.DelegateOperation(hash, TimeSpan.FromHours(2)); helper.ValidateDelegation(replaced, hash, true); mode.ChangePassword(password + "-new");
-        await Reject<UnauthorizedAccessException>(() => Task.Run(() => helper.ValidateDelegation(replaced, hash, false)), "password replacement revokes operation continuation");
-        Check(mode.Enter(password + "-new"), "only current password can issue subsequent operation authorization");
-        foreach (var invalid in new[] { TimeSpan.Zero, TimeSpan.FromMilliseconds(1), TimeSpan.FromHours(3) })
-            await Reject<InvalidDataException>(() => Task.Run(() => mode.DelegateOperation(hash, invalid)), "invalid or excessive continuation budget rejected");
+        var active = mode.Require();
         mode.Exit();
+        Check(active.IsCancellationRequested && !mode.Status().Authorized, "explicit exit revokes the process-local grant");
     }
     sealed class NoQueryFactory(BusinessLaunch launch) : IParcelCapabilityFactory
     {

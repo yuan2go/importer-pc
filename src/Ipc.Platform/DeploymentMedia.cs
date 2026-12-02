@@ -6,6 +6,8 @@ public sealed record DeploymentLocation(string ApplicationId, string SourceCommi
 {
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public DesktopRecoveryOptions? Recovery { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? InstallationOperationId { get; init; }
     public string? MaintenanceRoot { get; init; }
     public string? InventoryFile { get; init; }
     public string? InventorySha256 { get; init; }

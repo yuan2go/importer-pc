@@ -28,7 +28,8 @@ public static partial class WindowsDeploymentSetup
 {
     static string RestoreIntentFile(string application, string operation)
     {
-        _ = RollbackFile(application, operation);
+        if (!ExtensionSchema.IsId(application) || !Guid.TryParseExact(operation, "N", out var parsed) || parsed == Guid.Empty || parsed.ToString("N") != operation)
+            throw new InvalidDataException("恢复登记标识无效。");
         return Path.Combine(MachineRoot, "deployments", application + ".restore-" + operation + ".json");
     }
 

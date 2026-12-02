@@ -24,11 +24,19 @@ static partial class Program
 
     static async Task AssertSinglePreferenceToast(StationSettingsWindow station, WorkstationToastHost toast)
     {
-        await AwaitUi(() => toast.IsVisible &&
-            ById<TextBlock>(toast, "Workstation.ToastMessage").Text == UiText.Get("Settings.LocalPreferencesApplied"));
-        if (((TextBlock)station.FindName("SettingsFeedback")).Text.Length != 0 ||
-            !ReferenceEquals(((Border)toast.FindName("Toast")).Style, toast.FindResource("StatusPillSuccess")))
-            throw new InvalidOperationException("A successful local preference save must show the success toast and leave the footer empty.");
+        var message = ById<TextBlock>(toast, "Workstation.ToastMessage");
+        var feedback = (TextBlock)station.FindName("SettingsFeedback");
+        var border = (Border)toast.FindName("Toast");
+        bool HasSuccessStyle() => ReferenceEquals(border.Style, toast.FindResource("StatusPillSuccess"));
+        try
+        {
+            await AwaitUi(() => toast.IsVisible && message.Text == UiText.Get("Settings.LocalPreferencesApplied") &&
+                feedback.Text.Length == 0 && HasSuccessStyle());
+        }
+        catch (TimeoutException error)
+        {
+            throw new InvalidOperationException($"A successful local preference save must show the success toast and leave the footer empty. Footer='{feedback.Text}', toast='{message.Text}', success style={HasSuccessStyle()}.", error);
+        }
     }
 
     static async Task SmokeScreenshots(string root, string evidence, List<string> lines)
@@ -167,12 +175,10 @@ static partial class Program
         {
             Window = new(new BusinessLaunch(isolatedWork, isolatedWork, null, null), (_, _) => Task.FromResult(media),
                 initialLanguage: "ru-RU");
-            // Retain the real media inspection and rendering. Isolate live installation and continuation probes.
+            // Retain the real media inspection and rendering. Isolate live installation lookup.
             const BindingFlags instance = BindingFlags.Instance | BindingFlags.NonPublic;
             typeof(Ipc.Desktop.StartupSetupWindow).GetProperty("CurrentInstallation", instance)!
                 .SetValue(Window, (Func<string, DeploymentLocation?>)(_ => null));
-            typeof(Ipc.Desktop.StartupSetupWindow).GetProperty("DiscoverInstallation", instance)!
-                .SetValue(Window, (Func<string, string, InstallationContinuation?>)((_, _) => null));
         }
 
         public void Dispose() => Window.Close();

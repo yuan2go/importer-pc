@@ -36,7 +36,6 @@ public sealed class PlatformRegression : CoreRegression
     [TestCategory("Core")]
     [TestCategory("Platform")]
     [DataRow("--runtime-identity-boundary")]
-    [DataRow("--maintenance-launch-fence")]
     [DataRow("--platform-custody-isolation")]
     [DataRow("--parameter-refactor")]
     [DataRow("--industrial-recovery")]

@@ -139,7 +139,7 @@
     <sys:String x:Key="Setup.CameraRuntime" xml:space="preserve">正在检查并补齐相机运行库</sys:String>
     <sys:String x:Key="Setup.PreparingData" xml:space="preserve">正在准备配置与数据目录</sys:String>
     <sys:String x:Key="Setup.InstallingComponents" xml:space="preserve">正在安装已核验组件</sys:String>
-    <sys:String x:Key="Setup.ManagementService" xml:space="preserve">正在登记管理授权服务</sys:String>
+    <sys:String x:Key="Setup.ManagementCredentials" xml:space="preserve">正在准备管理密码存储…</sys:String>
     <sys:String x:Key="Setup.Committing" xml:space="preserve">正在提交安装登记</sys:String>
     <sys:String x:Key="Setup.CreatingShortcuts" xml:space="preserve">正在创建所选快捷方式</sys:String>
     <sys:String x:Key="Setup.Registering" xml:space="preserve">正在登记 Windows 程序入口</sys:String>
@@ -1906,7 +1906,7 @@
   <sys:String x:Key="Maintenance.DataDirectory" xml:space="preserve">数据目录</sys:String>
   <sys:String x:Key="Maintenance.ActionUnavailable" xml:space="preserve">当前无法执行此操作。请先检查原配置或原操作结果。</sys:String>
   <sys:String x:Key="Maintenance.RollbackHelp" xml:space="preserve">回退只切换程序，保留业务库、配置和原请求。</sys:String>
-  <sys:String x:Key="Maintenance.RollbackReady" xml:space="preserve">已选择默认备份位置。检查通过后可回退。</sys:String>
+  <sys:String x:Key="Maintenance.RollbackReady" xml:space="preserve">确认后切换到上一程序版本。</sys:String>
   <sys:String x:Key="Maintenance.CheckRollback" xml:space="preserve">检查回退条件</sys:String>
   <sys:String x:Key="Ops.ReviewLeftTitle" xml:space="preserve">核对左位未决请求</sys:String>
   <sys:String x:Key="Ops.ReviewRightTitle" xml:space="preserve">核对右位未决请求</sys:String>
@@ -2064,7 +2064,6 @@
 {0}
 本次检查：
 {1}</sys:String>
-  <sys:String x:Key="Management.RecoveryCanRetry" xml:space="preserve">上次重置未完成，可以重新发起。</sys:String>
   <sys:String x:Key="Management.LogAccessEnded" xml:space="preserve">管理授权已结束，请重新解锁后查看日志。</sys:String>
   <sys:String x:Key="Settings.PackageHashInvalid" xml:space="preserve">请填写 64 位十六进制的包 SHA256。</sys:String>
   <sys:String x:Key="Settings.DiscardWindowChanges" xml:space="preserve">有 {0} 个窗口包含未保存的更改。是否放弃更改并继续？</sys:String>
@@ -2094,4 +2093,10 @@
   <sys:String x:Key="Param.StorageSchedule" xml:space="preserve">自动清理时间</sys:String>
   <sys:String x:Key="Param.StorageTimeZoneHint" xml:space="preserve">只用于安排每日清理，不改变业务时间或当前班次。</sys:String>
   <sys:String x:Key="Param.StorageHourHint" xml:space="preserve">默认3时，0～23时；当前时区下每日检查，条件不满足不强制清理。</sys:String>
+  <sys:String x:Key="Maintenance.RollbackBuilds" xml:space="preserve">当前构建 {0}。&#10;上一构建 {1}。</sys:String>
+  <sys:String x:Key="Maintenance.RollbackCompleted" xml:space="preserve">已切换到构建 {0}。从开始菜单重新打开供包台。</sys:String>
+  <sys:String x:Key="Maintenance.PasswordRequiredAgain" xml:space="preserve">请重新验证管理密码。</sys:String>
+  <sys:String x:Key="Uninstall.PartialCleanup" xml:space="preserve">部分文件暂未删除。关闭占用它们的程序或重启后重试。</sys:String>
+  <sys:String x:Key="Management.PasswordUnavailable" xml:space="preserve">管理密码存储不可用。</sys:String>
+  <sys:String x:Key="Management.PasswordReadFailed" xml:space="preserve">无法读取本站管理密码，请检查安装目录。</sys:String>
 </ResourceDictionary>

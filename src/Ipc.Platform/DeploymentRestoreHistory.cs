@@ -15,7 +15,8 @@ public static partial class WindowsDeploymentSetup
 {
     static string RestoreCommitFile(string app, string id)
     {
-        _ = RollbackFile(app, id);
+        if (!ExtensionSchema.IsId(app) || !Guid.TryParseExact(id, "N", out var parsed) || parsed == Guid.Empty || parsed.ToString("N") != id)
+            throw new InvalidDataException("恢复登记标识无效。");
         return Path.Combine(MachineRoot, "deployments", app + ".migration-" + id + ".json");
     }
     static DeploymentRestoreCommit ReadRestoreCommit(string app, string id)

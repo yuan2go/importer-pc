@@ -14,10 +14,10 @@ import xml.etree.ElementTree as ET
 ROOT = Path(__file__).resolve().parents[1]
 MODULES = ('Ipc.Platform', 'Ipc.Application.Contracts', 'Ipc.Application.ParcelFlow', 'Ipc.Application.Sportmaster', 'Ipc.Diagnostics')
 REQUIRED_FILES = (
-    'src/Ipc.Platform/LocalManagementMode.PasswordRecovery.cs',
+    'src/Ipc.Platform/LocalManagementMode.cs',
     'src/Ipc.Platform/DeploymentRollback.cs',
-    'src/Ipc.Platform/DeploymentQuietJournal.cs',
-    'src/Ipc.Platform/QuietDeploymentOutput.cs',
+    'src/Ipc.Platform/SafeDirectoryRemover.cs',
+    'src/Ipc.Platform/DesktopRecoverySupervisor.cs',
     'src/Ipc.Application.ParcelFlow/ParcelRuntime.cs',
     'src/Ipc.Application.ParcelFlow/StationDiagnosticPackage.cs',
     'src/Ipc.Diagnostics/SoftwareLogReader.cs',

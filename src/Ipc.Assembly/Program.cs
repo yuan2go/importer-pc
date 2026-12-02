@@ -1,7 +1,6 @@
 using Ipc.Platform;
 using Ipc.Assembly;
 
-if (ManagementModeBroker.HandleService(args)) return;
 
 if (DeploymentBatch.Handle(args)) return;
 if (ParcelStartupServices.Handle(args)) return;

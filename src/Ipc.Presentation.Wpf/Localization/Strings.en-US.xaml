@@ -139,7 +139,7 @@ Original operation: </sys:String>
     <sys:String x:Key="Setup.CameraRuntime" xml:space="preserve">Checking and installing camera runtime files</sys:String>
     <sys:String x:Key="Setup.PreparingData" xml:space="preserve">Preparing settings and data folders</sys:String>
     <sys:String x:Key="Setup.InstallingComponents" xml:space="preserve">Installing verified components</sys:String>
-    <sys:String x:Key="Setup.ManagementService" xml:space="preserve">Registering the management service</sys:String>
+    <sys:String x:Key="Setup.ManagementCredentials" xml:space="preserve">Preparing management password storage…</sys:String>
     <sys:String x:Key="Setup.Committing" xml:space="preserve">Saving the installation record</sys:String>
     <sys:String x:Key="Setup.CreatingShortcuts" xml:space="preserve">Creating selected shortcuts</sys:String>
     <sys:String x:Key="Setup.Registering" xml:space="preserve">Registering the app in Windows</sys:String>
@@ -1906,7 +1906,7 @@ Startup configuration · {3}</sys:String>
   <sys:String x:Key="Maintenance.DataDirectory" xml:space="preserve">Data folder</sys:String>
   <sys:String x:Key="Maintenance.ActionUnavailable" xml:space="preserve">This action is unavailable. First check the configuration or the previous operation result.</sys:String>
   <sys:String x:Key="Maintenance.RollbackHelp" xml:space="preserve">Switch the program version and keep the database, configuration, and original requests.</sys:String>
-  <sys:String x:Key="Maintenance.RollbackReady" xml:space="preserve">A default backup destination is selected. Review the previous release to proceed.</sys:String>
+  <sys:String x:Key="Maintenance.RollbackReady" xml:space="preserve">Confirm to switch to the previous release.</sys:String>
   <sys:String x:Key="Maintenance.CheckRollback" xml:space="preserve">Check rollback readiness</sys:String>
   <sys:String x:Key="Ops.ReviewLeftTitle" xml:space="preserve">Review the unresolved left-lane request</sys:String>
   <sys:String x:Key="Ops.ReviewRightTitle" xml:space="preserve">Review the unresolved right-lane request</sys:String>
@@ -2064,7 +2064,6 @@ Source evidence: {3}</sys:String>
 {0}
 Current check:
 {1}</sys:String>
-  <sys:String x:Key="Management.RecoveryCanRetry" xml:space="preserve">The previous reset did not complete. You can start a new one.</sys:String>
   <sys:String x:Key="Management.LogAccessEnded" xml:space="preserve">Management access has ended. Unlock it to view logs.</sys:String>
   <sys:String x:Key="Settings.PackageHashInvalid" xml:space="preserve">Enter the 64-character hexadecimal package SHA256.</sys:String>
   <sys:String x:Key="Settings.DiscardWindowChanges" xml:space="preserve">Unsaved changes in {0} window(s). Discard the changes and continue?</sys:String>
@@ -2094,4 +2093,10 @@ Current check:
   <sys:String x:Key="Param.StorageSchedule" xml:space="preserve">Daily cleanup schedule</sys:String>
   <sys:String x:Key="Param.StorageTimeZoneHint" xml:space="preserve">Schedules daily cleanup without changing shift times.</sys:String>
   <sys:String x:Key="Param.StorageHourHint" xml:space="preserve">Default 03:00. Range 0–23 hours in the selected time zone.</sys:String>
+  <sys:String x:Key="Maintenance.RollbackBuilds" xml:space="preserve">Current build {0}.&#10;Previous build {1}.</sys:String>
+  <sys:String x:Key="Maintenance.RollbackCompleted" xml:space="preserve">Switched to build {0}. Open the workstation from the Start menu.</sys:String>
+  <sys:String x:Key="Maintenance.PasswordRequiredAgain" xml:space="preserve">Verify the management password again.</sys:String>
+  <sys:String x:Key="Uninstall.PartialCleanup" xml:space="preserve">Some files remain. Close any programs using them or restart Windows, then try again.</sys:String>
+  <sys:String x:Key="Management.PasswordUnavailable" xml:space="preserve">Management password storage is unavailable.</sys:String>
+  <sys:String x:Key="Management.PasswordReadFailed" xml:space="preserve">The station password could not be read. Check the installation directory.</sys:String>
 </ResourceDictionary>

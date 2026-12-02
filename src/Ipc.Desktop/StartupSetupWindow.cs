@@ -21,9 +21,7 @@ public sealed class StartupSetupWindow : StartupWorkflowWindow
         Path.Combine(location.ReleaseRoot, "desktop", InstallationIdentity.DesktopExecutable), ["--after-install"], location.ReleaseRoot);
     internal Func<DeploymentMedia, string, string, string, string?, string[], bool, string?, CancellationToken, WindowsDeploymentRequest> Review { get; set; } = ParcelStartupServices.Review;
     internal Func<WindowsDeploymentRequest, IProgress<WindowsInstallationStage>, IProgress<MaintenanceProgress>, CancellationToken, Task<DeploymentLocation>> Install { get; set; } = ParcelStartupServices.InstallWithPreflightAsync;
-    internal Func<WindowsDeploymentRequest, InstallationInspection> InspectInstallation { get; set; } = ParcelStartupServices.InspectInstallation;
-    internal Func<string, string, InstallationContinuation?> DiscoverInstallation { get; set; } = WindowsDeploymentSetup.DiscoverInstallation;
-    internal Func<WindowsDeploymentRequest, IProgress<MaintenanceProgress>, CancellationToken, Task<InstallationInspection>> ConcludeInstallation { get; set; }
+    internal Func<WindowsDeploymentRequest, DeploymentLocation?> ReadInstalledResult { get; set; } = WindowsDeploymentSetup.ReadInstalledResult;
     internal Func<WindowsDeploymentRequest, IProgress<MaintenanceProgress>, CancellationToken, Task> RepairRegistration { get; set; } = (request, progress, token) =>
         ParcelStartupServices.RepairRegistrationAsync(Wire.FileHash(WindowsDeploymentSetup.Registration(request.ApplicationId)), request, progress, token);
     readonly Func<IProgress<InstallationPreparationProgress>, CancellationToken, Task<string>>? prepareMedia;
@@ -58,23 +56,15 @@ public sealed class StartupSetupWindow : StartupWorkflowWindow
     int step;
     string installationKind = UiText.Get("Setup.Install");
     double optionsHeight = 560;
-    readonly Button next, back, records, cancel, inspect, resumeRemoval, repairCommitted, concludeUncommitted, reviewAgain;
+    readonly Button next, back, records, cancel, inspect, resumeRemoval, repairCommitted;
     readonly string? initialLanguage;
     bool languageApplied;
     string? languageWarning;
-    bool reopenedInstallation;
-    InstallationInspection? originalInspection;
     public StartupSetupWindow(BusinessLaunch launch, Func<IProgress<InstallationPreparationProgress>, CancellationToken, Task<string>>? prepareMedia = null, string? businessVersion = null, string? initialLanguage = null) : base(UiText.Get("Setup.TitlePrefix") + InstallationIdentity.DisplayName, installation: true, applicationId: Ipc.Assembly.ParcelStartupServices.ApplicationId)
     {
         deploymentProfile = ProductDeploymentCatalog.Require(ApplicationId);
         this.prepareMedia = prepareMedia;
         this.initialLanguage = initialLanguage;
-        ConcludeInstallation = (request, progress, token) => ParcelStartupServices.ContinueInstallationAsync(media ?? throw new InvalidOperationException(UiText.Get("Setup.MediaRequired")), request, false, progress, token);
-        if (deploymentProfile.UsesInstallationContinuation) RepairRegistration = async (request, progress, token) =>
-        {
-            var result = await ParcelStartupServices.ContinueInstallationAsync(media ?? throw new InvalidOperationException(UiText.Get("Setup.MediaRequired")), request, true, progress, token);
-            if (result.Status != "Completed") throw new InstallationOutcomeUnknownException(result.Detail);
-        };
         if (businessVersion is not null) { VersionLabel.Text = UiText.Get("Setup.VersionPrefix") + BusinessDesktopCatalog.For(ApplicationId).InstallerVersionPrefix + "V" + businessVersion + UiText.Get("Setup.VersionSuffix"); VersionLabel.Visibility = Visibility.Visible; }
         back = Action(UiText.Get("Common.Back"), () =>
         {
@@ -88,31 +78,13 @@ public sealed class StartupSetupWindow : StartupWorkflowWindow
         inspect = Action(UiText.Get("Setup.ViewResult"), InspectOriginal, readOnly: true);
         repairCommitted = Action(UiText.Get("Setup.RepairRegistration"), async () =>
         {
-            if (reviewed is null || originalInspection?.Status != "CommittedNeedsSystemRepair") return;
-            var current = await Task.Run(() => InspectInstallation(reviewed));
-            if (current.Status != "CommittedNeedsSystemRepair" || current.Location is null) throw new InvalidOperationException(UiText.Get("Setup.RegistrationChanged"));
-            ResolveKnownMaintenanceOutcome(); // The read-back above resolved the original committed identity.
-            await RunMaintenance(UiText.Get("Setup.RepairRegistrationDetail") + reviewed.OperationId + UiText.Get("Setup.RepairKeepsData"), (progress, token) => RepairRegistration(reviewed, progress, token));
-            installed = current.Location; outcomeUnknown = false; step = 3; Render();
+            if (reviewed is null || installed is null) return;
+            ResolveKnownMaintenanceOutcome();
+            await RunMaintenance(UiText.Get("Setup.RepairKeepsData"), (progress, token) => RepairRegistration(reviewed, progress, token));
+            outcomeUnknown = false; step = 3; Render();
         }, readOnly: true);
-        concludeUncommitted = Action(UiText.Get("Setup.CloseOriginal"), async () =>
-        {
-            if (reviewed is null || originalInspection?.Status != "NotCommitted") throw new InvalidOperationException(UiText.Get("Setup.CheckOriginalFirst"));
-            var result = await RunMaintenance(UiText.Get("Setup.CloseOriginalDetail") + reviewed.OperationId,
-                (progress, token) => ConcludeInstallation(reviewed, progress, token));
-            if (result.Status != "Failed") throw new InstallationOutcomeUnknownException(UiText.Get("Setup.OriginalStillOpen"));
-            ResolveKnownMaintenanceOutcome(); outcomeUnknown = false; failed = false; reviewed = null; originalInspection = null; step = 1;
-            Render(); Message(UiText.Get("Setup.OriginalClosed"));
-        }, readOnly: true);
-        AutomationProperties.SetAutomationId(concludeUncommitted, "Installation.ConcludeOriginal");
         AutomationProperties.SetAutomationId(repairCommitted, "Installation.RepairOriginal");
         AutomationProperties.SetAutomationId(inspect, "Installation.InspectOriginal");
-        reviewAgain = Action(UiText.Get("Setup.RecheckOptions"), () =>
-        {
-            reopenedInstallation = false; reviewed = null; installed = null; originalInspection = null; step = 1;
-            Render(); return Task.CompletedTask;
-        });
-        AutomationProperties.SetAutomationId(reviewAgain, "Installation.ReviewAgain");
         resumeRemoval = Action(UiText.Get("Setup.UninstallAction"), async () =>
         {
             var current = CurrentInstallation(ParcelStartupServices.ApplicationId);
@@ -223,24 +195,19 @@ public sealed class StartupSetupWindow : StartupWorkflowWindow
         next.Visibility = installing || outcomeUnknown ? Visibility.Collapsed : Visibility.Visible;
         records.Visibility = outcomeUnknown || failed && Directory.Exists(installationRecordDirectory) ? Visibility.Visible : Visibility.Collapsed;
         records.SetResourceReference(StyleProperty, typeof(Button));
-        inspect.SetResourceReference(StyleProperty, outcomeUnknown && originalInspection?.Status is not ("NotCommitted" or "CommittedNeedsSystemRepair") ? "StartupPrimary" : typeof(Button));
+        inspect.SetResourceReference(StyleProperty, outcomeUnknown && installed is null ? "StartupPrimary" : typeof(Button));
         repairCommitted.SetResourceReference(StyleProperty, "StartupPrimary");
-        concludeUncommitted.SetResourceReference(StyleProperty, "StartupPrimary");
         records.IsDefault = false; next.IsDefault = step < 2 && !InlineReviewReady && !outcomeUnknown;
         inspect.Visibility = outcomeUnknown ? Visibility.Visible : Visibility.Collapsed;
-        repairCommitted.Visibility = outcomeUnknown && originalInspection?.Status == "CommittedNeedsSystemRepair" ? Visibility.Visible : Visibility.Collapsed;
-        concludeUncommitted.Visibility = outcomeUnknown && originalInspection?.Status == "NotCommitted" ? Visibility.Visible : Visibility.Collapsed;
-        reviewAgain.Visibility = step == 3 && reopenedInstallation ? Visibility.Visible : Visibility.Collapsed;
-        inspect.IsDefault = outcomeUnknown && originalInspection?.Status is not ("NotCommitted" or "CommittedNeedsSystemRepair");
+        repairCommitted.Visibility = outcomeUnknown && installed is not null ? Visibility.Visible : Visibility.Collapsed;
+        inspect.IsDefault = outcomeUnknown && installed is null;
         resumeRemoval.Visibility = step == 1 && !InlineReviewReady && CurrentInstallation(ApplicationId) is { LifecycleState: not "Installed" } ? Visibility.Visible : Visibility.Collapsed;
         recordFeedback.Text = "";
         recordFeedback.ToolTip = null;
         if (outcomeUnknown)
         {
             Height = Math.Min(520, MaxHeight);
-            Message(originalInspection?.Status == "NotCommitted" ? UiText.Get("Setup.NotCommitted") : originalInspection?.Status == "CommittedNeedsSystemRepair"
-                ? UiText.Get("Setup.RepairOutcomeUnknown")
-                : UiText.Get("Setup.OutcomeUnknown"));
+            Message(UiText.Get(installed is null ? "Setup.OutcomeUnknown" : "Setup.RepairOutcomeUnknown"));
             Note(UiText.Get("Setup.CheckNoReplay"));
             var caution = new TextBlock { Text = UiText.Get("Setup.NoRepeat"), TextWrapping = TextWrapping.Wrap }.Themed(TextBlock.ForegroundProperty, "Warning");
             AutomationProperties.SetLiveSetting(caution, AutomationLiveSetting.Assertive);
@@ -397,7 +364,7 @@ public sealed class StartupSetupWindow : StartupWorkflowWindow
             else Note(needsFirstConfiguration == false ? UiText.Get("Setup.FoundConfig") : configurationMessage.Length > 0 ? configurationMessage : UiText.Get("Setup.FirstConfiguration"));
             var canRun = ParcelStartupServices.IsRuntimeAccount(installed!);
             if (languageWarning is not null) Note(languageWarning);
-            runAfter = new CheckBox { Content = UiText.Get("Setup.OpenAfter"), IsChecked = canRun && !reopenedInstallation, IsEnabled = canRun, MinHeight = 44, VerticalAlignment = VerticalAlignment.Center, Margin = new(0, 16, 12, 0) };
+            runAfter = new CheckBox { Content = UiText.Get("Setup.OpenAfter"), IsChecked = canRun, IsEnabled = canRun, MinHeight = 44, VerticalAlignment = VerticalAlignment.Center, Margin = new(0, 16, 12, 0) };
             AutomationProperties.SetAutomationId(runAfter, "Installation.OpenAfter");
             Actions.Children.Insert(0, runAfter); if (!canRun) Note(UiText.Get("Setup.UseOriginalAccount")); next.Content = UiText.Get("Common.Finish");
         }
@@ -449,7 +416,7 @@ public sealed class StartupSetupWindow : StartupWorkflowWindow
             WindowsInstallationStage.InstallingCameraRuntime => UiText.Get("Setup.CameraRuntime"),
             WindowsInstallationStage.PreparingConfiguration => UiText.Get("Setup.PreparingData"),
             WindowsInstallationStage.InstallingComponents => UiText.Get("Setup.InstallingComponents"),
-            WindowsInstallationStage.RegisteringManagementService => UiText.Get("Setup.ManagementService"),
+            WindowsInstallationStage.PreparingManagementPassword => UiText.Get("Setup.ManagementCredentials"),
             WindowsInstallationStage.CommittingInstallation => UiText.Get("Setup.Committing"),
             WindowsInstallationStage.CreatingShortcuts => UiText.Get("Setup.CreatingShortcuts"),
             WindowsInstallationStage.RegisteringApplication => UiText.Get("Setup.Registering"),
@@ -471,7 +438,7 @@ public sealed class StartupSetupWindow : StartupWorkflowWindow
             installing = false; failed = false; reviewed = null; step = media is null ? 0 : 1;
             Render(); Message(error.Message); return;
         }
-        if (outcomeUnknown && originalInspection?.Status == "CommittedNeedsSystemRepair")
+        if (outcomeUnknown && installed is not null)
         {
             installing = false; failed = false; failureMessage = error.Message;
             Render(); return;
@@ -539,16 +506,10 @@ public sealed class StartupSetupWindow : StartupWorkflowWindow
             media = await Task.Run(() => DeploymentMedia.Inspect(root, ApplicationId));
             VersionLabel.Text = UiText.Get("Setup.VersionPrefix") + BusinessDesktopCatalog.For(ApplicationId).InstallerVersionPrefix + "V" + Wire.Decode<ApplicationRelease>(File.ReadAllText(Path.Combine(media.Root, "desktop", "application-release.json"))).BusinessVersion + UiText.Get("Setup.VersionSuffix");
             VersionLabel.Visibility = Visibility.Visible; newStation = SystemParameterDefaults.InitialStationId; step = 1;
-            if (deploymentProfile.UsesInstallationContinuation)
-            {
-                var original = await Task.Run(() => DiscoverInstallation(ApplicationId, media.SourceCommit));
-                if (original is not null) ApplyOriginal(original);
-            }
             Render();
         }
         else if (step == 1 && !InlineReviewReady)
         {
-            reopenedInstallation = false;
             CaptureInputs(); preflightError = ""; Render(); var current = CurrentInstallation(ApplicationId);
             var selectedAccount = current?.RuntimeAccountSid ?? MachineRuntimePolicy.SharedUsersSid;
             var configPath = current?.ConfigurationDirectory ?? Path.Combine(media!.Root, "app", "config");
@@ -605,34 +566,14 @@ public sealed class StartupSetupWindow : StartupWorkflowWindow
     }
     async Task InspectOriginal()
     {
-        if (!outcomeUnknown) return;
-        if (reviewed is null)
+        if (!outcomeUnknown || reviewed is null) return;
+        installed = await Task.Run(() => ReadInstalledResult(reviewed));
+        if (installed is null)
         {
-            var original = await Task.Run(() => DiscoverInstallation(ApplicationId, media!.SourceCommit));
-            if (original is not null) { ApplyOriginal(original); Render(); }
-            else Message(UiText.Get("Setup.MissingOriginalIdentity"));
-            return;
+            ResolveKnownMaintenanceOutcome(); outcomeUnknown = false; failed = false; reviewed = null; step = 1;
+            Render(); Message(UiText.Get("Setup.VerifyCurrentOptions")); return;
         }
-        var result = await Task.Run(() => InspectInstallation(reviewed));
-        originalInspection = result;
-        if (result.Status == "Completed" && result.Location is { } location)
-        { ResolveKnownMaintenanceOutcome(); installed = location; outcomeUnknown = false; installing = false; step = 3; Render(); }
-        else if (result.Status == "NotCommitted") { ResolveKnownMaintenanceOutcome(); Render(); Message(result.Detail); }
-        else if (result.Status is "Failed" or "Superseded")
-        { ResolveKnownMaintenanceOutcome(); outcomeUnknown = false; reviewed = null; failed = false; step = 1; Render(); Message(result.Detail + UiText.Get("Setup.VerifyCurrentOptions")); }
-        else { Render(); Message(result.Detail + UiText.Get("Setup.LastOperation") + reviewed.OperationId); }
-    }
-    void ApplyOriginal(InstallationContinuation original)
-    {
-        reopenedInstallation = true; reviewed = original.Request; originalInspection = original.Inspection;
-        installationRecordDirectory = Path.GetDirectoryName(original.OperationFile);
-        installationDetails.Clear();
-        installationDetails.Add(original.Inspection.Detail);
-        if (reviewed is not null)
-            installationDetails.Add(UiText.Get("Setup.OriginalOperation") + reviewed.OperationId + UiText.Get("Setup.SourceCommit") + reviewed.SourceCommit + UiText.Get("Setup.ProgramFolderDetails") + reviewed.ProgramRoot + UiText.Get("Setup.DataFolderDetails") + reviewed.DataRoot);
-        if (original.Inspection is { Status: "Completed", Location: { } location })
-        { installed = location; outcomeUnknown = false; step = 3; }
-        else { outcomeUnknown = true; step = 1; }
+        Render();
     }
     void StageOnDispatcher(WindowsInstallationStage value) => Dispatcher.BeginInvoke(() => Stage(value));
 }

@@ -1,4 +1,3 @@
-using System.Reflection;
 using Ipc.Platform;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
@@ -17,23 +16,19 @@ public sealed class ScopedManagementExit
         mode.Exit(current); Assert.IsFalse(mode.Status().Authorized);
     }
     [TestMethod]
-    public void FailedRemoteExitRetainsOriginalTokenForActualRetry()
+    public void ClosingCurrentWindowCancelsWorkUsingThatAuthorization()
     {
-        var mode = new LocalManagementMode(Path.Combine(Path.GetTempPath(), "ipc-settings-offline-" + Wire.Id()));
+        var mode = new LocalManagementMode(Path.Combine(Path.GetTempPath(), "ipc-settings-exit-" + Wire.Id()));
         mode.ConfigurePassword("SYNTHETIC-12345"); Assert.IsTrue(mode.Enter("SYNTHETIC-12345"));
         var original = mode.Status().SessionId!;
-        var token = typeof(LocalManagementMode).GetField("sessionSecret", BindingFlags.NonPublic | BindingFlags.Instance)!;
-        var remote = typeof(LocalManagementMode).GetField("remoteObserved", BindingFlags.NonPublic | BindingFlags.Instance)!;
-        var expected = (string)token.GetValue(mode)!;
-        // Boundary fault: this unique root has no SCM/pipe service. Do not create
-        // or replace the machine service merely to simulate a failed connection.
-        remote.SetValue(mode, true);
-        try
-        {
-            Assert.ThrowsExactly<IOException>(() => mode.Exit(original));
-            Assert.AreEqual(expected, token.GetValue(mode), "A lost revocation reply must retain the original proof, not a new grant.");
-        }
-        finally { remote.SetValue(mode, false); mode.Exit(original); }
+        var cancellation = mode.Require();
+        Assert.IsFalse(cancellation.IsCancellationRequested);
+        mode.Exit(original);
         Assert.IsFalse(mode.Status().Authorized);
+        Assert.IsTrue(cancellation.IsCancellationRequested);
+        Assert.IsTrue(mode.Enter("SYNTHETIC-12345"));
+        mode.Exit(original);
+        Assert.IsFalse(mode.Require().IsCancellationRequested);
+        mode.Exit();
     }
 }

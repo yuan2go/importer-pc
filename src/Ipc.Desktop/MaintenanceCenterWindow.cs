@@ -64,7 +64,7 @@ public sealed class MaintenanceCenterWindow : Window
             })),
             ActionButton("Maintenance.RollbackPrevious", () => WithAuthorization(authority =>
             {
-                new StartupRollbackWindow(authority, SelectedLaunch.DataRoot) { Owner = this }.ShowDialog();
+                new StartupRollbackWindow(authority) { Owner = this }.ShowDialog();
                 return Task.CompletedTask;
             })));
         AddCard("Maintenance.ExportLogs", "Maintenance.ExportLogsHelp", ActionButton("Maintenance.ExportZip", async () =>

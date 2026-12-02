@@ -53,7 +53,7 @@ public static partial class WindowsDeploymentSetup
                 throw new UnauthorizedAccessException("原数据目录含指定账户/公共主体的拒绝规则；保留原ACL，由现场维护核对实际令牌");
             if (rule.AccessControlType == AccessControlType.Allow && sid == runtimeSid && (rule.FileSystemRights & FileSystemRights.Modify) == FileSystemRights.Modify) granted = true;
         }
-        if (!granted) throw new UnauthorizedAccessException("不能静态证明指定非提权账户可修改原数据目录；保留原数据/ACL，先核对账户权限或使用完整恢复迁移：" + data);
+        if (!granted) throw new UnauthorizedAccessException("不能静态证明指定非提权账户可修改原数据目录；请检查运行账户的目录权限：" + data);
         var systemRights = (FileSystemRights)0;
         foreach (FileSystemAccessRule rule in acl.GetAccessRules(true, true, typeof(SecurityIdentifier)))
         {
@@ -61,11 +61,11 @@ public static partial class WindowsDeploymentSetup
             var subject = ((SecurityIdentifier)rule.IdentityReference).Value;
             if (subject is not ("S-1-5-18" or "S-1-5-32-544" or "S-1-1-0" or "S-1-5-11")) continue;
             if (rule.AccessControlType == AccessControlType.Deny && (rule.FileSystemRights & FileSystemRights.Modify) != 0)
-                throw new UnauthorizedAccessException("数据目录拒绝 SYSTEM 服务所需访问；保留原 ACL，核对该拒绝规则后再安装：" + data);
+                throw new UnauthorizedAccessException("数据目录拒绝 SYSTEM 维护账户的访问；保留原 ACL，核对该拒绝规则后再安装：" + data);
             if (rule.AccessControlType == AccessControlType.Allow) systemRights |= rule.FileSystemRights;
         }
         if ((systemRights & FileSystemRights.Modify) != FileSystemRights.Modify)
-            throw new UnauthorizedAccessException("不能静态证明 SYSTEM 授权服务可访问数据目录；保留原 ACL，先核对服务权限：" + data);
+            throw new UnauthorizedAccessException("SYSTEM 维护账户缺少数据目录权限，请检查 ACL：" + data);
     }
     [SupportedOSPlatform("windows")]
     public static void PrepareRestoreDataRoot(string dataRoot)
@@ -93,15 +93,21 @@ public static partial class WindowsDeploymentSetup
     [SupportedOSPlatform("windows")]
     public static DeploymentLocation Install(WindowsDeploymentRequest request, Action<WindowsDeploymentRequest> validateConfiguration,
         Action<DeploymentLocation> createShortcuts, Action<WindowsInstallationStage>? progress, MaintenanceExecution? execution)
+        => Install(request, validateConfiguration, createShortcuts, progress, execution, null);
+    [SupportedOSPlatform("windows")]
+    public static DeploymentLocation Install(WindowsDeploymentRequest request, Action<WindowsDeploymentRequest> validateConfiguration,
+        Action<DeploymentLocation> createShortcuts, Action<WindowsInstallationStage>? progress, MaintenanceExecution? execution,
+        Action<WindowsCameraRuntimeOutcome[]>? reportCameraRuntime)
     {
-        var installed = InstallCore(request, validateConfiguration, createShortcuts, progress, execution);
-        if (installed.PreviousDeployment is not null) TryAutoPruneOldVersions(request.ApplicationId);
+        var installed = InstallCore(request, validateConfiguration, createShortcuts, progress, execution, reportCameraRuntime);
+        if (installed.PreviousDeployment is not null) PruneOldVersions(request.ApplicationId);
         return installed;
     }
 
     [SupportedOSPlatform("windows")]
     static DeploymentLocation InstallCore(WindowsDeploymentRequest request, Action<WindowsDeploymentRequest> validateConfiguration,
-        Action<DeploymentLocation> createShortcuts, Action<WindowsInstallationStage>? progress, MaintenanceExecution? execution)
+        Action<DeploymentLocation> createShortcuts, Action<WindowsInstallationStage>? progress, MaintenanceExecution? execution,
+        Action<WindowsCameraRuntimeOutcome[]>? reportCameraRuntime)
     {
         execution?.Checkpoint(); execution?.Report(MaintenanceStage.Checking);
         MachineRuntimePolicy.RequireExtensionInstallerAuthority();
@@ -113,7 +119,6 @@ public static partial class WindowsDeploymentSetup
         request.Recovery?.Validate();
         var media = DeploymentMedia.Inspect(request.MediaRoot, request.ApplicationId, execution?.Token ?? CancellationToken.None);
         if (media.SourceCommit != request.SourceCommit) throw new InvalidDataException("Selected media changed");
-        RequireQuietInstallationMedia(request, media);
         RecoverySecurityPolicy.RequireRelease(Path.Combine(media.Root, "app"));
         validateConfiguration(request);
         var sourceFiles = ConfigurationFiles(request.ConfigurationSource);
@@ -137,7 +142,13 @@ public static partial class WindowsDeploymentSetup
         ProtectedDirectory(Path.Combine(MachineRoot, "deployments"), sid);
         using var setup = new FileStream(Path.Combine(MachineRoot, "deployments", request.ApplicationId + ".lease"), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
         var before = Current(request.ApplicationId);
-        RequireNoUnresolvedInstallation(request.ApplicationId, request.OperationId, closeUncommitted: profile?.CloseUncommittedOnInstall == true);
+        if (MatchInstalledRequest(request, before) is { } completed)
+        {
+            _ = DeploymentMedia.Inspect(completed.ReleaseRoot, request.ApplicationId);
+            createShortcuts(completed);
+            ProjectInstalledApplication(completed);
+            return completed;
+        }
         RequireNoUnresolvedLifecycle(request.ApplicationId);
         // A partial permanent deletion must never become an empty working station.
         if (before?.LifecycleState is "Purging" or "PartiallyPurged")
@@ -151,20 +162,15 @@ public static partial class WindowsDeploymentSetup
             throw new InvalidOperationException("部署登记在计划审阅后变化；重新审阅，不覆盖并行安装");
         if (before is not null && (!string.Equals(Path.GetFullPath(before.DataRoot), data, StringComparison.OrdinalIgnoreCase) || before.RuntimeAccountSid != request.RuntimeAccountSid))
             throw new InvalidDataException("升级保留原账户和数据根；位置/账户迁移须走完整恢复流程");
-        if (before is not null && (before.Recovery?.Enabled == true || request.Recovery?.Enabled == true))
-            DesktopRecoverySupervisor.RequireExistingState(before);
         var requiredBytes = checked(media.Files.Keys.Sum(n => new FileInfo(Path.Combine(media.Root, n)).Length) + 67108864);
         if (new DriveInfo(Path.GetPathRoot(vendor)!).AvailableFreeSpace < requiredBytes) throw new IOException("程序目标卷空间不足");
-        var operation = request.OperationId is null ? Path.Combine(MachineRoot, "deployments", request.ApplicationId + ".setup-" + Wire.Id() + ".json") : InstallationOperationFile(request);
-        if (File.Exists(operation)) throw new InvalidOperationException("原安装操作已存在；只能核对原回执，不能重复提交");
         var releaseRoot = Path.Combine(vendor, "releases", request.ApplicationId + "-" + media.SourceCommit[..12] + "-" + Wire.Id());
-        DeploymentLocation? preparedLocation = null;
         try
         {
-            WriteProtected(operation, new { Status = "Prepared", RequestIdentity = InstallationRequestIdentity(request), Request = request, request.ChangePlanIdentity, request.SourceCommit, Previous = before, ReleaseRoot = releaseRoot, DataRoot = data }, sid);
             progress?.Invoke(WindowsInstallationStage.CopyingFiles);
             media.CopyTo(releaseRoot, root => ProtectedDirectory(root, sid), file => new FileInfo(file).SetAccessControl(MachineRuntimeSetup.FileAcl(sid, FileSystemRights.ReadAndExecute)));
             var cameraRuntime = SmVcRuntimeSetup.Ensure(media, releaseRoot, progress);
+            reportCameraRuntime?.Invoke(cameraRuntime);
             progress?.Invoke(WindowsInstallationStage.PreparingConfiguration);
             ProtectedDirectory(Path.Combine(MachineRoot, "configuration"), sid);
             var config = request.RepairSeed ? Path.Combine(MachineRoot, "configuration", request.ApplicationId + "-" + Wire.Id()) :
@@ -200,21 +206,18 @@ public static partial class WindowsDeploymentSetup
             var location = new DeploymentLocation(request.ApplicationId, media.SourceCommit, releaseRoot, config, data, request.RuntimeAccountSid,
                 RestoreHandoffHash: before?.RestoreHandoffHash, DeploymentPlanIdentity: Wire.Hash(Wire.Encode(request)), Shortcuts: request.Shortcuts)
             { Recovery = request.Recovery ?? before?.Recovery ?? (profile?.UsesRecoveryEntry == true ? new() : null) };
-            if (before is null && request.ExpectedRegistrationHash is null && location.Recovery is not null)
-                DesktopRecoverySupervisor.InitializeNewDeployment(location);
+            var previous = before is not { LifecycleState: "Installed" } ? null :
+                before.SourceCommit == location.SourceCommit ? before.PreviousDeployment : before;
             location = location with
             {
-                PreviousDeployment = before is not { LifecycleState: "Installed" } ? null :
-                before.SourceCommit == location.SourceCommit ? before.PreviousDeployment : before with { PreviousDeployment = null }
+                PreviousDeployment = previous is null ? null : previous with { InstallationOperationId = null, PreviousDeployment = null }
             };
             location = CacheMaintenance(location, media, sid);
-            preparedLocation = location;
-            WriteProtected(Path.Combine(releaseRoot, "deployment-location.json"), location, sid);
+            // Older peer installations read the shared registration with strict JSON keys.
+            WriteProtected(Path.Combine(releaseRoot, "deployment-location.json"), location with { InstallationOperationId = request.OperationId }, sid);
             MachineRuntimePolicy.RequireProtectedApplicationInstaller(Path.Combine(releaseRoot, "app"), ["Ipc.Assembly.exe", "Ipc.Assembly.dll", "Ipc.Platform.dll"]);
-            progress?.Invoke(WindowsInstallationStage.RegisteringManagementService);
-            if (profile?.UsesManagementModeBroker == true) ManagementModeBroker.Install(data, Path.Combine(releaseRoot, "app"),
-                entry => AppendServiceDiagnostic(operation + ".service.jsonl", entry, sid));
-            WriteProtected(operation, new { Status = "ReadyToCommit", RequestIdentity = InstallationRequestIdentity(request), Request = request, request.ChangePlanIdentity, Location = location, Previous = before, BusinessStarted = false, CameraRuntime = cameraRuntime }, sid);
+            progress?.Invoke(WindowsInstallationStage.PreparingManagementPassword);
+            if (profile?.UsesProtectedManagementPassword == true) LocalManagementMode.Provision(data);
             progress?.Invoke(WindowsInstallationStage.CommittingInstallation);
             WriteProtected(Registration(request.ApplicationId), location, sid); // Sole authoritative deployment commit.
             // Stable desktop entry is a repairable projection of the committed deployment.
@@ -225,50 +228,62 @@ public static partial class WindowsDeploymentSetup
             // registration, never by choosing a registry value as a second authority.
             progress?.Invoke(WindowsInstallationStage.RegisteringApplication);
             ProjectInstalledApplication(location);
-            WriteProtected(operation, new { Status = "Completed", RequestIdentity = InstallationRequestIdentity(request), Request = request, request.ChangePlanIdentity, Location = location, Previous = before, BusinessStarted = false, CameraRuntime = cameraRuntime }, sid);
+            if (before is not null && profile?.UsesProtectedManagementPassword == true) RemoveLegacyManagementService(data);
             return location;
         }
         catch (Exception error)
         {
-            bool committed;
-            try { committed = Current(request.ApplicationId)?.ReleaseRoot == releaseRoot; }
-            catch (Exception inspection) { throw new InstallationOutcomeUnknownException("安装结果与登记均无法核对；保留原操作，不重新提交。", new AggregateException(error, inspection)); }
-            try
-            {
-                WriteProtected(operation, new
-                {
-                    Status = committed ? "CommittedNeedsSystemRepair" : "Failed",
-                    RequestIdentity = InstallationRequestIdentity(request), Request = request,
-                    request.ChangePlanIdentity,
-                    ErrorCode = error.GetType().Name,
-                    Error = WindowsInstallationError.Capture(error),
-                    ServiceDiagnosticFile = operation + ".service.jsonl",
-                    Previous = before,
-                    Location = committed ? preparedLocation : null,
-                    ReleaseRoot = releaseRoot,
-                    DataRoot = data,
-                    Retained = "Previous deployment, seed, database and leases retained; retry creates another side-by-side release"
-                }, sid);
-            }
-            catch (Exception receiptFailure)
-            {
-                throw new InstallationOutcomeUnknownException("安装失败且原失败回执未能保存；保留原操作，先只读核对。原错误：" + WindowsInstallationError.Safe(error.Message) +
-                    "；回执错误：" + WindowsInstallationError.Safe(receiptFailure.Message), new AggregateException(error, receiptFailure));
-            }
-            if (committed) throw new InstallationOutcomeUnknownException("原安装登记已提交，系统入口或最终回执未完成；请核对原结果，不重新安装。", error);
+            if (Current(request.ApplicationId)?.ReleaseRoot == releaseRoot)
+                throw new InstallationOutcomeUnknownException("程序已安装，请检查快捷方式和系统入口。", error);
             throw;
         }
     }
-    [SupportedOSPlatform("windows")]
-    static void AppendServiceDiagnostic(string path, ManagementServiceInstallationDiagnostic entry, SecurityIdentifier sid)
+
+    public static void RequireCurrentInstallationRequest(WindowsDeploymentRequest request)
     {
-        DeploymentPaths.RequireOrdinaryAncestors(path);
-        if (File.Exists(path)) MachineRuntimePolicy.RequireProtectedEvidence(path);
-        using var output = new FileInfo(path).Create(FileMode.Append, FileSystemRights.AppendData, FileShare.Read, 4096,
-            FileOptions.WriteThrough, MachineRuntimeSetup.FileAcl(sid, FileSystemRights.ReadAndExecute));
-        if (output.Length > 1024 * 1024) throw new IOException("本次服务安装诊断超过1MiB预算：" + path);
-        output.Write(System.Text.Encoding.UTF8.GetBytes(DiagnosticText.Protect(Wire.Encode(entry)) + "\n")); output.Flush(true);
+        if (!IsInstallationOperationId(request.OperationId) || request.Shortcuts is null)
+            throw new InvalidDataException("部署须包含操作标识和快捷方式选择。");
     }
+
+    public static bool IsInstallationOperationId(string? value) => value is not null &&
+        (ExtensionSchema.IsId(value) || Guid.TryParseExact(value, "N", out var id) && id != Guid.Empty && id.ToString("N") == value);
+
+    internal static DeploymentLocation? MatchInstalledRequest(WindowsDeploymentRequest request, DeploymentLocation? current) =>
+        current is { LifecycleState: "Installed" } &&
+        current.ApplicationId == request.ApplicationId && current.SourceCommit == request.SourceCommit &&
+        current.DeploymentPlanIdentity == Wire.Hash(Wire.Encode(request)) ? current : null;
+
+    [SupportedOSPlatform("windows")]
+    public static bool MatchesInstalledOperation(DeploymentLocation location, string operationId)
+    {
+        if (location.LifecycleState != "Installed" || !ExtensionSchema.IsHash(location.DeploymentPlanIdentity)) return false;
+        var file = Path.Combine(location.ReleaseRoot, "deployment-location.json");
+        try
+        {
+            MachineRuntimePolicy.RequireProtectedEvidence(file);
+            if (new FileInfo(file).Length > 4 * 1024 * 1024) throw new InvalidDataException("版本描述文件超出读取预算。");
+            var descriptor = Wire.Decode<DeploymentLocation>(File.ReadAllText(file));
+            return descriptor.ApplicationId == location.ApplicationId && descriptor.SourceCommit == location.SourceCommit &&
+                descriptor.ReleaseRoot == location.ReleaseRoot && descriptor.DeploymentPlanIdentity == location.DeploymentPlanIdentity &&
+                descriptor.InstallationOperationId == operationId;
+        }
+        catch (Exception error) when (error is FileNotFoundException or DirectoryNotFoundException) { return false; }
+    }
+
+    public static DeploymentLocation? ReadInstalledResult(WindowsDeploymentRequest request)
+    {
+        RequireCurrentInstallationRequest(request);
+        if (!ExtensionSchema.IsId(request.ApplicationId)) throw new ArgumentException("Invalid application ID");
+        try
+        {
+            using var guard = new FileStream(Path.Combine(MachineRoot, "deployments", request.ApplicationId + ".lease"),
+                FileMode.Open, FileAccess.Read, FileShare.None);
+            return MatchInstalledRequest(request, Current(request.ApplicationId));
+        }
+        catch (FileNotFoundException) when (Current(request.ApplicationId) is null) { return null; }
+        catch (DirectoryNotFoundException) when (Current(request.ApplicationId) is null) { return null; }
+    }
+
     [SupportedOSPlatform("windows")]
     static void WriteProtected<T>(string path, T value, SecurityIdentifier sid, bool overwrite = true)
         => WriteProtectedBytes(path, System.Text.Encoding.UTF8.GetBytes(Wire.Encode(value)), sid, overwrite);
@@ -281,6 +296,26 @@ public static partial class WindowsDeploymentSetup
         { output.Write(bytes); output.Flush(true); }
         File.Move(temporary, path, overwrite);
     }
+    [SupportedOSPlatform("windows")]
+    static void RemoveLegacyManagementService(string dataRoot)
+    {
+        var key = Wire.Hash(WindowsStoragePaths.CanonicalDirectory(dataRoot).TrimEnd(Path.DirectorySeparatorChar).ToUpperInvariant())[..24];
+        foreach (var command in new[] { "stop", "delete" })
+        {
+            var info = new System.Diagnostics.ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "sc.exe"))
+            { UseShellExecute = false, CreateNoWindow = true };
+            info.ArgumentList.Add(command);
+            info.ArgumentList.Add("ImporterPc.Administrator." + key);
+            try
+            {
+                using var process = System.Diagnostics.Process.Start(info);
+                if (process is not null && (!process.WaitForExit(3000) || process.ExitCode is not (0 or 1060 or 1062 or 1072)))
+                    System.Diagnostics.Trace.TraceWarning("Legacy management service cleanup {0} incomplete for {1}", command, key);
+            }
+            catch (System.ComponentModel.Win32Exception error) { System.Diagnostics.Trace.TraceWarning("{0}", error.Message); }
+        }
+    }
+
     public static string[] ConfigurationFiles(string root)
     {
         root = Path.GetFullPath(root); DeploymentPaths.RequireOrdinaryAncestors(root);

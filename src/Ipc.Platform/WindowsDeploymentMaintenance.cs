@@ -1,56 +1,17 @@
-using System.ComponentModel;
 using System.Runtime.Versioning;
 using System.Security.Principal;
 using Microsoft.Win32;
 
 namespace Ipc.Platform;
 
-public sealed record WindowsRemovalReceipt(string Status, string OperationFile, string[] Retained, bool RestartRequired, string[]? RemainingFiles = null, string? ReleaseRoot = null)
-{
-    public bool WithoutBusinessInspection { get; init; }
-    public string? OperationId { get; init; }
+public sealed record WindowsRemovalReceipt(string Status, string[] Retained, string[] RemainingFiles, string ReleaseRoot, bool DataDeleted, bool DeleteData);
 
-}
 public static partial class WindowsDeploymentSetup
 {
-    internal sealed record RemovalState(string Status, DeploymentLocation Location, string[] Files, string[]? Remaining = null, bool RestartRequired = false)
-    {
-        [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
-        public string[]? SystemEntries { get; init; }
-        public bool WithoutBusinessInspection { get; init; }
-        public string? OperationId { get; init; }
-        public string? ExpectedRegistrationHash { get; init; }
-    }
-    static HashSet<string> RemovedRollbackOperations(string application)
-    {
-        var directory = Path.Combine(MachineRoot, "deployments");
-        var result = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        var files = Directory.EnumerateFiles(directory, application + ".remove-*.json").Take(129).ToArray();
-        if (files.Length > 128) throw new InvalidDataException("原卸载记录超过核对预算，保留原件。");
-        long bytes = 0;
-        foreach (var file in files)
-        {
-            MachineRuntimePolicy.RequireProtectedEvidence(file);
-            bytes = checked(bytes + new FileInfo(file).Length);
-            if (bytes > 16 * 1024 * 1024) throw new InvalidDataException("原卸载记录超过读取预算，保留原件。");
-            var json = File.ReadAllText(file); var state = Wire.Decode<RemovalState>(json);
-            if (state.Location.LifecycleOperation is { } operation && RemovalSupersedesRollback(application, operation, json))
-                result.Add(operation);
-        }
-        return result;
-    }
-    internal static bool RemovalSupersedesRollback(string application, string operation, string json)
-    {
-        var state = Wire.Decode<RemovalState>(json);
-        return state.Status is "RemovedDataRetained" or "RestartRequired" or "RemovedWithRetainedFiles" &&
-            state.Location.ApplicationId == application && state.Location.LifecycleOperation == operation &&
-            state.Location.SourceCommit.Length == 40 && state.Location.SourceCommit.All(char.IsAsciiHexDigit);
-    }
     static string SystemKey(string application) => InstallationIdentity.UninstallKeyPrefix + application;
     [SupportedOSPlatform("windows")]
     static void ProjectInstalledApplication(DeploymentLocation location)
     {
-        DesktopRecoveryInstallation.Project(location);
         using var machine = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64);
         if (location.LifecycleState != "Installed") { machine.DeleteSubKeyTree(SystemKey(location.ApplicationId), false); return; }
         using var key = machine.CreateSubKey(SystemKey(location.ApplicationId), true);
@@ -68,146 +29,209 @@ public static partial class WindowsDeploymentSetup
         key.Flush();
     }
     [SupportedOSPlatform("windows")]
-    public static void RepairSystemRegistration(string application, string expectedHash, Action<DeploymentLocation>? repairShortcuts = null)
-        => RepairSystemRegistrationCore(application, expectedHash, (location, _) => repairShortcuts?.Invoke(location), null);
-    [SupportedOSPlatform("windows")]
-    public static void RepairCommittedInstallation(WindowsDeploymentRequest original, string expectedHash, Action<DeploymentLocation, DeploymentLocation?> repairShortcuts)
-        => RepairSystemRegistrationCore(original.ApplicationId, expectedHash, repairShortcuts, original);
-    [SupportedOSPlatform("windows")]
-    public static void RepairSystemRegistration(string application, string expectedHash, Action<DeploymentLocation>? repairShortcuts, MaintenanceExecution? execution)
-        => RepairSystemRegistrationCore(application, expectedHash, (location, _) => repairShortcuts?.Invoke(location), null, execution);
-    [SupportedOSPlatform("windows")]
-    public static void RepairCommittedInstallation(WindowsDeploymentRequest original, string expectedHash, Action<DeploymentLocation, DeploymentLocation?> repairShortcuts, MaintenanceExecution? execution)
-        => RepairSystemRegistrationCore(original.ApplicationId, expectedHash, repairShortcuts, original, execution);
-    [SupportedOSPlatform("windows")]
-    static void RepairSystemRegistrationCore(string application, string expectedHash, Action<DeploymentLocation, DeploymentLocation?> repairShortcuts, WindowsDeploymentRequest? original, MaintenanceExecution? execution = null)
+    public static void RepairSystemRegistration(string application, string expectedHash,
+        Action<DeploymentLocation>? repairShortcuts = null, MaintenanceExecution? execution = null)
     {
-        execution?.Checkpoint(); execution?.Report(MaintenanceStage.Checking);
+        execution?.Checkpoint();
         MachineRuntimePolicy.RequireExtensionInstallerAuthority();
-        var originalDataRoot = original is null ? null : (Current(application) ?? throw new InvalidDataException("缺少原安装登记。")).DataRoot;
-        using var installationOwnership = originalDataRoot is null ? null : new StoppedApplicationOwnership(MachineRuntimePolicy.InstallerLeaseRoot(""), application, originalDataRoot, execution?.Token ?? default);
-        using var guard = new FileStream(Path.Combine(MachineRoot, "deployments", application + ".lease"), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
-        if (Wire.FileHash(Registration(application)) != expectedHash) throw new InvalidOperationException("部署登记变化；重新检查维护计划");
-        var location = Current(application) ?? throw new InvalidDataException("No authoritative deployment");
-        InstallationInspection? inspection = null; string? operation = null, archive = null;
-        if (original is not null)
-        {
-            operation = InstallationOperationFile(original);
-            MachineRuntimePolicy.RequireProtectedEvidence(operation);
-            if (new FileInfo(operation).Length > 4 * 1024 * 1024) throw new InvalidDataException("原安装回执超出读取预算");
-            inspection = ProjectInstallation(original, File.ReadAllText(operation), location, ReadDeploymentHistory(original.ApplicationId));
-            if (inspection.Status is not ("Completed" or "CommittedNeedsSystemRepair") || inspection.Location is null)
-                throw new InvalidOperationException("原安装尚无可核验的已提交登记；保留原操作，不修复其他安装");
-            if (inspection.Previous is { } previous) _ = TrustedProgramRoots.RequireBoundary(previous.ReleaseRoot);
-            if (inspection.Status != "Completed")
-            {
-                var hash = Wire.FileHash(operation); archive = operation + ".pre-system-repair-" + hash[..12] + ".json";
-                if (File.Exists(archive))
-                { MachineRuntimePolicy.RequireProtectedEvidence(archive); if (Wire.FileHash(archive) != hash) throw new InvalidDataException("原失败回执归档不一致；保留原件"); }
-                else WriteProtectedBytes(archive, File.ReadAllBytes(operation), new SecurityIdentifier(location.RuntimeAccountSid), overwrite: false);
-            }
-        }
-        if (location.LifecycleState == "Installed") _ = DeploymentMedia.Inspect(location.ReleaseRoot, application);
-        void RepairProjections()
-        {
-            if (location.LifecycleState == "Installed") repairShortcuts(location, inspection?.Previous);
-            ProjectInstalledApplication(location);
-        }
+        var observed = Current(application) ?? throw new InvalidDataException("安装登记缺失。");
+        using var programUse = DeploymentProgramUse.Maintain(observed);
+        using var guard = new FileStream(Path.Combine(MachineRoot, "deployments", application + ".lease"), FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+        var location = Current(application) ?? throw new InvalidDataException("安装登记缺失。");
+        if (location.LifecycleState != "Installed" || Wire.Encode(observed) != Wire.Encode(location) || Wire.FileHash(Registration(application)) != expectedHash)
+            throw new InvalidOperationException("安装登记已变化，请重新读取。");
+        _ = DeploymentMedia.Inspect(location.ReleaseRoot, application);
         execution?.BeginCommit(MaintenanceStage.RepairingSystem);
-        if (location is { LifecycleState: "Installed", Recovery.Enabled: true }) DesktopRecoverySupervisor.RepairAndReset(location, RepairProjections);
-        else RepairProjections();
-        if (original is not null && inspection is { Status: "CommittedNeedsSystemRepair" })
-            WriteProtected(operation!, new
-            {
-                Status = "Completed",
-                RequestIdentity = InstallationRequestIdentity(original),
-                Request = original,
-                inspection.ChangePlanIdentity,
-                Location = location,
-                inspection.Previous,
-                BusinessStarted = false,
-                RepairedFromStatus = inspection.Status,
-                SystemRepairArchive = archive
-            }, new SecurityIdentifier(location.RuntimeAccountSid));
+        repairShortcuts?.Invoke(location);
+        ProjectInstalledApplication(location);
     }
+
     [SupportedOSPlatform("windows")]
-    public static WindowsRemovalReceipt Remove(string application, string expectedHash, Action<DeploymentLocation> requireResponsibilitiesAndBackup,
-        Action<DeploymentLocation> removeShortcuts, string[]? originalMediaFiles = null)
-        => Remove(application, expectedHash, requireResponsibilitiesAndBackup, removeShortcuts, originalMediaFiles, null);
-    [SupportedOSPlatform("windows")]
-    public static WindowsRemovalReceipt Remove(string application, string expectedHash, Action<DeploymentLocation> requireResponsibilitiesAndBackup,
-        Action<DeploymentLocation> removeShortcuts, string[]? originalMediaFiles, MaintenanceExecution? execution, bool withoutBusinessInspection = false, string? operationId = null)
+    public static WindowsRemovalReceipt Uninstall(string application, string expectedHash, bool deleteData,
+        Action<DeploymentLocation> removeShortcuts, MaintenanceExecution? execution = null)
     {
+        if (!ExtensionSchema.IsId(application)) throw new ArgumentException("Invalid application ID");
         MachineRuntimePolicy.RequireExtensionInstallerAuthority();
-        if (!ExtensionSchema.IsId(application)) throw new InvalidDataException("无效的应用身份。");
-        using var guard = new FileStream(Path.Combine(MachineRoot, "deployments", application + ".lease"), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
-        if (Wire.FileHash(Registration(application)) != expectedHash) throw new InvalidOperationException("部署登记变化；重新检查卸载计划");
-        var location = Current(application) ?? throw new InvalidDataException("没有可核验的原部署");
-        using var programUse = ProductDeploymentCatalog.Find(application)?.UsesProgramUseLock == true ? DeploymentProgramUse.Maintain(location) : null;
-        using var rootOwnership = ProductDeploymentCatalog.Find(application)?.UsesStrictWindowsStorage == true && !withoutBusinessInspection ? ApplicationRootOwnership.AcquireMaintenance(application, location.DataRoot) : null;
+        var observed = Current(application) ?? throw new InvalidDataException("未找到安装登记。");
+        var profile = ProductDeploymentCatalog.Find(application);
+        using var programUse = profile?.UsesProgramUseLock == true ? DeploymentProgramUse.Maintain(observed) : null;
+        using var ownership = profile?.UsesStrictWindowsStorage == true
+            ? new StoppedApplicationOwnership(MachineRuntimePolicy.InstallerLeaseRoot(""), application, observed.DataRoot, execution?.Token ?? default) : null;
+        using var lease = new FileStream(Path.Combine(MachineRoot, "deployments", application + ".lease"), FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+        var location = Current(application) ?? throw new InvalidDataException("未找到安装登记。");
+        if (Wire.Encode(observed) != Wire.Encode(location) || Wire.FileHash(Registration(application)) != expectedHash)
+            throw new InvalidOperationException("安装登记已变化，请重新打开卸载。");
+        if (location.PreviousDeployment is { } savedPrevious && (savedPrevious.ApplicationId != application ||
+            !Path.GetFullPath(savedPrevious.DataRoot).Equals(Path.GetFullPath(location.DataRoot), StringComparison.OrdinalIgnoreCase)))
+            throw new InvalidDataException("上一版本与本站安装目录不匹配。");
+        var dataDeleted = location.LifecycleState == "Purged";
+        if (!deleteData && location.LifecycleState is "Purging" or "PartiallyPurged")
+            throw new InvalidOperationException("本站数据清理尚未完成，请选择同时删除本站数据继续。");
+
+        using var otherDeployments = deleteData && !dataDeleted ? AcquireOtherPurgeDeployments(application, MachineRoot) : null;
+        var dataRoots = deleteData && !dataDeleted ? CheckOwnedDataRoots(location, MachineRoot) : [];
+        var dataEntries = dataRoots.Select(root => SafeDirectoryRemover.Inspect(root, dataRoots)).ToArray();
         var sid = new SecurityIdentifier(location.RuntimeAccountSid);
-        var operation = location.LifecycleState != "Installed" && location.MaintenanceOperation is not null ? location.MaintenanceOperation : RemovalOperationFile(application, operationId ?? Wire.Id());
-        _ = TrustedProgramRoots.RequireBoundary(location.ReleaseRoot);
-        RemovalState plan;
-        if (location.LifecycleState == "Installed")
+        execution?.BeginCommit(MaintenanceStage.RemovingProgram);
+        var detached = location with
         {
-            RequireNoUnresolvedPruning(application);
-            RequireNoUnresolvedRemoval(application);
-            if (File.Exists(operation)) throw new InvalidOperationException("卸载操作身份已使用，请核对原记录；不覆盖或重新执行。");
-            // Removal uses the protected installation inventory. A missing or
-            // damaged product executable must not prevent program-only removal.
-            var files = location.MaintenanceRoot is not null ? InstalledInventory(location) :
-                DeploymentMedia.Inspect(location.ReleaseRoot, application).Files.Keys.ToArray();
-            requireResponsibilitiesAndBackup(location); // Caller holds application-owner until return.
-            plan = new("Prepared", location, files.Append("deployment-location.json").Append("deployment-retired.json").ToArray())
-            {
-                SystemEntries = location.Recovery is not null ? DesktopRecoveryInstallation.Plan(location).SystemEntries : null,
-                WithoutBusinessInspection = withoutBusinessInspection,
-                OperationId = Path.GetFileNameWithoutExtension(operation)[(application.Length + ".remove-".Length)..],
-                ExpectedRegistrationHash = expectedHash
-            };
-            try { WriteProtected(operation, plan, sid, overwrite: false); }
-            catch (Exception error) { throw new InstallationOutcomeUnknownException("原卸载意图写入结果未确认，请先核对原记录。", error); }
-        }
-        else
-        {
-            MachineRuntimePolicy.RequireProtectedEvidence(operation);
-            if (!TrustedProgramRoots.Contains(Path.Combine(MachineRoot, "deployments"), operation) || new FileInfo(operation).Length > 4 * 1024 * 1024) throw new InvalidDataException("Unsafe removal journal");
-            plan = Wire.Decode<RemovalState>(File.ReadAllText(operation));
-            ValidateRemovalState(plan, location);
-            if (originalMediaFiles is null && location.MaintenanceRoot is not null) originalMediaFiles = InstalledInventory(location);
-            // A cache-less deployment already froze its verified media list in
-            // this protected journal before retirement. Partial deletion cannot
-            // reconstruct media or require a cache that this installation never had.
-            if (originalMediaFiles is not null && !plan.Files.Order(StringComparer.OrdinalIgnoreCase).SequenceEqual(originalMediaFiles.Append("deployment-location.json").Append("deployment-retired.json").Order(StringComparer.OrdinalIgnoreCase), StringComparer.OrdinalIgnoreCase))
-                throw new InvalidDataException("原卸载清单与同源完整介质不一致，拒绝清理；原件保留");
-        }
+            LifecycleState = dataDeleted ? "Purged" : deleteData ? "PartiallyPurged" : "RemovedDataRetained",
+            MaintenanceOperation = null
+        };
+        if (detached != location) WriteProtected(Registration(application), detached, sid);
+        var remaining = new List<string>();
         try
         {
-            execution?.Checkpoint(); execution?.BeginCommit(MaintenanceStage.RetiringDeployment);
-            var retired = location with { LifecycleState = "RemovedDataRetained", MaintenanceOperation = operation };
-            if (Directory.Exists(location.ReleaseRoot)) WriteProtected(Path.Combine(location.ReleaseRoot, "deployment-retired.json"), retired, sid);
-            WriteProtected(Registration(application), retired, sid); // one irreversible detach; reentry reads this state
-            if (ProductDeploymentCatalog.Find(application)?.UsesManagementModeBroker == true) ManagementModeBroker.RemoveIfUnused(location.DataRoot);
-            ProjectInstalledApplication(retired); removeShortcuts(location);
-            execution?.Report(MaintenanceStage.RemovingProgram);
-            // New removals leave locked files as explicit leftovers. They never add a
-            // reboot-delete obligation; old scheduled obligations remain observable.
-            var cleanup = CleanRemovalInventory(location.ReleaseRoot, plan.Files, _ => false);
-            var restart = plan.RestartRequired && plan.Files.Any(name => File.Exists(Path.Combine(location.ReleaseRoot, name)));
-            var status = restart ? "RestartRequired" : cleanup.Remaining.Length == 0 ? "RemovedDataRetained" : "RemovedWithRetainedFiles";
-            WriteProtected(operation, plan with { Status = status, Remaining = cleanup.Remaining, RestartRequired = restart }, sid);
-            var dumpDirectory = location.Recovery is not null ? DesktopRecoveryInstallation.Plan(location).DumpFolder : null;
-            return new(status, operation, [location.DataRoot, location.ConfigurationDirectory,
-            .. dumpDirectory is not null && Directory.Exists(dumpDirectory) ? new[] { dumpDirectory } : Array.Empty<string>()], restart, cleanup.Remaining, location.ReleaseRoot)
+            removeShortcuts(location);
+            if (location.PreviousDeployment is { } previous) removeShortcuts(previous);
+            ProjectInstalledApplication(detached);
+            if (profile?.UsesProtectedManagementPassword == true) RemoveLegacyManagementService(location.DataRoot);
+            if (location.PreviousDeployment is { } previousProgram) remaining.AddRange(RemoveProgramFiles(previousProgram));
+            remaining.AddRange(RemoveProgramFiles(location));
+            var remainingData = dataEntries.SelectMany(SafeDirectoryRemover.Remove).ToArray();
+            remaining.AddRange(remainingData);
+            if (dataRoots.Length != 0 && remainingData.Length == 0)
             {
-                WithoutBusinessInspection = plan.WithoutBusinessInspection,
-                OperationId = plan.OperationId
-            };
+                detached = detached with { LifecycleState = "Purged" };
+                WriteProtected(Registration(application), detached, sid);
+                dataDeleted = true;
+            }
         }
-        catch (Exception error) when (error is not InstallationOutcomeUnknownException)
-        { throw new InstallationOutcomeUnknownException("原卸载记录已保存，结果须按原操作核对；不要再次提交。", error); }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidOperationException or System.Runtime.InteropServices.COMException)
+        { throw new InstallationOutcomeUnknownException("程序已停用，请重新读取安装状态后继续清理。", error); }
+
+        return RemovalResult(detached, remaining.ToArray(), dataDeleted, deleteData);
     }
+
+    public static WindowsRemovalReceipt InspectRemoval(string application)
+    {
+        if (!ExtensionSchema.IsId(application)) throw new ArgumentException("Invalid application ID");
+        using var lease = new FileStream(Path.Combine(MachineRoot, "deployments", application + ".lease"), FileMode.Open, FileAccess.Read, FileShare.None);
+        var location = Current(application) ?? throw new InvalidDataException("未找到安装登记。");
+        var pendingData = location.LifecycleState is "Purging" or "PartiallyPurged";
+        var paths = location.LifecycleState == "Installed" ? [] : ProgramRoots(location)
+            .Concat(location.PreviousDeployment is { } previous ? ProgramRoots(previous) : [])
+            .Concat(pendingData ? DataPurgeRoots(location, MachineRoot) : []).Where(p => Directory.Exists(p) || File.Exists(p)).ToArray();
+        return RemovalResult(location, paths, location.LifecycleState == "Purged", pendingData);
+    }
+
+    static string[] ProgramRoots(DeploymentLocation location) => location.MaintenanceRoot is { } cache
+        ? [location.ReleaseRoot, cache] : [location.ReleaseRoot];
+
+    static WindowsRemovalReceipt RemovalResult(DeploymentLocation location, string[] remaining, bool deleted, bool deleteData) =>
+        new(location.LifecycleState == "Installed" ? "Installed" : remaining.Length != 0 ? "Partial" : deleted ? "Purged" : "RemovedDataRetained",
+            deleted ? [] : [location.DataRoot, location.ConfigurationDirectory], remaining, location.ReleaseRoot, deleted, deleteData || deleted);
+
+    [SupportedOSPlatform("windows")]
+    static string[] RemoveProgramFiles(DeploymentLocation location)
+    {
+        var existing = ProgramRoots(location).Where(p => Directory.Exists(p) || File.Exists(p)).ToArray();
+        if (existing.Length == 0) return [];
+        try
+        {
+            InstallationIdentity.RequireProgramRoot(location.ReleaseRoot);
+            _ = TrustedProgramRoots.RequireBoundary(location.ReleaseRoot);
+            RequireDetachedUninstaller(location, AppContext.BaseDirectory);
+            var names = InstalledInventory(location);
+            foreach (var root in existing) _ = SafeDirectoryRemover.Inspect(root, existing);
+            var files = CleanRemovalInventory(location.ReleaseRoot,
+                [.. names, "deployment-location.json", "deployment-retired.json"], _ => false).Remaining;
+            if (location.MaintenanceRoot is not { } cache || !Directory.Exists(cache)) return files;
+
+            // Keep the verified helper usable until the workstation and maintenance windows are closed.
+            try { RequirePruneNotExecuting([cache]); }
+            catch (InvalidOperationException) { return [.. files, cache]; }
+            var cacheRemaining = CleanRemovalInventory(cache, names, _ => false).Remaining.Where(item => item != cache).ToArray();
+            if (cacheRemaining.Length == 0 && files.Length == 0)
+                cacheRemaining = CleanRemovalInventory(cache, ["installed-inventory.json"], _ => false).Remaining;
+            return [.. files, .. cacheRemaining];
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidDataException or InvalidOperationException)
+        {
+            System.Diagnostics.Trace.TraceWarning("Installed files retained at {0}: {1}", location.ReleaseRoot, error.Message);
+            return existing;
+        }
+    }
+
+    internal static string[] DataPurgeRoots(DeploymentLocation location, string machineRoot)
+    {
+        var roots = new[] { Path.GetFullPath(location.DataRoot), Path.GetFullPath(location.ConfigurationDirectory) };
+        // The installation keys its credential store by the canonical data root. Use
+        // that same mapping, never a caller-supplied credential deletion path.
+        return ProductDeploymentCatalog.Find(location.ApplicationId)?.UsesProtectedManagementPassword == true
+            ? [.. roots, LocalManagementMode.ProtectedRoot(location.DataRoot, Path.Combine(Path.GetDirectoryName(Path.GetFullPath(machineRoot))!, "Administrators"))]
+            : roots;
+    }
+    internal static string[] CheckOwnedDataRoots(DeploymentLocation location, string machineRoot)
+    {
+        var roots = DataPurgeRoots(location, machineRoot);
+        machineRoot = Path.GetFullPath(machineRoot);
+        foreach (var root in roots)
+        {
+            InstallationIdentity.RequireIndependentPath(root);
+            if (Path.GetPathRoot(root) == root || TrustedProgramRoots.Contains(root, machineRoot) ||
+                TrustedProgramRoots.Contains(root, Path.Combine(machineRoot, "deployments")) || TrustedProgramRoots.Contains(Path.Combine(machineRoot, "deployments"), root) ||
+                TrustedProgramRoots.Contains(root, location.ReleaseRoot) || TrustedProgramRoots.Contains(location.ReleaseRoot, root))
+                throw new InvalidDataException("数据目录与磁盘根、部署记录或程序目录重叠，拒绝永久删除。");
+        }
+        for (var i = 0; i < roots.Length; i++)
+            for (var j = i + 1; j < roots.Length; j++)
+                if (TrustedProgramRoots.Contains(roots[i], roots[j]) || TrustedProgramRoots.Contains(roots[j], roots[i]))
+                    throw new InvalidDataException("数据、配置或管理凭据目录互相包含，拒绝永久删除。");
+        RequireExclusivePurgeRoots(location.ApplicationId, roots, machineRoot);
+        return roots;
+    }
+
+    // Installation also holds these primary deployment leases. Include absent
+    // supported registrations so a new installation cannot appear mid-purge.
+    internal static IDisposable AcquireOtherPurgeDeployments(string application, string machineRoot)
+    {
+        var directory = Path.Combine(machineRoot, "deployments");
+        DeploymentPaths.RequireOrdinaryAncestors(directory);
+        var applications = ProductDeploymentCatalog.KnownManagedIds.Concat(
+            Directory.EnumerateFiles(directory, "*.json").Select(Path.GetFileNameWithoutExtension).OfType<string>().Where(name => !name.Contains('.')))
+            .Where(name => name != application).Distinct(StringComparer.OrdinalIgnoreCase).Order(StringComparer.Ordinal).Take(129).ToArray();
+        if (applications.Length > 128) throw new InvalidDataException("安装登记超过核对范围，数据保留。");
+        var leases = new PurgeDeploymentLeases();
+        try
+        {
+            foreach (var name in applications)
+            {
+                var path = Path.Combine(directory, name + ".lease"); DeploymentPaths.RequireOrdinaryAncestors(path);
+                leases.Files.Add(new(path, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None));
+            }
+            return leases;
+        }
+        catch { leases.Dispose(); throw; }
+    }
+    sealed class PurgeDeploymentLeases : IDisposable
+    {
+        internal readonly List<FileStream> Files = [];
+        public void Dispose() { foreach (var file in Files) file.Dispose(); }
+    }
+
+    // Primary registrations have no journal suffix. Other applications may use
+    // the same storage base, but that does not authorize deleting their data.
+    static void RequireExclusivePurgeRoots(string application, string[] roots, string machineRoot)
+    {
+        var directory = Path.Combine(machineRoot, "deployments");
+        if (!Directory.Exists(directory)) return;
+        DeploymentPaths.RequireOrdinaryAncestors(directory);
+        var files = Directory.EnumerateFiles(directory, "*.json").Where(path => !Path.GetFileNameWithoutExtension(path).Contains('.')).Take(129).ToArray();
+        if (files.Length > 128) throw new InvalidDataException("安装登记超过核对范围，数据保留。");
+        foreach (var file in files)
+        {
+            if (Path.GetFileNameWithoutExtension(file) == application) continue;
+            MachineRuntimePolicy.RequireProtectedEvidence(file);
+            if (new FileInfo(file).Length > 1024 * 1024) throw new InvalidDataException("其他安装登记无法核对，数据保留。");
+            var other = Wire.Decode<DeploymentLocation>(File.ReadAllText(file));
+            if (other.ApplicationId != Path.GetFileNameWithoutExtension(file)) throw new InvalidDataException("其他安装登记身份无法核对，数据保留。");
+            if (roots.Any(root => DataPurgeRoots(other, machineRoot).Append(other.ReleaseRoot).Any(owned =>
+                TrustedProgramRoots.Contains(root, owned) || TrustedProgramRoots.Contains(owned, root))))
+                throw new InvalidDataException("本站目录与其他安装共用，无法单独删除本站数据。程序可卸载，数据保留，请交实施人员处理。");
+        }
+    }
+
     internal static (bool RestartRequired, string[] Remaining) CleanRemovalInventory(string root, string[] files, Func<string, bool> scheduleDelete, int fileBudget = 16384,
         IReadOnlyDictionary<string, string>? reviewedHashes = null)
     {
@@ -234,8 +258,7 @@ public static partial class WindowsDeploymentSetup
             if (!File.Exists(path)) continue;
             try
             {
-                if (reviewedHashes is null) File.Delete(path);
-                else DeleteReviewedPath(path, reviewedHashes[name]);
+                SafeDirectoryRemover.RemoveEntry(path, directory: false, reviewedHashes?[name]);
             }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException)
             {
@@ -253,8 +276,7 @@ public static partial class WindowsDeploymentSetup
             if (!Directory.Exists(directory)) continue;
             try
             {
-                if (reviewedHashes is null) Directory.Delete(directory, false);
-                else DeleteReviewedPath(directory, null);
+                SafeDirectoryRemover.RemoveEntry(directory, directory: true);
             }
             catch (IOException) { if (restart && scheduleDelete(directory)) continue; remaining.Add(directory); }
         }
@@ -265,29 +287,5 @@ public static partial class WindowsDeploymentSetup
         while (TrustedProgramRoots.Contains(root, directory))
         { yield return directory; if (string.Equals(Path.GetFullPath(directory), Path.GetFullPath(root), StringComparison.OrdinalIgnoreCase)) break; directory = Path.GetDirectoryName(directory)!; }
     }
-    // Paused Applications retain their existing data-root switch. SM uses the
-    // protected original restore intent and deterministic CommitRestore above.
-    [SupportedOSPlatform("windows")]
-    public static void SwitchDataRoot(string application, string expectedRegistrationHash, string newDataRoot, string handoffHash, DesktopRecoveryMigration recovery)
-    {
-        if (ProductDeploymentCatalog.Find(application)?.RequiresRestoreHandoff == true) throw new InvalidOperationException("SM 恢复使用原次交接提交入口。");
-        MachineRuntimePolicy.RequireExtensionInstallerAuthority();
-        if (!ExtensionSchema.IsHash(handoffHash)) throw new InvalidDataException("Missing restore handoff identity");
-        DeploymentPaths.RequireOrdinaryAncestors(newDataRoot);
-        recovery.RequireRegistration(Registration(application), expectedRegistrationHash);
-        if (Wire.FileHash(Registration(application)) != expectedRegistrationHash) throw new InvalidOperationException("原部署在接管前变化；原根围栏保留，重新核对后继续");
-        var current = Current(application) ?? throw new InvalidDataException("原机部署登记缺失");
-        if (current.LifecycleState != "Installed") throw new InvalidOperationException("只有已安装原机部署可接管恢复根");
-        recovery.Require(current, newDataRoot); PreviewDataAccess(newDataRoot, current.RuntimeAccountSid);
-        var sid = new SecurityIdentifier(current.RuntimeAccountSid);
-        var operation = Path.Combine(MachineRoot, "deployments", application + ".migration-" + Wire.Id() + ".json");
-        var next = current with { DataRoot = Path.GetFullPath(newDataRoot), MaintenanceOperation = operation, RestoreHandoffHash = handoffHash };
-        WriteProtected(operation, new { Status = "Prepared", Previous = current, Next = next, HandoffSha256 = handoffHash, SupervisionLedgerSha256 = recovery.LedgerSha256 }, sid);
-        if (application is "direct-plc" or "wcs-to-plc")
-        { ManagementModeBroker.CopyCredentialsForMigration(current.DataRoot, newDataRoot); ManagementModeBroker.Install(newDataRoot, Path.Combine(current.ReleaseRoot, "app")); }
-        WriteProtected(Path.Combine(current.ReleaseRoot, "deployment-location.json"), next, sid); WriteProtected(Registration(application), next, sid);
-        ProjectInstalledApplication(next);
-        if (application is "direct-plc" or "wcs-to-plc") ManagementModeBroker.RemoveIfUnused(current.DataRoot);
-        WriteProtected(operation, new { Status = "CompletedIsolated", Previous = current, Next = next, HandoffSha256 = handoffHash, SupervisionLedgerSha256 = recovery.LedgerSha256 }, sid);
-    }
+
 }

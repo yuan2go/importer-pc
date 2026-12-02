@@ -139,7 +139,7 @@
     <sys:String x:Key="Setup.CameraRuntime" xml:space="preserve">Проверяем и устанавливаем компоненты камер</sys:String>
     <sys:String x:Key="Setup.PreparingData" xml:space="preserve">Подготавливаем настройки и папки данных</sys:String>
     <sys:String x:Key="Setup.InstallingComponents" xml:space="preserve">Устанавливаем проверенные компоненты</sys:String>
-    <sys:String x:Key="Setup.ManagementService" xml:space="preserve">Регистрируем службу управления</sys:String>
+    <sys:String x:Key="Setup.ManagementCredentials" xml:space="preserve">Подготовка хранилища пароля управления…</sys:String>
     <sys:String x:Key="Setup.Committing" xml:space="preserve">Сохраняем запись об установке</sys:String>
     <sys:String x:Key="Setup.CreatingShortcuts" xml:space="preserve">Создаём выбранные ярлыки</sys:String>
     <sys:String x:Key="Setup.Registering" xml:space="preserve">Регистрируем программу в Windows</sys:String>
@@ -1906,7 +1906,7 @@
   <sys:String x:Key="Maintenance.DataDirectory" xml:space="preserve">Папка данных</sys:String>
   <sys:String x:Key="Maintenance.ActionUnavailable" xml:space="preserve">Действие недоступно. Сначала проверьте конфигурацию или результат предыдущей операции.</sys:String>
   <sys:String x:Key="Maintenance.RollbackHelp" xml:space="preserve">Меняется версия программы. База данных, конфигурация и исходные запросы сохраняются.</sys:String>
-  <sys:String x:Key="Maintenance.RollbackReady" xml:space="preserve">Выбрано место для копии по умолчанию. Проверьте предыдущую версию, чтобы продолжить.</sys:String>
+  <sys:String x:Key="Maintenance.RollbackReady" xml:space="preserve">Подтвердите переход на предыдущую версию.</sys:String>
   <sys:String x:Key="Maintenance.CheckRollback" xml:space="preserve">Проверить возможность отката</sys:String>
   <sys:String x:Key="Ops.ReviewLeftTitle" xml:space="preserve">Проверить неподтверждённый запрос слева</sys:String>
   <sys:String x:Key="Ops.ReviewRightTitle" xml:space="preserve">Проверить неподтверждённый запрос справа</sys:String>
@@ -2064,7 +2064,6 @@
 {0}
 Текущая проверка:
 {1}</sys:String>
-  <sys:String x:Key="Management.RecoveryCanRetry" xml:space="preserve">Предыдущий сброс не завершён. Можно начать заново.</sys:String>
   <sys:String x:Key="Management.LogAccessEnded" xml:space="preserve">Доступ к управлению завершён. Откройте его снова для просмотра журналов.</sys:String>
   <sys:String x:Key="Settings.PackageHashInvalid" xml:space="preserve">Введите SHA256 пакета из 64 шестнадцатеричных символов.</sys:String>
   <sys:String x:Key="Settings.DiscardWindowChanges" xml:space="preserve">Несохранённые изменения в окнах: {0}. Отменить изменения и продолжить?</sys:String>
@@ -2094,4 +2093,10 @@
   <sys:String x:Key="Param.StorageSchedule" xml:space="preserve">Время ежедневной очистки</sys:String>
   <sys:String x:Key="Param.StorageTimeZoneHint" xml:space="preserve">Расписание очистки не меняет время смены.</sys:String>
   <sys:String x:Key="Param.StorageHourHint" xml:space="preserve">По умолчанию 03:00. Диапазон от 0 до 23 часов в выбранном часовом поясе.</sys:String>
+  <sys:String x:Key="Maintenance.RollbackBuilds" xml:space="preserve">Текущая сборка {0}.&#10;Предыдущая сборка {1}.</sys:String>
+  <sys:String x:Key="Maintenance.RollbackCompleted" xml:space="preserve">Выполнен переход на сборку {0}. Откройте станцию через меню «Пуск».</sys:String>
+  <sys:String x:Key="Maintenance.PasswordRequiredAgain" xml:space="preserve">Повторно введите пароль управления.</sys:String>
+  <sys:String x:Key="Uninstall.PartialCleanup" xml:space="preserve">Часть файлов осталась. Закройте использующие их программы или перезагрузите Windows и повторите попытку.</sys:String>
+  <sys:String x:Key="Management.PasswordUnavailable" xml:space="preserve">Хранилище пароля управления недоступно.</sys:String>
+  <sys:String x:Key="Management.PasswordReadFailed" xml:space="preserve">Не удалось прочитать пароль станции. Проверьте каталог установки.</sys:String>
 </ResourceDictionary>

@@ -5,6 +5,8 @@ using System.Runtime.Versioning;
 
 namespace Ipc.Platform;
 
+public sealed record WindowsCameraRuntimeOutcome(string Package, string Status, int? ExitCode = null);
+
 [SupportedOSPlatform("windows")]
 internal static class SmVcRuntimeSetup
 {
@@ -15,7 +17,6 @@ internal static class SmVcRuntimeSetup
     const uint SearchSystem32 = 0x800;
     sealed record Package(string File, long Length, string Sha256, string Url);
     sealed record Inventory(string ActivationManifest, Package[] Packages);
-    internal sealed record Outcome(string Package, string Status, int? ExitCode = null);
 
     internal static string[] Missing(DeploymentMedia media)
     {
@@ -32,7 +33,7 @@ internal static class SmVcRuntimeSetup
         return missing.ToArray();
     }
 
-    internal static Outcome[] Ensure(DeploymentMedia media, string release, Action<WindowsInstallationStage>? progress)
+    internal static WindowsCameraRuntimeOutcome[] Ensure(DeploymentMedia media, string release, Action<WindowsInstallationStage>? progress)
     {
         if (ProductDeploymentCatalog.Find(media.ApplicationId)?.RequiresBundledMvidVcRuntime != true || !media.Files.ContainsKey("desktop/vendor/hikrobot-mvid/MVIDCodeReader.dll") &&
             !media.Files.ContainsKey(ActivationFile) && !media.Files.ContainsKey(Vc2008) && !media.Files.ContainsKey(Vc2010)) return [];
@@ -80,7 +81,7 @@ internal static class SmVcRuntimeSetup
         catch { stream.Dispose(); throw; }
     }
 
-    static Outcome EnsureOne(string name, string installer, Func<bool> available)
+    static WindowsCameraRuntimeOutcome EnsureOne(string name, string installer, Func<bool> available)
     {
         if (available()) return new(name, "AlreadyAvailable");
         var result = RunInstaller(name, installer, "/q /norestart");

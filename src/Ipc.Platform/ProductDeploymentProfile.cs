@@ -15,18 +15,14 @@ public sealed class ProductDeploymentProfile
     public bool SupportsAutoStart { get; init; }
     public bool UsesStrictWindowsStorage { get; init; }
     public bool UsesProgramUseLock { get; init; }
-    public bool CloseUncommittedOnInstall { get; init; }
-    public bool UsesManagementModeBroker { get; init; }
+    public bool UsesProtectedManagementPassword { get; init; }
     public bool UsesRecoveryEntry { get; init; }
-    public bool SupportsOpaqueRemoval { get; init; }
     public bool RequiresRestoreHandoff { get; init; }
     public bool RequiresBundledCameraDependencies { get; init; }
     public bool RequiresBundledMvidVcRuntime { get; init; }
     public bool SupportsStandaloneOperationsTool { get; init; }
-    public bool UsesQuietOperationJournal { get; init; }
     public bool PreservesInstallationConfiguration { get; init; }
     public bool UsesInlineInstallationReview { get; init; }
-    public bool UsesInstallationContinuation { get; init; }
     public string? MissingReleaseRepairVersion { get; init; }
     internal string? SameVersionRollbackVersion { get; init; }
 
@@ -46,18 +42,14 @@ public static class ProductDeploymentCatalog
         SupportsAutoStart = true,
         UsesStrictWindowsStorage = true,
         UsesProgramUseLock = true,
-        CloseUncommittedOnInstall = true,
-        UsesManagementModeBroker = true,
+        UsesProtectedManagementPassword = true,
         UsesRecoveryEntry = true,
-        SupportsOpaqueRemoval = true,
         RequiresRestoreHandoff = true,
         RequiresBundledCameraDependencies = true,
         RequiresBundledMvidVcRuntime = true,
         SupportsStandaloneOperationsTool = true,
-        UsesQuietOperationJournal = true,
         PreservesInstallationConfiguration = true,
         UsesInlineInstallationReview = true,
-        UsesInstallationContinuation = true,
         MissingReleaseRepairVersion = "1.0.0",
         SameVersionRollbackVersion = "1.0.0"
     };
@@ -75,8 +67,7 @@ public static class ProductDeploymentCatalog
         throw new NotSupportedException("未声明此产品的部署能力：" + applicationId);
 
     public static IReadOnlyList<string> RegisteredIds { get; } = SelectIds(_ => true);
-    public static IReadOnlyList<string> KnownManagedIds { get; } = SelectIds(p => p.UsesManagementModeBroker);
-    internal static IReadOnlyList<string> RecoveryEntryProducts { get; } = SelectIds(p => p.UsesRecoveryEntry);
+    public static IReadOnlyList<string> KnownManagedIds { get; } = SelectIds(p => p.UsesProtectedManagementPassword);
     internal static IReadOnlyList<string> RestoreHandoffProducts { get; } = SelectIds(p => p.RequiresRestoreHandoff);
     public static IReadOnlyList<string> CameraDependencyProducts { get; } = SelectIds(p => p.RequiresBundledCameraDependencies);
     public static IReadOnlyList<string> OperationsEnabledProducts { get; } = SelectIds(p => p.SupportsStandaloneOperationsTool);

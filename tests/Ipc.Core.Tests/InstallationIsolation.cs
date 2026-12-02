@@ -55,8 +55,8 @@ public sealed class InstallationIsolation
         Assert.AreEqual(2, links.Count(link => link.Arguments == ""));
         Assert.AreEqual(2, DeploymentShortcuts.Plan(location with { Shortcuts = new(true, false) }, @"D:\TestMenu", @"D:\TestDesktop").Length);
         Assert.AreEqual(0, DeploymentShortcuts.Plan(location with { Shortcuts = new(false, false) }, @"D:\TestMenu", @"D:\TestDesktop").Length);
-        var recovery = DesktopRecoveryInstallation.Plan(location);
-        StringAssert.StartsWith(recovery.TaskName, InstallationIdentity.IsTest ? "ImporterPc.Test-sportmaster-" : "ImporterPc-sportmaster-");
-        StringAssert.EndsWith(recovery.DumpRegistryKey, InstallationIdentity.IsTest ? @"\Ipc.Desktop.Test.exe" : @"\Ipc.Desktop.exe");
+        var recovery = DesktopRecoverySupervisor.DesktopStart(location, ["--recovery-child"]);
+        Assert.AreEqual(Path.Combine(location.ReleaseRoot, "desktop", InstallationIdentity.DesktopExecutable), recovery.FileName);
+        CollectionAssert.AreEqual(new[] { "--recovery-child" }, recovery.ArgumentList.ToArray());
     }
 }

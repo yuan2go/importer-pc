@@ -11,7 +11,7 @@ namespace Ipc.Application.ParcelFlow.Desktop;
 
 public sealed class ManagementPasswordRecoveryWindow : Window
 {
-    public ManagementPasswordRecoveryWindow(Func<string, Task> reset, Func<Task<ManagementPasswordRecoveryReceipt?>>? inspect = null)
+    public ManagementPasswordRecoveryWindow(Func<string, Task> reset)
     {
         Title = "重置管理密码"; Width = 520; Height = 500; MinWidth = 360; MinHeight = 320;
         StartupAppearance.Apply(this); WindowStartupLocation = WindowStartupLocation.CenterOwner;
@@ -38,21 +38,6 @@ public sealed class ManagementPasswordRecoveryWindow : Window
         var submit = new Button { Name = "ResetManagementPassword", Content = "重置管理密码", MinHeight = 44, MinWidth = 140, IsDefault = true };
         StartupAppearance.Primary(submit); actions.Children.Add(cancel); actions.Children.Add(submit);
         bool busy = false;
-        var inspectButton = new Button { Content = "核对上次重置", MinHeight = 44, Margin = new(0, 0, 12, 0), Visibility = inspect is null ? Visibility.Collapsed : Visibility.Visible };
-        actions.Children.Insert(0, inspectButton);
-        inspectButton.Click += async (_, _) =>
-        {
-            if (busy || inspect is null) return;
-            busy = true; body.IsEnabled = actions.IsEnabled = false;
-            try
-            {
-                var result = await inspect();
-                feedback.Text = result is null ? "没有需要核对的本次重置。" : result.Completed ? "上次密码重置已完成，请使用该次新密码重新进入管理模式。" :
-                    result.CanRetry ? UiText.Get("Management.RecoveryCanRetry") : "尚未取得完成事实，请等待后再次核对；不要重复重置。";
-            }
-            catch (Exception error) { feedback.Text = ChineseInterfaceText.Message(error.Message); }
-            finally { busy = false; body.IsEnabled = actions.IsEnabled = true; }
-        };
         foreach (var input in new[] { next, confirmation }) input.PasswordChanged += (_, _) => { if (!busy) feedback.Text = ""; };
         void Clear() { next.Clear(); confirmation.Clear(); }
         cancel.Click += (_, _) => Close();

@@ -40,6 +40,7 @@ public static partial class WindowsDeploymentSetup
                     var cache = RequireMaintenanceCache(old);
                     if (cache.Equals(current.MaintenanceRoot, StringComparison.OrdinalIgnoreCase) ||
                         cache.Equals(previous.MaintenanceRoot, StringComparison.OrdinalIgnoreCase)) continue;
+                    using var programUse = DeploymentProgramUse.MaintainRoots([directory, cache]);
                     RequirePruneNotExecuting([directory, cache]);
                     var json = File.ReadAllText(old.InventoryFile!);
                     _ = ValidateInstalledInventory(old, json);

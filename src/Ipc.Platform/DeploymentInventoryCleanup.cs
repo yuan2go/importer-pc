@@ -3,7 +3,6 @@ using System.Text.Json;
 namespace Ipc.Platform;
 
 public sealed record DeploymentVersionFiles(string Root, Dictionary<string, string> Files, int? ReviewedFileCount = null);
-public sealed record DeploymentVersionRetention(string Root, string Reason);
 
 public static partial class WindowsDeploymentSetup
 {
@@ -68,22 +67,6 @@ public static partial class WindowsDeploymentSetup
         DeploymentPaths.RequireOrdinaryAncestors(path);
         return path;
     }
-    [System.Runtime.Versioning.SupportedOSPlatform("windows")]
-    static void RequireProtectedPruneFiles(DeploymentVersionFiles[] areas)
-    {
-        foreach (var area in areas)
-        {
-            InstallationIdentity.RequireIndependentPath(area.Root);
-            DeploymentPaths.RequireOrdinaryAncestors(area.Root);
-            if (Directory.Exists(area.Root)) TrustedProgramRoots.RequireAncestors(area.Root);
-            foreach (var name in area.Files.Keys)
-            {
-                var file = ResolvePruneFile(area.Root, name);
-                if (File.Exists(file)) MachineRuntimePolicy.RequireProtectedEvidence(file);
-            }
-        }
-    }
-
     static DeploymentLocation[] ReadVersionReferences(string directory)
     {
         var files = Directory.EnumerateFiles(directory, "*.json").Order(StringComparer.Ordinal).Take(513).ToArray();

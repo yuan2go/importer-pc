@@ -1906,7 +1906,7 @@ Startup configuration · {3}</sys:String>
   <sys:String x:Key="Maintenance.DataDirectory" xml:space="preserve">Data folder</sys:String>
   <sys:String x:Key="Maintenance.ActionUnavailable" xml:space="preserve">This action is unavailable. First check the configuration or the previous operation result.</sys:String>
   <sys:String x:Key="Maintenance.RollbackHelp" xml:space="preserve">Switch the program version and keep the database, configuration, and original requests.</sys:String>
-  <sys:String x:Key="Maintenance.RollbackReady" xml:space="preserve">A default backup destination is selected. Review the previous release to proceed.</sys:String>
+  <sys:String x:Key="Maintenance.RollbackReady" xml:space="preserve">Confirm to switch to the previous release.</sys:String>
   <sys:String x:Key="Maintenance.CheckRollback" xml:space="preserve">Check rollback readiness</sys:String>
   <sys:String x:Key="Ops.ReviewLeftTitle" xml:space="preserve">Review the unresolved left-lane request</sys:String>
   <sys:String x:Key="Ops.ReviewRightTitle" xml:space="preserve">Review the unresolved right-lane request</sys:String>
@@ -2093,4 +2093,8 @@ Current check:
   <sys:String x:Key="Param.StorageSchedule" xml:space="preserve">Daily cleanup schedule</sys:String>
   <sys:String x:Key="Param.StorageTimeZoneHint" xml:space="preserve">Schedules daily cleanup without changing shift times.</sys:String>
   <sys:String x:Key="Param.StorageHourHint" xml:space="preserve">Default 03:00. Range 0–23 hours in the selected time zone.</sys:String>
+  <sys:String x:Key="Maintenance.RollbackBuilds" xml:space="preserve">Current build {0}.&#10;Previous build {1}.</sys:String>
+  <sys:String x:Key="Maintenance.RollbackCompleted" xml:space="preserve">Switched to build {0}. Open the workstation from the Start menu.</sys:String>
+  <sys:String x:Key="Maintenance.PasswordRequiredAgain" xml:space="preserve">Verify the management password again.</sys:String>
+  <sys:String x:Key="Uninstall.PartialCleanup" xml:space="preserve">Some files remain. Close any programs using them or restart Windows, then try again.</sys:String>
 </ResourceDictionary>

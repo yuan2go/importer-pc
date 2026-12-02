@@ -1,8 +1,4 @@
-using System.ComponentModel;
-using System.Diagnostics;
-using System.IO.Pipes;
 using System.Security.Principal;
-using System.Runtime.InteropServices;
 using Ipc.Application.Contracts;
 using Ipc.Application.ParcelFlow;
 using Ipc.Platform;
@@ -11,15 +7,13 @@ namespace Ipc.Assembly;
 
 public sealed record StartupMaintenanceRequest(string Action, BusinessLaunch? Launch = null, string? ExpectedHash = null,
     ParcelConfiguration? Candidate = null, string? Reason = null, string? Backup = null, string? Destination = null,
-    WindowsDeploymentRequest? Deployment = null, string? Pipe = null, StartupEditorState? Editor = null, string? DraftHash = null, string? ChangePlanIdentity = null,
+    WindowsDeploymentRequest? Deployment = null, StartupEditorState? Editor = null, string? DraftHash = null, string? ChangePlanIdentity = null,
     string? ManagementPassword = null)
 {
     public long? CredentialRevision { get; init; }
     public DeploymentRollbackPlan? RollbackPlan { get; init; }
-    public string? RollbackOperationId { get; init; }
     public bool OrdinaryStartupConfirmed { get; init; }
     public bool DeleteData { get; init; }
-    public string? RemovalOperationId { get; init; }
     public int InitiatorProcessId { get; init; }
     public long InitiatorStartedTicks { get; init; }
 }
@@ -45,8 +39,6 @@ public static partial class ParcelStartupServices
         DeploymentMedia.RequireRuntimeLocation(installed, installed, launch.DataRoot, launch.ConfigurationDirectory);
         return LocalManagementMode.ForRoot(installed.DataRoot);
     }
-    [DllImport("kernel32.dll", SetLastError = true)]
-    static extern bool GetNamedPipeClientProcessId(Microsoft.Win32.SafeHandles.SafePipeHandle pipe, out uint processId);
     public static void CreateSiteSeed(DeploymentMedia media, string destination, string station, RunMode mode)
     {
         if (!ExtensionSchema.IsId(station) || !Enum.IsDefined(mode)) throw new InvalidDataException("填写合法新工位标识并明确选择Simulation/Production");
@@ -195,21 +187,6 @@ public static partial class ParcelStartupServices
             !string.Equals(Path.GetFullPath(location.DataRoot), Path.GetFullPath(request.DataRoot), StringComparison.OrdinalIgnoreCase))
             throw new InvalidDataException("Installation receipt differs from the selected deployment");
     }
-    public static bool Handle(string[] args)
-    {
-        if (args.Length == 0 || args[0] != "--startup-command") return false;
-        if (args.Length != 3 || !ExtensionSchema.IsHash(args[2])) throw new ArgumentException("Expected fixed maintenance request and SHA256");
-        if (!OperatingSystem.IsWindows()) throw new PlatformNotSupportedException("Privileged helper requires Windows");
-        DeploymentPaths.RequireOrdinaryAncestors(args[1]);
-        using var stream = new FileStream(args[1], FileMode.Open, FileAccess.Read, FileShare.Read);
-        if (stream.Length > 8 * 1024 * 1024) throw new InvalidDataException("Maintenance request quota exceeded");
-        using var buffer = new MemoryStream(); stream.CopyTo(buffer); var bytes = buffer.ToArray();
-        if (Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(bytes)) != args[2]) throw new InvalidDataException("Maintenance request changed");
-        var request = Wire.Decode<StartupMaintenanceRequest>(ProtectedDraftPayload.Read(args[1]));
-        if (request.Pipe is not { Length: 64 } || request.Pipe.Any(c => !char.IsAsciiHexDigit(c))) throw new InvalidDataException("Invalid maintenance receipt channel");
-        HandleMaintenanceChannel(request, args[2]).GetAwaiter().GetResult();
-        return true;
-    }
     static async Task<string?> ExecuteAsync(StartupMaintenanceRequest request, Action<WindowsInstallationStage>? progress = null, MaintenanceExecution? execution = null)
     {
         execution?.Checkpoint();
@@ -224,10 +201,7 @@ public static partial class ParcelStartupServices
                 _ = DeploymentMedia.Inspect(request.Deployment.MediaRoot, ApplicationId, execution?.Token ?? default);
                 return Wire.Encode(SimpleUninstallCore(request, execution));
             case "SimpleUninstall": return Wire.Encode(SimpleUninstallCore(request, execution));
-            case "ReviewRollback": return await ReviewRollbackCore(request, execution);
-            case "Rollback": return await ExecuteRollbackCore(request, execution);
-            case "InspectRollback": return await InspectRollbackCore(request, repair: false);
-            case "RepairRollback": return await InspectRollbackCore(request, repair: true);
+            case "Rollback": return ExecuteRollbackCore(request, execution);
             case "ResetManagementPassword":
                 var passwordAuthority = InstalledPasswordAuthority(request.Launch);
                 WindowsManagementRecovery.RequireConfirmation(request.Launch!.DataRoot);
@@ -357,102 +331,6 @@ public static partial class ParcelStartupServices
     static void RemoveShortcuts(DeploymentLocation location) => DeploymentShortcuts.Remove(location,
         Environment.GetFolderPath(Environment.SpecialFolder.CommonPrograms), Environment.GetFolderPath(Environment.SpecialFolder.CommonDesktopDirectory),
         DeploymentShortcuts.CurrentUserStartupDirectory());
-    static async Task<string?> ElevateAsync(StartupMaintenanceRequest request, IProgress<WindowsInstallationStage>? progress = null, IProgress<MaintenanceProgress>? maintenanceProgress = null, CancellationToken cancellationToken = default)
-    {
-        if (!OperatingSystem.IsWindows()) throw new PlatformNotSupportedException();
-        if (cancellationToken.IsCancellationRequested) throw new MaintenanceCancelledException("维护尚未启动，已取消。");
-        var directory = Path.GetDirectoryName(typeof(ParcelStartupServices).Assembly.Location)!;
-        var helper = Path.Combine(directory, "Ipc.Assembly.exe");
-        if (!File.Exists(helper)) helper = Path.GetFullPath(Path.Combine(directory, "..", "app", "Ipc.Assembly.exe"));
-        if (request.Action == "InstallWithPreflight") helper = Path.Combine(request.Deployment!.MediaRoot, "desktop", InstallationIdentity.DesktopExecutable);
-        if (request.Action is "MediaUninstall") helper = Path.Combine(request.Deployment!.MediaRoot, "app", "Ipc.Assembly.exe");
-        if (!MediaCommand(request.Action) && WindowsDeploymentSetup.Current(ApplicationId) is { } installed)
-            helper = Path.Combine(installed.MaintenanceRoot ?? installed.ReleaseRoot, "app", "Ipc.Assembly.exe");
-        foreach (var assembly in new[] { typeof(ParcelStartupServices).Assembly, typeof(MachineRuntimeSetup).Assembly })
-            if (Wire.FileHash(Path.Combine(Path.GetDirectoryName(helper)!, Path.GetFileName(assembly.Location))) != Wire.FileHash(assembly.Location))
-                throw new InvalidDataException("维护 helper 与当前客户端版本不匹配；请使用相同发布的开始菜单启动修复入口，原数据保留");
-        if (!MediaCommand(request.Action)) RequireProtectedHelper(Path.GetDirectoryName(helper)!);
-        var pipeName = Wire.Id() + Wire.Id();
-        using var server = new NamedPipeServerStream(pipeName, PipeDirection.InOut, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous);
-        var path = Path.Combine(Path.GetTempPath(), "ipc-maintenance-" + Wire.Id() + ".bin");
-        using var initiator = Process.GetCurrentProcess();
-        request = request with { Pipe = pipeName, InitiatorProcessId = initiator.Id, InitiatorStartedTicks = initiator.StartTime.ToUniversalTime().Ticks };
-        if (RequiresManagementMode(request.Action)) LocalManagementMode.ForRoot(request.Launch!.DataRoot).Require();
-        ProtectedDraftPayload.Write(path, Wire.Encode(request), false);
-        var retainRequest = false;
-        try
-        {
-            using var pinned = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
-            var start = new ProcessStartInfo(helper) { UseShellExecute = true, Verb = "runas", WindowStyle = ProcessWindowStyle.Hidden, WorkingDirectory = Path.GetDirectoryName(helper)! };
-            var requestSha = Wire.FileHash(path);
-            foreach (var arg in new[] { "--startup-command", path, requestSha }) start.ArgumentList.Add(arg);
-            using var budget = new CancellationTokenSource(TimeSpan.FromMinutes(10));
-            var connection = server.WaitForConnectionAsync(budget.Token);
-            _ = connection.ContinueWith(t => { _ = t.Exception; }, CancellationToken.None, TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
-            if (cancellationToken.IsCancellationRequested) throw new MaintenanceCancelledException("维护尚未启动，已取消。");
-            progress?.Report(WindowsInstallationStage.WaitingForAuthorization);
-            using var process = await WindowsMaintenanceProcess.StartBeforeAcknowledgmentAsync(start, server, connection, budget, cancellationToken);
-            async Task<MaintenancePipeReply> ReadResponse()
-            {
-                try
-                {
-                    await connection;
-                    if (!GetNamedPipeClientProcessId(server.SafePipeHandle, out var client) || client != (uint)process.Id)
-                        throw new UnauthorizedAccessException("维护回执进程身份不匹配；重新核对持久操作记录");
-                    await server.WriteAsync(new byte[] { 1 }, budget.Token);
-                    return await ExchangeMaintenanceResponse(server, requestSha, CancellableMaintenance(request.Action),
-                        stage => progress?.Report(stage), p => maintenanceProgress?.Report(p), cancellationToken, budget.Token);
-                }
-                catch { server.Dispose(); throw; } // Notify the owned helper immediately; never kill it or claim cancellation.
-            }
-            var responseRead = ReadResponse(); // Drain while the child writes, before waiting for its exit.
-            _ = responseRead.ContinueWith(t => { _ = t.Exception; }, CancellationToken.None, TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
-            try { await process.WaitForExitAsync(budget.Token); }
-            catch (OperationCanceledException)
-            { throw new InstallationOutcomeUnknownException("维护等待超时；授权进程可能仍在完成持久提交，未自动终止。保留窗口/原数据，核对受保护操作回执后再继续。"); }
-            try { await connection.WaitAsync(TimeSpan.FromSeconds(10)); }
-            catch (TimeoutException error) { budget.Cancel(); throw new InstallationOutcomeUnknownException("维护进程未返回回执（退出码 " + process.ExitCode + "），请核对安装记录后继续。", error); }
-            catch (Exception error) when (error is IOException or OperationCanceledException)
-            { throw new InstallationOutcomeUnknownException("维护回执通道中断，请先核对安装记录。", error); }
-            try
-            {
-                return CompleteBoundMaintenanceResponse(await responseRead, process.ExitCode, cancellationToken.IsCancellationRequested);
-            }
-            catch (MaintenanceCancelledException) { throw; }
-            catch (InstallationOutcomeUnknownException) { throw; }
-            catch (IOException) when (responseRead.IsCompletedSuccessfully) { throw; }
-            catch (Exception error) when (error is IOException or InvalidDataException or System.Text.Json.JsonException or KeyNotFoundException or InvalidOperationException or OperationCanceledException or UnauthorizedAccessException or FormatException or OverflowException or ArgumentException)
-            { throw new InstallationOutcomeUnknownException("未取得可信维护终态。安装可能已提交，请核对安装记录后再继续。", error); }
-        }
-        catch (InstallationOutcomeUnknownException) { retainRequest = true; throw; }
-        catch (Win32Exception ex) when (ex.NativeErrorCode == 1223) { throw new MaintenanceCancelledException("已取消 Windows 维护授权，操作尚未开始；已有配置和数据保留，可重新操作。"); }
-        finally { if (!retainRequest) File.Delete(path); }
-    }
-    internal static void WriteInstallationProgress(TextWriter writer, WindowsInstallationStage stage)
-    {
-        // One JSON value per line. Wire.Encode indents documents across lines.
-        // Losing this observational channel must not interrupt a durable transaction.
-        try { writer.WriteLine(System.Text.Json.JsonSerializer.Serialize(new { Status = "Progress", Stage = stage.ToString() })); }
-        catch (IOException) { }
-    }
-    internal static async Task<string?> ReadMaintenanceResponse(TextReader input, Action<WindowsInstallationStage> progress, CancellationToken token)
-    {
-        var line = new System.Text.StringBuilder(); var character = new char[1]; var events = 0;
-        while (await input.ReadAsync(character.AsMemory(), token) != 0)
-        {
-            if (character[0] == '\n')
-            {
-                var value = line.ToString(); line.Clear();
-                using var message = System.Text.Json.JsonDocument.Parse(value);
-                if (message.RootElement.GetProperty("Status").GetString() != "Progress") return value;
-                if (++events > 128 || !Enum.TryParse<WindowsInstallationStage>(message.RootElement.GetProperty("Stage").GetString(), out var stage) || !Enum.IsDefined(stage))
-                    throw new IOException("安装阶段回执无效；请核对安装记录");
-                progress(stage); continue;
-            }
-            if (line.Length == 65536) throw new IOException("维护回执超出预算"); line.Append(character[0]);
-        }
-        return null; // A truncated final line never proves completion.
-    }
     static bool MediaCommand(string action) => action is "Install" or "InstallWithPreflight" or "MediaUninstall";
     static void RequireProtectedHelper(string directory)
     {

@@ -156,8 +156,6 @@ public static partial class WindowsDeploymentSetup
             throw new InvalidOperationException("部署登记在计划审阅后变化；重新审阅，不覆盖并行安装");
         if (before is not null && (!string.Equals(Path.GetFullPath(before.DataRoot), data, StringComparison.OrdinalIgnoreCase) || before.RuntimeAccountSid != request.RuntimeAccountSid))
             throw new InvalidDataException("升级保留原账户和数据根；位置/账户迁移须走完整恢复流程");
-        if (before is not null && (before.Recovery?.Enabled == true || request.Recovery?.Enabled == true))
-            DesktopRecoverySupervisor.RequireExistingState(before);
         var requiredBytes = checked(media.Files.Keys.Sum(n => new FileInfo(Path.Combine(media.Root, n)).Length) + 67108864);
         if (new DriveInfo(Path.GetPathRoot(vendor)!).AvailableFreeSpace < requiredBytes) throw new IOException("程序目标卷空间不足");
         var releaseRoot = Path.Combine(vendor, "releases", request.ApplicationId + "-" + media.SourceCommit[..12] + "-" + Wire.Id());
@@ -201,8 +199,6 @@ public static partial class WindowsDeploymentSetup
             var location = new DeploymentLocation(request.ApplicationId, media.SourceCommit, releaseRoot, config, data, request.RuntimeAccountSid,
                 RestoreHandoffHash: before?.RestoreHandoffHash, DeploymentPlanIdentity: Wire.Hash(Wire.Encode(request)), Shortcuts: request.Shortcuts)
             { InstallationOperationId = request.OperationId, Recovery = request.Recovery ?? before?.Recovery ?? (profile?.UsesRecoveryEntry == true ? new() : null) };
-            if (before is null && request.ExpectedRegistrationHash is null && location.Recovery is not null)
-                DesktopRecoverySupervisor.InitializeNewDeployment(location);
             location = location with
             {
                 PreviousDeployment = before is not { LifecycleState: "Installed" } ? null :

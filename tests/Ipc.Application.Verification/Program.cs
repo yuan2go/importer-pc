@@ -77,7 +77,6 @@ if (args.Contains("--installer-storage-matrix-direct"))
 }
 if (args.Contains("--runtime-identity-boundary")) { await RuntimeIdentityBoundary.Run(root); return; }
 if (args.Contains("--ordinary-runtime-startup")) { OrdinaryRuntimeStartup.Run(root); return; }
-if (args.Contains("--maintenance-launch-fence")) { if (!OperatingSystem.IsWindows()) throw new PlatformNotSupportedException("Windows named-pipe boundary required"); await MaintenanceLaunchFence.Run(); return; }
 if (args.Contains("--management-status-ownership")) { await StabilityRemediation.OwnedManagementStatus(workspace, root); return; }
 if (args.Contains("--last-good-configuration")) { await LastGoodConfigurationChecks.Run(root); return; }
 if (args.Contains("--retention-cleanup")) { await StabilityRemediation.Retention(workspace, root); return; }
@@ -98,15 +97,7 @@ if (args.Contains("--camera-acquisition"))
 if (args.Contains("--sm-automatic-rcs")) { await SportmasterRcs.AutomaticRcs(workspace, root); return; }
 if (args.Contains("--installation-configuration")) { InstallationConfigurationChecks.Run(root); return; }
 if (args.Contains("--industrial-lifecycle")) { IndustrialLifecycle.Run(root); return; }
-if (args.Contains("--industrial-rollback")) { await IndustrialRollback.Run(workspace, root); return; }
-if (args.Contains("--permanent-data-deletion"))
-{
-    await PermanentDeletionChecks.Run(workspace, root);
-    return;
-}
-if (args.Contains("--uninstall-data-boundary")) { await UninstallDataBoundary.Run(root); return; }
-if (args.Contains("--uninstall-assets")) { await UninstallAssetsChecks.Run(root); return; }
-if (args.Contains("--industrial-opaque-removal")) { await IndustrialOpaqueRemoval.Run(workspace, root); return; }
+if (args.Contains("--industrial-rollback")) { IndustrialRollback.Run(root); return; }
 if (args.Contains("--industrial-diagnostics")) { await IndustrialDiagnostics.Run(workspace, root); return; }
 if (args.Contains("--industrial-recovery")) { IndustrialRecovery.Run(root); return; }
 if (args.Contains("--sm-runtime-responsibility")) { await SmRuntimeResponsibility.Run(workspace, root); return; }

@@ -16,42 +16,22 @@ static class InstallerStorageMatrix
     public static async Task Start(string source, string evidence)
     {
         if (!OperatingSystem.IsWindows()) throw new PlatformNotSupportedException();
-        var name = "ipc-install-matrix-" + Wire.Id();
-        using var pipe = new NamedPipeServerStream(name, PipeDirection.InOut, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous);
-        using var budget = new CancellationTokenSource(TimeSpan.FromMinutes(8));
-        var connected = pipe.WaitForConnectionAsync(budget.Token);
-        var start = new ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = true, Verb = "runas", WindowStyle = ProcessWindowStyle.Hidden, WorkingDirectory = Environment.CurrentDirectory };
-        foreach (var arg in Prefix.Concat(["--installation-storage-helper", name, Path.GetFullPath(source), Path.GetFullPath(evidence)])) start.ArgumentList.Add(arg);
-        using var child = await WindowsMaintenanceProcess.StartAsync(start, pipe, connected, budget.Token);
-        try
-        {
-        await connected;
-        await pipe.WriteAsync(new byte[] { 1 }, budget.Token);
-        using var reader = new StreamReader(pipe);
-        while (await reader.ReadLineAsync(budget.Token) is { } line) Console.WriteLine(line);
-        await child.WaitForExitAsync(budget.Token);
-        if (child.ExitCode != 0) throw new Exception("Isolated Windows matrix failed; evidence retained at " + evidence);
-        }
-        finally
-        {
-            try { using var process = Process.GetProcessById(child.Id); if (!process.HasExited) process.Kill(entireProcessTree: true); }
-            catch (ArgumentException) { /* The owned child has already exited. */ }
-            await child.WaitForExitAsync(CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(10));
-        }
+        var code = await WindowsMaintenanceProcess.RunElevatedAsync(Environment.ProcessPath!,
+            [.. Prefix, "--installation-storage-helper", Path.GetFullPath(source), Path.GetFullPath(evidence)], TimeSpan.FromMinutes(8));
+        Console.WriteLine(File.ReadAllText(evidence + ".helper.log"));
+        if (code != 0) throw new Exception("Isolated Windows matrix failed; evidence retained at " + evidence);
     }
-    public static async Task Helper(string[] args)
+
+    public static Task Helper(string[] args)
     {
         if (!OperatingSystem.IsWindows()) throw new PlatformNotSupportedException();
-        File.WriteAllText(args[3] + ".bootstrap.txt", "Helper entered; process=" + Environment.ProcessId + "; time=" + DateTimeOffset.UtcNow);
-        using var pipe = new NamedPipeClientStream(".", args[1], PipeDirection.InOut, PipeOptions.Asynchronous);
-        await pipe.ConnectAsync(15000);
-        var accepted = new byte[1]; await pipe.ReadExactlyAsync(accepted);
-        if (accepted[0] != 1) throw new InvalidDataException("Matrix initiator not accepted");
-        using var writer = new StreamWriter(pipe) { AutoFlush = true };
-        var original = Console.Out; Console.SetOut(writer);
-        try { Run(args[2], args[3]); }
+        using var writer = new StreamWriter(args[2] + ".helper.log") { AutoFlush = true };
+        var original = Console.Out;
+        Console.SetOut(writer);
+        try { Run(args[1], args[2]); }
         catch (Exception error) { Console.WriteLine(error); Environment.ExitCode = 2; }
         finally { Console.SetOut(original); }
+        return Task.CompletedTask;
     }
     public static void OrdinaryChild(string[] args)
     {
@@ -63,8 +43,8 @@ static class InstallerStorageMatrix
         if (!denied) throw new Exception("Ordinary child mutated program");
         var image = Path.Combine(args[2], "images", "synthetic-image.bin"); Directory.CreateDirectory(Path.GetDirectoryName(image)!);
         File.WriteAllBytes(image, [0x49, 0x50, 0x43, 0x01]);
-        if (!new LocalManagementMode(args[2]).InspectStatus().Available) throw new Exception("Ordinary client could not read actual service status");
-        File.WriteAllText(Path.Combine(args[2], "ordinary-result.txt"), "program-read;program-write-denied;D-image-write;service-status");
+        if (!new LocalManagementMode(args[2]).InspectStatus().Available) throw new Exception("Ordinary client could not read protected password status");
+        File.WriteAllText(Path.Combine(args[2], "ordinary-result.txt"), "program-read;program-write-denied;D-image-write;password-status");
     }
     public static void Run(string source, string evidence, bool freshDOnly = false)
     {
@@ -182,7 +162,7 @@ static class InstallerStorageMatrix
                 }
                 finally
                 {
-                    Cleanup(() => { if (WindowsDeploymentSetup.Current(appId) is { LifecycleState: "Installed" }) WindowsDeploymentSetup.Remove(appId, Wire.FileHash(WindowsDeploymentSetup.Registration(appId)), _ => { }, _ => { }); });
+                    Cleanup(() => { if (WindowsDeploymentSetup.Current(appId) is { LifecycleState: "Installed" }) WindowsDeploymentSetup.Uninstall(appId, Wire.FileHash(WindowsDeploymentSetup.Registration(appId)), false, _ => { }); });
                     foreach (var release in releases.Distinct(StringComparer.OrdinalIgnoreCase))
                     {
                         Cleanup(() =>

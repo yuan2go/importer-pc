@@ -11,7 +11,7 @@ using Microsoft.Win32;
 [SupportedOSPlatform("windows")]
 static class InstalledLifecycleWindows
 {
-    sealed record ChildReceipt(bool AdminEnabled, bool ProgramWriteDenied, bool NoDuplicate, string Source, string Data);
+    sealed record ChildReceipt(bool AdminEnabled, bool ProgramWriteDenied, bool NoDuplicate, string Source, string Data, bool CredentialReadable, bool CredentialWriteDenied);
     public static void Child(string[] args)
     {
         var options = args[1..].Chunk(2).ToDictionary(p => p[0], p => p[1]);
@@ -25,10 +25,15 @@ static class InstalledLifecycleWindows
         if (!denied) throw new Exception("Ordinary child changed a protected program file");
         var source = File.ReadAllText(options["--program"]);
         var data = File.ReadAllText(options["--data"]);
+        var credential = options["--credential"];
+        var credentialReadable = File.ReadAllText(credential).Contains("\"Credential\"", StringComparison.Ordinal);
+        var credentialWriteDenied = false;
+        try { using var writer = new FileStream(credential, FileMode.Open, FileAccess.Write); }
+        catch (UnauthorizedAccessException) { credentialWriteDenied = true; }
         Wire.AtomicWrite(options["--receipt"], new ChildReceipt(admin, denied,
-            !OrdinaryRuntimeProcess.RelaunchCurrentIfElevated([]), source, data));
+            !OrdinaryRuntimeProcess.RelaunchCurrentIfElevated([]), source, data, credentialReadable, credentialWriteDenied));
     }
-    static void VerifyProtectedVersionRotation(string evidence, string dataParent, string programRoot, SecurityIdentifier sid)
+    static void UpgradeAutoPrunesOlderVersionsAndKeepsPreviousForRollback(string evidence, string dataParent, string programRoot, SecurityIdentifier sid)
     {
         void Check(bool ok, string reason) { if (!ok) throw new Exception(reason); Console.WriteLine("PASS INSTALLED-MAINTENANCE " + reason); }
         var application = "maintenance-" + Wire.Id()[..12];
@@ -54,7 +59,7 @@ static class InstalledLifecycleWindows
                     "1.0.0", contract, DeploymentRuntimeCompatibility.DependencyHash(files));
                 Wire.AtomicWrite(Path.Combine(directory, DeploymentRuntimeCompatibility.FileName), compatibility);
                 files.Add(DeploymentRuntimeCompatibility.FileName, Wire.FileHash(Path.Combine(directory, DeploymentRuntimeCompatibility.FileName)));
-                Wire.AtomicWrite(Path.Combine(directory, "application-release.json"), new ApplicationRelease(2, application, new string(source, 40), ["synthetic"], ["standard"], files, "1.0.0", CompatibilitySha256: contract));
+                Wire.AtomicWrite(Path.Combine(directory, "application-release.json"), new ApplicationRelease(2, application, new string(source, 40), ["synthetic"], ["standard"], files, source == 'b' ? "1.2.0" : source == 'a' ? "1.1.0" : "1.0.0", CompatibilitySha256: contract));
             }
             return DeploymentMedia.Inspect(root, application);
         }
@@ -84,7 +89,12 @@ static class InstalledLifecycleWindows
         Check(!Directory.Exists(oldest.ReleaseRoot) && !Directory.Exists(oldest.MaintenanceRoot) &&
             Directory.Exists(current.ReleaseRoot) && Directory.Exists(previous.ReleaseRoot) && File.ReadAllText(marker) == "SYNTHETIC",
             "verified old program and cache are pruned while current, previous and business data remain");
-        _ = WindowsDeploymentSetup.Remove(application, Wire.FileHash(WindowsDeploymentSetup.Registration(application)), _ => { }, _ => { });
+        var rollback = WindowsDeploymentSetup.PlanRollback(application);
+        Check(rollback.Allowed, "registered previous version is complete and compatible");
+        var restored = WindowsDeploymentSetup.Rollback(rollback, _ => { });
+        Check(restored.ReleaseRoot == previous.ReleaseRoot && WindowsDeploymentSetup.Current(application)?.ReleaseRoot == previous.ReleaseRoot &&
+            File.ReadAllText(marker) == "SYNTHETIC", "direct rollback selects the previous program without changing business data");
+        _ = WindowsDeploymentSetup.Uninstall(application, Wire.FileHash(WindowsDeploymentSetup.Registration(application)), false, _ => { });
     }
 
     public static void Run()
@@ -135,47 +145,22 @@ static class InstalledLifecycleWindows
         var firstRequest = Request(mediaA); var first = Install(firstRequest); prior = first;
         Check(WindowsDeploymentSetup.ReadInstalledResult(firstRequest)?.ReleaseRoot == first.ReleaseRoot && first.LifecycleState == "Installed", "fresh protected install commits one authoritative deployment and complete receipt");
         VerifyMaintenanceHelper(first);
-        var supervisionRoot = DesktopRecoverySupervisor.StateDirectory(first);
-        var initialLedger = Wire.FileHash(Path.Combine(supervisionRoot, "state.json"));
-        Check(File.ReadAllText(Path.Combine(supervisionRoot, "state.json")).Contains("New"), "trusted first installation publishes complete initial supervision without enabling automatic launch");
+        LocalManagementMode.Provision(dataRoot);
+        new LocalManagementMode(dataRoot).ConfigurePassword("Synthetic-" + Wire.Id());
+        var credential = Path.Combine(LocalManagementMode.ProtectedRoot(dataRoot), "management-mode.json");
+        var credentialHash = Wire.FileHash(credential);
         var data = Path.Combine(dataRoot, "original-request.json"); File.WriteAllText(data, "SYNTHETIC original request and response custody");
         var dataHash = Wire.FileHash(data); var configHash = Wire.FileHash(Path.Combine(first.ConfigurationDirectory, "business.json"));
         var rootsFile = Path.Combine(machine, "trusted-program-roots.json"); var rootsHash = Wire.FileHash(rootsFile);
-        DeploymentLocation repair;
-        Directory.Move(supervisionRoot, supervisionRoot + ".retained");
-        try
-        {
         VerifyOrdinary(first, "first");
-        repair = Install(Request(mediaA));
+        var repair = Install(Request(mediaA));
         VerifyMaintenanceHelper(repair);
         try { WindowsDeploymentSetup.RequireProtectedMaintenanceHelper(appId, Path.Combine(first.MaintenanceRoot!, "app"), ["Ipc.Assembly.exe"]); throw new Exception("Retired helper cache accepted"); }
         catch (UnauthorizedAccessException) { Check(true, "superseded cache cannot impersonate the current installed maintenance helper"); }
         Check(repair.ReleaseRoot != first.ReleaseRoot && repair.DataRoot == first.DataRoot && repair.ConfigurationDirectory == first.ConfigurationDirectory &&
             Wire.FileHash(data) == dataHash && Wire.FileHash(Path.Combine(repair.ConfigurationDirectory, "business.json")) == configHash && Wire.FileHash(rootsFile) == rootsHash,
             "same-source reinstall keeps account/data/configuration and does not rewrite unchanged trusted roots");
-        Check(!Directory.Exists(supervisionRoot), "disabled reinstall does not recreate a missing supervision directory");
-        var recoveryRefusalHash = Wire.FileHash(WindowsDeploymentSetup.Registration(appId));
-        try { Install(Request(mediaA) with { Recovery = new(Enabled: true) }); throw new Exception("Missing previous supervision accepted"); }
-        catch (IOException) { Check(Wire.FileHash(WindowsDeploymentSetup.Registration(appId)) == recoveryRefusalHash && !Directory.Exists(supervisionRoot), "enabling an existing installation refuses missing supervision before registration changes"); }
-        }
-        finally
-        {
-            if (Directory.Exists(supervisionRoot + ".retained"))
-            {
-                if (Directory.Exists(supervisionRoot)) throw new IOException("New supervision evidence appeared; retain both original directories");
-                Directory.Move(supervisionRoot + ".retained", supervisionRoot);
-            }
-        }
-        Check(Wire.FileHash(Path.Combine(supervisionRoot, "state.json")) == initialLedger, "original supervision bytes retained across disabled reinstall");
-        var migrationTarget = Path.Combine(dataParent, appId + "-restored"); WindowsDeploymentSetup.PrepareRestoreDataRoot(migrationTarget);
-        var migrationRegistrationHash = Wire.FileHash(WindowsDeploymentSetup.Registration(appId));
-        using (var migration = WindowsDeploymentSetup.PrepareRecoveryMigration(repair, migrationTarget, migrationRegistrationHash))
-        {
-            var refused = false; try { Install(Request(mediaA)); } catch (IOException) { refused = true; }
-            Check(refused && Wire.FileHash(WindowsDeploymentSetup.Registration(appId)) == migrationRegistrationHash &&
-                Wire.FileHash(Path.Combine(DesktopRecoverySupervisor.StateDirectory(repair with { DataRoot = migrationTarget }), "state.json")) == initialLedger,
-                "prepared migration holds actual protected deployment writer lease before any business source fence");
-        }
+        Check(Wire.FileHash(credential) == credentialHash, "same-source repair leaves the original protected password unchanged");
         VerifyShortcuts(repair); VerifyOrdinary(repair, "repair"); prior = repair;
         var before = Wire.FileHash(WindowsDeploymentSetup.Registration(appId));
         var failed = Request(mediaB);
@@ -203,34 +188,24 @@ static class InstalledLifecycleWindows
         var displaced = Request(mediaA) with { DataRoot = Path.Combine(dataParent, appId + "-different") };
         try { Install(displaced); throw new Exception("Unexpected data switch"); }
         catch (Exception error) when (error is InvalidDataException or InstallationOutcomeUnknownException) { Check(Wire.FileHash(WindowsDeploymentSetup.Registration(appId)) == committedHash && Wire.FileHash(data) == dataHash, "normal repair/update cannot silently switch the original data root"); }
-        try { WindowsDeploymentSetup.Remove(appId, committedHash, _ => throw new InvalidOperationException("synthetic unresolved responsibility"), _ => { }); throw new Exception("Removal guard ignored"); }
-        catch (InvalidOperationException) { Check(Wire.FileHash(WindowsDeploymentSetup.Registration(appId)) == committedHash && File.Exists(Path.Combine(updated.ReleaseRoot, "app", "Ipc.Platform.dll")), "responsibility rejection occurs before detach or program deletion"); }
         var foreign = Path.Combine(updated.ReleaseRoot, "foreign-evidence.txt"); File.WriteAllText(foreign, "retain outside inventory");
-        var backups = 0;
-        var removed = WindowsDeploymentSetup.Remove(appId, committedHash, _ => { File.Copy(data, Path.Combine(dataRoot, "full-backup.txt")); backups++; }, d => DeploymentShortcuts.Remove(ShortcutLocation(d), menu, desktop));
-        Check(backups == 1 && removed.Status == "RemovedWithRetainedFiles" && File.ReadAllText(foreign) == "retain outside inventory" && Wire.FileHash(data) == dataHash &&
-            DeploymentShortcuts.Plan(ShortcutLocation(updated), menu, desktop).All(entry => !File.Exists(entry.Path)),
-            "authorized uninstall preserves data/backup and unlisted evidence while removing only its own shortcuts and inventoried program");
+        var outside = Path.Combine(dataParent, appId + "-outside.txt"); File.WriteAllText(outside, "outside this installation");
+        try { WindowsDeploymentSetup.Uninstall(appId, new string('a', 64), true, _ => { }); throw new Exception("Removal accepted stale registration"); }
+        catch (InvalidOperationException) { Check(Wire.FileHash(data) == dataHash && File.Exists(foreign) && File.Exists(outside), "stale uninstall is refused before any deletion"); }
+        var removed = WindowsDeploymentSetup.Uninstall(appId, committedHash, false, d => DeploymentShortcuts.Remove(ShortcutLocation(d), menu, desktop));
+        Check(removed.Status == "Partial" && File.ReadAllText(foreign) == "retain outside inventory" && Wire.FileHash(data) == dataHash &&
+            File.ReadAllText(outside) == "outside this installation" && DeploymentShortcuts.Plan(ShortcutLocation(updated), menu, desktop).All(entry => !File.Exists(entry.Path)),
+            "uninstall preserves data and unlisted or external files while removing its own shortcuts and listed program files");
         using (var hklm = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64))
         using (var arp = hklm.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\ImporterPc." + appId))
             Check(arp is null, "retired deployment is removed from the real Windows installed-product projection");
-        Check(WindowsDeploymentSetup.InspectRemoval(appId).RemainingFiles!.Contains("foreign-evidence.txt"), "post-uninstall inspection observes actual unlisted remnants without deleting them");
-        var retiredSource = WindowsDeploymentSetup.Current(appId)!; var retiredHash = Wire.FileHash(WindowsDeploymentSetup.Registration(appId));
-        var refusedTarget = Path.Combine(dataParent, appId + "-retired-migration"); Directory.CreateDirectory(refusedTarget);
-        var originalLedgerHash = Wire.FileHash(Path.Combine(supervisionRoot, "state.json"));
-        try { using var rejectedMigration = WindowsDeploymentSetup.PrepareRecoveryMigration(retiredSource, refusedTarget, retiredHash); throw new Exception("Retired deployment entered migration"); }
-        catch (InvalidOperationException)
-        {
-            Check(Wire.FileHash(WindowsDeploymentSetup.Registration(appId)) == retiredHash && Wire.FileHash(Path.Combine(supervisionRoot, "state.json")) == originalLedgerHash &&
-            !Directory.Exists(DesktopRecoverySupervisor.StateDirectory(retiredSource with { DataRoot = refusedTarget })), "retired registration is refused in preparation before business handoff or target supervision publication");
-        }
-        Directory.Move(supervisionRoot, supervisionRoot + ".retired-retained");
+        Check(WindowsDeploymentSetup.InspectRemoval(appId).RemainingFiles.Contains(updated.ReleaseRoot), "inspection reports the retained directory without following links");
         var reinstall = Install(Request(mediaB)); prior = reinstall;
-        Check(!Directory.Exists(supervisionRoot), "disabled reinstall after real retirement preserves missing supervision instead of fabricating a new budget");
         VerifyShortcuts(reinstall); VerifyOrdinary(reinstall, "reinstall-after-remove");
         Check(reinstall.ConfigurationDirectory == first.ConfigurationDirectory && Wire.FileHash(data) == dataHash && File.Exists(foreign), "uninstall then reinstall retains original seed/data/evidence and starts with ordinary privileges again");
-        _ = WindowsDeploymentSetup.Remove(appId, Wire.FileHash(WindowsDeploymentSetup.Registration(appId)), _ => { }, d => DeploymentShortcuts.Remove(ShortcutLocation(d), menu, desktop));
-        VerifyProtectedVersionRotation(privateRoot, dataParent, programRoot, sid);
+        _ = WindowsDeploymentSetup.Uninstall(appId, Wire.FileHash(WindowsDeploymentSetup.Registration(appId)), true, d => DeploymentShortcuts.Remove(ShortcutLocation(d), menu, desktop));
+        Check(!File.Exists(data) && File.Exists(outside) && File.Exists(foreign), "site deletion leaves external and unrelated retained program files intact");
+        UpgradeAutoPrunesOlderVersionsAndKeepsPreviousForRollback(privateRoot, dataParent, programRoot, sid);
         Check(Wire.FileHash(policyFile) == originalPolicy && (File.Exists(productionFile) ? Wire.FileHash(productionFile) : null) == originalProduction && Wire.FileHash(rootsFile) == rootsHash,
             "complete lifecycle leaves the real sportmaster deployment, machine runtime policy and trusted-root bytes unchanged");
         Console.WriteLine("EVIDENCE " + privateRoot);
@@ -284,10 +259,10 @@ static class InstalledLifecycleWindows
             var receipt = Path.Combine(dataRoot, "ordinary-" + stage + ".json");
             var executable = Environment.ProcessPath!;
             var prefix = Path.GetFileNameWithoutExtension(executable).Equals("dotnet", StringComparison.OrdinalIgnoreCase) ? new[] { Assembly.GetExecutingAssembly().Location } : [];
-            using var child = OrdinaryRuntimeProcess.Start(executable, [.. prefix, "--lifecycle-ordinary-child", "--program", Path.Combine(location.ReleaseRoot, "app", "Ipc.Platform.dll"), "--data", data, "--receipt", receipt], Environment.CurrentDirectory);
+            using var child = OrdinaryRuntimeProcess.Start(executable, [.. prefix, "--lifecycle-ordinary-child", "--program", Path.Combine(location.ReleaseRoot, "app", "Ipc.Platform.dll"), "--data", data, "--receipt", receipt, "--credential", credential], Environment.CurrentDirectory);
             Check(child.Wait(30000) == 0, "actual daily process passes installed machine identity after " + stage);
             var proof = Wire.Decode<ChildReceipt>(File.ReadAllText(receipt));
-            Check(!proof.AdminEnabled && proof.ProgramWriteDenied && proof.NoDuplicate && proof.Source.Contains(location.SourceCommit) && proof.Data == File.ReadAllText(data), "ordinary daily process can read its current program/write data, cannot mutate protected program or relaunch recursively after " + stage);
+            Check(!proof.AdminEnabled && proof.ProgramWriteDenied && proof.CredentialReadable && proof.CredentialWriteDenied && proof.NoDuplicate && proof.Source.Contains(location.SourceCommit) && proof.Data == File.ReadAllText(data), "ordinary daily process can read its current program/write data, cannot mutate protected program or relaunch recursively after " + stage);
         }
     }
 }

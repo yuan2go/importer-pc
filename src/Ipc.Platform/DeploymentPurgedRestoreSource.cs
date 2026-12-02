@@ -7,15 +7,21 @@ public sealed record DeploymentPurgedRestoreSource(DeploymentLocation Retired, s
 
 public static partial class WindowsDeploymentSetup
 {
+    // Read-only evidence for stations restored before database restore was retired.
+    sealed record LegacyPurgePlan(string Identity, string OperationId, string ApplicationId, string ExpectedRegistrationHash, bool Allowed, DeploymentVersionFiles[] Delete);
+    sealed record LegacyPurgeRecord(int SchemaVersion, LegacyPurgePlan Plan, string Status, string[] Remaining);
     internal static DeploymentPurgedRestoreSource ProjectPurgedRestoreSource(DeploymentLocation retired, string path, string json, string receiptHash,
         string sourceDirectory, string configurationHash, string originHash, string? machineRoot = null)
     {
-        var record = Wire.Decode<DeploymentPurgeRecord>(json);
+        var record = Wire.Decode<LegacyPurgeRecord>(json);
         if (ProductDeploymentCatalog.Find(retired.ApplicationId)?.RequiresRestoreHandoff != true || retired.LifecycleState != "Purged" || record.Status != "Purged" || record.Remaining.Length != 0 ||
             record.Plan.Identity != Wire.Hash(Wire.Encode(new { record.Plan.ApplicationId, operation = record.Plan.OperationId, registrationHash = record.Plan.ExpectedRegistrationHash, delete = record.Plan.Delete })) ||
-            path != PurgeFile(retired.ApplicationId, record.Plan.OperationId) || !ExtensionSchema.IsHash(receiptHash))
+            record.SchemaVersion != 2 || !record.Plan.Allowed || record.Plan.ApplicationId != retired.ApplicationId ||
+            retired.MaintenanceOperation != path || Path.GetFileName(path) != retired.ApplicationId + ".purge-" + record.Plan.OperationId + ".json" ||
+            !record.Plan.Delete.Select(area => Path.GetFullPath(area.Root)).Order(StringComparer.OrdinalIgnoreCase)
+                .SequenceEqual(DataPurgeRoots(retired, machineRoot ?? MachineRoot).Order(StringComparer.OrdinalIgnoreCase), StringComparer.OrdinalIgnoreCase) ||
+            !ExtensionSchema.IsHash(receiptHash))
             throw new InvalidDataException("来源数据删除没有明确终态，不能代替原机退役证据。");
-        _ = ProjectDataPurge(record, path, retired, machineRoot ?? MachineRoot);
         sourceDirectory = Path.GetFullPath(sourceDirectory);
         if (!TrustedProgramRoots.Contains(retired.DataRoot, sourceDirectory) || sourceDirectory == Path.GetFullPath(retired.DataRoot) || Path.GetFileName(sourceDirectory) != retired.ApplicationId)
             throw new InvalidDataException("备份来源不属于原数据清理范围。");

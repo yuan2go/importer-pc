@@ -80,14 +80,10 @@ public static partial class ParcelStartupServices
         if (command.Action == "Uninstall")
         {
             if (command.DataRoot is not null) throw new ArgumentException("卸载不接受dataRoot覆盖。");
-            if (installed is null || installed.LifecycleState == "Purged") return (0, new { Status = "AlreadyUninstalled" });
+            if (installed is null) return (0, new { Status = "AlreadyUninstalled" });
             var hash = Wire.FileHash(WindowsDeploymentSetup.Registration(ApplicationId));
-            var receipt = WindowsDeploymentSetup.UninstallProgram(ApplicationId, hash, RemoveShortcuts, null, command.OperationId);
-            if (receipt.Status != "RemovedDataRetained")
-                return (receipt.RestartRequired ? 3010 : 1603, receipt);
-            var assets = CleanAssets(null);
-            return (assets.Status == "Completed" ? 0 : assets.Status == "RestartRequired" ? 3010 : 1603,
-                new ProgramUninstallResult(receipt, null, false) { Assets = assets });
+            var receipt = WindowsDeploymentSetup.Uninstall(ApplicationId, hash, deleteData: false, RemoveShortcuts);
+            return (receipt.Status == "Partial" ? 1603 : 0, receipt);
         }
 
         if (media is null) throw new ArgumentException("安装或修复须使用完整安装包。");

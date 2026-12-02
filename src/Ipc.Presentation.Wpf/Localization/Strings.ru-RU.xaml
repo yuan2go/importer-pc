@@ -1906,7 +1906,7 @@
   <sys:String x:Key="Maintenance.DataDirectory" xml:space="preserve">Папка данных</sys:String>
   <sys:String x:Key="Maintenance.ActionUnavailable" xml:space="preserve">Действие недоступно. Сначала проверьте конфигурацию или результат предыдущей операции.</sys:String>
   <sys:String x:Key="Maintenance.RollbackHelp" xml:space="preserve">Меняется версия программы. База данных, конфигурация и исходные запросы сохраняются.</sys:String>
-  <sys:String x:Key="Maintenance.RollbackReady" xml:space="preserve">Выбрано место для копии по умолчанию. Проверьте предыдущую версию, чтобы продолжить.</sys:String>
+  <sys:String x:Key="Maintenance.RollbackReady" xml:space="preserve">Подтвердите переход на предыдущую версию.</sys:String>
   <sys:String x:Key="Maintenance.CheckRollback" xml:space="preserve">Проверить возможность отката</sys:String>
   <sys:String x:Key="Ops.ReviewLeftTitle" xml:space="preserve">Проверить неподтверждённый запрос слева</sys:String>
   <sys:String x:Key="Ops.ReviewRightTitle" xml:space="preserve">Проверить неподтверждённый запрос справа</sys:String>
@@ -2093,4 +2093,8 @@
   <sys:String x:Key="Param.StorageSchedule" xml:space="preserve">Время ежедневной очистки</sys:String>
   <sys:String x:Key="Param.StorageTimeZoneHint" xml:space="preserve">Расписание очистки не меняет время смены.</sys:String>
   <sys:String x:Key="Param.StorageHourHint" xml:space="preserve">По умолчанию 03:00. Диапазон от 0 до 23 часов в выбранном часовом поясе.</sys:String>
+  <sys:String x:Key="Maintenance.RollbackBuilds" xml:space="preserve">Текущая сборка {0}.&#10;Предыдущая сборка {1}.</sys:String>
+  <sys:String x:Key="Maintenance.RollbackCompleted" xml:space="preserve">Выполнен переход на сборку {0}. Откройте станцию через меню «Пуск».</sys:String>
+  <sys:String x:Key="Maintenance.PasswordRequiredAgain" xml:space="preserve">Повторно введите пароль управления.</sys:String>
+  <sys:String x:Key="Uninstall.PartialCleanup" xml:space="preserve">Часть файлов осталась. Закройте использующие их программы или перезагрузите Windows и повторите попытку.</sys:String>
 </ResourceDictionary>

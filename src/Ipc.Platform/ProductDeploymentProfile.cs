@@ -15,7 +15,6 @@ public sealed class ProductDeploymentProfile
     public bool SupportsAutoStart { get; init; }
     public bool UsesStrictWindowsStorage { get; init; }
     public bool UsesProgramUseLock { get; init; }
-    public bool CloseUncommittedOnInstall { get; init; }
     public bool UsesProtectedManagementPassword { get; init; }
     public bool UsesRecoveryEntry { get; init; }
     public bool SupportsOpaqueRemoval { get; init; }
@@ -23,10 +22,8 @@ public sealed class ProductDeploymentProfile
     public bool RequiresBundledCameraDependencies { get; init; }
     public bool RequiresBundledMvidVcRuntime { get; init; }
     public bool SupportsStandaloneOperationsTool { get; init; }
-    public bool UsesQuietOperationJournal { get; init; }
     public bool PreservesInstallationConfiguration { get; init; }
     public bool UsesInlineInstallationReview { get; init; }
-    public bool UsesInstallationContinuation { get; init; }
     public string? MissingReleaseRepairVersion { get; init; }
     internal string? SameVersionRollbackVersion { get; init; }
 
@@ -46,7 +43,6 @@ public static class ProductDeploymentCatalog
         SupportsAutoStart = true,
         UsesStrictWindowsStorage = true,
         UsesProgramUseLock = true,
-        CloseUncommittedOnInstall = true,
         UsesProtectedManagementPassword = true,
         UsesRecoveryEntry = true,
         SupportsOpaqueRemoval = true,
@@ -54,10 +50,8 @@ public static class ProductDeploymentCatalog
         RequiresBundledCameraDependencies = true,
         RequiresBundledMvidVcRuntime = true,
         SupportsStandaloneOperationsTool = true,
-        UsesQuietOperationJournal = true,
         PreservesInstallationConfiguration = true,
         UsesInlineInstallationReview = true,
-        UsesInstallationContinuation = true,
         MissingReleaseRepairVersion = "1.0.0",
         SameVersionRollbackVersion = "1.0.0"
     };

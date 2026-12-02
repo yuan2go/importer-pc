@@ -99,7 +99,6 @@ if (args.Contains("--sm-automatic-rcs")) { await SportmasterRcs.AutomaticRcs(wor
 if (args.Contains("--installation-configuration")) { InstallationConfigurationChecks.Run(root); return; }
 if (args.Contains("--industrial-lifecycle")) { IndustrialLifecycle.Run(root); return; }
 if (args.Contains("--industrial-rollback")) { await IndustrialRollback.Run(workspace, root); return; }
-if (args.Contains("--industrial-version-pruning")) { await IndustrialVersionPruning.Run(workspace, root); return; }
 if (args.Contains("--permanent-data-deletion"))
 {
     await PermanentDeletionChecks.Run(workspace, root);
@@ -108,7 +107,6 @@ if (args.Contains("--permanent-data-deletion"))
 if (args.Contains("--uninstall-data-boundary")) { await UninstallDataBoundary.Run(root); return; }
 if (args.Contains("--uninstall-assets")) { await UninstallAssetsChecks.Run(root); return; }
 if (args.Contains("--industrial-opaque-removal")) { await IndustrialOpaqueRemoval.Run(workspace, root); return; }
-if (args.Contains("--industrial-quiet-deployment")) { IndustrialQuietDeployment.Run(root); return; }
 if (args.Contains("--industrial-diagnostics")) { await IndustrialDiagnostics.Run(workspace, root); return; }
 if (args.Contains("--industrial-recovery")) { IndustrialRecovery.Run(root); return; }
 if (args.Contains("--sm-runtime-responsibility")) { await SmRuntimeResponsibility.Run(workspace, root); return; }
@@ -135,7 +133,6 @@ if (args.Contains("--work-card-current")) { await WorkCardCurrent.Run(workspace,
 if (args.Contains("--history-detail-sheet")) { HistoryDetailSheet.Run(workspace); return; }
 if (args.Contains("--installation-receipts"))
 {
-    InstallationReceiptChecks.Run(root);
     return;
 }
 if (args.Contains("--sm-configuration-preferences"))

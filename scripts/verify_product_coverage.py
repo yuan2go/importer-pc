@@ -16,8 +16,6 @@ MODULES = ('Ipc.Platform', 'Ipc.Application.Contracts', 'Ipc.Application.ParcelF
 REQUIRED_FILES = (
     'src/Ipc.Platform/LocalManagementMode.PasswordRecovery.cs',
     'src/Ipc.Platform/DeploymentRollback.cs',
-    'src/Ipc.Platform/DeploymentQuietJournal.cs',
-    'src/Ipc.Platform/QuietDeploymentOutput.cs',
     'src/Ipc.Application.ParcelFlow/ParcelRuntime.cs',
     'src/Ipc.Application.ParcelFlow/StationDiagnosticPackage.cs',
     'src/Ipc.Diagnostics/SoftwareLogReader.cs',

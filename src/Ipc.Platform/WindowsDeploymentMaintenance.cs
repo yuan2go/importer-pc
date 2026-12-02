@@ -68,68 +68,23 @@ public static partial class WindowsDeploymentSetup
         key.Flush();
     }
     [SupportedOSPlatform("windows")]
-    public static void RepairSystemRegistration(string application, string expectedHash, Action<DeploymentLocation>? repairShortcuts = null)
-        => RepairSystemRegistrationCore(application, expectedHash, (location, _) => repairShortcuts?.Invoke(location), null);
-    [SupportedOSPlatform("windows")]
-    public static void RepairCommittedInstallation(WindowsDeploymentRequest original, string expectedHash, Action<DeploymentLocation, DeploymentLocation?> repairShortcuts)
-        => RepairSystemRegistrationCore(original.ApplicationId, expectedHash, repairShortcuts, original);
-    [SupportedOSPlatform("windows")]
-    public static void RepairSystemRegistration(string application, string expectedHash, Action<DeploymentLocation>? repairShortcuts, MaintenanceExecution? execution)
-        => RepairSystemRegistrationCore(application, expectedHash, (location, _) => repairShortcuts?.Invoke(location), null, execution);
-    [SupportedOSPlatform("windows")]
-    public static void RepairCommittedInstallation(WindowsDeploymentRequest original, string expectedHash, Action<DeploymentLocation, DeploymentLocation?> repairShortcuts, MaintenanceExecution? execution)
-        => RepairSystemRegistrationCore(original.ApplicationId, expectedHash, repairShortcuts, original, execution);
-    [SupportedOSPlatform("windows")]
-    static void RepairSystemRegistrationCore(string application, string expectedHash, Action<DeploymentLocation, DeploymentLocation?> repairShortcuts, WindowsDeploymentRequest? original, MaintenanceExecution? execution = null)
+    public static void RepairSystemRegistration(string application, string expectedHash,
+        Action<DeploymentLocation>? repairShortcuts = null, MaintenanceExecution? execution = null)
     {
-        execution?.Checkpoint(); execution?.Report(MaintenanceStage.Checking);
+        execution?.Checkpoint();
         MachineRuntimePolicy.RequireExtensionInstallerAuthority();
-        var originalDataRoot = original is null ? null : (Current(application) ?? throw new InvalidDataException("缺少原安装登记。")).DataRoot;
-        using var installationOwnership = originalDataRoot is null ? null : new StoppedApplicationOwnership(MachineRuntimePolicy.InstallerLeaseRoot(""), application, originalDataRoot, execution?.Token ?? default);
-        using var guard = new FileStream(Path.Combine(MachineRoot, "deployments", application + ".lease"), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
-        if (Wire.FileHash(Registration(application)) != expectedHash) throw new InvalidOperationException("部署登记变化；重新检查维护计划");
-        var location = Current(application) ?? throw new InvalidDataException("No authoritative deployment");
-        InstallationInspection? inspection = null; string? operation = null, archive = null;
-        if (original is not null)
-        {
-            operation = InstallationOperationFile(original);
-            MachineRuntimePolicy.RequireProtectedEvidence(operation);
-            if (new FileInfo(operation).Length > 4 * 1024 * 1024) throw new InvalidDataException("原安装回执超出读取预算");
-            inspection = ProjectInstallation(original, File.ReadAllText(operation), location, ReadDeploymentHistory(original.ApplicationId));
-            if (inspection.Status is not ("Completed" or "CommittedNeedsSystemRepair") || inspection.Location is null)
-                throw new InvalidOperationException("原安装尚无可核验的已提交登记；保留原操作，不修复其他安装");
-            if (inspection.Previous is { } previous) _ = TrustedProgramRoots.RequireBoundary(previous.ReleaseRoot);
-            if (inspection.Status != "Completed")
-            {
-                var hash = Wire.FileHash(operation); archive = operation + ".pre-system-repair-" + hash[..12] + ".json";
-                if (File.Exists(archive))
-                { MachineRuntimePolicy.RequireProtectedEvidence(archive); if (Wire.FileHash(archive) != hash) throw new InvalidDataException("原失败回执归档不一致；保留原件"); }
-                else WriteProtectedBytes(archive, File.ReadAllBytes(operation), new SecurityIdentifier(location.RuntimeAccountSid), overwrite: false);
-            }
-        }
-        if (location.LifecycleState == "Installed") _ = DeploymentMedia.Inspect(location.ReleaseRoot, application);
-        void RepairProjections()
-        {
-            if (location.LifecycleState == "Installed") repairShortcuts(location, inspection?.Previous);
-            ProjectInstalledApplication(location);
-        }
+        var observed = Current(application) ?? throw new InvalidDataException("安装登记缺失。");
+        using var programUse = DeploymentProgramUse.Maintain(observed);
+        using var guard = new FileStream(Path.Combine(MachineRoot, "deployments", application + ".lease"), FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+        var location = Current(application) ?? throw new InvalidDataException("安装登记缺失。");
+        if (location.LifecycleState != "Installed" || Wire.FileHash(Registration(application)) != expectedHash)
+            throw new InvalidOperationException("安装登记已变化，请重新读取。");
+        _ = DeploymentMedia.Inspect(location.ReleaseRoot, application);
         execution?.BeginCommit(MaintenanceStage.RepairingSystem);
-        if (location is { LifecycleState: "Installed", Recovery.Enabled: true }) DesktopRecoverySupervisor.RepairAndReset(location, RepairProjections);
-        else RepairProjections();
-        if (original is not null && inspection is { Status: "CommittedNeedsSystemRepair" })
-            WriteProtected(operation!, new
-            {
-                Status = "Completed",
-                RequestIdentity = InstallationRequestIdentity(original),
-                Request = original,
-                inspection.ChangePlanIdentity,
-                Location = location,
-                inspection.Previous,
-                BusinessStarted = false,
-                RepairedFromStatus = inspection.Status,
-                SystemRepairArchive = archive
-            }, new SecurityIdentifier(location.RuntimeAccountSid));
+        repairShortcuts?.Invoke(location);
+        ProjectInstalledApplication(location);
     }
+
     [SupportedOSPlatform("windows")]
     public static WindowsRemovalReceipt Remove(string application, string expectedHash, Action<DeploymentLocation> requireResponsibilitiesAndBackup,
         Action<DeploymentLocation> removeShortcuts, string[]? originalMediaFiles = null)
@@ -151,7 +106,6 @@ public static partial class WindowsDeploymentSetup
         RemovalState plan;
         if (location.LifecycleState == "Installed")
         {
-            RequireNoUnresolvedPruning(application);
             RequireNoUnresolvedRemoval(application);
             if (File.Exists(operation)) throw new InvalidOperationException("卸载操作身份已使用，请核对原记录；不覆盖或重新执行。");
             // Removal uses the protected installation inventory. A missing or

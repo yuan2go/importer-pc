@@ -250,7 +250,6 @@ public static partial class WindowsDeploymentSetup
     {
         if (ProductDeploymentCatalog.Find(application)?.RequiresRestoreHandoff == true) RequireNoUnresolvedRestore(application);
         RequireNoUnresolvedRemoval(application);
-        RequireNoUnresolvedPruning(application);
         var removed = RemovedRollbackOperations(application);
         var records = Directory.EnumerateFiles(Path.Combine(MachineRoot, "deployments"), application + ".rollback-*.json").Take(1025).ToArray();
         if (records.Length > 1024) throw new InvalidDataException("版本切换记录超过核对预算。");

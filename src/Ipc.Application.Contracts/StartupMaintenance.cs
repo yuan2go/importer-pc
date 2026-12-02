@@ -14,7 +14,6 @@ public sealed record StartupChangePreview(string Identity, string Purpose, bool 
     public string? OperatorSummary { get; init; }
 }
 public sealed record StartupRollbackReview(DeploymentRollbackPlan Deployment, StartupChangePreview? Business);
-public sealed record StartupVersionPruneReview(DeploymentPrunePlan Deployment, StartupChangePreview? Business);
 public sealed record ProgramUninstallResult(WindowsRemovalReceipt? Removal, DeploymentPurgeReceipt? DataDeletion, bool DeleteData)
 {
     public UninstallAssetsReceipt? Assets { get; init; }

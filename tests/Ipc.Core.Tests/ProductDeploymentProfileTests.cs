@@ -21,16 +21,13 @@ public sealed class ProductDeploymentProfileTests
         Assert.AreEqual(workstation, profile.SupportsAutoStart);
         Assert.AreEqual(workstation, profile.UsesStrictWindowsStorage);
         Assert.AreEqual(workstation, profile.UsesProgramUseLock);
-        Assert.AreEqual(workstation, profile.CloseUncommittedOnInstall);
         Assert.AreEqual(workstation, profile.SupportsOpaqueRemoval);
         Assert.AreEqual(workstation, profile.RequiresRestoreHandoff);
         Assert.AreEqual(workstation, profile.RequiresBundledCameraDependencies);
         Assert.AreEqual(workstation, profile.RequiresBundledMvidVcRuntime);
         Assert.AreEqual(workstation, profile.SupportsStandaloneOperationsTool);
-        Assert.AreEqual(workstation, profile.UsesQuietOperationJournal);
         Assert.AreEqual(workstation, profile.PreservesInstallationConfiguration);
         Assert.AreEqual(workstation, profile.UsesInlineInstallationReview);
-        Assert.AreEqual(workstation, profile.UsesInstallationContinuation);
         Assert.AreEqual(workstation ? "1.0.0" : null, profile.MissingReleaseRepairVersion);
         Assert.AreEqual(workstation, profile.AllowsSameVersionRollback("1.0.0", "1.0.0"));
         Assert.IsFalse(profile.AllowsSameVersionRollback("1.0.0", "1.0.1"));

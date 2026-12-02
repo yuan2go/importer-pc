@@ -167,12 +167,10 @@ static partial class Program
         {
             Window = new(new BusinessLaunch(isolatedWork, isolatedWork, null, null), (_, _) => Task.FromResult(media),
                 initialLanguage: "ru-RU");
-            // Retain the real media inspection and rendering. Isolate live installation and continuation probes.
+            // Retain the real media inspection and rendering. Isolate live installation lookup.
             const BindingFlags instance = BindingFlags.Instance | BindingFlags.NonPublic;
             typeof(Ipc.Desktop.StartupSetupWindow).GetProperty("CurrentInstallation", instance)!
                 .SetValue(Window, (Func<string, DeploymentLocation?>)(_ => null));
-            typeof(Ipc.Desktop.StartupSetupWindow).GetProperty("DiscoverInstallation", instance)!
-                .SetValue(Window, (Func<string, string, InstallationContinuation?>)((_, _) => null));
         }
 
         public void Dispose() => Window.Close();

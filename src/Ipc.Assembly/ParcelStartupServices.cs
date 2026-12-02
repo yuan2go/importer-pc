@@ -17,11 +17,9 @@ public sealed record StartupMaintenanceRequest(string Action, BusinessLaunch? La
     public long? CredentialRevision { get; init; }
     public DeploymentRollbackPlan? RollbackPlan { get; init; }
     public string? RollbackOperationId { get; init; }
-    public DeploymentPrunePlan? VersionPrunePlan { get; init; }
     public bool OrdinaryStartupConfirmed { get; init; }
     public bool DeleteData { get; init; }
     public string? RemovalOperationId { get; init; }
-    public string? InstallationOperationId { get; init; }
     public int InitiatorProcessId { get; init; }
     public long InitiatorStartedTicks { get; init; }
 }
@@ -177,19 +175,12 @@ public static partial class ParcelStartupServices
         => InstallWithPreflightAsync(request, progress, null, CancellationToken.None);
     public static async Task<DeploymentLocation> InstallWithPreflightAsync(WindowsDeploymentRequest request, IProgress<WindowsInstallationStage>? progress, IProgress<MaintenanceProgress>? maintenanceProgress, CancellationToken token)
     {
-        try { await ElevateAsync(new("InstallWithPreflight", Deployment: request), progress, maintenanceProgress, token); }
-        catch (IOException error) when (error is not InstallationOutcomeUnknownException && request.OperationId is not null && File.Exists(WindowsDeploymentSetup.InstallationOperationFile(request)))
-        {
-            var original = InspectInstallation(request);
-            if (original.Status is "Completed" or "CommittedNeedsSystemRepair" or "Unknown") throw new InstallationOutcomeUnknownException("原安装可能已提交；先只读核对固定操作及原系统入口，不重复安装。", error);
-            throw;
-        }
+        await ElevateAsync(new("InstallWithPreflight", Deployment: request), progress, maintenanceProgress, token);
         progress?.Report(WindowsInstallationStage.VerifyingReceipt);
         try { return InstalledReceipt(request); }
         catch (Exception error) when (error is IOException or InvalidDataException or UnauthorizedAccessException)
         { throw new InstallationOutcomeUnknownException("安装进程已返回，但安装登记未核对成功。请检查安装记录，勿直接重复安装。", error); }
     }
-    public static InstallationInspection InspectInstallation(WindowsDeploymentRequest request) => WindowsDeploymentSetup.InspectInstallation(request);
     static DeploymentLocation InstalledReceipt(WindowsDeploymentRequest request)
     {
         var location = WindowsDeploymentSetup.Current(request.ApplicationId) ?? throw new InvalidDataException("No installed deployment receipt");
@@ -224,8 +215,6 @@ public static partial class ParcelStartupServices
         execution?.Checkpoint();
         switch (request.Action)
         {
-            case "MediaConcludeInstallation": return ContinueInstallationCore(request, repair: false, execution);
-            case "MediaRepairInstallation": return ContinueInstallationCore(request, repair: true, execution);
             case "RepairCameraDependencies":
                 if (!OperatingSystem.IsWindows() || !DeploymentProfile.RequiresBundledCameraDependencies) throw new PlatformNotSupportedException();
                 WindowsDeploymentSetup.RepairCameraDependencies(request.ExpectedHash ?? throw new InvalidDataException("缺少原安装身份。"), ApplicationId);
@@ -236,13 +225,6 @@ public static partial class ParcelStartupServices
                 return Wire.Encode(SimpleUninstallCore(request, execution));
             case "SimpleUninstall": return Wire.Encode(SimpleUninstallCore(request, execution));
             case "ReviewRollback": return await ReviewRollbackCore(request, execution);
-            case "ReviewVersionPruning": return await ReviewVersionPruningCore(request, execution);
-            case "PruneVersions": return await ExecuteVersionPruningCore(request, execution);
-            case "InspectVersionPruning": return await InspectVersionPruningCore(request, resume: false, execution);
-            case "ResumeVersionPruning": return await InspectVersionPruningCore(request, resume: true, execution);
-            case "KeepVersionPruningRemainder":
-                if (!OperatingSystem.IsWindows()) throw new PlatformNotSupportedException();
-                return Wire.Encode(VersionPruningReceiptSummary(WindowsDeploymentSetup.KeepVersionPruningRemainder(ApplicationId, request.RollbackOperationId!)));
             case "Rollback": return await ExecuteRollbackCore(request, execution);
             case "InspectRollback": return await InspectRollbackCore(request, repair: false);
             case "RepairRollback": return await InspectRollbackCore(request, repair: true);
@@ -272,14 +254,13 @@ public static partial class ParcelStartupServices
             case "PlanChange": return Wire.Encode(await Core(request.Launch!, installer: true).PlanChangeAsync(request.Reason!, request.Destination, execution ?? throw new InvalidOperationException("Missing plan execution")));
             case "RepairSystem":
                 if (!OperatingSystem.IsWindows()) throw new PlatformNotSupportedException();
-                if (request.Deployment is { } originalInstall)
+                if (request.Deployment is { } originalInstall && WindowsDeploymentSetup.ReadInstalledResult(originalInstall) is null)
+                    throw new InvalidOperationException("安装登记已变化，请重新读取。");
+                WindowsDeploymentSetup.RepairSystemRegistration(ApplicationId, request.ExpectedHash!, location =>
                 {
-                    if (originalInstall.ApplicationId != ApplicationId) throw new InvalidDataException("原安装不属于本 Application");
-                    WindowsDeploymentSetup.RepairCommittedInstallation(originalInstall, request.ExpectedHash!, (location, previous) =>
-                    { if (!OperatingSystem.IsWindows()) throw new PlatformNotSupportedException(); CreateShortcuts(location, previous); }, execution);
-                }
-                else WindowsDeploymentSetup.RepairSystemRegistration(ApplicationId, request.ExpectedHash!, location =>
-                { if (!OperatingSystem.IsWindows()) throw new PlatformNotSupportedException(); CreateShortcuts(location); }, execution);
+                    if (!OperatingSystem.IsWindows()) throw new PlatformNotSupportedException();
+                    CreateShortcuts(location, location.PreviousDeployment);
+                }, execution);
                 break;
             case "Install":
                 if (!OperatingSystem.IsWindows()) throw new PlatformNotSupportedException();
@@ -384,7 +365,7 @@ public static partial class ParcelStartupServices
         var helper = Path.Combine(directory, "Ipc.Assembly.exe");
         if (!File.Exists(helper)) helper = Path.GetFullPath(Path.Combine(directory, "..", "app", "Ipc.Assembly.exe"));
         if (request.Action == "InstallWithPreflight") helper = Path.Combine(request.Deployment!.MediaRoot, "desktop", InstallationIdentity.DesktopExecutable);
-        if (request.Action is "MediaUninstall" or "MediaConcludeInstallation" or "MediaRepairInstallation") helper = Path.Combine(request.Deployment!.MediaRoot, "app", "Ipc.Assembly.exe");
+        if (request.Action is "MediaUninstall") helper = Path.Combine(request.Deployment!.MediaRoot, "app", "Ipc.Assembly.exe");
         if (!MediaCommand(request.Action) && WindowsDeploymentSetup.Current(ApplicationId) is { } installed)
             helper = Path.Combine(installed.MaintenanceRoot ?? installed.ReleaseRoot, "app", "Ipc.Assembly.exe");
         foreach (var assembly in new[] { typeof(ParcelStartupServices).Assembly, typeof(MachineRuntimeSetup).Assembly })
@@ -472,7 +453,7 @@ public static partial class ParcelStartupServices
         }
         return null; // A truncated final line never proves completion.
     }
-    static bool MediaCommand(string action) => action is "Install" or "InstallWithPreflight" or "MediaUninstall" or "MediaConcludeInstallation" or "MediaRepairInstallation";
+    static bool MediaCommand(string action) => action is "Install" or "InstallWithPreflight" or "MediaUninstall";
     static void RequireProtectedHelper(string directory)
     {
         var file = Path.Combine(directory, "application-release.json");

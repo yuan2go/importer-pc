@@ -7,59 +7,6 @@ public sealed record DeploymentPurgedRestoreSource(DeploymentLocation Retired, s
 
 public static partial class WindowsDeploymentSetup
 {
-    // A deleted directory cannot furnish a new claim. Its exact protected purge
-    // inventory and the installation's recorded predecessor establish custody.
-    public static DeploymentPurgedRestoreSource RequirePurgedRestoreSource(DeploymentLocation current, string sourceDirectory,
-        string configurationHash, string originHash)
-    {
-        if (ProductDeploymentCatalog.Find(current.ApplicationId)?.RequiresRestoreHandoff != true || current.LifecycleState != "Installed") throw new InvalidOperationException("先完成 SM 安装，再核对清理后的恢复来源。");
-        var directory = Path.Combine(MachineRoot, "deployments");
-        var prefix = current.ApplicationId + ".setup-";
-        var files = Directory.EnumerateFiles(directory, prefix + "*.json").Take(1025).ToArray();
-        if (files.Length > 1024) throw new InvalidDataException("安装来源记录超过核对预算。");
-        var originals = new List<(WindowsDeploymentRequest Request, string Json)>(); long bytes = 0;
-        foreach (var file in files)
-        {
-            if (Path.GetFileName(file).Contains(".json.pre-system-repair-", StringComparison.Ordinal)) continue;
-            MachineRuntimePolicy.RequireProtectedEvidence(file);
-            var size = new FileInfo(file).Length; bytes = checked(bytes + size);
-            if (size > 4 * 1024 * 1024 || bytes > 64 * 1024 * 1024) throw new InvalidDataException("安装来源记录超过读取预算。");
-            var json = File.ReadAllText(file); using var doc = JsonDocument.Parse(json);
-            if (!doc.RootElement.TryGetProperty("Request", out _) || doc.RootElement.GetProperty("Status").GetString() is not ("Completed" or "CommittedNeedsSystemRepair")) continue;
-            var operation = Path.GetFileName(file)[prefix.Length..^5];
-            var request = ReadInstallationRequest(current.ApplicationId, operation, json);
-            var changePlan = doc.RootElement.TryGetProperty("ChangePlanIdentity", out var plan) ? plan.GetString() : null;
-            originals.Add((request with { ChangePlanIdentity = changePlan }, json));
-        }
-        var cursor = current; var visited = new HashSet<string>(StringComparer.Ordinal);
-        for (var count = 0; count < 16; count++)
-        {
-            if (cursor.DeploymentPlanIdentity is null || !visited.Add(cursor.DeploymentPlanIdentity)) break;
-            var candidates = originals.Where(r => Wire.Hash(Wire.Encode(r.Request)) == cursor.DeploymentPlanIdentity).ToArray();
-            if (candidates.Length != 1) break;
-            using var doc = JsonDocument.Parse(candidates[0].Json);
-            if (!doc.RootElement.TryGetProperty("Location", out var location) || !doc.RootElement.TryGetProperty("Previous", out var previous) || previous.ValueKind == JsonValueKind.Null) break;
-            var recorded = Wire.Decode<DeploymentLocation>(location.GetRawText());
-            if (recorded.ReleaseRoot != cursor.ReleaseRoot || recorded.SourceCommit != cursor.SourceCommit || recorded.DataRoot != cursor.DataRoot || recorded.RuntimeAccountSid != current.RuntimeAccountSid)
-                throw new InvalidDataException("安装来源与当前登记冲突，不能接管已删除来源。");
-            var retired = Wire.Decode<DeploymentLocation>(previous.GetRawText());
-            if (retired.LifecycleState == "Purged")
-            {
-                var file = retired.MaintenanceOperation ?? throw new InvalidDataException("退役来源缺少原数据清理回执。");
-                MachineRuntimePolicy.RequireProtectedEvidence(file);
-                if (new FileInfo(file).Length > 8 * 1024 * 1024) throw new InvalidDataException("来源清理回执超过预算。");
-                var station = Directory.GetParent(sourceDirectory) ?? throw new InvalidDataException("恢复站点路径缺失。");
-                var mode = station.Parent ?? throw new InvalidDataException("恢复模式路径缺失。");
-                if (!Enum.TryParse<RunMode>(mode.Name, out _) || !ExtensionSchema.IsId(station.Name)) throw new InvalidDataException("恢复站点路径不合法。");
-                var retiredSource = Path.Combine(retired.DataRoot, mode.Name, station.Name, current.ApplicationId);
-                return ProjectPurgedRestoreSource(retired, file, File.ReadAllText(file), Wire.FileHash(file), retiredSource, configurationHash, originHash);
-            }
-            if (retired.LifecycleState != "Installed") break;
-            cursor = retired;
-        }
-        throw new InvalidDataException("没有可核验的本站清理后重装关系；原备份和隔离副本保留，不能猜测来源已退役。");
-    }
-
     internal static DeploymentPurgedRestoreSource ProjectPurgedRestoreSource(DeploymentLocation retired, string path, string json, string receiptHash,
         string sourceDirectory, string configurationHash, string originHash, string? machineRoot = null)
     {

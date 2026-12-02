@@ -39,63 +39,14 @@ static class IndustrialLifecycle
         Reject<InvalidDataException>(() => WindowsDeploymentSetup.RequireInstallationVersion(current with { BusinessVersion = "1.1.0" }, removedRelease), "missing original release permits only the fixed SM 1.0.0 repair package");
         Directory.CreateDirectory(Path.GetDirectoryName(removedRelease)!); File.WriteAllText(removedRelease, "{ original malformed manifest");
         Reject<System.Text.Json.JsonException>(() => WindowsDeploymentSetup.RequireInstallationVersion(current with { BusinessVersion = "1.0.0" }, removedRelease), "an existing malformed release manifest remains an integrity failure");
-        var interruptedTarget = Path.Combine(root, "interrupted-target");
-        var priorInstall = new DeploymentLocation("sportmaster", new string('a', 40), Path.Combine(root, "prior-release"), Path.Combine(root, "seed"), Path.Combine(root, "data"), "synthetic");
-        bool CanClose(string status, DeploymentLocation? prior, DeploymentLocation? actual, string? target = null)
-        {
-            var location = priorInstall with { ReleaseRoot = target ?? interruptedTarget };
-            object record = status == "ReadyToCommit"
-                ? new { Status = status, RequestIdentity = new string('a', 64), Previous = prior, Location = location, BusinessStarted = false }
-                : new { Status = status, RequestIdentity = new string('a', 64), Previous = prior, ReleaseRoot = location.ReleaseRoot, DataRoot = location.DataRoot };
-            using var journal = System.Text.Json.JsonDocument.Parse(Wire.Encode(record));
-            return WindowsDeploymentSetup.CanCloseUncommittedInstallation(journal.RootElement, actual);
-        }
-        Check(CanClose("Prepared", null, null), "interrupted fresh install with no committed registration can be closed before a new install");
-        Check(CanClose("ReadyToCommit", priorInstall, priorInstall), "interrupted overwrite with the exact previous registration can be closed");
-        Check(!CanClose("ReadyToCommit", priorInstall, priorInstall with { ReleaseRoot = interruptedTarget }), "a committed target never becomes a precommit failure");
-        Check(!CanClose("Prepared", priorInstall, priorInstall with { SourceCommit = new string('b', 40) }), "changed registration preserves the unresolved original transaction");
-        Check(!CanClose("Completed", priorInstall, priorInstall), "completed original operations are never rewritten by interruption recovery");
-        using (var incomplete = System.Text.Json.JsonDocument.Parse("{\"Status\":\"Prepared\"}"))
-            Check(!WindowsDeploymentSetup.CanCloseUncommittedInstallation(incomplete.RootElement, null), "incomplete journal is not proof of an uncommitted installation");
-        var resumable = new WindowsDeploymentRequest(Path.Combine(root, "original-medium"), "sportmaster", new string('b', 40), "synthetic", priorInstall.DataRoot,
-            priorInstall.ConfigurationDirectory, RunMode.Production, null, null, [], ProgramRoot: Path.Combine(root, "program"),
-            ExpectedRegistrationHash: Wire.Hash(Wire.Encode(priorInstall)), Shortcuts: new(true, false), OperationId: Wire.Id());
-        var committedInstall = priorInstall with { SourceCommit = resumable.SourceCommit, ReleaseRoot = interruptedTarget, DeploymentPlanIdentity = Wire.Hash(Wire.Encode(resumable)) };
-        string InstallationRecord(string status) => Wire.Encode(new { Status = status, Request = resumable, RequestIdentity = Wire.Hash(Wire.Encode(resumable)),
-            ChangePlanIdentity = (string?)null, Previous = priorInstall, Location = committedInstall, ReleaseRoot = interruptedTarget, resumable.DataRoot });
-        var durableInstallation = Path.Combine(root, "persisted-original-installation.json");
-        File.WriteAllText(durableInstallation, InstallationRecord("ReadyToCommit"));
-        var historicalSelection = resumable with
-        {
-            TrustFile = Path.Combine(root, "retired-trust.json"), TrustSha256 = new string('B', 64),
-            Packages = new() { [Path.Combine(root, "retired.ipcx")] = new string('A', 64) }
-        };
-        var historicalRecord = Wire.Encode(new { Request = historicalSelection, RequestIdentity = Wire.Hash(Wire.Encode(historicalSelection)) });
-        var historicalRequest = WindowsDeploymentSetup.ReadInstallationRequest("sportmaster", resumable.OperationId!, historicalRecord);
-        Check(Wire.Encode(historicalRequest) == Wire.Encode(historicalSelection),
-            "historic installation journals with retired package references retain their exact original request");
-        var recoveredRequest = WindowsDeploymentSetup.ReadInstallationRequest("sportmaster", resumable.OperationId!, File.ReadAllText(durableInstallation));
-        Check(Wire.Encode(recoveredRequest) == Wire.Encode(resumable), "reopening durable bytes recovers the exact original installation and shortcut choices without a new operation ID");
-        Check(WindowsDeploymentSetup.ProjectInstallation(recoveredRequest, File.ReadAllText(durableInstallation), priorInstall).Status == "NotCommitted", "reopened precommit installation proves unchanged original registration");
-        Check(WindowsDeploymentSetup.ProjectInstallation(recoveredRequest, File.ReadAllText(durableInstallation), committedInstall).Status == "CommittedNeedsSystemRepair", "reopened committed registration requires original system repair instead of installation replay");
-        Check(WindowsDeploymentSetup.ProjectInstallation(recoveredRequest, InstallationRecord("Completed"), committedInstall).Status == "Completed", "completed durable original is readable after the initiating process is gone");
-        Check(WindowsDeploymentSetup.ProjectInstallation(recoveredRequest, InstallationRecord("ReadyToCommit"), committedInstall with { LifecycleState = "Purged" }, [new(committedInstall, committedInstall with { LifecycleState = "RemovedDataRetained" })]).Status == "Superseded", "later purge cannot be mistaken for a committed installation needing reactivation");
-        Check(WindowsDeploymentSetup.ProjectInstallation(recoveredRequest, InstallationRecord("Completed"), priorInstall with { PreviousDeployment = committedInstall }, [new(committedInstall, priorInstall)]).Status == "Superseded", "a retained previous deployment proves the old installation was superseded without switching the current registration");
-        Check(WindowsDeploymentSetup.ProjectInstallation(recoveredRequest, InstallationRecord("Failed"), committedInstall).Status == "Unknown", "a contradictory failed journal cannot authorize reinstallation over a committed target");
-        Reject<InvalidDataException>(() => WindowsDeploymentSetup.ReadInstallationRequest("sportmaster", Wire.Id(), InstallationRecord("ReadyToCommit")), "another operation ID cannot adopt a protected original request");
-        Reject<InvalidDataException>(() => WindowsDeploymentSetup.ReadInstallationRequest("sportmaster", resumable.OperationId!, InstallationRecord("ReadyToCommit").Replace(resumable.SourceCommit, new string('c', 40))), "changed persisted request bytes are not reconstructed by guessing missing inputs");
-        Check(WindowsDeploymentSetup.ProjectInstallation(recoveredRequest, InstallationRecord("ReadyToCommit"), committedInstall with { LifecycleState = "Purged" }, []).Status == "Unknown", "a changed lifecycle without a protected successor proof never clears original installation admission");
-        var retiredInstall = committedInstall with { LifecycleState = "RemovedDataRetained" };
-        var reinstall = priorInstall with { SourceCommit = new string('c', 40), DeploymentPlanIdentity = Wire.Hash("later reinstall") };
-        var restoredInstall = reinstall with { DataRoot = Path.Combine(root, "restored-data") };
-        DeploymentTransition[] succession = [new(committedInstall, retiredInstall), new(retiredInstall, reinstall), new(reinstall, restoredInstall)];
-        Check(WindowsDeploymentSetup.ProjectInstallation(recoveredRequest, InstallationRecord("ReadyToCommit"), restoredInstall, succession).Status == "Superseded", "original missing completion receipt remains superseded across uninstall, reinstall and changed-root restore");
-        Check(WindowsDeploymentSetup.ProjectInstallation(recoveredRequest, InstallationRecord("ReadyToCommit"), restoredInstall, succession[1..]).Status == "Unknown", "a missing original uninstall edge preserves Unknown instead of bypassing admission");
-        var pathOnlyFailure = System.Text.Json.Nodes.JsonNode.Parse(InstallationRecord("CommittedNeedsSystemRepair"))!.AsObject(); pathOnlyFailure.Remove("Location");
-        Check(WindowsDeploymentSetup.ProjectInstallation(recoveredRequest, pathOnlyFailure.ToJsonString(), restoredInstall, succession).Status == "Superseded",
-            "current-format postcommit failure receipt without Location uses exact predecessor in protected successor proof, never path guessing");
-        Check(WindowsDeploymentSetup.ProjectInstallation(recoveredRequest, pathOnlyFailure.ToJsonString(), restoredInstall, []).Status == "Unknown",
-            "postcommit path-only failure without successor evidence still blocks new installation");
+        var request = new WindowsDeploymentRequest(Path.Combine(root, "original-medium"), "sportmaster", new string('b', 40), "synthetic",
+            Path.Combine(root, "data"), Path.Combine(root, "seed"), RunMode.Production, null, null, [], Shortcuts: new(true, false), OperationId: Wire.Id());
+        var committed = new DeploymentLocation(request.ApplicationId, request.SourceCommit, Path.Combine(root, "release"), request.ConfigurationSource,
+            request.DataRoot, request.RuntimeAccountSid, DeploymentPlanIdentity: Wire.Hash(Wire.Encode(request)));
+        Check(WindowsDeploymentSetup.MatchInstalledRequest(request, committed) == committed, "current registration confirms the exact install request");
+        Check(WindowsDeploymentSetup.MatchInstalledRequest(request with { OperationId = Wire.Id() }, committed) is null &&
+            WindowsDeploymentSetup.MatchInstalledRequest(request, committed with { LifecycleState = "RemovedDataRetained" }) is null,
+            "a different or retired registration cannot confirm this install request");
         var leaseRoot = Path.Combine(root, "ended-session-leases"); Directory.CreateDirectory(leaseRoot);
         var dataRoot = Path.Combine(root, "stopped-station"); Directory.CreateDirectory(dataRoot);
         var original = Path.Combine(dataRoot, "sportmaster.db"); File.WriteAllText(original, "SYNTHETIC original requests and historical inputs");

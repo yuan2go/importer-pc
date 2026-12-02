@@ -5,15 +5,14 @@ namespace Ipc.Application.ParcelFlow;
 
 // The controlled boundary is machine evidence, not the recovery decision itself.
 internal sealed record RestoreMachineEvidence(Func<string> PolicyIdentity, Func<string, DeploymentLocation?> Deployment,
-    Action<DeploymentPurgedRestoreSource> VerifyPurge,
-    Func<DeploymentLocation, string, string, string, DeploymentPurgedRestoreSource> PurgedSource)
+    Action<DeploymentPurgedRestoreSource> VerifyPurge)
 {
     public bool RequireRegistration { get; init; } = OperatingSystem.IsWindows();
     public static RestoreMachineEvidence For(ParcelConfiguration c) => new(
         () => OperatingSystem.IsWindows() ? ProtectedPolicyIdentity()
             : c.Mode == RunMode.Simulation ? "PortableSimulation" : throw new InvalidOperationException("生产恢复须核验真实机器身份。"),
         app => OperatingSystem.IsWindows() ? WindowsDeploymentSetup.Current(app) : null,
-        WindowsDeploymentSetup.VerifyPurgedRestoreSource, WindowsDeploymentSetup.RequirePurgedRestoreSource);
+        WindowsDeploymentSetup.VerifyPurgedRestoreSource);
     static string ProtectedPolicyIdentity()
     {
         var file = Path.Combine(WindowsDeploymentSetup.MachineRoot, "runtime-policy.json");

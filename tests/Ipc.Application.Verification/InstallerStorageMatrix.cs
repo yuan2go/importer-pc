@@ -128,7 +128,7 @@ static class InstallerStorageMatrix
                 try
                 {
                     var request = Request(); var first = Install(request);
-                    Check(WindowsDeploymentSetup.InspectInstallation(request).Status == "Completed" && new LocalManagementMode(data).InspectStatus().Available,
+                    Check(WindowsDeploymentSetup.ReadInstalledResult(request)?.ReleaseRoot == first.ReleaseRoot && new LocalManagementMode(data).InspectStatus().Available,
                         mode + " genuine protected install and password directory complete");
                     var sentinel = Path.Combine(data, "original-data.txt"); File.WriteAllText(sentinel, "SYNTHETIC CUSTODY " + appId); var dataHash = Wire.FileHash(sentinel);
                     var password = "Synthetic-" + Wire.Id(); var client = new LocalManagementMode(data); client.ConfigurePassword(password); Check(client.Enter(password), mode + " isolated management password works");
@@ -155,7 +155,7 @@ static class InstallerStorageMatrix
                             DataRoot = data,
                             SyntheticApplication = appId,
                             MediumSource = medium.SourceCommit,
-                            Receipt = WindowsDeploymentSetup.InstallationOperationFile(request),
+                            Receipt = WindowsDeploymentSetup.Registration(appId),
                             Reinstall = "NOT_RUN",
                             FailureRecovery = "NOT_RUN",
                             Boundary = "Common installation kernel plus protected password storage and ordinary image write; synthetic product, no devices or production launch"
@@ -175,7 +175,7 @@ static class InstallerStorageMatrix
                         DataRoot = data,
                         SyntheticApplication = appId,
                         MediumSource = medium.SourceCommit,
-                        Receipt = WindowsDeploymentSetup.InstallationOperationFile(secondRequest),
+                        Receipt = WindowsDeploymentSetup.Registration(appId),
                         CredentialAuthorityPreserved = true,
                         Boundary = "Common installation kernel plus protected password storage; no devices or production launch"
                     }));

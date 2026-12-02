@@ -5,21 +5,6 @@ namespace Ipc.Assembly;
 public sealed record WindowsDeploymentPlan(int SchemaVersion, string PlanSha256, WindowsDeploymentRequest Deployment);
 public static class DeploymentBatch
 {
-    sealed class OriginalOperationExistsException(string operationFile) : IOException("原安装操作已存在；只能核对原记录，不能重复提交")
-    { public string OperationFile { get; } = operationFile; }
-
-    internal static void RequireUnsubmittedOperation(string operationFile)
-    {
-        DeploymentPaths.RequireOrdinaryAncestors(operationFile);
-        try { _ = File.GetAttributes(operationFile); }
-        catch (FileNotFoundException) { return; }
-        catch (DirectoryNotFoundException) { return; }
-        // Do not inspect a status and infer permission to retry. Any original
-        // journal, including Unknown/failed/interrupted, fences this operation.
-        // Access/IO errors propagate; File.Exists would hide an unreadable record.
-        throw new OriginalOperationExistsException(operationFile);
-    }
-
     public static WindowsDeploymentPlan Freeze(WindowsDeploymentRequest request)
     {
         WindowsDeploymentSetup.RequireCurrentInstallationRequest(request);
@@ -65,7 +50,6 @@ public static class DeploymentBatch
                 Environment.ExitCode = 0; return true;
             }
             _ = ParcelStartupServices.RevalidateDeployment(media, request);
-            RequireUnsubmittedOperation(WindowsDeploymentSetup.InstallationOperationFile(request));
             if (args.Length == 5)
             { Result(new { Status = "PreflightPassed", PlanSha256 = plan.PlanSha256, request.OperationId, request.ApplicationId, request.SourceCommit, DeviceOrBusinessStarted = false }); code = 0; }
             else
@@ -77,8 +61,6 @@ public static class DeploymentBatch
                 Result(new { Status = "Installed", PlanSha256 = plan.PlanSha256, Location = installed, ProductionQualified = false, DeviceOrBusinessStarted = false }); code = 0;
             }
         }
-        catch (OriginalOperationExistsException error)
-        { code = 10; FailureResult(new { Status = "OriginalOperationNeedsInspection", ExitCode = code, error.OperationFile, OriginalDataRetained = true, DeviceOrBusinessStarted = false }); }
         catch (UnauthorizedAccessException)
         { code = 5; FailureResult(new { Status = "AuthorizationRequired", ExitCode = code, OriginalDataRetained = true }); }
         catch (Exception error)

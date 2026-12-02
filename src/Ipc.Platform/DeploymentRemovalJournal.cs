@@ -102,4 +102,64 @@ public static partial class WindowsDeploymentSetup
         WriteProtected(file, closed, sid);
         return ProjectRemoval(closed, file, current, hash);
     }
+
+    public static WindowsRemovalReceipt InspectRemoval(string application)
+    {
+        if (!ExtensionSchema.IsId(application)) throw new InvalidDataException("无效的应用身份。");
+        using var guard = new FileStream(Path.Combine(MachineRoot, "deployments", application + ".lease"), FileMode.Open, FileAccess.Read, FileShare.None);
+        var location = Current(application) ?? throw new InvalidDataException("原部署登记不可读");
+        if (location.LifecycleState == "Installed")
+        {
+            var pending = RemovalRecords(application).Where(item => item.State.Status == "Prepared").ToArray();
+            if (pending.Length == 0) return new("Installed", "", [location.DataRoot, location.ConfigurationDirectory], false);
+            if (pending.Length != 1) return new("Unknown", "", [location.DataRoot, location.ConfigurationDirectory], false);
+            return ProjectRemoval(pending[0].State, pending[0].File, location, Wire.FileHash(Registration(application)));
+        }
+        var file = location.MaintenanceOperation ?? throw new InvalidDataException("退役登记缺少原卸载操作");
+        MachineRuntimePolicy.RequireProtectedEvidence(file);
+        if (!TrustedProgramRoots.Contains(Path.Combine(MachineRoot, "deployments"), file) || new FileInfo(file).Length > 4 * 1024 * 1024)
+            throw new InvalidDataException("原卸载记录不可信");
+        var plan = Wire.Decode<RemovalState>(File.ReadAllText(file)); ValidateRemovalState(plan, location);
+        var receipt = ProjectRemoval(plan, file, location, Wire.FileHash(Registration(application)));
+        return receipt.Status == "Unknown" ? receipt : ObserveRemoval(receipt, plan.Files);
+    }
+    // The journal records the original action; disk observations must never rewrite it.
+    // Enumerate without following links and with a fixed budget, including unlisted
+    // leftovers for visibility only. Only the original fixed inventory may be cleaned.
+    internal static WindowsRemovalReceipt ObserveRemoval(WindowsRemovalReceipt recorded, string[] inventory)
+    {
+        if (recorded.ReleaseRoot is null || inventory.Length > 16384 || inventory.Any(n => !DeploymentPaths.SafePath(n)) ||
+            inventory.Distinct(StringComparer.OrdinalIgnoreCase).Count() != inventory.Length)
+            throw new InvalidDataException("原卸载清单无效，无法核对残留");
+        var root = Path.GetFullPath(recorded.ReleaseRoot);
+        DeploymentPaths.RequireOrdinaryAncestors(root);
+        if (File.Exists(root)) throw new InvalidDataException("原程序目录已被替换为文件，无法核对残留");
+        var remaining = new List<string>(); var pending = new Stack<string>();
+        if (Directory.Exists(root)) pending.Push(root);
+        while (pending.TryPop(out var directory))
+        {
+            foreach (var entry in Directory.EnumerateFileSystemEntries(directory))
+            {
+                if (remaining.Count >= 32768) throw new InvalidDataException("原程序目录剩余项超出核对预算；原卸载记录保留");
+                DeploymentPaths.RequireOrdinaryAncestors(entry);
+                var isDirectory = (File.GetAttributes(entry) & FileAttributes.Directory) != 0;
+                remaining.Add(Path.GetRelativePath(root, entry) + (isDirectory ? Path.DirectorySeparatorChar.ToString() : ""));
+                if (isDirectory) pending.Push(entry);
+            }
+        }
+        var observed = remaining.ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var restart = recorded.RestartRequired && inventory.Any(n => observed.Contains(n.Replace('\\', Path.DirectorySeparatorChar).Replace('/', Path.DirectorySeparatorChar)));
+        var status = recorded.Status is not ("RestartRequired" or "RemovedDataRetained" or "RemovedWithRetainedFiles") ? recorded.Status
+            : restart ? "RestartRequired" : remaining.Count == 0 ? "RemovedDataRetained" : "RemovedWithRetainedFiles";
+        return recorded with { Status = status, RestartRequired = restart, RemainingFiles = remaining.Order(StringComparer.OrdinalIgnoreCase).ToArray() };
+    }
+    static void ValidateRemovalState(RemovalState plan, DeploymentLocation location)
+    {
+        if (plan.Location is null || plan.Files is null || plan.Location.SourceCommit is not { Length: 40 } || !plan.Location.SourceCommit.All(char.IsAsciiHexDigit) ||
+            !Path.IsPathFullyQualified(plan.Location.ReleaseRoot) || !Path.IsPathFullyQualified(plan.Location.DataRoot) || !Path.IsPathFullyQualified(plan.Location.ConfigurationDirectory) ||
+            plan.Location.ApplicationId != location.ApplicationId || plan.Location.ReleaseRoot != location.ReleaseRoot ||
+            plan.Location.SourceCommit != location.SourceCommit || plan.Location.DataRoot != location.DataRoot || plan.Files.Length > 16384 ||
+            plan.Files.Any(n => !DeploymentPaths.SafePath(n)) || plan.Files.Distinct(StringComparer.OrdinalIgnoreCase).Count() != plan.Files.Length)
+            throw new InvalidDataException("Removal journal differs from authoritative registration");
+    }
 }

@@ -44,7 +44,7 @@ static class MaintenanceHelperWindows
         {
             var sealedPhase=false;
             var installed=await ParcelStartupServices.InstallWithPreflightAsync(request,null,new Observer(p=>{if(p.Stage==MaintenanceStage.InstallingMachine){sealedPhase=true;Check(!p.CanCancel,"machine-side effects seal cancellation before installation changes");late.Cancel();}}),late.Token);
-            Check(sealedPhase&&installed.SourceCommit==media.SourceCommit&&ParcelStartupServices.InspectInstallation(request).Status=="Completed","late cancellation preserves the actual completed new-install receipt");
+            Check(sealedPhase&&installed.SourceCommit==media.SourceCommit&&WindowsDeploymentSetup.ReadInstalledResult(request)?.ReleaseRoot==installed.ReleaseRoot,"late cancellation preserves the actual completed new-install receipt");
         }
         var location=WindowsDeploymentSetup.Current("sportmaster")!;var launch=new BusinessLaunch(location.ConfigurationDirectory,data,null,null);
         var mode=LocalManagementMode.ForRoot(data);
@@ -68,7 +68,7 @@ static class MaintenanceHelperWindows
         await CancelBeforeBegin(async(p,t)=>{_=await ParcelStartupServices.InstallWithPreflightAsync(repair,null,p,t);});
         Check(Wire.FileHash(registration)==beforeRepair,"cancelled same-source repair retains the original deployment");
         location=await ParcelStartupServices.InstallWithPreflightAsync(repair,null,null,default);
-        Check(ParcelStartupServices.InspectInstallation(repair).Status=="Completed","actual same-source repair verifies original responsibilities, and retains its installation identity");Originals();
+        Check(WindowsDeploymentSetup.ReadInstalledResult(repair) is not null,"actual same-source repair verifies original responsibilities, and retains its installation identity");Originals();
         beforeRepair=Wire.FileHash(registration);
         await CancelBeforeBegin((p,t)=>ParcelStartupServices.RepairRegistrationAsync(beforeRepair,null,p,t));
         Check(Wire.FileHash(registration)==beforeRepair,"system-entry repair cancellation leaves the authoritative registration unchanged");

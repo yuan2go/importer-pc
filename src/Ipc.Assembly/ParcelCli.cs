@@ -91,7 +91,7 @@ static class ParcelCli
         if (line == "snapshot") return Wire.Encode(await app.SnapshotAsync().ConfigureAwait(false));
         var c = Wire.Decode<BusinessCommand>(line);
         // Credentials arrive on stdin, never command-line arguments or diagnostics.
-        // Use the same management service/approval policy as desktop clients.
+        // Use the same local password and Windows approval policy as desktop clients.
         if (c.Kind is "ConfigureManagementPassword" or "EnterManagementMode" or "ExitManagementMode")
         {
             var management = (IWorkstationAdministration)app;

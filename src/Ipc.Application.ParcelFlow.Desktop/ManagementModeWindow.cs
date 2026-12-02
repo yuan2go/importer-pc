@@ -111,7 +111,7 @@ public sealed class ManagementModeWindow : Window
             await Run(async () =>
             {
                 var fresh = await status();
-                if (!fresh.Available) throw new UnauthorizedAccessException("管理服务不可用，请检查安装状态。");
+                if (!fresh.Available) throw new UnauthorizedAccessException(UiText.Get("Management.PasswordReadFailed"));
                 if (!fresh.Configured && password != repeated) throw new InvalidDataException("两次管理密码不一致，请重新输入。");
                 if (!fresh.Configured)
                 {

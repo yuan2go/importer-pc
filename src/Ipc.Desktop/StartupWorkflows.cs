@@ -228,7 +228,7 @@ sealed class StartupRepairWindow : StartupWorkflowWindow
                 managementMenu.Status = identity;
                 administratorLogin.Content = allowed ? "退出管理模式" : !identity.Configured && !identity.HasUnsupportedCredentials ? "设置管理密码" : "进入管理模式…";
                 administratorLogin.IsEnabled = identity.Available && !Busy;
-                gateTitle.Text = !identity.Available ? "管理授权服务不可用" : !identity.Configured && !identity.HasUnsupportedCredentials ? "配置前，请先设置管理密码" : manuallyExited ? "管理模式已退出" : seenAuthorization ? "管理权限已到期，请重新验证后继续" : "配置前，请进入管理模式";
+                gateTitle.Text = !identity.Available ? UiText.Get("Management.PasswordUnavailable") : !identity.Configured && !identity.HasUnsupportedCredentials ? "配置前，请先设置管理密码" : manuallyExited ? "管理模式已退出" : seenAuthorization ? "管理权限已到期，请重新验证后继续" : "配置前，请进入管理模式";
                 gateDescription.Text = !identity.Available ? "请用原安装包修复软件。已填写的内容暂存在本窗口，尚未保存。" : seenAuthorization ? "已填写的内容暂存在本窗口，尚未保存。重新输入管理密码后可继续。" : "管理密码用于保护参数设置，与操作员账号和 Windows 账户无关。检查和编辑不会启动设备。";
                 WorkflowBody.Visibility = allowed ? Visibility.Visible : Visibility.Collapsed;
                 AuthorizationGate.Visibility = allowed ? Visibility.Collapsed : Visibility.Visible;

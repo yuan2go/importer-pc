@@ -2097,4 +2097,6 @@
   <sys:String x:Key="Maintenance.RollbackCompleted" xml:space="preserve">Выполнен переход на сборку {0}. Откройте станцию через меню «Пуск».</sys:String>
   <sys:String x:Key="Maintenance.PasswordRequiredAgain" xml:space="preserve">Повторно введите пароль управления.</sys:String>
   <sys:String x:Key="Uninstall.PartialCleanup" xml:space="preserve">Часть файлов осталась. Закройте использующие их программы или перезагрузите Windows и повторите попытку.</sys:String>
+  <sys:String x:Key="Management.PasswordUnavailable" xml:space="preserve">Хранилище пароля управления недоступно.</sys:String>
+  <sys:String x:Key="Management.PasswordReadFailed" xml:space="preserve">Не удалось прочитать пароль станции. Проверьте каталог установки.</sys:String>
 </ResourceDictionary>

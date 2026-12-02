@@ -2097,4 +2097,6 @@
   <sys:String x:Key="Maintenance.RollbackCompleted" xml:space="preserve">已切换到构建 {0}。从开始菜单重新打开供包台。</sys:String>
   <sys:String x:Key="Maintenance.PasswordRequiredAgain" xml:space="preserve">请重新验证管理密码。</sys:String>
   <sys:String x:Key="Uninstall.PartialCleanup" xml:space="preserve">部分文件暂未删除。关闭占用它们的程序或重启后重试。</sys:String>
+  <sys:String x:Key="Management.PasswordUnavailable" xml:space="preserve">管理密码存储不可用。</sys:String>
+  <sys:String x:Key="Management.PasswordReadFailed" xml:space="preserve">无法读取本站管理密码，请检查安装目录。</sys:String>
 </ResourceDictionary>

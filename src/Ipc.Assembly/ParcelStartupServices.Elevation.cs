@@ -10,7 +10,6 @@ namespace Ipc.Assembly;
 
 public static partial class ParcelStartupServices
 {
-    internal sealed record MaintenanceResult(string RequestSha256, int ExitCode, string? Output, string? Error);
     const int MaximumResultBytes = 8 * 1024 * 1024;
 
     public static bool Handle(string[] args)
@@ -58,7 +57,7 @@ public static partial class ParcelStartupServices
         return true;
     }
 
-    static async Task<MaintenanceResult> ExecuteElevatedAsync(StartupMaintenanceRequest request, string hash)
+    static async Task<WindowsMaintenanceResult> ExecuteElevatedAsync(StartupMaintenanceRequest request, string hash)
     {
         try
         {
@@ -83,26 +82,13 @@ public static partial class ParcelStartupServices
         }
     }
 
-    internal static string? CompleteElevatedResult(MaintenanceResult? result, string expectedHash, int exitCode)
-    {
-        if (result is null || result.RequestSha256 != expectedHash || result.ExitCode != exitCode)
-            throw new InstallationOutcomeUnknownException("维护结果未返回或与本次请求不一致。请重新读取安装状态。");
-        return exitCode switch
-        {
-            0 => result.Output,
-            2 => throw new IOException(result.Error ?? "维护未完成。"),
-            3 => throw new MaintenanceCancelledException(result.Error ?? "维护已取消。"),
-            _ => throw new InstallationOutcomeUnknownException(result.Error ?? "维护结果未确认。")
-        };
-    }
-
     [SupportedOSPlatform("windows")]
-    static MaintenanceResult? ReadElevatedResult(string path)
+    static WindowsMaintenanceResult? ReadElevatedResult(string path)
     {
         DeploymentPaths.RequireOrdinaryAncestors(path);
         using var input = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
         if (input.Length > MaximumResultBytes) throw new InvalidDataException("维护结果文件过大。");
-        return JsonSerializer.Deserialize<MaintenanceResult>(input);
+        return JsonSerializer.Deserialize<WindowsMaintenanceResult>(input);
     }
 
     static async Task<string?> ElevateAsync(StartupMaintenanceRequest request, IProgress<WindowsInstallationStage>? progress = null,
@@ -141,11 +127,11 @@ public static partial class ParcelStartupServices
             var exit = await WindowsMaintenanceProcess.RunElevatedAsync(helper, ["--startup-command", path, digest],
                 TimeSpan.FromMinutes(10), cancellationToken).ConfigureAwait(false);
             waiting = false;
-            MaintenanceResult? result;
+            WindowsMaintenanceResult? result;
             try { result = ReadElevatedResult(output); }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidDataException or JsonException)
             { throw new InstallationOutcomeUnknownException("维护进程已退出，请重新读取安装状态。", error); }
-            return CompleteElevatedResult(result, digest, exit);
+            return WindowsMaintenanceProcess.CompleteResult(result, digest, exit);
         }
         catch (MaintenanceCancelledException) { waiting = false; throw; }
         finally

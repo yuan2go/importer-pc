@@ -26,7 +26,7 @@ public static partial class WindowsDeploymentSetup
         {
             if (File.Exists(current.FullName)) throw new InvalidDataException("数据目录被文件占用：" + current.FullName);
             if (current.Exists && (current.Attributes & FileAttributes.Encrypted) != 0)
-                throw new InvalidDataException("数据路径包含 EFS 加密目录，不能保证 SYSTEM 授权服务访问；保留原目录，选择未加密的新数据位置：" + current.FullName);
+                throw new InvalidDataException("数据路径包含 EFS 加密目录，不能保证 SYSTEM 维护账户访问；保留原目录，选择未加密的新数据位置：" + current.FullName);
         }
     }
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode, ExactSpelling = true, SetLastError = true)]

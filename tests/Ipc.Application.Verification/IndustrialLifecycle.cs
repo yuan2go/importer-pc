@@ -15,6 +15,13 @@ static class IndustrialLifecycle
             try { action(); } catch (T) { Check(true, message); return; }
             throw new Exception("Expected " + typeof(T).Name + ": " + message);
         }
+        var digest = Wire.Hash("synthetic elevated request");
+        Check(WindowsMaintenanceProcess.CompleteResult(new(digest, 0, "committed", null), digest, 0) == "committed",
+            "a matching elevated result and process exit confirm the action");
+        Reject<InstallationOutcomeUnknownException>(() => WindowsMaintenanceProcess.CompleteResult(new(digest, 0, "committed", null), digest, 2),
+            "a conflicting process exit cannot acknowledge completion");
+        Reject<InstallationOutcomeUnknownException>(() => WindowsMaintenanceProcess.CompleteResult(new(Wire.Hash("another request"), 0, null, null), digest, 0),
+            "an unrelated result cannot acknowledge the current action");
         Check(ReleaseVersionPolicy.Compare("1.10.0", "1.9.9") > 0, "version numbers compared numerically");
         Check(ReleaseVersionPolicy.Compare("1.0.0-rc.10", "1.0.0-rc.2") > 0, "numeric prerelease ordering");
         Check(ReleaseVersionPolicy.Compare("1.0.0", "1.0.0-rc.2") > 0, "stable follows prerelease");

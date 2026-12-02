@@ -22,7 +22,8 @@ class RuntimeCompatibility(unittest.TestCase):
             for _, relative, name, version in declarations:
                 source = root / relative
                 source.parent.mkdir(parents=True, exist_ok=True)
-                source.write_text(f'public static class Fixture\n{{\n    public const int {name} = {version};\n}}\n', encoding='utf-8')
+                with source.open('a', encoding='utf-8') as fixture:
+                    fixture.write(f'public const int {name} = {version};\n')
             contract = root / 'src/Ipc.Application.Contracts/Ipc.Application.Contracts.csproj'
             contract.parent.mkdir(parents=True)
             contract.write_text('<Project><PropertyGroup><Version>7.8.9</Version></PropertyGroup></Project>', encoding='utf-8')

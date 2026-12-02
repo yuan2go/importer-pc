@@ -23,10 +23,29 @@ public static partial class ParcelStartupServices
 {
     public static IManagementMode ManagementMode(BusinessLaunch launch) => new ParcelManagementMode(launch.DataRoot,
         async password => { _ = await ElevateAsync(new("ConfigureManagementPassword", Launch: launch, ManagementPassword: password)); },
-        async password => { _ = await ElevateAsync(new("ResetManagementPassword", Launch: launch, ManagementPassword: password)); },
+        password => ResetInstalledManagementPassword(launch, password),
         (password, revision) => ChangeInstalledManagementPassword(launch, password, revision));
     internal static async Task ChangeInstalledManagementPassword(BusinessLaunch launch, string password, long revision) =>
         _ = await ElevateAsync(new("ChangeManagementPassword", Launch: launch, ManagementPassword: password) { CredentialRevision = revision });
+
+    static async Task ResetInstalledManagementPassword(BusinessLaunch launch, string password)
+    {
+        if (!OperatingSystem.IsWindows()) throw new PlatformNotSupportedException();
+        using var identity = WindowsIdentity.GetCurrent();
+        if (new WindowsPrincipal(identity).IsInRole(WindowsBuiltInRole.Administrator))
+        {
+            await Task.Run(() => ResetInstalledManagementPasswordCore(launch, password)).ConfigureAwait(false);
+            return;
+        }
+        _ = await ElevateAsync(new("ResetManagementPassword", Launch: launch, ManagementPassword: password)).ConfigureAwait(false);
+    }
+
+    static void ResetInstalledManagementPasswordCore(BusinessLaunch? launch, string password)
+    {
+        var authority = InstalledPasswordAuthority(launch);
+        WindowsManagementRecovery.RequireConfirmation(launch!.DataRoot);
+        authority.ResetPasswordAsAdministrator(password);
+    }
 
     static bool RequiresManagementMode(string action) => action is "Stage" or "RepairInitial" or "ResetStartupBaseline" or "SaveDraft" or "PlanChange" or "RestoreLastGoodConfiguration";
     static LocalManagementMode InstalledPasswordAuthority(BusinessLaunch? launch)
@@ -203,9 +222,7 @@ public static partial class ParcelStartupServices
             case "SimpleUninstall": return Wire.Encode(SimpleUninstallCore(request, execution));
             case "Rollback": return ExecuteRollbackCore(request, execution);
             case "ResetManagementPassword":
-                var passwordAuthority = InstalledPasswordAuthority(request.Launch);
-                WindowsManagementRecovery.RequireConfirmation(request.Launch!.DataRoot);
-                passwordAuthority.ResetPasswordAsAdministrator(request.ManagementPassword ?? "");
+                ResetInstalledManagementPasswordCore(request.Launch, request.ManagementPassword ?? "");
                 break;
             case "ConfigureManagementPassword":
                 InstalledPasswordAuthority(request.Launch).ConfigurePassword(request.ManagementPassword ?? "");

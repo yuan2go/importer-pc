@@ -4,8 +4,24 @@ using System.Runtime.Versioning;
 
 namespace Ipc.Platform;
 
+public sealed record WindowsMaintenanceResult(string RequestSha256, int ExitCode, string? Output, string? Error);
+
 public static class WindowsMaintenanceProcess
 {
+    public static string? CompleteResult(WindowsMaintenanceResult? result, string expectedHash, int exitCode)
+    {
+        if (result is null || result.RequestSha256 != expectedHash || result.ExitCode != exitCode)
+            throw new InstallationOutcomeUnknownException("维护结果未返回或与本次请求不一致。请重新读取安装状态。");
+        return exitCode switch
+        {
+            0 => result.Output,
+            2 => throw new IOException(result.Error ?? "维护未完成。"),
+            3 => throw new MaintenanceCancelledException(result.Error ?? "维护已取消。"),
+            _ => throw new InstallationOutcomeUnknownException(result.Error ?? "维护结果未确认。")
+        };
+    }
+
+
     [SupportedOSPlatform("windows")]
     public static async Task<int> RunElevatedAsync(string executable, IEnumerable<string> arguments,
         TimeSpan deadline, CancellationToken cancellationToken = default)

@@ -53,7 +53,7 @@ public static partial class WindowsDeploymentSetup
                 throw new UnauthorizedAccessException("原数据目录含指定账户/公共主体的拒绝规则；保留原ACL，由现场维护核对实际令牌");
             if (rule.AccessControlType == AccessControlType.Allow && sid == runtimeSid && (rule.FileSystemRights & FileSystemRights.Modify) == FileSystemRights.Modify) granted = true;
         }
-        if (!granted) throw new UnauthorizedAccessException("不能静态证明指定非提权账户可修改原数据目录；保留原数据/ACL，先核对账户权限或使用完整恢复迁移：" + data);
+        if (!granted) throw new UnauthorizedAccessException("不能静态证明指定非提权账户可修改原数据目录；请检查运行账户的目录权限：" + data);
         var systemRights = (FileSystemRights)0;
         foreach (FileSystemAccessRule rule in acl.GetAccessRules(true, true, typeof(SecurityIdentifier)))
         {
@@ -61,11 +61,11 @@ public static partial class WindowsDeploymentSetup
             var subject = ((SecurityIdentifier)rule.IdentityReference).Value;
             if (subject is not ("S-1-5-18" or "S-1-5-32-544" or "S-1-1-0" or "S-1-5-11")) continue;
             if (rule.AccessControlType == AccessControlType.Deny && (rule.FileSystemRights & FileSystemRights.Modify) != 0)
-                throw new UnauthorizedAccessException("数据目录拒绝 SYSTEM 服务所需访问；保留原 ACL，核对该拒绝规则后再安装：" + data);
+                throw new UnauthorizedAccessException("数据目录拒绝 SYSTEM 维护账户的访问；保留原 ACL，核对该拒绝规则后再安装：" + data);
             if (rule.AccessControlType == AccessControlType.Allow) systemRights |= rule.FileSystemRights;
         }
         if ((systemRights & FileSystemRights.Modify) != FileSystemRights.Modify)
-            throw new UnauthorizedAccessException("不能静态证明 SYSTEM 授权服务可访问数据目录；保留原 ACL，先核对服务权限：" + data);
+            throw new UnauthorizedAccessException("SYSTEM 维护账户缺少数据目录权限，请检查 ACL：" + data);
     }
     [SupportedOSPlatform("windows")]
     public static void PrepareRestoreDataRoot(string dataRoot)

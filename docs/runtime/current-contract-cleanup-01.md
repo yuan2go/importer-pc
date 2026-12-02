@@ -38,7 +38,7 @@
 
 测试发现清单只在测试入口维护，不在工作流复制套件名、方法名或任意最少用例数。行为适配器要求整个验证进程正常完成、存在实际断言且没有失败；TRX 由产品覆盖工具统一检查完成终态、非空、发现/执行/通过/结果行数一致及无跳过。原生窗口同样检查进程结果与对应成功/失败证据，不锁定日志必须恰好输出几行 PASS。取消、部分执行和缺失结果仍然失败。
 
-SM Windows 自动回归在原生窗口及无登记只读预检之后，复用 `installed-lifecycle-windows` 进入一次性托管 runner 的受保护测试根，核验真实部署计划、卸载、保留/清理数据重装、原结果查询和普通权限子进程。使用独立测试产品身份，不替代完整 SM 介质的交互 UAC、SCM、重启或现场验收。初始化器只允许一次性 GitHub Windows runner，不能在开发机上重置机器登记。
+SM Windows 自动回归在原生窗口及无登记只读预检之后，复用 `installed-lifecycle-windows` 进入一次性托管 runner 的受保护测试根，核验受保护安装登记、覆盖、自动轮转、回退、清理、快捷方式及普通进程对程序与密码文件的读写权限。使用独立测试产品身份。完整 SM 介质的交互 UAC、重启和现场验收另行验证。初始化器只允许一次性 GitHub Windows runner，不能在开发机上重置机器登记。
 
 文档自动检查当前入口、离线链接、实际交付文件、当前格式及可见故障码说明，不锁定中文原句或历史工作包索引的生成字节。历史索引可按需生成，旧设计不成为当前业务实现的门槛。SM 介质同时交付包裹轮次和小车到位分轮说明。
 
@@ -78,7 +78,7 @@ SM Windows 自动回归在原生窗口及无登记只读预检之后，复用 `i
 |---|---|
 | `Ipc.Core.Tests` 与 `Ipc.Application.Verification` | 以 Core 的参数化用例为入口。覆盖 MVS/MVID 采图识码、RCS 协议和超时、相机与 RCS 运行态租约、正式与测试安装隔离、配置 CAS 和直达保存、60 分钟授权、用户偏好、SQLite WAL、配置与程序回退，以及架构和三语护栏。安装器负载测试核对文件原字节、越界拒绝、完整性与取消后的交付状态。 |
 | `Ipc.Operations.Verification` 与 `Ipc.Desktop.UiVerification` | 运维读取和管理边界、原生窗口排版及截图回归。WPF 使用 `--typography` 与 `--smoke-screenshots`。 |
-| `Ipc.Verification` | 自动工作流调用 `--clean-storage-defaults`、`--initialize-isolated-ci-storage` 和 `--installed-lifecycle-windows`。冻结交付另核对提升权限后的存储准备、批量部署原回执和卸载资产边界。 |
+| `Ipc.Verification` | 自动工作流调用 `--clean-storage-defaults`、`--initialize-isolated-ci-storage` 和 `--installed-lifecycle-windows`。冻结交付另核对提升权限后的存储准备、批量部署的登记身份和卸载目录边界。 |
 | [海康 SDK 工作流](../../.github/workflows/hikrobot-sdk.yml) | 运行真实 SDK 探针、MVS 软件路线、普通权限启动及 SDK 契约。 |
 | [Sportmaster 交付工作流](../../.github/workflows/sportmaster-commercial.yml) | 手动核验受保护安装生命周期和同源冻结安装包。发布夹具从介质对应的提交读取。 |
 

@@ -2097,4 +2097,6 @@ Current check:
   <sys:String x:Key="Maintenance.RollbackCompleted" xml:space="preserve">Switched to build {0}. Open the workstation from the Start menu.</sys:String>
   <sys:String x:Key="Maintenance.PasswordRequiredAgain" xml:space="preserve">Verify the management password again.</sys:String>
   <sys:String x:Key="Uninstall.PartialCleanup" xml:space="preserve">Some files remain. Close any programs using them or restart Windows, then try again.</sys:String>
+  <sys:String x:Key="Management.PasswordUnavailable" xml:space="preserve">Management password storage is unavailable.</sys:String>
+  <sys:String x:Key="Management.PasswordReadFailed" xml:space="preserve">The station password could not be read. Check the installation directory.</sys:String>
 </ResourceDictionary>

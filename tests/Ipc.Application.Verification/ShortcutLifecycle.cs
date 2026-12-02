@@ -94,7 +94,7 @@ static class ShortcutLifecycle
             {
                 using var link = new ShellLinkFile(entry.Path);
                 Check(link.TargetPath == entry.Target && link.Arguments == entry.Arguments && link.WorkingDirectory == entry.WorkingDirectory &&
-                    link.Description == "菜鸟供包台" && link.IconLocation == entry.Target + ",0", "repair restores missing entry and owned projection fields: " + Path.GetFileName(entry.Path));
+                    link.Description == "菜鸟供包台" && link.IconLocation == (entry.IconPath ?? entry.Target) + ",0", "repair restores missing entry and owned projection fields: " + Path.GetFileName(entry.Path));
             }
             var helperPath = Path.Combine(directory, "参数𠀀🙂.lnk");
             using (var helper = new ShellLinkFile()) { helper.TargetPath = plan[0].Target; helper.Arguments = "--合成参数=𠀀🙂"; helper.Save(helperPath); }
@@ -107,7 +107,7 @@ static class ShortcutLifecycle
             var old = Release(directory) with { Shortcuts = new(true, true) };
             var menu = Path.Combine(directory, "菜单"); var desktop = Path.Combine(directory, "桌面");
             var plan = DeploymentShortcuts.Plan(old, menu, desktop);
-            Check(plan.Length == 3 && plan.Count(e => e.Arguments == "") == 2 && plan.Count(e => Path.GetFileName(e.Path) == "菜鸟供包台.lnk") == 2 &&
+            Check(plan.Length == 4 && plan.Count(e => e.Arguments == "") == 2 && plan.Count(e => Path.GetFileName(e.Path) == "菜鸟供包台.lnk") == 2 &&
                 plan.Single(e => Path.GetFileName(e.Path) == "供包运维工具.lnk").Arguments == InstallationIdentity.OperationsArgument && plan.All(e => e.Target == plan[0].Target) &&
                 plan.All(e => !e.Path.Contains("sportmaster") && !e.Path.Contains(old.SourceCommit[..8])), "start menu and desktop use the plain product name without internal identities");
             var legacy = Path.Combine(menu, "菜鸟供包台", "菜鸟供包台 · SM供包业务 · sportmaster · " + old.SourceCommit[..8] + " · " + Path.GetFileName(old.ReleaseRoot)[^8..] + " · 运行.lnk");
@@ -128,35 +128,19 @@ static class ShortcutLifecycle
         });
         Scenario("registered-entry-inventory", directory =>
         {
-            var current = Release(Path.Combine(directory, "双程序")) with { Shortcuts = new(true, true) };
-            var operations = Path.Combine(current.ReleaseRoot, "desktop", InstallationIdentity.LegacyOperationsExecutable);
-            File.WriteAllText(operations, "synthetic operations; never executed");
+            var current = Release(Path.Combine(directory, "当前")) with { Shortcuts = new(true, true) };
             var menu = Path.Combine(directory, "菜单"); var desktop = Path.Combine(directory, "桌面");
-            var legacyInventory = Path.Combine(directory, "legacy-inventory.json");
-            File.WriteAllText(legacyInventory, Wire.Encode(new { Files = new Dictionary<string, string> { ["desktop/" + InstallationIdentity.LegacyOperationsExecutable] = Wire.FileHash(operations) } }));
-            var legacy = current with { InventoryFile = legacyInventory, InventorySha256 = Wire.FileHash(legacyInventory) };
-            DeploymentShortcuts.Create(legacy, menu, desktop);
-            var plan = DeploymentShortcuts.Plan(current, menu, desktop);
-            var tool = plan.Single(p => p.Arguments == InstallationIdentity.OperationsArgument);
-            Check(ReadTarget(tool.Path) == operations, "retained dual-executable inventory uses its own tool");
-            var upgraded = Release(Path.Combine(directory, "同版覆盖")) with { Shortcuts = current.Shortcuts, DataRoot = current.DataRoot, PreviousDeployment = legacy };
-            DeploymentShortcuts.Create(upgraded, menu, desktop);
-            using (var link = new ShellLinkFile(tool.Path))
-                Check(link.TargetPath == Path.Combine(upgraded.ReleaseRoot, "desktop", InstallationIdentity.DesktopExecutable) &&
-                    link.Arguments == InstallationIdentity.OperationsArgument, "same-version upgrade replaces the owned legacy link target and arguments");
-            current = upgraded;
-            plan = DeploymentShortcuts.Plan(current, menu, desktop);
-            tool = plan.Single(p => p.Arguments == InstallationIdentity.OperationsArgument);
-            var target = Release(Path.Combine(directory, "回滚目标")) with { SourceCommit = new string('b', 40), DataRoot = current.DataRoot, Shortcuts = current.Shortcuts };
+            var target = Release(Path.Combine(directory, "回滚目标")) with
+            { SourceCommit = new string('b', 40), DataRoot = current.DataRoot, Shortcuts = current.Shortcuts };
             var inventory = Path.Combine(directory, "目标库存.json");
-            File.WriteAllText(inventory, Wire.Encode(new { Files = new Dictionary<string, string> { ["desktop/" + InstallationIdentity.DesktopExecutable] = Wire.FileHash(Path.Combine(target.ReleaseRoot, "desktop", InstallationIdentity.DesktopExecutable)) } }));
+            File.WriteAllText(inventory, Wire.Encode(new { Files = new Dictionary<string, string>() }));
             target = target with { InventoryFile = inventory, InventorySha256 = Wire.FileHash(inventory), PreviousDeployment = current };
+            DeploymentShortcuts.Create(current, menu, desktop);
             DeploymentShortcuts.Create(target, menu, desktop);
-            Check(ReadTarget(plan[0].Path) == Path.Combine(target.ReleaseRoot, "desktop", InstallationIdentity.DesktopExecutable) && !File.Exists(tool.Path),
-                "rollback projects only entries declared by the retained inventory and removes the superseded operations link");
+            Check(DeploymentShortcuts.Plan(target, menu, desktop).All(p => ReadTarget(p.Path) == p.Target),
+                "rollback projects workstation, operations and uninstall entries from the retained deployment");
             DeploymentShortcuts.Create(current, menu, desktop, target);
-            Check(ReadTarget(tool.Path) == tool.Target, "returning to the current dual-program deployment restores its operations entry");
-            var before = plan.ToDictionary(p => p.Path, p => Wire.FileHash(p.Path));
+            var before = DeploymentShortcuts.Plan(current, menu, desktop).ToDictionary(p => p.Path, p => Wire.FileHash(p.Path));
             File.AppendAllText(inventory, " ");
             Reject(() => DeploymentShortcuts.Create(target, menu, desktop, current), "changed registered inventory rejects projection before touching current entries");
             Check(before.All(p => Wire.FileHash(p.Key) == p.Value), "inventory failure preserves all current entry bytes");
@@ -253,7 +237,7 @@ static class ShortcutLifecycle
             Directory.CreateDirectory(Path.GetDirectoryName(plan[2].Path)!);
             File.WriteAllText(plan[2].Path, "user file preserved"); var hash = Wire.FileHash(plan[2].Path);
             Reject(() => DeploymentShortcuts.Create(location, menu, desktop), "projection failure is reported after earlier entries were created");
-            Check(plan.Length == 3 && File.Exists(plan[0].Path) && File.Exists(plan[1].Path) && Wire.FileHash(plan[2].Path) == hash,
+            Check(plan.Length == 4 && File.Exists(plan[0].Path) && File.Exists(plan[1].Path) && Wire.FileHash(plan[2].Path) == hash,
                 "partial projection retains completed entries and original conflicting bytes");
             var retained = plan[2].Path + ".preserved";
             File.Move(plan[2].Path, retained); // Explicit fixture-owner conflict resolution, never product auto-adoption.

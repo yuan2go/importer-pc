@@ -161,7 +161,12 @@ public static partial class ParcelStartupServices
             throw new IOException("相机依赖恢复后仍未就绪，请使用同版完整安装包修复。");
         return true;
     }
-    internal static async Task ExecuteBatchInstall(WindowsDeploymentRequest request) => _ = await ExecuteAsync(new("Install", Deployment: request));
+    internal static async Task<WindowsCameraRuntimeOutcome[]> ExecuteBatchInstall(WindowsDeploymentRequest request)
+    {
+        WindowsCameraRuntimeOutcome[] cameraRuntime = [];
+        _ = await ExecuteAsync(new("Install", Deployment: request), reportCameraRuntime: result => cameraRuntime = result);
+        return cameraRuntime;
+    }
     public static Task RepairRegistrationAsync(string expectedRegistrationHash, WindowsDeploymentRequest? original = null)
         => RepairRegistrationAsync(expectedRegistrationHash, original, null, CancellationToken.None);
     public static async Task RepairRegistrationAsync(string expectedRegistrationHash, WindowsDeploymentRequest? original, IProgress<MaintenanceProgress>? progress, CancellationToken token)
@@ -206,7 +211,8 @@ public static partial class ParcelStartupServices
             !string.Equals(Path.GetFullPath(location.DataRoot), Path.GetFullPath(request.DataRoot), StringComparison.OrdinalIgnoreCase))
             throw new InvalidDataException("Installation receipt differs from the selected deployment");
     }
-    static async Task<string?> ExecuteAsync(StartupMaintenanceRequest request, Action<WindowsInstallationStage>? progress = null, MaintenanceExecution? execution = null)
+    static async Task<string?> ExecuteAsync(StartupMaintenanceRequest request, Action<WindowsInstallationStage>? progress = null,
+        MaintenanceExecution? execution = null, Action<WindowsCameraRuntimeOutcome[]>? reportCameraRuntime = null)
     {
         execution?.Checkpoint();
         switch (request.Action)
@@ -264,7 +270,8 @@ public static partial class ParcelStartupServices
                 var previous = WindowsDeploymentSetup.Current(install.ApplicationId);
                 // Installation replaces programs only. Runtime history and original requests
                 // stay in place; the platform holds the application lifetime ownership throughout.
-                _ = WindowsDeploymentSetup.Install(install, ValidateSeed, location => { if (!OperatingSystem.IsWindows()) throw new PlatformNotSupportedException(); CreateShortcuts(location, previous); }, progress, execution);
+                _ = WindowsDeploymentSetup.Install(install, ValidateSeed, location => { if (!OperatingSystem.IsWindows()) throw new PlatformNotSupportedException(); CreateShortcuts(location, previous); },
+                    progress, execution, reportCameraRuntime);
                 break;
             default: throw new InvalidDataException("Unknown maintenance action");
         }

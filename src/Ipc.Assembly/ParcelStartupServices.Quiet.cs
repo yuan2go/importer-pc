@@ -18,7 +18,8 @@ public static partial class ParcelStartupServices
             if (!OperatingSystem.IsWindows()) throw new PlatformNotSupportedException();
             MachineRuntimePolicy.RequireExtensionInstallerAuthority();
             var log = Path.GetFullPath(command.Log ?? Path.Combine(InstallationIdentity.DeploymentLogRoot, command.OperationId + "-" + Wire.Id() + ".log"));
-            if (!Path.GetPathRoot(log)!.Equals(@"D:", StringComparison.OrdinalIgnoreCase)) throw new ArgumentException("部署日志须使用 D 盘。");
+            if (!string.Equals(Path.GetPathRoot(log), @"D:\", StringComparison.OrdinalIgnoreCase))
+                throw new ArgumentException("部署日志须使用 D 盘。");
             DeploymentPaths.RequireOrdinaryAncestors(log);
             Directory.CreateDirectory(Path.GetDirectoryName(log)!);
             output = new FileStream(log, FileMode.CreateNew, FileAccess.Write, FileShare.Read, 4096, FileOptions.WriteThrough);
@@ -113,8 +114,8 @@ public static partial class ParcelStartupServices
                     ? shortcuts with { AutoStart = DeploymentShortcuts.ReadAutoStart(installed, DeploymentShortcuts.CurrentUserStartupDirectory()) }
                     : new(true, true)
             };
-            await ExecuteBatchInstall(plan).ConfigureAwait(false);
-            return (0, new { Status = "Completed", Location = WindowsDeploymentSetup.Current(ApplicationId) });
+            var cameraRuntime = await ExecuteBatchInstall(plan).ConfigureAwait(false);
+            return (0, new { Status = "Completed", Location = WindowsDeploymentSetup.Current(ApplicationId), CameraRuntime = cameraRuntime });
         }
         finally
         {

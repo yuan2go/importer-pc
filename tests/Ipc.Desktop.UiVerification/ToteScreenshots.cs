@@ -11,6 +11,7 @@ using Ipc.Platform;
 using Ipc.Presentation.Wpf;
 using ManualSupplyHarness = Fixture::ManualSupplyHarness;
 using ManagementModeFixture = Fixture::ManagementModeFixture;
+using HeartbeatClock = Fixture::SportmasterRcs.RequestClock;
 
 static partial class Program
 {
@@ -61,7 +62,11 @@ static partial class Program
     {
         const string chuteCode = "Wi-08";
         const string historyBarcode = "6950123456833";
-        await using var fixture = new ManualSupplyHarness(root, Path.Combine(evidence, "tote"), deferred: false);
+        await using var fixture = new ManualSupplyHarness(root, Path.Combine(evidence, "tote"), deferred: false)
+        {
+            // Drive this fixture with explicit heartbeats so fast probes cannot race the manual button assertion.
+            RcsHeartbeatSchedule = new HeartbeatClock()
+        };
         fixture.Peer.HeartbeatTransform = body => body.Replace("\"TASKING\"", "\"IDLE\"", StringComparison.Ordinal);
         fixture.Peer.ReplyWaveNo = "WAVE-001";
         fixture.Peer.ReplyQuantity = "1";

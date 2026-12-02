@@ -15,7 +15,7 @@ $verificationRoot = 'D:/sm-vc-acceptance'
 $evidence = Join-Path $verificationRoot 'evidence'
 $inputRoot = Join-Path $verificationRoot 'redist'
 New-Item -ItemType Directory -Path $evidence,$inputRoot | Out-Null
-# Quiet deployment only writes a receipt under administrator-controlled ancestors.
+# Keep the quiet deployment result under administrator-controlled ancestors.
 $administrators = [Security.Principal.SecurityIdentifier]::new('S-1-5-32-544')
 $system = [Security.Principal.SecurityIdentifier]::new('S-1-5-18')
 $protected = [Security.AccessControl.DirectorySecurity]::new()
@@ -79,18 +79,19 @@ Write-Output "PASS baseline: VC++ 2010 absent; exact packaged VC90 activation=$a
 $installer = (Get-ChildItem -LiteralPath "$verificationRoot/installer" -File -Filter '*.exe' | Select-Object -First 1).FullName
 function Install-Verification([string]$name, [string]$vc90, [string]$vc100, [string[]]$extra) {
     $id = [Guid]::NewGuid().ToString('N')
-    $installerArguments = @('/quiet', '/norestart', "/operationid=$id", "/dataroot=$verificationRoot/data", "/log=$evidence/$name.jsonl") + $extra
+    $log = "$evidence/$name.jsonl"
+    $installerArguments = @('/quiet', '/norestart', "/operationid=$id", "/dataroot=$verificationRoot/data", "/log=$log") + $extra
     $process = Start-Process -FilePath $installer -ArgumentList $installerArguments -PassThru -Wait -WindowStyle Hidden
-    $receipt = "D:/ImporterPc/Machine/deployments/sportmaster.setup-$id.json"
-    if (Test-Path -LiteralPath $receipt) { Copy-Item -LiteralPath $receipt -Destination "$evidence/$name-receipt.json" }
     if ($process.ExitCode -ne 0) {
-        if (Test-Path -LiteralPath "$evidence/$name.jsonl") { Get-Content -LiteralPath "$evidence/$name.jsonl" -Tail 8 }
+        if (Test-Path -LiteralPath $log) { Get-Content -LiteralPath $log -Tail 8 }
         throw "$name installer failed with exit code $($process.ExitCode)"
     }
-    $proof = Get-Content -LiteralPath $receipt -Raw | ConvertFrom-Json
+    $summary = Get-Content -LiteralPath $log -Raw | ConvertFrom-Json
+    $proof = $summary.Result
     $vc90Status = ($proof.CameraRuntime | Where-Object Package -EQ 'Visual C++ 2008 SP1 x64').Status
     $vc100Status = ($proof.CameraRuntime | Where-Object Package -EQ 'Visual C++ 2010 SP1 x64').Status
-    if ($proof.Status -ne 'Completed' -or $proof.BusinessStarted -or $proof.CameraRuntime.Count -ne 2 -or
+    if ($summary.OperationId -ne $id -or $summary.ExitCode -ne 0 -or $summary.BusinessStarted -ne $false -or
+        $proof.Status -ne 'Completed' -or $proof.CameraRuntime.Count -ne 2 -or
         $vc90Status -ne $vc90 -or $vc100Status -ne $vc100) {
         throw "$name reported unexpected results: VC++ 2008=$vc90Status, VC++ 2010=$vc100Status"
     }

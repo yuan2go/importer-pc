@@ -93,15 +93,21 @@ public static partial class WindowsDeploymentSetup
     [SupportedOSPlatform("windows")]
     public static DeploymentLocation Install(WindowsDeploymentRequest request, Action<WindowsDeploymentRequest> validateConfiguration,
         Action<DeploymentLocation> createShortcuts, Action<WindowsInstallationStage>? progress, MaintenanceExecution? execution)
+        => Install(request, validateConfiguration, createShortcuts, progress, execution, null);
+    [SupportedOSPlatform("windows")]
+    public static DeploymentLocation Install(WindowsDeploymentRequest request, Action<WindowsDeploymentRequest> validateConfiguration,
+        Action<DeploymentLocation> createShortcuts, Action<WindowsInstallationStage>? progress, MaintenanceExecution? execution,
+        Action<WindowsCameraRuntimeOutcome[]>? reportCameraRuntime)
     {
-        var installed = InstallCore(request, validateConfiguration, createShortcuts, progress, execution);
+        var installed = InstallCore(request, validateConfiguration, createShortcuts, progress, execution, reportCameraRuntime);
         if (installed.PreviousDeployment is not null) PruneOldVersions(request.ApplicationId);
         return installed;
     }
 
     [SupportedOSPlatform("windows")]
     static DeploymentLocation InstallCore(WindowsDeploymentRequest request, Action<WindowsDeploymentRequest> validateConfiguration,
-        Action<DeploymentLocation> createShortcuts, Action<WindowsInstallationStage>? progress, MaintenanceExecution? execution)
+        Action<DeploymentLocation> createShortcuts, Action<WindowsInstallationStage>? progress, MaintenanceExecution? execution,
+        Action<WindowsCameraRuntimeOutcome[]>? reportCameraRuntime)
     {
         execution?.Checkpoint(); execution?.Report(MaintenanceStage.Checking);
         MachineRuntimePolicy.RequireExtensionInstallerAuthority();
@@ -164,6 +170,7 @@ public static partial class WindowsDeploymentSetup
             progress?.Invoke(WindowsInstallationStage.CopyingFiles);
             media.CopyTo(releaseRoot, root => ProtectedDirectory(root, sid), file => new FileInfo(file).SetAccessControl(MachineRuntimeSetup.FileAcl(sid, FileSystemRights.ReadAndExecute)));
             var cameraRuntime = SmVcRuntimeSetup.Ensure(media, releaseRoot, progress);
+            reportCameraRuntime?.Invoke(cameraRuntime);
             progress?.Invoke(WindowsInstallationStage.PreparingConfiguration);
             ProtectedDirectory(Path.Combine(MachineRoot, "configuration"), sid);
             var config = request.RepairSeed ? Path.Combine(MachineRoot, "configuration", request.ApplicationId + "-" + Wire.Id()) :

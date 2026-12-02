@@ -10,9 +10,9 @@ static class InstallerOptions
         if (actual != uint.Parse(expected, System.Globalization.CultureInfo.InvariantCulture)) throw new Exception($"ACP mismatch: expected {expected}, actual {actual}");
         Console.WriteLine($"PASS actual process ACP={actual}");
     }
+    static void Check(bool value, string name) { if (!value) throw new Exception("FAIL " + name); Console.WriteLine("PASS " + name); }
     public static void Run(string root)
     {
-        void Check(bool value, string name) { if (!value) throw new Exception("FAIL " + name); Console.WriteLine("PASS " + name); }
         var location = new DeploymentLocation("sportmaster", new string('a', 40), Path.Combine(root, "发布目录-12345678"), Path.Combine(root, "config"), Path.Combine(root, "data"), "S-1-5-21-1");
         var programs = Path.Combine(root, "开始菜单"); var desktop = Path.Combine(root, "桌面");
         var request = new WindowsDeploymentRequest(root, "sportmaster", location.SourceCommit, location.RuntimeAccountSid, location.DataRoot, location.ConfigurationDirectory, RunMode.Simulation, null, null, []);
@@ -35,9 +35,24 @@ static class InstallerOptions
                 Check(Wire.Decode<WindowsDeploymentRequest>(serialized).Shortcuts == selected && Wire.Hash(serialized) != Wire.Hash(Wire.Encode(request)), $"request binds explicit menu={menu} desktop={icon} in reviewed identity");
                 var registered = Wire.Decode<DeploymentLocation>(Wire.Encode(location with { Shortcuts = selected }));
                 var plan = DeploymentShortcuts.Plan(registered, programs, desktop);
-                Check(plan.Length == (menu ? 2 : 0) + (icon ? 1 : 0) && plan.All(p => p.Arguments == (Path.GetFileName(p.Path) == InstallationIdentity.OperationsDisplayName + ".lnk" ? InstallationIdentity.OperationsArgument : "") && Path.GetFileName(p.Target) == InstallationIdentity.DesktopExecutable && p.WorkingDirectory == location.ReleaseRoot), $"registered menu={menu} desktop={icon} targets installed release");
+                var expectedArguments = new Dictionary<string, string>
+                {
+                    [InstallationIdentity.OperationsDisplayName + ".lnk"] = InstallationIdentity.OperationsArgument,
+                    [InstallationIdentity.UninstallDisplayName + ".lnk"] = "--product-maintenance",
+                    [InstallationIdentity.DisplayName + ".lnk"] = ""
+                };
+                Check(plan.Length == (menu ? 3 : 0) + (icon ? 1 : 0) &&
+                    plan.All(p => p.Arguments == expectedArguments[Path.GetFileName(p.Path)] &&
+                        Path.GetFileName(p.Target) == InstallationIdentity.DesktopExecutable && p.WorkingDirectory == location.ReleaseRoot),
+                    $"registered menu={menu} desktop={icon} targets the selected installation");
             }
         if (!OperatingSystem.IsWindows()) { Console.WriteLine("NOT_RUN Windows COM shortcuts"); return; }
+        RunWindows(root, location, programs, desktop);
+    }
+
+    [System.Runtime.Versioning.SupportedOSPlatform("windows")]
+    static void RunWindows(string root, DeploymentLocation location, string programs, string desktop)
+    {
         DeploymentShortcuts.Create(location with { Shortcuts = new(false, false) }, programs, desktop);
         Check(!Directory.Exists(programs) && !Directory.Exists(desktop), "unchecked choices create neither folder nor link");
         var chosen = location with { Shortcuts = new(true, true) };
@@ -61,7 +76,7 @@ static class InstallerOptions
             foreach (var wrongPrevious in new[] { chosen with { RuntimeAccountSid = "S-1-5-21-2" }, chosen with { DataRoot = Path.Combine(root, "other-data") }, chosen with { ApplicationId = "other-app" } })
             {
                 try { DeploymentShortcuts.Create(upgraded, programs, desktop, wrongPrevious); throw new Exception("unowned previous deployment unexpectedly replaced"); }
-                catch (IOException) { Check(true, "upgrade refuses previous deployment with different account/data/application"); }
+                catch (Exception error) when (error is IOException or NotSupportedException) { Check(true, "upgrade refuses previous deployment with different account/data/application"); }
             }
             DeploymentShortcuts.Create(upgraded, programs, desktop, chosen);
             DeploymentShortcuts.Remove(chosen, programs, desktop);
@@ -84,6 +99,7 @@ static class InstallerOptions
         Check(DeploymentShortcuts.Plan(chosen, programs, desktop).SkipLast(1).All(p => !File.Exists(p.Path)) &&
             File.Exists(retained.Path) && File.ReadAllText(unrelated) == "keep", "removal deletes owned links and preserves a retargeted desktop link and unrelated files");
         var menuEntry = DeploymentShortcuts.Plan(chosen, programs, desktop)[0];
+        Directory.CreateDirectory(Path.GetDirectoryName(menuEntry.Path)!);
         using (var changed = new ShellLinkFile()) { changed.TargetPath = menuEntry.Target; changed.Arguments = "--not-owned"; changed.Save(menuEntry.Path); }
         try { DeploymentShortcuts.Create(chosen, programs, desktop); throw new Exception("arguments conflict unexpectedly overwritten"); }
         catch (IOException) { Check(true, "same-target different-arguments link refuses replacement"); }

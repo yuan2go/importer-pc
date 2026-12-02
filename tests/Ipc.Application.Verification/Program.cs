@@ -95,7 +95,7 @@ if (args.Contains("--camera-acquisition"))
     return;
 }
 if (args.Contains("--sm-automatic-rcs")) { await SportmasterRcs.AutomaticRcs(workspace, root); return; }
-if (args.Contains("--installation-configuration")) { InstallationConfigurationChecks.Run(root); return; }
+if (args.Contains("--installation-configuration")) { InstallationConfigurationChecks.Run(workspace, root); return; }
 if (args.Contains("--industrial-lifecycle")) { IndustrialLifecycle.Run(root); return; }
 if (args.Contains("--industrial-rollback")) { IndustrialRollback.Run(root); return; }
 if (args.Contains("--industrial-diagnostics")) { await IndustrialDiagnostics.Run(workspace, root); return; }

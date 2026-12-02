@@ -253,7 +253,7 @@ static class InstalledLifecycleWindows
                 var folder = Path.Combine(root, area); Directory.CreateDirectory(folder);
                 var names = area == "app"
                     ? new[] { "Ipc.Assembly.exe", "Ipc.Assembly.dll", "Ipc.Platform.dll", "config/business.json" }
-                    : new[] { "Ipc.Desktop.exe", "Ipc.Operations.Desktop.dll", "config/business.json" };
+                    : new[] { "Ipc.Desktop.exe", "Ipc.Operations.Desktop.dll", "uninstall.ico", "config/business.json" };
                 foreach (var file in names)
                 {
                     var destination = Path.Combine(folder, file); Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
@@ -265,6 +265,19 @@ static class InstalledLifecycleWindows
         }
         void VerifyShortcuts(DeploymentLocation location)
         {
+            var uninstall = DeploymentShortcuts.Plan(ShortcutLocation(location), menu, desktop)
+                .Single(item => item.Arguments == InstallationIdentity.UninstallArgument);
+            using (var link = new ShellLinkFile(uninstall.Path))
+            using (var hklm = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64))
+            using (var arp = hklm.OpenSubKey(InstallationIdentity.UninstallKeyPrefix + appId))
+            {
+                var icon = Path.Combine(location.MaintenanceRoot!, "desktop", "uninstall.ico");
+                Check(link.Arguments == "--product-maintenance" && link.WorkingDirectory == location.MaintenanceRoot &&
+                    link.IconLocation == icon + ",0" && File.Exists(icon) &&
+                    (string?)arp?.GetValue("UninstallString") == "\"" + link.TargetPath + "\" --product-maintenance" &&
+                    (string?)arp?.GetValue("DisplayIcon") == Path.Combine(location.ReleaseRoot, "desktop", InstallationIdentity.DesktopExecutable),
+                    "real Start Menu uninstall shortcut and ARP share the independent cache entry; only the shortcut uses the uninstall icon");
+            }
             foreach (var item in DeploymentShortcuts.Plan(ShortcutLocation(location), menu, desktop))
             {
                 using var link = new ShellLinkFile(item.Path);

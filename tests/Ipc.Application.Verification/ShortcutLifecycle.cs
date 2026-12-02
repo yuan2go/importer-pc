@@ -126,6 +126,44 @@ static class ShortcutLifecycle
             Check(DeploymentShortcuts.Plan(next, menu, desktop).All(e => !File.Exists(e.Path)) && Wire.FileHash(changedSetup.Path) == changedHash,
                 "unchecking menu and desktop removes both owned app entries while preserving the user-retargeted legacy link");
         });
+        Scenario("uninstall-menu", directory =>
+        {
+            DeploymentLocation WithCache(string name)
+            {
+                var location = Release(Path.Combine(directory, name));
+                var cache = Path.Combine(directory, name, "maintenance");
+                var bin = Directory.CreateDirectory(Path.Combine(cache, "desktop")).FullName;
+                File.WriteAllText(Path.Combine(bin, InstallationIdentity.DesktopExecutable), "synthetic cache executable; never executed");
+                File.WriteAllBytes(Path.Combine(bin, "uninstall.ico"), [0, 0, 1, 0]);
+                return location with { MaintenanceRoot = cache, Shortcuts = new(true, false) };
+            }
+            var old = WithCache("old"); var next = WithCache("new") with { DataRoot = old.DataRoot };
+            var menu = Path.Combine(directory, "programs"); var desktop = Path.Combine(directory, "desktop");
+            var plan = DeploymentShortcuts.Plan(old, menu, desktop);
+            var unlink = plan.Single(entry => entry.Arguments == "--product-maintenance");
+            var folder = Path.Combine(menu, InstallationIdentity.DisplayName);
+            Check(plan.Length == 3 && plan.All(entry => Path.GetDirectoryName(entry.Path) == folder) &&
+                unlink.Path == Path.Combine(folder, InstallationIdentity.UninstallDisplayName + ".lnk") &&
+                unlink.Target == Path.Combine(old.MaintenanceRoot!, "desktop", InstallationIdentity.DesktopExecutable) &&
+                unlink.WorkingDirectory == old.MaintenanceRoot && unlink.IconPath == Path.Combine(old.MaintenanceRoot!, "desktop", "uninstall.ico"),
+                "the three Start Menu links include an uninstall entry bound to the independent cache and icon");
+            DeploymentShortcuts.Create(old, menu, desktop);
+            using (var link = new ShellLinkFile(unlink.Path))
+                Check(link.TargetPath == unlink.Target && link.Arguments == unlink.Arguments && link.WorkingDirectory == unlink.WorkingDirectory &&
+                    link.IconLocation == unlink.IconPath + ",0", "native uninstall shortcut persists cache target, working directory, argument and icon");
+            DeploymentShortcuts.Create(next, menu, desktop, old);
+            DeploymentShortcuts.Remove(old, menu, desktop);
+            Check(ReadTarget(unlink.Path) == DeploymentShortcuts.UninstallTarget(next), "old deployment cleanup preserves the newly projected uninstall link");
+            DeploymentShortcuts.Create(old, menu, desktop, next);
+            Check(ReadTarget(unlink.Path) == unlink.Target, "rollback points the uninstall link back to the retained cache");
+            var userFile = Path.Combine(folder, "User notes.txt");
+            File.WriteAllText(userFile, "user");
+            DeploymentShortcuts.Remove(old, menu, desktop);
+            Check(File.Exists(userFile) && !File.Exists(unlink.Path), "uninstall removes owned links and preserves a nonempty Start Menu folder");
+            File.Delete(userFile);
+            DeploymentShortcuts.Remove(old, menu, desktop);
+            Check(!Directory.Exists(folder), "repeated removal cleans the now-empty product folder");
+        });
         Scenario("registered-entry-inventory", directory =>
         {
             var current = Release(Path.Combine(directory, "当前")) with { Shortcuts = new(true, true) };

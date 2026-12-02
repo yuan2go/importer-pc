@@ -144,6 +144,10 @@ static class InstalledLifecycleWindows
             => WindowsDeploymentSetup.Install(request, _ => { }, project ?? Project, progress);
         var firstRequest = Request(mediaA); var first = Install(firstRequest); prior = first;
         Check(WindowsDeploymentSetup.ReadInstalledResult(firstRequest)?.ReleaseRoot == first.ReleaseRoot && first.LifecycleState == "Installed", "fresh protected install commits one authoritative deployment and complete receipt");
+        Check(!File.ReadAllText(WindowsDeploymentSetup.Registration(appId)).Contains("\"InstallationOperationId\"", StringComparison.Ordinal) &&
+            WindowsDeploymentSetup.MatchesInstalledOperation(first, firstRequest.OperationId!) &&
+            !WindowsDeploymentSetup.MatchesInstalledOperation(first, Wire.Id()),
+            "peer-compatible registration omits the operation ID and the protected release descriptor matches only the committed operation");
         VerifyMaintenanceHelper(first);
         LocalManagementMode.Provision(dataRoot);
         new LocalManagementMode(dataRoot).ConfigurePassword("Synthetic-" + Wire.Id());

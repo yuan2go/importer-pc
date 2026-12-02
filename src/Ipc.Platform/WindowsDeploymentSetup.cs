@@ -205,14 +205,16 @@ public static partial class WindowsDeploymentSetup
             progress?.Invoke(WindowsInstallationStage.InstallingComponents);
             var location = new DeploymentLocation(request.ApplicationId, media.SourceCommit, releaseRoot, config, data, request.RuntimeAccountSid,
                 RestoreHandoffHash: before?.RestoreHandoffHash, DeploymentPlanIdentity: Wire.Hash(Wire.Encode(request)), Shortcuts: request.Shortcuts)
-            { InstallationOperationId = request.OperationId, Recovery = request.Recovery ?? before?.Recovery ?? (profile?.UsesRecoveryEntry == true ? new() : null) };
+            { Recovery = request.Recovery ?? before?.Recovery ?? (profile?.UsesRecoveryEntry == true ? new() : null) };
+            var previous = before is not { LifecycleState: "Installed" } ? null :
+                before.SourceCommit == location.SourceCommit ? before.PreviousDeployment : before;
             location = location with
             {
-                PreviousDeployment = before is not { LifecycleState: "Installed" } ? null :
-                before.SourceCommit == location.SourceCommit ? before.PreviousDeployment : before with { PreviousDeployment = null }
+                PreviousDeployment = previous is null ? null : previous with { InstallationOperationId = null, PreviousDeployment = null }
             };
             location = CacheMaintenance(location, media, sid);
-            WriteProtected(Path.Combine(releaseRoot, "deployment-location.json"), location, sid);
+            // Older peer installations read the shared registration with strict JSON keys.
+            WriteProtected(Path.Combine(releaseRoot, "deployment-location.json"), location with { InstallationOperationId = request.OperationId }, sid);
             MachineRuntimePolicy.RequireProtectedApplicationInstaller(Path.Combine(releaseRoot, "app"), ["Ipc.Assembly.exe", "Ipc.Assembly.dll", "Ipc.Platform.dll"]);
             progress?.Invoke(WindowsInstallationStage.PreparingManagementPassword);
             if (profile?.UsesProtectedManagementPassword == true) LocalManagementMode.Provision(data);
@@ -250,6 +252,23 @@ public static partial class WindowsDeploymentSetup
         current is { LifecycleState: "Installed" } &&
         current.ApplicationId == request.ApplicationId && current.SourceCommit == request.SourceCommit &&
         current.DeploymentPlanIdentity == Wire.Hash(Wire.Encode(request)) ? current : null;
+
+    [SupportedOSPlatform("windows")]
+    public static bool MatchesInstalledOperation(DeploymentLocation location, string operationId)
+    {
+        if (location.LifecycleState != "Installed" || !ExtensionSchema.IsHash(location.DeploymentPlanIdentity)) return false;
+        var file = Path.Combine(location.ReleaseRoot, "deployment-location.json");
+        try
+        {
+            MachineRuntimePolicy.RequireProtectedEvidence(file);
+            if (new FileInfo(file).Length > 4 * 1024 * 1024) throw new InvalidDataException("版本描述文件超出读取预算。");
+            var descriptor = Wire.Decode<DeploymentLocation>(File.ReadAllText(file));
+            return descriptor.ApplicationId == location.ApplicationId && descriptor.SourceCommit == location.SourceCommit &&
+                descriptor.ReleaseRoot == location.ReleaseRoot && descriptor.DeploymentPlanIdentity == location.DeploymentPlanIdentity &&
+                descriptor.InstallationOperationId == operationId;
+        }
+        catch (Exception error) when (error is FileNotFoundException or DirectoryNotFoundException) { return false; }
+    }
 
     public static DeploymentLocation? ReadInstalledResult(WindowsDeploymentRequest request)
     {

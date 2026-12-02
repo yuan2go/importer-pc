@@ -96,7 +96,7 @@ public static partial class ParcelStartupServices
         var program = installed is null ? InstallationIdentity.DefaultProgramRoot : Path.GetDirectoryName(Path.GetDirectoryName(installed.ReleaseRoot))!;
         ApplicationRootOwnership.RequireWindowsStorage(data, program);
         if (installed is { LifecycleState: "Installed" } && installed.SourceCommit == media.SourceCommit &&
-            installed.InstallationOperationId == command.OperationId &&
+            WindowsDeploymentSetup.MatchesInstalledOperation(installed, command.OperationId) &&
             DeploymentMedia.InventoryIdentity(DeploymentMedia.Inspect(installed.ReleaseRoot, ApplicationId)) == DeploymentMedia.InventoryIdentity(media))
         {
             WindowsDeploymentSetup.RepairSystemRegistration(ApplicationId, Wire.FileHash(WindowsDeploymentSetup.Registration(ApplicationId)), value => { if (!OperatingSystem.IsWindows()) throw new PlatformNotSupportedException(); CreateShortcuts(value, value.PreviousDeployment); });

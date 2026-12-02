@@ -227,9 +227,10 @@ public static partial class WindowsDeploymentSetup
             if (new FileInfo(file).Length > 1024 * 1024) throw new InvalidDataException("其他安装登记无法核对，数据保留。");
             var other = Wire.Decode<DeploymentLocation>(File.ReadAllText(file));
             if (other.ApplicationId != Path.GetFileNameWithoutExtension(file)) throw new InvalidDataException("其他安装登记身份无法核对，数据保留。");
-            if (roots.Any(root => DataPurgeRoots(other, machineRoot).Append(other.ReleaseRoot).Any(owned =>
-                TrustedProgramRoots.Contains(root, owned) || TrustedProgramRoots.Contains(owned, root))))
-                throw new InvalidDataException("本站目录与其他安装共用，无法单独删除本站数据。程序可卸载，数据保留，请交实施人员处理。");
+            for (var version = other; version is not null; version = version.PreviousDeployment)
+                if (roots.Any(root => DataPurgeRoots(version, machineRoot).Concat(ProgramRoots(version)).Any(owned =>
+                    InstallationIdentity.Overlaps(InstallationIdentity.CanonicalPath(root), InstallationIdentity.CanonicalPath(owned)))))
+                    throw new InvalidDataException("本站目录与其他安装共用，无法单独删除本站数据。程序可卸载，数据保留，请交实施人员处理。");
         }
     }
 

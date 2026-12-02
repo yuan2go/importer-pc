@@ -2099,4 +2099,10 @@ Current check:
   <sys:String x:Key="Uninstall.PartialCleanup" xml:space="preserve">Some files remain. Close any programs using them or restart Windows, then try again.</sys:String>
   <sys:String x:Key="Management.PasswordUnavailable" xml:space="preserve">Management password storage is unavailable.</sys:String>
   <sys:String x:Key="Management.PasswordReadFailed" xml:space="preserve">The station password could not be read. Check the installation directory.</sys:String>
+    <sys:String x:Key="Setup.InstallationMode">Installation mode</sys:String>
+    <sys:String x:Key="Setup.PreserveSiteData">Keep site configuration and data</sys:String>
+    <sys:String x:Key="Setup.CleanOverwrite">Clean overwrite</sys:String>
+    <sys:String x:Key="Setup.CleanOverwriteWarning">Clean overwrite permanently deletes this site’s configuration, work records, and management password. Set up the workstation again after installation.</sys:String>
+    <sys:String x:Key="Setup.CleanOverwriteOldRoot">Previous data folder: {0}</sys:String>
+    <sys:String x:Key="Setup.ConfirmCleanOverwrite">Delete site data and install</sys:String>
 </ResourceDictionary>

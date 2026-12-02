@@ -90,7 +90,7 @@ public static class InstallationIdentity
 
     // Resolve existing ancestors too: an 8.3 alias must not turn a reserved
     // directory into an apparently unrelated destination for a new child.
-    static string CanonicalPath(string path)
+    internal static string CanonicalPath(string path)
     {
         var full = Path.GetFullPath(path);
         if (!OperatingSystem.IsWindows()) return full;

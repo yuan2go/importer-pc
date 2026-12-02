@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Runtime.Versioning;
 
 namespace Ipc.Platform;
@@ -87,12 +88,27 @@ public static class DeploymentShortcuts
             // original deployment descriptor, never an arbitrary same-named executable.
             var root = System.IO.Path.GetDirectoryName(System.IO.Path.GetDirectoryName(target));
             if (root is null) return false;
-            var descriptor = System.IO.Path.Combine(root, "deployment-location.json");
+            string? cacheInventory = null;
+            var descriptor = Path.Combine(root, "deployment-location.json");
+            if (!File.Exists(descriptor) && entry.Arguments == InstallationIdentity.UninstallArgument)
+            {
+                cacheInventory = Path.Combine(root, "installed-inventory.json");
+                if (!File.Exists(cacheInventory)) return false;
+                MachineRuntimePolicy.RequireProtectedEvidence(cacheInventory);
+                if (new FileInfo(cacheInventory).Length > 4 * 1024 * 1024) throw new InvalidDataException("Shortcut cache inventory quota exceeded");
+                using var inventory = JsonDocument.Parse(File.ReadAllText(cacheInventory));
+                root = inventory.RootElement.GetProperty("ReleaseRoot").GetString();
+                if (root is null || !Path.IsPathFullyQualified(root)) return false;
+                descriptor = Path.Combine(root, "deployment-location.json");
+            }
             if (!File.Exists(descriptor)) return false;
             _ = TrustedProgramRoots.RequireBoundary(root); MachineRuntimePolicy.RequireProtectedEvidence(descriptor);
             if (new FileInfo(descriptor).Length > 65536) throw new InvalidDataException("Shortcut ownership descriptor quota exceeded");
             previous = Wire.Decode<DeploymentLocation>(File.ReadAllText(descriptor));
             if (!string.Equals(previous.ReleaseRoot, root, StringComparison.OrdinalIgnoreCase)) return false;
+            if (cacheInventory is not null && (!string.Equals(previous.InventoryFile, cacheInventory, StringComparison.OrdinalIgnoreCase) ||
+                !string.Equals(Wire.FileHash(cacheInventory), previous.InventorySha256, StringComparison.OrdinalIgnoreCase)))
+                return false;
         }
         if (previous.ApplicationId != current.ApplicationId || previous.RuntimeAccountSid != current.RuntimeAccountSid ||
             !string.Equals(Path.GetFullPath(previous.DataRoot), Path.GetFullPath(current.DataRoot), StringComparison.OrdinalIgnoreCase) ||

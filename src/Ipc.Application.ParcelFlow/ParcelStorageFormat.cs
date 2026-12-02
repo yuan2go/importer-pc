@@ -9,7 +9,7 @@ public sealed partial class ParcelRepository
     internal static IReadOnlyList<string> LegacyStorageIds { get; } =
         Array.AsReadOnly(new[] { LegacyStationStorageId, "direct-plc", "wcs-to-plc" });
 
-    const string UnsupportedStorage = "仅支持当前数据格式，原文件已保留；请用匹配版本核对原记录和永久请求编号，勿清空或覆盖原数据。";
+    const string UnsupportedStorage = "数据库格式不受支持。请使用匹配版本查看记录和请求编号，勿清空或覆盖现有数据。";
     public static int ReadStorageVersion(string database, string application)
         => ReadStorageVersion(database, application, immutable: false);
     internal static int ReadStorageVersion(string database, FlowDefinition flow, bool immutable = false)

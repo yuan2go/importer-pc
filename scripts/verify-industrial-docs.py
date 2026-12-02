@@ -10,19 +10,12 @@ from release_documents import ALL_GUIDES
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def package_index():
-    paths = sorted((ROOT / 'docs/archive/work-packages').glob('WP-IPC-*.md'))
-    return ('# 工作包目录\n\n由`scripts/verify-industrial-docs.py --generate-work-packages`生成；'
-            '只导航，不重写各包的原身份与状态。\n\n'
-            + ''.join(f'- [{p.stem}]({p.name})\n' for p in paths))
-
-
 def verify():
     docs = ROOT / 'docs'
     index = docs / 'INDEX.md'
-    active = {path for path in docs.rglob('*')
-              if path.relative_to(docs).parts[0] != 'archive' and path.is_file()}
+    active = {path for path in docs.rglob('*') if path.is_file()}
     files = [ROOT / name for name in ('AGENTS.md', 'README.md', 'CHANGELOG.md')]
+    files.extend(sorted((ROOT / '.agents/skills').rglob('*.md')))
     files.extend(sorted(path for path in active if path.suffix.lower() == '.md'))
     errors = []
     indexed = set()
@@ -61,8 +54,6 @@ def verify():
 
 
 if __name__ == '__main__':
-    if sys.argv[1:] == ['--generate-work-packages']:
-        (ROOT / 'docs/archive/work-packages/README.md').write_text(package_index(), encoding='utf-8')
-    elif sys.argv[1:]:
-        raise SystemExit('Usage: verify-industrial-docs.py [--generate-work-packages]')
+    if sys.argv[1:]:
+        raise SystemExit('Usage: verify-industrial-docs.py')
     verify()

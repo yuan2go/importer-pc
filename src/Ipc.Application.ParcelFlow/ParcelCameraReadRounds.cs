@@ -84,7 +84,7 @@ public sealed partial class ParcelRuntime : ICameraReadRounds
                 if (command.RuntimeId != runtimeId || command.ConfigurationRevision != configuration!.Current.Revision ||
                     collectingInspection?.Id != command.SessionId ||
                     !singleReadInspection || !SessionValid || configuration.Current.Pending is not null || configurationSaving || maintenanceOperations.Count != 0)
-                    throw new InvalidOperationException("需要当前生效配置、有效操作员和当前扫码调试会话；请先核对原会话。");
+                    throw new InvalidOperationException("开始前请确认配置已生效、操作员已登录，并打开当前扫码调试会话。");
                 if (readRound?.Id != command.ExpectedRoundId || readRound?.State is "Preparing" or "Reading" or "Sealing" or "Sending" || readRound?.Worker is { IsCompleted: false })
                     throw new CameraReadRoundConflictException("轮次已变化或正在处理，本次触发未接纳；请刷新并明确重新触发。");
                 if (!readers.TryGetValue(command.DeviceId, out var reader) || reader.Health?.IsValid(DateTimeOffset.UtcNow) != true)
@@ -123,7 +123,7 @@ public sealed partial class ParcelRuntime : ICameraReadRounds
             }
             catch
             {
-                round.Cancel.Cancel(); Volatile.Write(ref round.State, "Interrupted"); round.Detail = "触发未完成，请核对原轮次后重新触发。"; throw;
+                round.Cancel.Cancel(); Volatile.Write(ref round.State, "Interrupted"); round.Detail = "扫码未触发，请确认当前轮次后重试。"; throw;
             }
         }
         finally { inspectionControl.Release(); }
@@ -154,7 +154,7 @@ public sealed partial class ParcelRuntime : ICameraReadRounds
                 { round.Detail += " 原帧采集身份缺失或不一致，拒绝准备请求；不生成替代采集身份。"; return true; }
                 if (Effective.Wcs is null || ports?.Wcs is not IWcsRequestPreparer || ParcelConnectionSetup.IsDeferred(Effective, Effective.Wcs.InstanceId) || Effective.Images is not null || Effective.Weight.Source == WeightSource.Measured)
                 { round.Detail += " 当前RCS或必需图像/测量条件不支持独立测试请求，请完成配置后重新触发。"; return true; }
-                if (!CapacityAvailable || factory.AdmissionFailure(Effective) is { } || !RestoreConfirmed)
+                if (!CapacityAvailable || factory.AdmissionFailure(Effective) is { })
                 { round.Detail += " 原业务资格或容量未满足，请保留原责任。"; return true; }
                 var op = new ParcelOperation(Wire.Id(), "debug." + round.Id, round.Barcode!, Wire.Hash("manual-debug:" + round.Id), frame.CapturedAt,
                     Wire.Hash(Wire.Encode(Effective)), Wire.Decode<ParcelConfiguration>(Wire.Encode(Effective)), new(ports!.ImplementationHashes), Effective.Weight,
@@ -269,7 +269,7 @@ public sealed partial class ParcelRuntime : ICameraReadRounds
         var now = DateTimeOffset.UtcNow;
         var collection = collectingInspection!;
         if (collection.Authority.IsCancellationRequested || collection.Expires <= now || System.Diagnostics.Stopwatch.GetElapsedTime(collection.StartedTicks) >= collection.Lifetime) return false;
-        return Volatile.Read(ref accepting) == 1 && failure is null && !stopping.IsCancellationRequested && RestoreConfirmed &&
+        return Volatile.Read(ref accepting) == 1 && failure is null && !stopping.IsCancellationRequested &&
             configuration?.Current.Confirmation?.Required != true && configuration!.Current.Pending is null && !configurationSaving &&
             !ParcelConnectionSetup.BlocksWork(Effective, definition.UsesDeferredConnections) && factory.AdmissionFailure(Effective) is null && !HasIdentityConflict(op.PositionId!) &&
             ManualPositionMaintenanceClear(op.PositionId!) && !interruptedPositions.ContainsKey(op.PositionId!) && overload == 0 &&
@@ -287,12 +287,12 @@ public sealed partial class ParcelRuntime : ICameraReadRounds
         frame.SourceEventId == evidence.SourceEventId && frame.OriginalSha256 == evidence.OriginalSha256;
     string DebugRequestBlockingReason(ParcelOperation op)
     {
-        if (op.Wcs is not { State: StageState.Prepared, Attempts: 0 }) return "原请求已经尝试或结束，只能核对原结果，不能重发。";
-        if (!MaintenanceAuthorized || !SessionValid) return "管理模式或操作员会话已失效，请重新授权后核对原请求。";
+        if (op.Wcs is not { State: StageState.Prepared, Attempts: 0 }) return "请求已尝试或已结束。请在记录中查看处理结果，勿再次发送。";
+        if (!MaintenanceAuthorized || !SessionValid) return "管理授权或操作员会话已结束，请重新授权后查看请求。";
         if (op.OperatorDebugRequest is not null)
         {
             var reasons = ManualInputReasons(op.PositionId!, debugRequest: true);
-            return reasons.Length != 0 ? string.Join("；", reasons) : "人工请求的轮次或配置已变化，请核对原请求。";
+            return reasons.Length != 0 ? string.Join("；", reasons) : "人工请求关联的轮次或配置已变化，请查看该次请求。";
         }
         if (readRound is not { } round || op.DebugRequest is not { } evidence || round.Id != evidence.RoundId || round.Operation != op.Id)
             return "当前显示的请求已不属于本轮，请核对当前轮次。";
@@ -302,13 +302,13 @@ public sealed partial class ParcelRuntime : ICameraReadRounds
             return "本轮调试会话已结束或到期，原请求未发送。";
         if (!OriginalRoundFrameMatches(op, evidence, round)) return "冻结请求与原扫码证据不一致，未发送。";
         if (Wire.Hash(Wire.Encode(Effective)) != op.ConfigurationHash || configuration!.Current.Pending is not null)
-            return "生效配置已变化或存在待生效配置，请核对原请求。";
+            return "配置已变化或有设置待生效，请查看该次请求。";
         if (!AdmissionCapabilitiesReady(op.PositionId)) return "RCS或必需业务能力当前不可用，请核对服务连接。";
         if (interruptedPositions.ContainsKey(op.PositionId!)) return "本位运行数据无法自动恢复，请联系维护人员；本次调试请求尚未发送。";
         if (configurationSaving || !ManualPositionMaintenanceClear(op.PositionId!)) return "正在保存设置或维护设备，完成后可发送本轮原请求。";
         if (stopping.IsCancellationRequested || Volatile.Read(ref accepting) != 1 || failure is not null) return "软件尚未就绪或正在停止，本次调试请求尚未发送。";
         if (operations.Values.Any(x => x.Id != op.Id && x.PositionId == op.PositionId && !MainTerminated(x)))
-            return "本位还有未结束的原作业，请先核对原责任。";
+            return "本位已有未结束的作业，请先处理该作业。";
         return "当前运行、维护或原请求守卫尚未满足，请核对本位诊断。";
     }
     public Task<CameraReadRound> SendCameraRoundAsync(SendCameraRound command, CancellationToken token) => OwnedAdministration(async owned =>
@@ -325,7 +325,7 @@ public sealed partial class ParcelRuntime : ICameraReadRounds
             { if (prior.Status == "Rejected") throw new InvalidOperationException(prior.Reason); return RoundProjection(); }
             if (command.RuntimeId != runtimeId || readRound is not { } currentRound || currentRound.Id != command.RoundId || currentRound.Operation is not { } id ||
                 currentRound.State != "Locked" || !operations.TryGetValue(id, out var op) || op.Wcs is null || RoundRequestHash(op.Wcs.Request) != command.RequestHash)
-                throw new InvalidOperationException("本轮请求已变化、已尝试或守卫关闭；不重新准备、不重发，请核对原作业。");
+                throw new InvalidOperationException("本轮请求已变化、已尝试发送或当前不可发送。请查看该次作业，勿重新发送。");
             if (op.Wcs is not { State: StageState.Prepared, Attempts: 0 }) throw new InvalidOperationException(DebugRequestBlockingReason(op));
             if (!DebugRequestReady(op))
             {
@@ -338,11 +338,11 @@ public sealed partial class ParcelRuntime : ICameraReadRounds
             }
             t.ThrowIfCancellationRequested(); Management.Require();
             repository.Commit(null, "CameraDebugSendAdmitted", Wire.Encode(new { Command = command, Operation = op.Id, Actor = ManagementEvidence }), command: receipt,
-                commandResult: new("Pending", "手动测试发送已接纳；只核对原结果，禁止重发。", repository.Revision + 1));
+                commandResult: new("Pending", "手动测试已受理。请查看本次结果，勿再次发送。", repository.Revision + 1));
             var round = currentRound; round.State = "Sending"; explicitDebugSends.Add(op.Id);
             try { await ExecuteStageAsync(op, ParcelStage.Wcs, false).ConfigureAwait(false); }
             finally { explicitDebugSends.Remove(op.Id); round.State = "Locked"; }
-            if (round.Manual) round.Detail = "人工请求发送已返回；请核对原响应，不自动重发。";
+            if (round.Manual) round.Detail = "人工请求调用已结束。请查看本次响应，避免再次发送。";
             repository.CompleteCommand(receipt, new("DebugSendReturned", "原发送调用已返回，结果以原阶段及回执为准，不等于物理完成。", repository.Revision));
             authority.ThrowIfCancellationRequested(); Management.Require();
             return RoundProjection();

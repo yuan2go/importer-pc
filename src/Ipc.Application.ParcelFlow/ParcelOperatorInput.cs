@@ -33,7 +33,7 @@ public sealed partial class ParcelRuntime : IParcelWorkstation
                             var original = repository.FindIdentities("manual." + request.CommandId, originalHash).SingleOrDefault();
                             if (original?.OperatorInput?.CommandId == request.CommandId && original.AdmissionId == "manual." + request.CommandId)
                             {
-                                var recovered = new ParcelBarcodeReceipt("Admitted", "已核对原持久作业；只补齐提交回执，不重新执行原请求。", original.Id, null, repository.Revision + 1);
+                                var recovered = new ParcelBarcodeReceipt("Admitted", "已找到此作业，只补齐提交回执。", original.Id, null, repository.Revision + 1);
                                 repository.CompleteCommand(command, new("BarcodeResult", Wire.Encode(recovered), recovered.Revision));
                                 return recovered;
                             }

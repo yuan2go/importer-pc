@@ -1,6 +1,6 @@
 # SM 运行班次与记录
 
-本版本从作业页查看班次效率，从“记录”查看原作业。班次页面与异常页面的早期设计和验收属于[历史资料](../archive/work-packages/WP-IPC-SM-SESSION-SHIFT-EXCEPTIONS-25.md)。
+本版本从作业页查看班次效率，从“记录”查看原作业。班次页面与异常页面的早期设计和验收属于[历史资料](https://github.com/yuan2go/importer-pc/blob/a9eb0e808a80071bc7e097c46dac31fd5e23343e/docs/archive/work-packages/WP-IPC-SM-SESSION-SHIFT-EXCEPTIONS-25.md)。
 
 ## 运行和查询
 

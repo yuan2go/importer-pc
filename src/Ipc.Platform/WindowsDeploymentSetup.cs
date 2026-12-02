@@ -149,7 +149,6 @@ public static partial class WindowsDeploymentSetup
             ProjectInstalledApplication(completed);
             return completed;
         }
-        RequireNoUnresolvedLifecycle(request.ApplicationId);
         // A partial permanent deletion must never become an empty working station.
         if (before?.LifecycleState is "Purging" or "PartiallyPurged")
             throw new InvalidOperationException("本站数据永久删除尚未完成，不能安装；请先核对并继续原次删除。");
@@ -204,7 +203,7 @@ public static partial class WindowsDeploymentSetup
             if (!Directory.Exists(data)) new DirectoryInfo(data).Create(MachineRuntimeSetup.DirectoryAcl(sid, FileSystemRights.Modify));
             progress?.Invoke(WindowsInstallationStage.InstallingComponents);
             var location = new DeploymentLocation(request.ApplicationId, media.SourceCommit, releaseRoot, config, data, request.RuntimeAccountSid,
-                RestoreHandoffHash: before?.RestoreHandoffHash, DeploymentPlanIdentity: Wire.Hash(Wire.Encode(request)), Shortcuts: request.Shortcuts)
+                DeploymentPlanIdentity: Wire.Hash(Wire.Encode(request)), Shortcuts: request.Shortcuts)
             { Recovery = request.Recovery ?? before?.Recovery ?? (profile?.UsesRecoveryEntry == true ? new() : null) };
             var previous = before is not { LifecycleState: "Installed" } ? null :
                 before.SourceCommit == location.SourceCommit ? before.PreviousDeployment : before;

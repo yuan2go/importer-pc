@@ -37,7 +37,6 @@ public sealed class FieldOperabilityTests : CoreRegression
         Assert.AreEqual(other.StationId, technical.StationId);
         Assert.AreEqual(other.StationCode, technical.StationCode);
         Assert.AreEqual(other.Wcs!.Target, technical.Wcs.Target);
-        Assert.AreEqual(other.BackupSchedule, technical.BackupSchedule);
         CollectionAssert.AreEqual(other.OperationsPolicy!.Shifts, technical.OperationsPolicy!.Shifts);
         foreach (var key in new[] { "left-bcr-code", "right-bcr-code" })
             Assert.AreEqual(other.Wcs.Parameters[key], technical.Wcs.Parameters[key]);
@@ -98,7 +97,7 @@ public sealed class FieldOperabilityTests : CoreRegression
             new(WeightSource.Disabled, WeightUnit.Kg, 0), left, null, rcs, null,
             CapabilityInstances: [rcs], Topology: new([left, right], [new("left", "left"), new("right", "right")]),
             Retention: new(HistoryDays: exporting ? 14 : 21, DiagnosticLogDays: 14),
-            BackupSchedule: new(@"D:\site\private", 1440, 7), StationCode: site + "-STATION",
+            StationCode: site + "-STATION",
             BarcodeFilter: exporting ? new("[0-9]{6}") : null)
         {
             WorkstationPage = exporting ? WorkstationPages.ToteStation : WorkstationPages.SupplyStation,

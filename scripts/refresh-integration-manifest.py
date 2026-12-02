@@ -15,6 +15,16 @@ def git(*args):
     return subprocess.check_output(["git", *args])
 
 
+def without_archive_references(value):
+    if isinstance(value, dict):
+        return {key: without_archive_references(item) for key, item in value.items()
+                if not (isinstance(item, str) and item.startswith("docs/archive/"))}
+    if isinstance(value, list):
+        return [without_archive_references(item) for item in value
+                if not (isinstance(item, str) and item.startswith("docs/archive/"))]
+    return value
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--inherit", action="append", default=[])
@@ -96,11 +106,12 @@ def main():
         print("PASS canonical staged manifest: " + str(len(entries)) + " files")
         return
     result.sort(key=lambda row: (previous_order.get(row["path"], len(previous_order)), row["path"]))
-    current.update(work_package=work_package,
-        current_implementation_work_package="docs/archive/work-packages/" + work_package + ".md", files=result)
+    current.pop("current_implementation_work_package", None)
+    current.update(work_package=work_package, files=result)
     if identities:
         current["integration_sources"] = identities
-    path.write_text(json.dumps(current, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
+    path.write_text(json.dumps(without_archive_references(current), ensure_ascii=False, indent=2) + "\n",
+                    encoding="utf-8", newline="\n")
     Path("docs/manifest.sha256").write_text(hashlib.sha256(path.read_bytes()).hexdigest() + "  manifest.json\n", encoding="ascii")
     print("Refreshed canonical manifest: " + str(len(result)) + " files")
 

@@ -4,13 +4,13 @@
 
 > 当前管理能力为[管理模式](management-mode-01.md)，不是软件管理员账号。四类参数、原请求及历史账号证据各守原身份；本轮稳定性和到期维护见[长稳指南](win11-24x7-stability-remediation-01.md)。
 
-> Sportmaster本轮缺省界面为supply-station，保留显式 `--ui classic`；展示设置提供布局/辅助窗/来源诊断，其他Application缺省不变。当时的运行与 Windows 合成验证见[视觉产品化（历史背景）](../archive/runtime/sportmaster-visual-productization-01.md)，原发行证据保持其SourceCommit。
+> Sportmaster本轮缺省界面为supply-station，保留显式 `--ui classic`；展示设置提供布局/辅助窗/来源诊断，其他Application缺省不变。当时的运行与 Windows 合成验证见[视觉产品化（历史背景）](https://github.com/yuan2go/importer-pc/blob/a9eb0e808a80071bc7e097c46dac31fd5e23343e/docs/archive/runtime/sportmaster-visual-productization-01.md)，原发行证据保持其SourceCommit。
 
 # Importer PC 商业交付操作指南
 
 COMM-00～10的当前操作机制适用于本次完整同源发布。当前版本和格式以唯一入口及本次构建清单核对；历史ZIP、实施结果和PASS保留原SourceCommit，不作为当前操作指令。
 
-> 当前安装交付为普通人工安装包和必要说明，见[范围收敛记录](../archive/runtime/installation-delivery-scope-01.md)。下列人工向导是正常路径；已有高级部署入口仅保留实现说明，不是交付前置条件。
+> 当前安装交付为普通人工安装包和必要说明，见[范围收敛记录](https://github.com/yuan2go/importer-pc/blob/a9eb0e808a80071bc7e097c46dac31fd5e23343e/docs/archive/runtime/installation-delivery-scope-01.md)。下列人工向导是正常路径；已有高级部署入口仅保留实现说明，不是交付前置条件。
 
 ## 安装和首次配置
 
@@ -77,7 +77,7 @@ COMM-00～10的当前操作机制适用于本次完整同源发布。当前版�
 
 ## 管理模式、操作员与日志
 
-当前完整操作见[管理模式](management-mode-01.md)与[当前日志入口](lifecycle-ux-current-guidance-01.md)。SM没有作业登录，现场设置编辑和运维控制使用管理密码临时授权；打开、登录和切页不暂停生产，明确进入运维设备调试才暂停整站自动供包、识码及人工提交，保留连接与预览。结束、断连及异常退出由原业务所有者按本会话收口，按原启停、软件暂停及当前准入核对恢复。参数保存仍按执行/放置责任、CAS及唯一账执行，受限读取和操作由服务鉴权。帮助与支持及旧摘要已删除；运维日志中心按时间/级别/来源/关键词或显式正则查询实际日志，查看原始上下文，并按固定匹配或整个时间范围导出。[账号版旧说明](../archive/runtime/operator-administrator-logs-01.md)只保留原来源与结论，不作当前操作指令。
+当前完整操作见[管理模式](management-mode-01.md)与[当前日志入口](lifecycle-ux-current-guidance-01.md)。SM没有作业登录，现场设置编辑和运维控制使用管理密码临时授权；打开、登录和切页不暂停生产，明确进入运维设备调试才暂停整站自动供包、识码及人工提交，保留连接与预览。结束、断连及异常退出由原业务所有者按本会话收口，按原启停、软件暂停及当前准入核对恢复。参数保存仍按执行/放置责任、CAS及唯一账执行，受限读取和操作由服务鉴权。帮助与支持及旧摘要已删除；运维日志中心按时间/级别/来源/关键词或显式正则查询实际日志，查看原始上下文，并按固定匹配或整个时间范围导出。[账号版旧说明](https://github.com/yuan2go/importer-pc/blob/a9eb0e808a80071bc7e097c46dac31fd5e23343e/docs/archive/runtime/operator-administrator-logs-01.md)只保留原来源与结论，不作当前操作指令。
 
 ### 已有高级部署入口（按需使用）
 
@@ -92,4 +92,4 @@ COMM-00～10的当前操作机制适用于本次完整同源发布。当前版�
 
 退出0为 PreflightPassed/Installed/同一计划 AlreadyInstalled，2为无效格式/输入或原登记变化/LegacyPlanNeedsReview，5为缺维护权限，10为IO失败/OriginalOperationNeedsInspection。逐站回执必须用新文件，原 Reviewing/成功/失败回执均不覆盖。相同计划多次预检保留原 OperationId 和 PlanSha256；完整请求比较和登记 CAS 不省略。原记录存在即禁止再次提交，Unknown 只沿原计划调用既有 InspectInstallation 核对；明确 Failed/NotCommitted 后才能显式审阅新动作。无 OperationId 的 Schema1 旧计划允许原哈希只读预检及原提交的 AlreadyInstalled 核对，未提交计划执行须重新显式审阅，不自动补身份。成功重入只核验原已提交计划，不重置站点。预检不安装/启动，不替代正常部署验证；输入变化须重新审阅。资格、真实 SDK/协议/实体及现场授权未获得时逐项 BLOCKED，不生成生产默认或虚假商业许可。
 
-开发者冻结后可运行 `scripts/verify-commercial-media.ps1 -Media <同一win-x64介质目录> -Output <新证据目录> -Dotnet <固定SDK>`，将该提交的现有合成夹具绑定到介质真实 DLL，校验原介质未变化。该夹具显式注入内部合成身份/端口，不提供运行时绕过选项，不构成实际UAC安装或现场资格证据。原生权限/重启清理/跨账户、触控DPI、设备组合逐项按[验收计划](../archive/runtime/validation/commercial-productization-01.md)后验。
+开发者冻结后可运行 `scripts/verify-commercial-media.ps1 -Media <同一win-x64介质目录> -Output <新证据目录> -Dotnet <固定SDK>`，将该提交的现有合成夹具绑定到介质真实 DLL，校验原介质未变化。该夹具显式注入内部合成身份/端口，不提供运行时绕过选项，不构成实际UAC安装或现场资格证据。原生权限/重启清理/跨账户、触控DPI、设备组合逐项按[验收计划](https://github.com/yuan2go/importer-pc/blob/a9eb0e808a80071bc7e097c46dac31fd5e23343e/docs/archive/runtime/validation/commercial-productization-01.md)后验。

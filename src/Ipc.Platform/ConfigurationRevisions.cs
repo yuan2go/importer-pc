@@ -55,7 +55,7 @@ public sealed class ConfigurationRevisions<T> where T : class
     static ConfigurationRevision<T> ReadCurrentEnvelope(byte[] bytes)
     {
         try { return ReadCurrentEnvelope(DecodeEnvelope(bytes)); }
-        catch (System.Text.Json.JsonException error) { throw new InvalidDataException("配置账不是当前格式；原文件保留，请使用全新数据目录。", error); }
+        catch (System.Text.Json.JsonException error) { throw new InvalidDataException("配置账格式不受支持，请选择新的空数据目录。", error); }
     }
     public static ConfigurationRevision<T> ReadCurrentEnvelope(string json)
     {
@@ -65,7 +65,7 @@ public sealed class ConfigurationRevisions<T> where T : class
             ValidateEffectiveConfirmation(current);
             return current;
         }
-        catch (System.Text.Json.JsonException error) { throw new InvalidDataException("配置账不是当前格式；原文件保留，请使用全新数据目录。", error); }
+        catch (System.Text.Json.JsonException error) { throw new InvalidDataException("配置账格式不受支持，请选择新的空数据目录。", error); }
     }
     static string DecodeEnvelope(byte[] bytes)
     {
@@ -208,15 +208,15 @@ public sealed class ConfigurationRevisions<T> where T : class
         if (current.Confirmation is { } existing)
         {
             if (existing.EffectiveHash != Wire.Hash(Wire.Encode(current.Effective)))
-                throw new InvalidDataException("配置确认记录与当前内容不一致；原文件保留，请核对原配置和软件来源，不要覆盖原账。");
+                throw new InvalidDataException("配置与生效记录不一致。请检查安装版本和配置目录，勿覆盖现有配置。");
             if (existing.Source != "Seed" ||
                 existing.State is not ("Required" or "InProgress" or "Confirmed") ||
                 existing.Required == (existing.State == "Confirmed") || existing.Attempts is null ||
                 existing.State == "InProgress" && existing.Attempts.LastOrDefault() is not { FinishedAt: null })
-                throw new InvalidDataException("配置确认身份不是当前格式；原文件保留，请使用全新数据目录。");
+                throw new InvalidDataException("配置的生效记录格式不受支持，请选择新的空数据目录。");
             return;
         }
-        throw new InvalidDataException("配置缺少当前启动确认信息；原文件保留，请使用全新数据目录。");
+        throw new InvalidDataException("配置缺少启动确认记录，请选择新的空数据目录。");
     }
     public void BeginEffectiveStartup()
     {

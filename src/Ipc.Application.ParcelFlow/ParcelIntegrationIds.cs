@@ -52,10 +52,9 @@ public sealed partial class ParcelRepository
         c.CommandText = IntegrationFloorSql;
         return Math.Max(lastIntegrationRequestId, Convert.ToInt64(c.ExecuteScalar()));
     }
-    internal void RegisterIntegrationRequestRanges(IWcsRequestPreparer preparer, IEnumerable<ParcelConfiguration> configurations, string? restoreIdentity)
+    internal void RegisterIntegrationRequestRanges(IWcsRequestPreparer preparer, IEnumerable<ParcelConfiguration> configurations)
     {
-        // Include old resident and archived bindings: a restored backup must never
-        // reuse the unobserved tail that the lost source might already have sent.
+        // Include resident and archived bindings to retain each allocated range.
         // A deferred configuration is an unfinished candidate, not an allocated
         // request range. Its missing parameters must not block later activation.
         // Durable ranges and every resident/archived original below remain intact.
@@ -84,12 +83,6 @@ public sealed partial class ParcelRepository
             c.Parameters.AddWithValue("$hash", Wire.Hash(Wire.Encode(binding))); c.ExecuteNonQuery();
             c.CommandText = "SELECT count(*) FROM parcel_integration_id_ranges WHERE binding_hash=$hash AND first_id=$first AND last_id=$last";
             if ((long)c.ExecuteScalar()! != 1) throw new InvalidDataException("Original configured numeric range cannot change meaning");
-        }
-        if (restoreIdentity is not null)
-        {
-            using var c = db.CreateCommand(); c.Transaction = tx;
-            c.CommandText = "INSERT OR IGNORE INTO parcel_integration_id_restores SELECT $identity,max(value) FROM (SELECT coalesce(max(last_id),0) value FROM parcel_integration_id_ranges UNION ALL SELECT coalesce(max(id),0) value FROM parcel_integration_id_owners UNION ALL SELECT coalesce(max(ceiling),0) value FROM parcel_integration_id_restores)";
-            c.Parameters.AddWithValue("$identity", restoreIdentity); c.ExecuteNonQuery();
         }
         tx.Commit();
     }

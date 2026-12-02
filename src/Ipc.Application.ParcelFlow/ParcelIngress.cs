@@ -218,7 +218,7 @@ public sealed partial class ParcelRepository
             Total = total,
             Entries = entries,
             Omitted = total - entries.Count,
-            Meaning = "原输入尚未核对；不据此推定原请求未发送。核对原业务请求和现场包裹后再恢复。"
+            Meaning = "扫码中断。请先查看发送记录并确认现场包裹，再恢复供包。"
         };
     }
     internal bool HasInterruptedIngress(string position)

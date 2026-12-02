@@ -1,7 +1,7 @@
 
 # Unicode 快捷方式的创建、修复和清理
 
-本增量继承 PR110 `980a1383` 的 IShellLinkW/IPersistFile 实现，保留精确中文名、菜单参数、上一部署归属和安装权限。工作范围见[工作包](../archive/work-packages/WP-IPC-UNICODE-SHORTCUT-COMPATIBILITY-01.md)，真实源码、失败及回归见[验证记录](../archive/runtime/validation/unicode-shortcut-compatibility-01.md)。
+本增量继承 PR110 `980a1383` 的 IShellLinkW/IPersistFile 实现，保留精确中文名、菜单参数、上一部署归属和安装权限。工作范围见[工作包](https://github.com/yuan2go/importer-pc/blob/a9eb0e808a80071bc7e097c46dac31fd5e23343e/docs/archive/work-packages/WP-IPC-UNICODE-SHORTCUT-COMPATIBILITY-01.md)，真实源码、失败及回归见[验证记录](https://github.com/yuan2go/importer-pc/blob/a9eb0e808a80071bc7e097c46dac31fd5e23343e/docs/archive/runtime/validation/unicode-shortcut-compatibility-01.md)。
 
 ## 运行行为
 

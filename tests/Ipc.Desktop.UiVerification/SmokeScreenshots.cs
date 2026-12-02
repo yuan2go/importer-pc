@@ -240,7 +240,7 @@ static partial class Program
                 throw new InvalidOperationException("The classic top bar must omit mute and keep the saved cue volume.");
 
             fixture.Peer.Mode = "reject";
-            fixture.Peer.RejectionMessage = string.Concat(Enumerable.Repeat("当前包裹未取得可用格口，请保留包裹和本条记录，联系维护人员核对原结果。", 7));
+            fixture.Peer.RejectionMessage = string.Concat(Enumerable.Repeat("当前包裹未取得可用格口。请取下包裹并联系维护人员查看处理结果。", 7));
             var right = await fixture.App.SubmitParcelBarcodeAsync(await fixture.Command("right", "6950123456796"), default);
             if (right.OperationId is null) throw new InvalidOperationException(right.Detail);
             await AwaitUi(() => model.Right.CenteredRcsRejection);

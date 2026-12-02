@@ -1,12 +1,12 @@
 # 文档索引
 
-工程规则见 [AGENTS.md](../AGENTS.md)。下表逐文件列出当前维护的契约、操作指南和构建输入。带“随包”的行说明打包脚本为何保留该路径；具体产品与交付文件名可查[发布映射](../scripts/release_documents.py)。[归档](archive/) 保存旧决策、审计、工作包和验证原件，按原提交查证。
+工程规则见 [AGENTS.md](../AGENTS.md)。下表逐文件列出当前维护的契约、操作指南和构建输入。带“随包”的行说明打包脚本为何保留该路径；具体产品与交付文件名可查[发布映射](../scripts/release_documents.py)。历史决策和验证资料可按来源提交查阅。
 
 ## 平台通用能力（跨业务复用）
 
 | 用途 | 文件 |
 | --- | --- |
-| 架构与构建 | [架构基线与模块边界](design/framework.md) · [历史解耦清点](archive/design/multi-business-extraction-audit.md) · [运行入门](runtime/getting-started.md) · [D 盘开发与新站存储](runtime/d-drive-storage-20261021.md) |
+| 架构与构建 | [架构基线与模块边界](design/framework.md) · [运行入门](runtime/getting-started.md) · [D 盘开发与新站存储](runtime/d-drive-storage-20261021.md) |
 | 现场维护 | [配置回退、留存和诊断导出](runtime/operations.md) |
 | 当前格式与回归 | [代码与验证边界](runtime/current-contract-cleanup-01.md) · [配置及存储版本](runtime/version-compatibility-01.md) · [Parcel14 数据操作](runtime/parcel12-operations-26.md)（随包名 PARCEL14-OPERATIONS.md） |
 | 安装与账户安全 | [部署生命周期](design/industrial-lifecycle-01.md) · [管理密码与机器维护权限](design/industrial-security-recovery-01.md) · [D 盘预检](runtime/d-drive-install-01.md) · [首次管理密码](runtime/management-password-startup-01.md) |
@@ -14,7 +14,7 @@
 | 随包稳定性说明 | [存储故障与时间](runtime/time-storage-fault-01.md) · [P0 稳定性](runtime/p0-stability-01.md) · [输入、持久命令与离线投影](runtime/architecture-quality-remediation-01.md)。其中阶段性实测仅对应所记载构建。 |
 | 拓扑与运行参考 | [拓扑和角色](design/application-architecture-22.md) · [装配运行](runtime/application-architecture-22.md) · [所有权与日志](runtime/code-reliability-hardening-02.md) · [容量与备份](runtime/latency-capacity-01.md) |
 | 安装机制参考 | [商业交付操作](runtime/commercial-productization-01-operations.md) · [安装与首启](runtime/startup-deployment-02.md) · [Windows 交付](runtime/windows-application-delivery.md)。SM 现场操作见本页末节。 |
-| 模块接入 | [内置驱动、组件与业务接入](extensions/developer-guide.md) · [旧产品运行资料](archive/runtime/supply-operations.md)（归档） |
+| 模块接入 | [内置驱动、组件与业务接入](extensions/developer-guide.md) |
 | CI 与公开边界 | [CI 路径选择与门禁](runtime/industrial-ci-policy-01.md)（路径亦用于 CI 选路测试） · [资产公开范围](baseline/PUBLICATION.md) |
 | 正式发布清单和随包许可 | [文件清单](manifest.json) · [清单摘要](manifest.sha256) · [MIT](licenses/MIT.txt) · [Apache 2.0](licenses/Apache-2.0.txt) |
 

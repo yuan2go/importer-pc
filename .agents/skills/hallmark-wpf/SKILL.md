@@ -15,7 +15,7 @@ description: "Review, simplify, or refine importer-pc native WPF UI using a Hall
 
 `refine` 模式下，在用户授权范围内落实 UI-v4 已定稿的目标结构，例如将单列巨卡改为两列对齐表单、消除双底栏、统一运维顶栏与首配步进条。现有布局仅作对照。整改继续遵守业务契约、Noto Sans CJK SC 400/500 字重、无障碍定位（含 AutomationId 与键盘焦点）及原生 WPF 验收要求。
 
-UI 任务禁止读取或引用 `docs/archive/**`、已归档的 `impeccable` 与 `ui-ux-pro-max`、旧版 `PARAM-UX-02` 与 `parameter-settings-v3`，以及 `docs/ui/tokens/tokens.json` 中已过时的 `colorsAndFonts` 字段。
+UI 任务以现行原型和规范为准。已退役的 `impeccable` 与 `ui-ux-pro-max`、旧版 `PARAM-UX-02` 与 `parameter-settings-v3`，以及 `docs/ui/tokens/tokens.json` 中已过时的 `colorsAndFonts` 字段均不参与视觉审查。
 
 ## 选择模式
 

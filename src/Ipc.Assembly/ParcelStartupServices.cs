@@ -292,7 +292,7 @@ public static partial class ParcelStartupServices
         var c = Wire.Decode<ParcelConfiguration>(File.ReadAllText(Path.Combine(request.ConfigurationSource, "business.json")));
         if (c.SchemaVersion != 3 || !ExtensionSchema.IsId(c.StationId) || !Enum.IsDefined(c.Mode) ||
             c.Mode != request.Mode || c.ApplicationId != request.ApplicationId || c.ApplicationId != ApplicationId)
-            throw new InvalidDataException("安装种子身份或格式无效；仅支持当前schema3，原文件保留，请使用全新数据目录");
+            throw new InvalidDataException("初始配置的身份或格式无效。请选择新的空数据目录。");
         var errors = ParcelAssembly.Definition().Validate(c);
         // Retaining the reviewed original only admits maintenance; runtime admission remains independent.
         var retainingOriginal = deployed is { LifecycleState: "Installed" } && deployed.ApplicationId == c.ApplicationId && !request.RepairSeed &&

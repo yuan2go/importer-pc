@@ -66,7 +66,7 @@ internal static class StationSessionReportReader
                 using (var r = c.ExecuteReader()) while (r.Read()) { if (reasons.Count == 64) throw new InvalidDataException("统计原因类别超出预算"); reasons.Add(new(r.GetString(0), r.GetString(1), r.GetInt64(2))); }
             }
             double? duration = selected?.ElapsedReliable == true ? selected.ElapsedMilliseconds : null;
-            List<string> notices = ["按软件观察与唯一原请求计数，同码独立观察分别记录；不代表实物完成件数。", "班次随业务实例成功打开、排空关闭而形成；切页和管理模式不切班。调试/试扫不计生产。", "识别按观察归属，请求/结果固定首次准备时的班次；迟到核对仍更新原班。连续空帧不计漏读包裹。"];
+            List<string> notices = ["按软件观察和唯一请求计数。同码的独立观察分别记录。", "班次随业务实例成功打开、排空关闭而形成；切页和管理模式不切班。调试/试扫不计生产。", "识别按观察归属，请求/结果固定首次准备时的班次；迟到核对仍更新原班。连续空帧不计漏读包裹。"];
             if (calendar)
             {
                 duration = 0;

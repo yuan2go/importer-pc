@@ -21,7 +21,6 @@ public sealed class ProductDeploymentProfileTests
         Assert.AreEqual(workstation, profile.SupportsAutoStart);
         Assert.AreEqual(workstation, profile.UsesStrictWindowsStorage);
         Assert.AreEqual(workstation, profile.UsesProgramUseLock);
-        Assert.AreEqual(workstation, profile.RequiresRestoreHandoff);
         Assert.AreEqual(workstation, profile.RequiresBundledCameraDependencies);
         Assert.AreEqual(workstation, profile.RequiresBundledMvidVcRuntime);
         Assert.AreEqual(workstation, profile.SupportsStandaloneOperationsTool);

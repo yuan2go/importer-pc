@@ -11,7 +11,6 @@ public sealed record ParcelRetentionPolicy(int ResidentHistory = SystemParameter
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] public int? WalCheckpointSeconds { get; init; }
 }
 public sealed record ParcelWeightRange(decimal Minimum, decimal Maximum);
-public sealed record ParcelBackupSchedule(string Directory, int IntervalMinutes, int MaximumSets);
 public sealed record ParcelCapacity(int Unresolved, int Resident, long Archived, int MaximumUnresolved, bool Available, string Policy, long? FreeStorageBytes = null, long MinimumFreeBytes = 0)
 {
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]

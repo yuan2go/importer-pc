@@ -14,13 +14,6 @@ public sealed record StartupChangePreview(string Identity, string Purpose, bool 
     public string? OperatorSummary { get; init; }
 }
 public sealed record StartupSiteTemplate(int SchemaVersion, string Application, string SourceIdentity, StartupEditorState Defaults);
-public sealed record StartupRestoreHandoff(string Id, string SourceDirectory, string TargetDirectory, string BackupIdentity,
-    string SourceConfigurationHash, string TargetManifestHash, string MachinePolicyHash, DateTimeOffset At)
-{
-    public DeploymentPurgedRestoreSource? PurgedSource { get; init; }
-    public long MinimumIntegrationId { get; init; }
-}
-public sealed record RestoreNumberFloor(string Identity, long Value);
 // Independent of IBusinessRuntime: no device/session is required to inspect or repair startup.
 public interface IStartupMaintenance : IAsyncDisposable
 {

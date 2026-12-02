@@ -73,7 +73,6 @@ public sealed partial class ParcelRuntime
     {
         if (fatalStorage.Task.IsCompleted) return ParcelInputBlockReason.StorageUnavailable;
         if (failure is not null) return ParcelInputBlockReason.RuntimeFault;
-        if (!RestoreConfirmed) return ParcelInputBlockReason.RestoreUnconfirmed;
         if (activeStages.Count != 0 || attachedRunning.Count != 0) return ParcelInputBlockReason.PreviousResultPending;
         if (maintenanceOperations.Count != 0 || !maintainedResources.IsEmpty ||
             pendingLiveDeviceCleanup.Count != 0 || Volatile.Read(ref readRound) is not null || Volatile.Read(ref collectingInspection) is not null)

@@ -60,23 +60,31 @@ public sealed record ParcelConfiguration(int SchemaVersion, string ApplicationId
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] WeightValidity? WeightValidity = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ParcelTopology? Topology = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ParcelRetentionPolicy? Retention = null,
-    // Legacy schema3 value is retained in frozen configurations for hash validation.
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ParcelBackupSchedule? BackupSchedule = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? StationCode = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] BarcodeFilterPolicy? BarcodeFilter = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ParcelWeightRange? WeightRange = null)
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull), JsonPropertyOrder(2)] string? StationCode = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull), JsonPropertyOrder(2)] BarcodeFilterPolicy? BarcodeFilter = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull), JsonPropertyOrder(2)] ParcelWeightRange? WeightRange = null)
 {
+    // Published schema3 hashes include this retired value in its original wire position.
+    [JsonInclude, JsonPropertyName("BackupSchedule"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull), JsonPropertyOrder(1)]
+    private System.Text.Json.JsonElement? RetiredBackupMetadata { get; init; }
+
+    public ParcelConfiguration WithoutRetiredMetadata() => this with { RetiredBackupMetadata = null };
+
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    [JsonPropertyOrder(2)]
     public StationOperationsPolicy? OperationsPolicy { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    [JsonPropertyOrder(2)]
     public string[]? DeferredConnections { get; init; }
     // Preserve omission in original configuration and frozen-request bytes. The
     // runtime default must not change the identity of an already confirmed document.
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    [JsonPropertyOrder(2)]
     public int? ReadTimeoutMs { get; init; }
 
     // Omitted in legacy schema3 configs; null falls back to the build-time default page.
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    [JsonPropertyOrder(2)]
     public string? WorkstationPage { get; init; }
     [JsonIgnore]
     public int EffectiveReadTimeoutMs => ReadTimeoutMs ?? SystemParameterDefaults.ReadTimeoutMs;

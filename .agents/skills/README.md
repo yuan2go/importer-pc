@@ -10,7 +10,7 @@
 2. **现行视觉与布局真值**：`docs/ui-v4/` 下的现行交互原型（`importer_pc_ui_v5.html`）与设计令牌（`ThemeTokens.xaml`）。
 3. **审查与落地方法**：[Hallmark-WPF](hallmark-wpf/SKILL.md) 与 [WPF 审查方法](../../docs/design/wpf-ui-review.md)。
 
-禁止在 UI 任务中参考 `docs/archive/**` 历史设计稿，也禁止引用 `docs/ui/tokens/tokens.json` 中已废弃的 `colorsAndFonts` 系统字体和等宽字体定义。该文件作为 `Ipc.OperatorTokens.json` 编译期兼容资源保留。
+UI 任务以现行设计稿为准。禁止引用 `docs/ui/tokens/tokens.json` 中已废弃的 `colorsAndFonts` 系统字体和等宽字体定义。该文件作为 `Ipc.OperatorTokens.json` 编译期兼容资源保留。
 
 ## Hallmark-WPF（本项目唯一激活 UI Skill）
 
@@ -25,4 +25,4 @@ $hallmark-wpf refine 工作站设置页；按 AGENTS.md 与 docs/ui-v4/ 对齐�
 
 ## 已归档的历史 skills
 
-原引入的 `impeccable` 与 `ui-ux-pro-max` 包含 Web、移动端规范及旧版参数基线（如 `PARAM-UX-02`、`parameter-settings-v3`），现已移至 `docs/archive/skills/`，退出项目级自动发现。禁止在日常 WPF 界面任务中调用或恢复它们。
+原引入的 `impeccable` 与 `ui-ux-pro-max` 包含 Web、移动端规范及旧版参数基线（如 `PARAM-UX-02`、`parameter-settings-v3`），已退出项目级自动发现，原版本可在 Git 历史中查阅。禁止在日常 WPF 界面任务中调用或恢复它们。

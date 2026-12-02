@@ -17,7 +17,6 @@ public sealed class ProductDeploymentProfile
     public bool UsesProgramUseLock { get; init; }
     public bool UsesProtectedManagementPassword { get; init; }
     public bool UsesRecoveryEntry { get; init; }
-    public bool RequiresRestoreHandoff { get; init; }
     public bool RequiresBundledCameraDependencies { get; init; }
     public bool RequiresBundledMvidVcRuntime { get; init; }
     public bool SupportsStandaloneOperationsTool { get; init; }
@@ -44,7 +43,6 @@ public static class ProductDeploymentCatalog
         UsesProgramUseLock = true,
         UsesProtectedManagementPassword = true,
         UsesRecoveryEntry = true,
-        RequiresRestoreHandoff = true,
         RequiresBundledCameraDependencies = true,
         RequiresBundledMvidVcRuntime = true,
         SupportsStandaloneOperationsTool = true,
@@ -68,7 +66,6 @@ public static class ProductDeploymentCatalog
 
     public static IReadOnlyList<string> RegisteredIds { get; } = SelectIds(_ => true);
     public static IReadOnlyList<string> KnownManagedIds { get; } = SelectIds(p => p.UsesProtectedManagementPassword);
-    internal static IReadOnlyList<string> RestoreHandoffProducts { get; } = SelectIds(p => p.RequiresRestoreHandoff);
     public static IReadOnlyList<string> CameraDependencyProducts { get; } = SelectIds(p => p.RequiresBundledCameraDependencies);
     public static IReadOnlyList<string> OperationsEnabledProducts { get; } = SelectIds(p => p.SupportsStandaloneOperationsTool);
 

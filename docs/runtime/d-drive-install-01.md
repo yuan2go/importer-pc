@@ -6,4 +6,4 @@
 
 当前安装使用受保护密码文件，维护程序通过 Windows UAC 执行。等待中断时检查当前安装登记。部署步骤及验证范围见[安装生命周期](../design/industrial-lifecycle-01.md)。
 
-早期 Windows 服务登记问题见原[工作包](../archive/work-packages/WP-IPC-D-DRIVE-INSTALL-01.md)。历史验证只对应其来源构建。
+早期 Windows 服务登记问题见原[工作包](https://github.com/yuan2go/importer-pc/blob/a9eb0e808a80071bc7e097c46dac31fd5e23343e/docs/archive/work-packages/WP-IPC-D-DRIVE-INSTALL-01.md)。历史验证只对应其来源构建。

@@ -226,7 +226,7 @@ dotnet tests/Ipc.Application.Verification/bin/Release/net10.0/Ipc.Application.Ve
 python -m unittest discover -s scripts -p test_dual_camera_performance.py -v
 ```
 
-Windows 本机验证记录见 [verification.json](../archive/validation/dual-camera-performance-20261103/verification.json)。C# 冻结源码 `9ab212bc`（含 main `90d6fdc9`）：Application 验证项目、MVS 探针、SM WPF 桌面三项 Release 构建均零警告/错误；MSTest 实际执行10组、0失败/0跳过，包含299项子夹具断言。另5组读码/背压/RCS/探针回归317项，共616项 C# 断言。统计脚本冻结源 `7a93ccc7`，15项性能脚本、5项交付说明、3项依赖闭包测试，共23项 Python 测试通过。文档门禁和既有13文件增量格式检查通过；这些数字不代表现场性能。C# 在后续统计脚本/文档提交中未改变，原始日志/TRX只留私有D盘，记录实际文件哈希。
+Windows 本机验证记录见 [verification.json](https://github.com/yuan2go/importer-pc/blob/a9eb0e808a80071bc7e097c46dac31fd5e23343e/docs/archive/validation/dual-camera-performance-20261103/verification.json)。C# 冻结源码 `9ab212bc`（含 main `90d6fdc9`）：Application 验证项目、MVS 探针、SM WPF 桌面三项 Release 构建均零警告/错误；MSTest 实际执行10组、0失败/0跳过，包含299项子夹具断言。另5组读码/背压/RCS/探针回归317项，共616项 C# 断言。统计脚本冻结源 `7a93ccc7`，15项性能脚本、5项交付说明、3项依赖闭包测试，共23项 Python 测试通过。文档门禁和既有13文件增量格式检查通过；这些数字不代表现场性能。C# 在后续统计脚本/文档提交中未改变，原始日志/TRX只留私有D盘，记录实际文件哈希。
 
 原RCS“未来版本”夹具硬编码12撞到当前版本，已改为当前版本+1，保留只读拒绝及原件不变断言；MVS暂停预览夹具曾在SDK归还前断言，现等待真实归还边界，原断言不变。开发回归还发现并修正了规范化作业身份与原始观察ID的关联差异。最终源码重新完整验证，不用早期结果代记。新 main 恢复的原有 CI 增加本包两组实际链路 selector 及 Python 回归；最终 PR 的远端结果需单独读取，不能用本机通过冒充。
 

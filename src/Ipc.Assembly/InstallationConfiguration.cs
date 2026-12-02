@@ -54,7 +54,7 @@ public static class InstallationConfiguration
                 seed = initial with { Mode = candidate.Mode, StationId = candidate.Station };
                 var ledger = Path.Combine(candidate.Directory, "configuration.json");
                 var exists = true;
-                try { if ((File.GetAttributes(ledger) & FileAttributes.Directory) != 0) throw new InvalidDataException("原配置账位置不是文件，原件保留，请由维护人员核对。"); }
+                try { if ((File.GetAttributes(ledger) & FileAttributes.Directory) != 0) throw new InvalidDataException("配置账路径指向目录，请联系维护人员检查。"); }
                 catch (Exception error) when (error is FileNotFoundException or DirectoryNotFoundException) { exists = false; }
                 if (exists)
                 {

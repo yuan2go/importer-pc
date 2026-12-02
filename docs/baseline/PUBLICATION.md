@@ -4,17 +4,17 @@
 
 # 2026-10-25 输入分页与维护预算整改
 
-本轮用户授权以PR103后最新main实施工业级历史维护性能整改、必要CI和可复核证据并评估main集成。公开增量为[工作包](../archive/work-packages/WP-IPC-RETENTION-INGRESS-02.md)、通用代码/测试、[运行说明](../archive/runtime/retention-ingress-02.md)、[验证](../archive/runtime/validation/retention-ingress-02.md)及合成文本/hash。大库、DLL、SDK、安装数据、账号/现场数据和未授权附件继续只留D盘。原PR103失败/备份及其他历史证据不改写；未完成的大规模受保护验证和真实工控机资格明确保留。该授权替代原包“仅补证”对本轮新整改范围的限制，不扩大资产公开范围。
+本轮用户授权以PR103后最新main实施工业级历史维护性能整改、必要CI和可复核证据并评估main集成。公开增量为[工作包](https://github.com/yuan2go/importer-pc/blob/a9eb0e808a80071bc7e097c46dac31fd5e23343e/docs/archive/work-packages/WP-IPC-RETENTION-INGRESS-02.md)、通用代码/测试、[运行说明](https://github.com/yuan2go/importer-pc/blob/a9eb0e808a80071bc7e097c46dac31fd5e23343e/docs/archive/runtime/retention-ingress-02.md)、[验证](https://github.com/yuan2go/importer-pc/blob/a9eb0e808a80071bc7e097c46dac31fd5e23343e/docs/archive/runtime/validation/retention-ingress-02.md)及合成文本/hash。大库、DLL、SDK、安装数据、账号/现场数据和未授权附件继续只留D盘。原PR103失败/备份及其他历史证据不改写；未完成的大规模受保护验证和真实工控机资格明确保留。该授权替代原包“仅补证”对本轮新整改范围的限制，不扩大资产公开范围。
 
 # 2026-10-24 完整历史与受保护维护补证
 
-本轮用户要求基于最新main补齐本机可执行的完整历史清理规模、维护耗时和受保护CLI端到端验证，并明确目标机、真实设备及24h/72h待验项。增量为[工作包](../archive/work-packages/WP-IPC-RETENTION-QUALIFICATION-01.md)、[报告和剩余缺口](../archive/runtime/validation/retention-maintenance-qualification-01.md)、通用验证夹具/脚本及合成文本证据。固定产品源码`5bb032d`，失败与修正轮分别保存身份；不重复修改业务代码，不上传大型合成DB、二进制、SDK、客户原稿、私链、凭据或生产数据，不把本机合成结果扩张为目标工控机、长稳或现场通过。原公开范围和历史原件继续有效。
+本轮用户要求基于最新main补齐本机可执行的完整历史清理规模、维护耗时和受保护CLI端到端验证，并明确目标机、真实设备及24h/72h待验项。增量为[工作包](https://github.com/yuan2go/importer-pc/blob/a9eb0e808a80071bc7e097c46dac31fd5e23343e/docs/archive/work-packages/WP-IPC-RETENTION-QUALIFICATION-01.md)、[报告和剩余缺口](https://github.com/yuan2go/importer-pc/blob/a9eb0e808a80071bc7e097c46dac31fd5e23343e/docs/archive/runtime/validation/retention-maintenance-qualification-01.md)、通用验证夹具/脚本及合成文本证据。固定产品源码`5bb032d`，失败与修正轮分别保存身份；不重复修改业务代码，不上传大型合成DB、二进制、SDK、客户原稿、私链、凭据或生产数据，不把本机合成结果扩张为目标工控机、长稳或现场通过。原公开范围和历史原件继续有效。
 
 # 2026-10-24 历史清理查询独立复核归档
 
 RECHECK-02增量授权：本轮用户要求核查PR99查询/规模风险、必要性能/完整性/恢复验证并安全合入main。允许本轮通用测试夹具竞态修复、CI升级专项、再核查报告和合成日志/hash；生产查询修复已在PR100，不重复改写。新证据位于`docs/runtime/evidence/retention-performance-review-01/recheck-02/`，首次失败与原样重跑/修复后结果分开保留；不包含DLL、SDK、字体、安装包、数据库、凭据或真实业务资料，不扩大任何现场资格。
 
-用户明确授权归档本次独立复核报告、复现脚本和性能证据，同步索引与验证边界，经PR及CI合入main。范围仅为[复核报告](../archive/runtime/validation/retention-performance-review-01.md)、原始合成证据/hash及仓库复现入口；保持原字节、原SourceCommit、原CI及先行计时身份。不重复修改业务代码，不上传SDK、DLL、字体、安装包、合成数据库、客户原稿、私链、凭据或生产数据，不扩大为24h/72h或现场验收通过。
+用户明确授权归档本次独立复核报告、复现脚本和性能证据，同步索引与验证边界，经PR及CI合入main。范围仅为[复核报告](https://github.com/yuan2go/importer-pc/blob/a9eb0e808a80071bc7e097c46dac31fd5e23343e/docs/archive/runtime/validation/retention-performance-review-01.md)、原始合成证据/hash及仓库复现入口；保持原字节、原SourceCommit、原CI及先行计时身份。不重复修改业务代码，不上传SDK、DLL、字体、安装包、合成数据库、客户原稿、私链、凭据或生产数据，不扩大为24h/72h或现场验收通过。
 
 # 2026-10-24 Windows 11 24×7独立审查产物发布
 
@@ -24,19 +24,19 @@ RECHECK-02增量授权：本轮用户要求核查PR99查询/规模风险、必�
 
 # 2026-10-22 PR82～86与SM1.10.2原执行产物发布
 
-用户明确授权本轮不测试，将已有代码、报告、文档及刚刚任务执行产物提交推送、通过PR合并全部开放PR。原最终SM1.10.2/c9e482a安装EXE、win-x64和portable ZIP按原字节进入新独立预发布，来源/大小/hash与上传回执公开；不覆盖旧版，不改变仓库可见性，不新增设备/生产资格或把历史PASS扩大为最终main。账号、原运行/现场数据仅按原授权迁到D盘，不进入Git或Release；报价表、客户原稿、凭据/私钥、测试信任、SDK/字体及私密链接仍禁止。详见[本轮记录](../archive/runtime/publication-pr82-pr86-20261022.md)。
+用户明确授权本轮不测试，将已有代码、报告、文档及刚刚任务执行产物提交推送、通过PR合并全部开放PR。原最终SM1.10.2/c9e482a安装EXE、win-x64和portable ZIP按原字节进入新独立预发布，来源/大小/hash与上传回执公开；不覆盖旧版，不改变仓库可见性，不新增设备/生产资格或把历史PASS扩大为最终main。账号、原运行/现场数据仅按原授权迁到D盘，不进入Git或Release；报价表、客户原稿、凭据/私钥、测试信任、SDK/字体及私密链接仍禁止。详见[本轮记录](https://github.com/yuan2go/importer-pc/blob/a9eb0e808a80071bc7e097c46dac31fd5e23343e/docs/archive/runtime/publication-pr82-pr86-20261022.md)。
 
 # 2026-10-20 登录会话时长修复与同源发行范围
 
-用户明确授权基于最新main修复日常登录会话时长字段，提交并合并PR，重新发布同源Windows安装包及记录。增量为原角色绑定的只读UI投影、共享参数字段及必要聚焦/构建/原生输入证据，从实际合并源92586bf冻结的SM1.6.1 EXE和回执。原1.6.0及其他历史资产不覆盖，真实设备/SDK/RCS/现场边界保留；不改变仓库可见性，不分发客户原件、SDK/字体、凭据/生产数据、测试信任或精确签名扩展闭包。当前下载和精确验证见[发布记录](../archive/runtime/publication-login-session-20261020.md)。
+用户明确授权基于最新main修复日常登录会话时长字段，提交并合并PR，重新发布同源Windows安装包及记录。增量为原角色绑定的只读UI投影、共享参数字段及必要聚焦/构建/原生输入证据，从实际合并源92586bf冻结的SM1.6.1 EXE和回执。原1.6.0及其他历史资产不覆盖，真实设备/SDK/RCS/现场边界保留；不改变仓库可见性，不分发客户原件、SDK/字体、凭据/生产数据、测试信任或精确签名扩展闭包。当前下载和精确验证见[发布记录](https://github.com/yuan2go/importer-pc/blob/a9eb0e808a80071bc7e097c46dac31fd5e23343e/docs/archive/runtime/publication-login-session-20261020.md)。
 
 # 2026-10-20 PR74 合并与安装包发布范围
 
-用户明确授权合并PR74到main并发布同源Windows安装包、更新发布记录与下载链接。本增量从实际合并提交`1878be50d5befdbb56249e5d39a61deb023fe51e`冻结生成SM1.6.0单EXE，公开获授权通用产物、来源/哈希、构建日志及隔离/合成原生冒烟证据。采用新独立预发布，不覆盖旧资产，不改变仓库可见性。真实设备、SDK、RCS和现场待验；完整新版本安装/UAC/升级未重验，不继承旧版安装PASS。精确结果、已知审查问题和下载见[PR74发布记录](../archive/runtime/publication-pr74-20261020.md)。不上传未获许可客户原稿、SDK/字体、凭据、测试信任或生产数据。
+用户明确授权合并PR74到main并发布同源Windows安装包、更新发布记录与下载链接。本增量从实际合并提交`1878be50d5befdbb56249e5d39a61deb023fe51e`冻结生成SM1.6.0单EXE，公开获授权通用产物、来源/哈希、构建日志及隔离/合成原生冒烟证据。采用新独立预发布，不覆盖旧资产，不改变仓库可见性。真实设备、SDK、RCS和现场待验；完整新版本安装/UAC/升级未重验，不继承旧版安装PASS。精确结果、已知审查问题和下载见[PR74发布记录](https://github.com/yuan2go/importer-pc/blob/a9eb0e808a80071bc7e097c46dac31fd5e23343e/docs/archive/runtime/publication-pr74-20261020.md)。不上传未获许可客户原稿、SDK/字体、凭据、测试信任或生产数据。
 
 # 2026-10-20 UIR-00～06 实施公开范围
 
-用户明确要求基于最新 main 完成 V2 WPF、必要验证、同版高清界面、文档与 main PR。本增量包括获授权通用实现、合成数据生成的 WPF PNG、公开代码与验证说明；不包含真实业务数据、客户原稿、SDK、额外字体或私密访问链接。Windows本机、WPF合成、真实设备和现场验收分别记载于[历史实施记录](../archive/runtime/ui-task-redesign-01.md)。本次不改变仓库可见性，也不改写历史设计或验证结论。
+用户明确要求基于最新 main 完成 V2 WPF、必要验证、同版高清界面、文档与 main PR。本增量包括获授权通用实现、合成数据生成的 WPF PNG、公开代码与验证说明；不包含真实业务数据、客户原稿、SDK、额外字体或私密访问链接。Windows本机、WPF合成、真实设备和现场验收分别记载于[历史实施记录](https://github.com/yuan2go/importer-pc/blob/a9eb0e808a80071bc7e097c46dac31fd5e23343e/docs/archive/runtime/ui-task-redesign-01.md)。本次不改变仓库可见性，也不改写历史设计或验证结论。
 
 下述设计发布范围是形成时记录；“只衔接文档”不限制本次已授权实施。
 
@@ -46,7 +46,7 @@ RECHECK-02增量授权：本轮用户要求核查PR99查询/规模风险、必�
 
 此前 V1 原产物与哈希保持，退出当前页面主定义但保留历史参考。本轮不上传用户原 `供包台.html`、`供包台(4).html`、原截图或其他未许可客户原件；产品 Demo 只用于核对需求，公开内容使用生成设计及明确示例。复用此前已登记且附许可的设计字体不扩张其他字体/SDK分发范围。仓库可见性、凭据/生产数据限制及下列历史授权边界不变；设计或浏览器模拟不声明 Windows/真实链路验收通过。
 
-最新main并行合入的参数快照、心跳、安装器与既有介质各守[PR69～72发布记录](../archive/runtime/publication-pr69-pr71-20261020.md)及原SourceCommit。本轮只衔接当前文档与V2目标，不改其原发布/验证事实，也不据设计授权重写客户合同或扩张其他材料范围。
+最新main并行合入的参数快照、心跳、安装器与既有介质各守[PR69～72发布记录](https://github.com/yuan2go/importer-pc/blob/a9eb0e808a80071bc7e097c46dac31fd5e23343e/docs/archive/runtime/publication-pr69-pr71-20261020.md)及原SourceCommit。本轮只衔接当前文档与V2目标，不改其原发布/验证事实，也不据设计授权重写客户合同或扩张其他材料范围。
 
 # 2026-10-20 V1任务重设计成果的明确上传授权（历史）
 
@@ -60,7 +60,7 @@ RECHECK-02增量授权：本轮用户要求核查PR99查询/规模风险、必�
 
 # 2026-10-18 Sportmaster第二套UI授权增量
 
-用户已明确同意按确认设计完整实施，并允许将衍生的WPF UI代码提交当前公开仓库；原 `供包台.html` 不上传。许可仅覆盖本次Sportmaster原生UI衍生实现与必要通用说明，不扩张到客户PRD、其他原稿/私密链接、生产数据、SDK或字体。原HTML哈希及历史未公开记录保留。下文为历史授权范围，冲突处仅由本增量更新。原字节见 `docs/archive/pre-sportmaster-alternate-ui/`。
+用户已明确同意按确认设计完整实施，并允许将衍生的WPF UI代码提交当前公开仓库；原 `供包台.html` 不上传。许可仅覆盖本次Sportmaster原生UI衍生实现与必要通用说明，不扩张到客户PRD、其他原稿/私密链接、生产数据、SDK或字体。原HTML哈希及历史未公开记录保留。下文为历史授权范围，冲突处仅由本增量更新。原字节可从该阶段的 Git 提交查阅。
 
 # 公开范围与材料处置
 

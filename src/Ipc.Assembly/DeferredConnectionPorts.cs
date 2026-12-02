@@ -30,7 +30,7 @@ sealed class DeferredWcsPort(string instanceId) : IWcsPort
     }
     public Task ReconnectAsync(CancellationToken token) => throw new InvalidOperationException("RCS 未配置；请填写参数并保存，重启软件后生效。“重连”不能启用未配置的连接。");
     public Task<StageReply> ResolveSlotAsync(FrozenRequest request, CancellationToken token) => throw new InvalidOperationException("RCS待配置，拒绝发送格口请求。");
-    public Task<StageReply?> QueryAsync(FrozenRequest original, CancellationToken token) => throw new InvalidOperationException("RCS待配置，不能核对原请求；请恢复匹配原请求的实现和目标。");
+    public Task<StageReply?> QueryAsync(FrozenRequest original, CancellationToken token) => throw new InvalidOperationException("RCS 尚未配置。请恢复该请求使用的连接方式和地址后再查询。");
     public Task StopAsync(CancellationToken token) => Task.CompletedTask;
     public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 }

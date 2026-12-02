@@ -29,6 +29,6 @@ RCS 离线时保留相机连接和预览，自动识码暂停。恢复以实际�
 
 ## 验证边界
 
-验证到位代次一次提交、同码连续换车、两位独立运行、旧帧与旧输入隔离、人工确认、原请求字节、在途与回执收口。合成验证、本机原生窗口、受保护安装、真实 SDK、客户 RCS 及现场分别记证。早期策略和验收见[历史工作包](../archive/work-packages/WP-IPC-SM-SAME-PLACEMENT-29.md)。
+验证到位代次一次提交、同码连续换车、两位独立运行、旧帧与旧输入隔离、人工确认、原请求字节、在途与回执收口。合成验证、本机原生窗口、受保护安装、真实 SDK、客户 RCS 及现场分别记证。早期策略和验收见[历史工作包](https://github.com/yuan2go/importer-pc/blob/a9eb0e808a80071bc7e097c46dac31fd5e23343e/docs/archive/work-packages/WP-IPC-SM-SAME-PLACEMENT-29.md)。
 
 导出日志时切回固定查询，重新选择范围。实时跟随期间导出入口停用。

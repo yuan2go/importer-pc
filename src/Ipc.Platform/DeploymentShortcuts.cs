@@ -50,7 +50,7 @@ public static class DeploymentShortcuts
             DeploymentPaths.RequireOrdinaryAncestors(inventory);
             if (new FileInfo(inventory).Length > 4 * 1024 * 1024 ||
                 !string.Equals(Wire.FileHash(inventory), location.InventorySha256, StringComparison.OrdinalIgnoreCase))
-                throw new InvalidDataException("安装库存无法核验，原快捷方式保留；请核对原安装记录。");
+                throw new InvalidDataException("无法验证安装文件，请先检查安装登记。");
             using var declared = JsonDocument.Parse(File.ReadAllText(inventory));
             var files = declared.RootElement.GetProperty("Files");
             if (files.TryGetProperty("desktop/" + InstallationIdentity.LegacyOperationsExecutable, out _))

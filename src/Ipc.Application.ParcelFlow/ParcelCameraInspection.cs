@@ -20,7 +20,7 @@ public sealed partial class ParcelRuntime : ICameraInspection
         if (!definition.SupportsInspectionCapture) return;
         try { inspectionStore = new(directory!, () => Effective.Retention?.MinimumFreeBytes ?? SystemParameterDefaults.MinimumFreeBytes); }
         catch (Exception error) when (error is IOException or InvalidDataException or UnauthorizedAccessException or Microsoft.Data.Sqlite.SqliteException)
-        { inspectionStoreFailure = "原相机诊断集合不可用，原件保留；请导出诊断记录。"; }
+        { inspectionStoreFailure = "无法读取相机诊断数据，请导出诊断记录。"; }
     }
     public Task<CameraInspectionStatus> CameraInspectionStatusAsync(CancellationToken token) => InspectionRead(t => Task.Run(() =>
     {
@@ -175,7 +175,7 @@ public sealed partial class ParcelRuntime : ICameraInspection
                     finally { inspectionControl.Release(); }
                 }
                 catch (OperationCanceledException) when (stopping.IsCancellationRequested) { }
-                catch (Exception error) { inspectionStoreFailure = "诊断保留期清理未完成，原件保留。"; Diagnostic("相机调试", "诊断清理未完成", "警告", error.ToString()); }
+                catch (Exception error) { inspectionStoreFailure = "诊断文件清理失败，请检查目录权限和磁盘空间。"; Diagnostic("相机调试", "诊断清理未完成", "警告", error.ToString()); }
             });
             auxiliary.Add(inspectionRetention);
         }

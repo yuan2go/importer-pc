@@ -1,4 +1,3 @@
-using System.Text.Json;
 
 namespace Ipc.Platform;
 
@@ -67,30 +66,4 @@ public static partial class WindowsDeploymentSetup
         DeploymentPaths.RequireOrdinaryAncestors(path);
         return path;
     }
-    static DeploymentLocation[] ReadVersionReferences(string directory)
-    {
-        var files = Directory.EnumerateFiles(directory, "*.json").Order(StringComparer.Ordinal).Take(513).ToArray();
-        if (files.Length > 512) throw new InvalidDataException("部署引用超过核对预算，所有版本保留。");
-        long bytes = 0; var references = new List<DeploymentLocation>();
-        foreach (var file in files)
-        {
-            MachineRuntimePolicy.RequireProtectedEvidence(file);
-            bytes = checked(bytes + new FileInfo(file).Length);
-            if (bytes > 16 * 1024 * 1024) throw new InvalidDataException("部署引用超过读取预算，所有版本保留。");
-            using var document = JsonDocument.Parse(File.ReadAllBytes(file));
-            var value = document.RootElement;
-            if (value.TryGetProperty("ApplicationId", out _) && value.TryGetProperty("ReleaseRoot", out _) && value.TryGetProperty("RuntimeAccountSid", out _))
-                references.Add(Wire.Decode<DeploymentLocation>(value.GetRawText()));
-            else if (ProductDeploymentCatalog.RestoreHandoffProducts.Any(id => Path.GetFileName(file).StartsWith(id + ".restore-", StringComparison.Ordinal)))
-            {
-                var intent = Wire.Decode<DeploymentRestoreIntent>(value.GetRawText()); ValidateRestoreIntent(intent);
-                if (file != RestoreIntentFile(intent.ApplicationId, intent.OperationId)) throw new InvalidDataException("恢复引用不属于原操作。");
-                var committed = File.Exists(RestoreCommitFile(intent.ApplicationId, intent.OperationId)) ? ReadRestoreCommit(intent.ApplicationId, intent.OperationId) : null;
-                if (committed?.Status == "CompletedIsolated") continue;
-                references.Add(intent.Source);
-            }
-        }
-        return references.ToArray();
-    }
-
 }

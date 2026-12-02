@@ -104,7 +104,7 @@ public sealed class OperationsControlServer : IAsyncDisposable
                 {
                     if (!sessions.TryGetValue(request.Session, out var session) || session.Lifetime.IsCancellationRequested ||
                         session.Process != peer.Id || session.Started != peer.StartTime.ToUniversalTime().Ticks)
-                        throw new UnauthorizedAccessException("控制会话已失效，请核对原命令结果。");
+                        throw new UnauthorizedAccessException("控制会话已结束，请重新连接后查看命令状态。");
                     await Execute(pipe, request, session).ConfigureAwait(false);
                 }
             }

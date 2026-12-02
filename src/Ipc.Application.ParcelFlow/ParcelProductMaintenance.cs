@@ -1,7 +1,6 @@
 using Ipc.Application.Contracts;
 using Ipc.Platform;
 using Ipc.Platform.Storage;
-using Microsoft.Data.Sqlite;
 
 namespace Ipc.Application.ParcelFlow;
 
@@ -25,22 +24,14 @@ public sealed partial class ParcelStartupMaintenance
                 return new(Wire.Hash(state.Hash + purpose + destination), purpose, false, "本站尚无可核验的业务库，不能证明新版本已正常打开；保留所有版本并先修复安装。", state.Hash, destination);
             if (new[] { definition.Id + ".db-wal", definition.Id + ".db-shm", "RESTORE-INCOMPLETE.json", "RESTORED-ISOLATED.json", "overload.json" }
                 .Any(n => File.Exists(Path.Combine(state.Directory, n))))
-                throw new InvalidDataException("无数据库却存在日志或恢复/过载责任标记；保留原根并核对原发布，不能按未使用部署升级");
+                throw new InvalidDataException("缺少数据库，但目录中有日志或存储保护标记。请用匹配版本检查该目录。");
             if (Directory.Exists(state.Directory) && new[] { "receipts", "images" }.Any(n => Directory.Exists(Path.Combine(state.Directory, n)) && Directory.EnumerateFileSystemEntries(Path.Combine(state.Directory, n)).Any()))
-                throw new InvalidDataException("无数据库却存在原件；保留原根并核对原发布");
+                throw new InvalidDataException("缺少数据库，但目录仍有回执或图片。请检查本站数据目录。");
             return new(Wire.Hash(state.Hash + purpose + destination), purpose, true, "尚未创建业务库；保留原配置和数据根，未启动设备。", state.Hash, destination);
         }
         execution?.Checkpoint(); execution?.Report(MaintenanceStage.Verifying);
         var inspection = ParcelRepository.InspectMaintenanceCore(database, definition, execution?.Token ?? CancellationToken.None);
         var markers = new[] { "RESTORE-INCOMPLETE.json", "RESTORED-ISOLATED.json", "overload.json" }.Where(n => File.Exists(Path.Combine(state.Directory, n))).ToArray();
-        if (purpose is "Rollback" or "PruneVersions" && ProductDeploymentCatalog.Find(definition.Id)?.RequiresRestoreHandoff == true && markers.Contains("RESTORED-ISOLATED.json"))
-        {
-            var c = state.Envelope?.Effective ?? state.Seed;
-            using var snapshot = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = database, Mode = SqliteOpenMode.ReadOnly, Pooling = false }.ToString()); snapshot.Open();
-            if (ParcelRestoreEvidence.ConfirmationValid(state.Directory, () => ParcelRestoreEvidence.Require(state.Directory, c, RestoreMachineEvidence.For(c)),
-                (id, hash) => ParcelRepository.HasRestoreConfirmation(snapshot, id, hash)))
-                markers = markers.Where(n => n != "RESTORED-ISOLATED.json").ToArray();
-        }
         var allowed = purpose is "Repair" or "Uninstall" || inspection.ResponsibilitiesSettled && markers.Length == 0;
         var pruningBlocker = purpose == "PruneVersions" ? VersionPruningBlocker(state.Directory, state.Envelope) : null;
         if (pruningBlocker is not null) allowed = false;
@@ -49,7 +40,7 @@ public sealed partial class ParcelStartupMaintenance
             (pruningBlocker is null ? "" : "\n" + pruningBlocker), state.Hash, destination)
         {
             OperatorSummary = pruningBlocker ?? (!inspection.ResponsibilitiesSettled ?
-                    purpose == "Uninstall" ? "仍有未完成或结果未确认的请求。卸载只移除程序，原记录和责任保留，仍须按原记录核对。" : "仍有未完成或结果未确认的请求。请先按原记录处理，所有版本和数据保留。" :
+                    purpose == "Uninstall" ? "部分请求仍在处理或尚无回执。卸载只移除程序，仍需核实这些请求。" : "部分请求仍在处理或尚无回执，请先处理这些请求。" :
                     markers.Length > 0 ? "仍有恢复或存储保护状态，原记录保留；程序移除不会解除这些保护。" : "原记录检查完成，业务数据和身份保留。")
         };
     }

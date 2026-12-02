@@ -1,6 +1,6 @@
 # D盘开发与新站存储
 
-SM 新站默认程序 `D:\CainiaoSupplyStation`、数据 `D:\ProgramData\ImporterPc\data`；既有部署继续使用原登记路径，不因默认值调整迁移数据。默认目录不取代原权限预检，详见 [D-DRIVE-DEFAULTS-02](../archive/runtime/d-drive-defaults-02.md)。
+SM 新站默认程序 `D:\CainiaoSupplyStation`、数据 `D:\ProgramData\ImporterPc\data`；既有部署继续使用原登记路径，不因默认值调整迁移数据。默认目录不取代原权限预检，详见 [D-DRIVE-DEFAULTS-02](https://github.com/yuan2go/importer-pc/blob/a9eb0e808a80071bc7e097c46dac31fd5e23343e/docs/archive/runtime/d-drive-defaults-02.md)。
 
 D 盘安装预检和服务登记日志补修见 [D-DRIVE-INSTALL-01](d-drive-install-01.md)。受保护祖先下的缺失程序父目录可在授权后逐级创建；已有不受保护目录拒绝并指出位置，不自动放宽 ACL。数据预检包括 SYSTEM 服务访问条件。两组真实安装矩阵尚待 Windows 管理授权，不能据此宣布目标机安装通过；当前数据不自动迁移。
 

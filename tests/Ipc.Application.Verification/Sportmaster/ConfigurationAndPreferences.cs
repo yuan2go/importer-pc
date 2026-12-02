@@ -15,6 +15,11 @@ internal static class ConfigurationAndPreferences
         var flow = new Ipc.Application.Sportmaster.SportmasterFlow();
         Check(flow.Validate(config with { Topology = config.Topology! with { Readers = null! }, DeferredConnections = [config.Reader.DeviceId] }).Length > 0,
             "missing topology collection returns configuration errors before connection validation");
+        var historicalJson = System.Text.Json.Nodes.JsonNode.Parse(Wire.Encode(config))!.AsObject();
+        historicalJson["BackupSchedule"] = new System.Text.Json.Nodes.JsonObject { ["IntervalMinutes"] = 15, ["MaximumSets"] = 5 };
+        var historical = Wire.Decode<ParcelConfiguration>(historicalJson.ToJsonString());
+        Check(flow.Validate(historical).Length == 0 && Wire.Encode(historical.WithoutRetiredMetadata()) == Wire.Encode(config),
+            "retired backup metadata loads without affecting the station configuration");
 
         await using var h = new ManualSupplyHarness(workspace, root, deferred: false, mode: RunMode.Simulation);
         await h.StartAsync(); await ManagementModeFixture.Authorize(h.App);

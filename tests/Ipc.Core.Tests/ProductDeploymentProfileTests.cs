@@ -42,6 +42,20 @@ public sealed class ProductDeploymentProfileTests
     }
 
     [TestMethod]
+    public void HistoricalRestoreKeyIsReadWithoutRelaxingOtherRegistrationKeys()
+    {
+        var location = Location("sportmaster");
+        var legacy = System.Text.Json.Nodes.JsonNode.Parse(Wire.Encode(location))!.AsObject();
+        legacy["RestoreHandoffHash"] = new string('f', 64);
+        var read = Wire.Decode<DeploymentLocation>(legacy.ToJsonString());
+        Assert.AreEqual(location, read);
+        Assert.IsFalse(Wire.Encode(read).Contains("RestoreHandoffHash", StringComparison.Ordinal));
+
+        legacy["UnexpectedKey"] = true;
+        Assert.ThrowsExactly<System.Text.Json.JsonException>(() => Wire.Decode<DeploymentLocation>(legacy.ToJsonString()));
+    }
+
+    [TestMethod]
     [DataRow("unknown-product")]
     [DataRow("Sportmaster")]
     [DataRow("../sportmaster")]

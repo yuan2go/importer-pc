@@ -15,6 +15,26 @@ public sealed class FieldOperabilityTests : CoreRegression
     public Task CameraTelemetryUsesTheOwnedCaptureWorker() => RunSuite("--camera-telemetry");
 
     [TestMethod]
+    public void ConfirmedConfigurationRetainsTheHashOfRetiredBackupMetadata()
+    {
+        var current = Wire.Encode(Site("other"));
+        var retiredValue = Wire.Encode(new { Directory = @"D:\站点\private", IntervalMinutes = 1440, MaximumSets = 7 })
+            .Replace("\n", "\n  ", StringComparison.Ordinal);
+        var legacy = current.Insert(current.IndexOf("  \"StationCode\":", StringComparison.Ordinal),
+            $"  \"BackupSchedule\": {retiredValue},{Environment.NewLine}");
+        var confirmation = new ConfigurationEffectiveConfirmation("Seed", Wire.Hash(legacy), false, "Confirmed", []);
+        var configuration = Wire.Decode<ParcelConfiguration>(legacy);
+        Assert.AreEqual(legacy, Wire.Encode(configuration));
+        var envelope = Wire.Encode(new ConfigurationRevision<ParcelConfiguration>(1, configuration, null, "Effective", null, Confirmation: confirmation));
+        var read = ConfigurationRevisions<ParcelConfiguration>.ReadCurrentEnvelope(envelope);
+
+        Assert.AreEqual(legacy, Wire.Encode(read.Effective));
+        Assert.AreEqual(current, Wire.Encode(read.Effective.WithoutRetiredMetadata()));
+        Assert.ThrowsExactly<InvalidDataException>(() => ConfigurationRevisions<ParcelConfiguration>.ReadCurrentEnvelope(
+            envelope.Replace("\"IntervalMinutes\": 1440", "\"IntervalMinutes\": 1441", StringComparison.Ordinal)));
+    }
+
+    [TestMethod]
     public void StationTemplateRoundTripPreservesIdentitiesAndTechnicalOwnership()
     {
         var original = Site("original");

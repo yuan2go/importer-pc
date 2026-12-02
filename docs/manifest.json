@@ -887,9 +887,9 @@
     },
     {
       "path": "docs/runtime/commercial-productization-01-operations.md",
-      "sha256": "dcc6bafbcb3f18c71ea12da549aaa9548243fc845984bbb9c1d674d2da4b8e3a",
-      "size_bytes": 17183,
-      "git_blob": "835e6c2a0e12c9df86a4c85903e072078f78a8eb",
+      "sha256": "f79189649de0ec4fb2dfea5e87151808cd58708258d3d69e7a7a3bbaa89ae5ca",
+      "size_bytes": 14385,
+      "git_blob": "8949077cb5a589d912fc968b9676e42cd148fff8",
       "version": "OPS-ADMIN-LOGS-01",
       "status": "current_source_or_bounded_synthetic_evidence",
       "purpose": "Unified operator UI, software administrator authorization and original software log query/export; historical source preserved where marked",
@@ -961,9 +961,9 @@
       "purpose": "Integrated task delivery; historical evidence retains its explicit original source",
       "source": "WP-IPC-PARALLEL-TASK-RECONCILIATION-01 explicit user authorization",
       "storage_scope": "public_repository",
-      "sha256": "c8e96a4cc3c8c76ba81c3ab577fd3c3137bc232a7c8102f6a7c53aa685e3b694",
-      "size_bytes": 7646,
-      "git_blob": "c801a4cb9dda92fd3326a5ba6edb2d661342e8f0",
+      "sha256": "afc007e51176ca00e7fb7c3608405c97170856230be11eb5f1bccfd258c1264d",
+      "size_bytes": 7021,
+      "git_blob": "0f422ce0ae731433fe560a8f9f2107e27b96e13c",
       "previous_git_blob": "571a2451d5d881041fa20e101387fe32ab818389"
     },
     {
@@ -5055,9 +5055,9 @@
     },
     {
       "path": "docs/runtime/d-drive-storage-20261021.md",
-      "sha256": "f513e4d06c4a748a78c3d53d8b68e2154bee3909acb34fa93234c82b926f7be2",
-      "size_bytes": 2968,
-      "git_blob": "dc2b4d3093e981b3d51c7a18a2ff830279391b83",
+      "sha256": "8c77d56f3e2104213397ba760e257fc7b95dd641eed2230e60c358f76bfead5a",
+      "size_bytes": 2985,
+      "git_blob": "a2dc4c1882d39c955d57441efc83e944b9897fed",
       "version": "MANAGEMENT-MODE-01",
       "status": "current_source_or_separately_scoped_evidence",
       "purpose": "Password-only management mode, separate operator identity and mode authorization, protected single credential and legacy conversion; original business guards retained",
@@ -6310,9 +6310,9 @@
       "status": "current_source_or_synthetic_evidence",
       "purpose": "Integrated source and bounded verification",
       "source": "WP-IPC-STABILITY-INTEGRATION-02; original evidence retains its own SourceCommit",
-      "sha256": "603caf65e6aef84ca5b7ae1530a93a7c59149119493036d8a6f0df1c33a5c28d",
-      "size_bytes": 5368,
-      "git_blob": "6e8abf7ec667c1974bdf54ceb46a70f845331b2f",
+      "sha256": "5d4fa1a63a3c9033ec471e97a0e16fa4e5c950f320ea6dbb83c1f438af48ee7b",
+      "size_bytes": 5443,
+      "git_blob": "192d7731f4c429c42f68538e464807db11e73e94",
       "storage_scope": "public_repository"
     },
     {
@@ -6640,9 +6640,9 @@
       "status": "current_source_or_synthetic_evidence",
       "purpose": "Ordinary runtime identity and scoped installation lifecycle verification",
       "source": "WP-IPC-INSTALL-UPDATE-UNINSTALL-IDENTITY-01; original evidence retains its own SourceCommit",
-      "sha256": "4913d75e376437bcfecded6650237b8bd66a1fb385396feedbf63d31eae36a4b",
-      "size_bytes": 25135,
-      "git_blob": "a3164f9dbb7455bdfda8e87da6968b8e07d7529a",
+      "sha256": "a09bc8ae868ec70dab8b0b0b4d0782ad826a5848f0cf149980d1925c130ae13b",
+      "size_bytes": 26012,
+      "git_blob": "f4703aa3f9415f28bc0e7a52dc62186e866cceb3",
       "storage_scope": "public_repository"
     },
     {
@@ -10006,9 +10006,9 @@
       "status": "current_source_or_synthetic_evidence",
       "purpose": "Integrated source and bounded verification",
       "source": "WP-IPC-SM-SECONDARY-ENTRIES-32; original evidence retains its own SourceCommit",
-      "sha256": "9ee12837d52194b3550cf70c713e71797da8441cbc57f8db9e30e6f4bcd37c1a",
-      "size_bytes": 2614,
-      "git_blob": "49290c40129e7ccdddaa86ebe99a8de176bb1c6c",
+      "sha256": "570b5c74968a48a38ab0cc8ed305e350d763bf55ca87b399e0c22b07d97e987e",
+      "size_bytes": 2599,
+      "git_blob": "65931745460d7d45064afc515cb41ee494c55520",
       "storage_scope": "public_repository"
     },
     {
@@ -11535,9 +11535,9 @@
       "status": "current_source_or_synthetic_evidence",
       "purpose": "Integrated source and bounded verification",
       "source": "WP-IPC-SM-SECONDARY-ENTRIES-32; original evidence retains its own SourceCommit",
-      "sha256": "afa2c7a6be86732b44f7a079baa0fc023ddfc7b6fd7ffac131ef4dc9168fa0e4",
-      "size_bytes": 8758,
-      "git_blob": "3020150760fc5ed37e996db4ffd4d118d922f00e",
+      "sha256": "3ee341a584d7701e171a5266e0365bd59979d7e7c68221f0b2a11d5af03f8ba0",
+      "size_bytes": 9299,
+      "git_blob": "4bbbcbaaa9db505b587cb49fbd23ca6376291f7b",
       "storage_scope": "public_repository"
     },
     {
@@ -11689,9 +11689,9 @@
       "status": "current_source_or_synthetic_evidence",
       "purpose": "Integrated source and bounded verification",
       "source": "WP-IPC-SM-SECONDARY-ENTRIES-32; original evidence retains its own SourceCommit",
-      "sha256": "5e38fda5a3cc06ada039a626cd476d1c060e877f68cc1392d10681e753305f82",
-      "size_bytes": 7075,
-      "git_blob": "61c268bbd17223ee5a8742cae1b2226c60b54a8e",
+      "sha256": "8f6ae5f734e7d6e0d3e571a5fd1002137f76f58c78360bcc45826421079e8dfd",
+      "size_bytes": 8481,
+      "git_blob": "14c216e49249ff6e8db10154d226275baa0e0116",
       "storage_scope": "public_repository"
     },
     {
@@ -11733,9 +11733,9 @@
       "status": "current_source_or_synthetic_evidence",
       "purpose": "Integrated source and bounded verification",
       "source": "WP-IPC-SM-SECONDARY-ENTRIES-32; original evidence retains its own SourceCommit",
-      "sha256": "96f6792c76efe57bc7ca3b2506708ff842d82491bce222764e3f250b13cae880",
-      "size_bytes": 13155,
-      "git_blob": "8bdc19e0f2be50ae683650c71444a33e9ec5b6f4",
+      "sha256": "54d113ee76394d809960b308b2a1d23ce1100c90541c51796811d4d4a5f7aa8e",
+      "size_bytes": 13198,
+      "git_blob": "8e04aa060a3c3d7cdc81dd9ebe86a0b5e5c008bd",
       "storage_scope": "public_repository"
     },
     {
@@ -11777,9 +11777,9 @@
       "status": "current_source_or_synthetic_evidence",
       "purpose": "Integrated source and bounded verification",
       "source": "WP-IPC-SM-SECONDARY-ENTRIES-32; original evidence retains its own SourceCommit",
-      "sha256": "7e90f3b94d494f9197a7c8593d8848f03f1a54eb353c1f9785f775699261f592",
-      "size_bytes": 3948,
-      "git_blob": "77801b186ffe84e1e4fe0ae4a46798440ddb6434",
+      "sha256": "be131ae8ca7b83ba9ebe14892cc6b937a3c13851673bb9405b46e8ebbd521ca2",
+      "size_bytes": 4643,
+      "git_blob": "7a6514761f15b3dd36d842af4f7ee2f44c2fca40",
       "storage_scope": "public_repository"
     },
     {

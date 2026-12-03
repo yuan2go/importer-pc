@@ -1,3 +1,4 @@
+using System.IO;
 using Ipc.Presentation.Wpf;
 using System.ComponentModel;
 using System.Windows;
@@ -48,6 +49,29 @@ public partial class StationSettingsWindow : Window
     {
         if (e.PropertyName is null or nameof(model.Snapshot) or nameof(model.IsManagementMode) or nameof(model.ManagementStatus) or nameof(model.Fresh)) UpdateState();
     }
+    static string OperationsExecutable => Path.Combine(AppContext.BaseDirectory, InstallationIdentity.DesktopExecutable);
+
+    void OpenOperations_Click(object sender, RoutedEventArgs e)
+    {
+        if (!OwnsEditGrant) return;
+        var executable = OperationsExecutable;
+        if (!File.Exists(executable))
+        {
+            model.Message = UiText.Get("Settings.OperationsUnavailable");
+            UpdateState();
+            return;
+        }
+        try
+        {
+            OrdinaryRuntimeProcess.LaunchForCurrentUser(executable, [InstallationIdentity.OperationsArgument], AppContext.BaseDirectory);
+            model.Message = "";
+        }
+        catch (Exception error) when (error is IOException or Win32Exception or UnauthorizedAccessException)
+        {
+            model.Message = UiText.Format("Settings.OperationsLaunchFailed", error.Message);
+        }
+    }
+
     bool OwnsEditGrant => ReferenceEquals(EditorHost.Content, editor) && session is not null && model.IsManagementMode && model.ManagementStatus.SessionId == session;
 
     void UpdateState()
@@ -58,6 +82,7 @@ public partial class StationSettingsWindow : Window
         ReadOnlyBody.Visibility = granted ? Visibility.Collapsed : Visibility.Visible;
         EditSettings.Visibility = granted ? Visibility.Collapsed : Visibility.Visible;
         RenewAuthorization.Visibility = granted ? Visibility.Visible : Visibility.Collapsed;
+        OpenOperations.Visibility = granted && File.Exists(OperationsExecutable) ? Visibility.Visible : Visibility.Collapsed;
         EditActions.Visibility = SettingsDraft.Visibility = granted ? Visibility.Visible : Visibility.Collapsed;
         ReturnToWorkstation.Content = granted ? UiText.Get("Settings.DisplayWork") : UiText.Get("Settings.ReturnWork");
         ReturnToWorkstation.ToolTip = granted ? UiText.Get("Settings.HideDraft") : UiText.Get("Settings.HideAndReturn");

@@ -876,7 +876,7 @@
 Нажмите «Сканировать».</sys:String>
   <sys:String x:Key="Debug.ManualRequest" xml:space="preserve">Этот запрос введён вручную.</sys:String>
   <sys:String x:Key="Debug.ReconcileFirst" xml:space="preserve">Перед сменой камеры проверьте результат диагностики текущего поста.</sys:String>
-  <sys:String x:Key="Ops.EnterDebug" xml:space="preserve">Запустить диагностику</sys:String>
+  <sys:String x:Key="Ops.EnterDebug" xml:space="preserve">Начать проверку сканирования станции</sys:String>
   <sys:String x:Key="Ops.LeaveDebug" xml:space="preserve">Завершить диагностику и возобновить</sys:String>
   <sys:String x:Key="Ops.DebugRecords" xml:space="preserve">Записи диагностики</sys:String>
   <sys:String x:Key="Ops.ConnectionDiagnostics" xml:space="preserve">Диагностика связи</sys:String>
@@ -1711,7 +1711,7 @@
   <sys:String x:Key="HistoryState.PlcRejected" xml:space="preserve">Отклонено контроллером</sys:String>
   <sys:String x:Key="HistoryState.PhysicalCompleted" xml:space="preserve">Завершение операции подтверждено</sys:String>
   <sys:String x:Key="History.BarcodePlaceholder" xml:space="preserve">Считайте или введите код</sys:String>
-  <sys:String x:Key="History.ShowFilters" xml:space="preserve">Ещё фильтры</sys:String>
+  <sys:String x:Key="History.ShowFilters" xml:space="preserve">Расширенные фильтры</sys:String>
   <sys:String x:Key="History.HideFilters" xml:space="preserve">Свернуть фильтры</sys:String>
   <sys:String x:Key="History.FilterUnknown" xml:space="preserve">Ячейки без подтверждения</sys:String>
   <sys:String x:Key="History.QueryUnknown" xml:space="preserve">Поиск заданий без подтверждённой ячейки</sys:String>
@@ -2153,4 +2153,14 @@
   <sys:String x:Key="Work.HidePace" xml:space="preserve">Скрыть производительность</sys:String>
   <sys:String x:Key="Work.HidePaceUserHelp" xml:space="preserve">Меняет отображение для текущего пользователя Windows.</sys:String>
   <sys:String x:Key="Work.CopyableTaskIdentifier" xml:space="preserve">Идентификатор операции доступен для копирования.</sys:String>
+  <sys:String x:Key="Settings.OpenOperations" xml:space="preserve">Открыть обслуживание станции</sys:String>
+  <sys:String x:Key="Settings.OperationsUnavailable" xml:space="preserve">Средство обслуживания не найдено. Проверьте каталог установки.</sys:String>
+  <sys:String x:Key="Settings.OperationsLaunchFailed" xml:space="preserve">Не удалось открыть обслуживание станции: {0}</sys:String>
+  <sys:String x:Key="Ops.DebugConnections" xml:space="preserve">Подключение и диагностика</sys:String>
+  <sys:String x:Key="Ops.DebugCameras" xml:space="preserve">Камеры и калибровка лотка</sys:String>
+  <sys:String x:Key="Ops.DebugScanner" xml:space="preserve">Проверка сканирования и RCS</sys:String>
+  <sys:String x:Key="Ops.DebugScannerHelp" xml:space="preserve">Проверка сканирования и RCS станции приостанавливает подачу. Просмотр камер и калибровка отключённой позиции позволяют второй позиции продолжать работу.</sys:String>
+  <sys:String x:Key="Ops.DebugPendingItems" xml:space="preserve">На проверке: {0}</sys:String>
+  <sys:String x:Key="Ops.ReviewLaneStopped" xml:space="preserve">Позиция отключена. Проверьте запрос.</sys:String>
+  <sys:String x:Key="Ops.ReviewLaneRunning" xml:space="preserve">Позиция работает. Сначала отключите её на станции.</sys:String>
 </ResourceDictionary>

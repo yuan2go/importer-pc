@@ -31,6 +31,7 @@ public partial class OperationsWindow : Window
     int offset;
     bool canClose, closing;
     long observedTicks;
+    readonly List<string> installationNotices = [];
     OperationsOverview? current;
     sealed record Area(string Directory, string Label);
     sealed record PositionCard(string Title, string Status, bool AllowsSupply,
@@ -62,9 +63,6 @@ public partial class OperationsWindow : Window
             OnlineLogs.Visibility = Visibility.Collapsed;
             OfflineLogs.Visibility = Visibility.Visible;
         };
-        var location = installation.Location;
-        var source = string.IsNullOrWhiteSpace(location.SourceCommit) ? UiText.Get("Ops.SourceUnrecorded") : location.SourceCommit;
-        InstallationText.Text = UiText.Format("Ops.BuildDetails", VersionText.Text, source, location.DataRoot, location.ConfigurationDirectory);
         ConnectionDetails.Text = UiText.Get("Ops.CheckConnection");
         ShowDeviceCards(null, DateTimeOffset.UtcNow);
         LogAreas.SelectionChanged += FiltersChanged; TimeRange.SelectionChanged += FiltersChanged; Level.SelectionChanged += FiltersChanged;
@@ -87,9 +85,9 @@ public partial class OperationsWindow : Window
         Closing += ClosingWindow;
         var hostResources = System.Windows.Application.Current?.Resources ?? Resources;
         var theme = new WorkstationThemeBinding(installation.Location.ApplicationId, hostResources, Dispatcher,
-            message => { Trace.TraceWarning(message); InstallationText.Text += "\n" + message; });
+            ReportInstallationNotice);
         var language = new WorkstationLanguageBinding(installation.Location.ApplicationId, hostResources, Dispatcher,
-            message => { Trace.TraceWarning(message); InstallationText.Text += "\n" + message; }, watchOtherProcesses: true);
+            ReportInstallationNotice, watchOtherProcesses: true);
         PropertyChangedEventManager.AddHandler(UiText.Current, LanguageUpdated, "Item[]");
         LanguageUpdated(this, new("Item[]"));
         Closed += (_, _) =>
@@ -101,9 +99,28 @@ public partial class OperationsWindow : Window
 
     void LanguageUpdated(object? sender, PropertyChangedEventArgs args)
     {
-        VersionText.Text = UiText.Format("Ops.Version", "1.0.0");
+        RenderInstallation();
         if (current is { } overview) ShowOverview(overview);
         else ShowDeviceCards(null, DateTimeOffset.UtcNow);
+    }
+
+    void ReportInstallationNotice(string message)
+    {
+        Trace.TraceWarning(message);
+        installationNotices.Add(message);
+        RenderInstallation();
+    }
+
+    void RenderInstallation()
+    {
+        var location = installation.Location;
+        var version = string.IsNullOrWhiteSpace(installation.BusinessVersion)
+            ? typeof(OperationsWindow).Assembly.GetName().Version?.ToString(3) ?? "—"
+            : installation.BusinessVersion;
+        var source = string.IsNullOrWhiteSpace(location.SourceCommit) ? UiText.Get("Ops.SourceUnrecorded") : location.SourceCommit;
+        VersionText.Text = UiText.Format("Ops.Version", version);
+        InstallationText.Text = UiText.Format("Ops.BuildDetails", VersionText.Text, source, location.DataRoot, location.ConfigurationDirectory);
+        if (installationNotices.Count > 0) InstallationText.Text += "\n" + string.Join("\n", installationNotices);
     }
 
     void AttachWorkspace(ContentControl host, string page)

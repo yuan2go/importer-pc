@@ -876,7 +876,7 @@
 点击“触发扫码”开始读取。</sys:String>
   <sys:String x:Key="Debug.ManualRequest" xml:space="preserve">本次为手工输入请求。</sys:String>
   <sys:String x:Key="Debug.ReconcileFirst" xml:space="preserve">请先查看当前工位的调试结果，再切换相机。</sys:String>
-  <sys:String x:Key="Ops.EnterDebug" xml:space="preserve">进入设备调试</sys:String>
+  <sys:String x:Key="Ops.EnterDebug" xml:space="preserve">进入整站扫码联调</sys:String>
   <sys:String x:Key="Ops.LeaveDebug" xml:space="preserve">结束调试并恢复</sys:String>
   <sys:String x:Key="Ops.DebugRecords" xml:space="preserve">调试记录</sys:String>
   <sys:String x:Key="Ops.ConnectionDiagnostics" xml:space="preserve">查看连接诊断</sys:String>
@@ -1711,7 +1711,7 @@
   <sys:String x:Key="HistoryState.PlcRejected" xml:space="preserve">控制器明确拒绝</sys:String>
   <sys:String x:Key="HistoryState.PhysicalCompleted" xml:space="preserve">已报告物理完成</sys:String>
   <sys:String x:Key="History.BarcodePlaceholder" xml:space="preserve">扫码或输入完整条码</sys:String>
-  <sys:String x:Key="History.ShowFilters" xml:space="preserve">更多筛选</sys:String>
+  <sys:String x:Key="History.ShowFilters" xml:space="preserve">高级筛选</sys:String>
   <sys:String x:Key="History.HideFilters" xml:space="preserve">收起筛选</sys:String>
   <sys:String x:Key="History.FilterUnknown" xml:space="preserve">筛选格口未确认</sys:String>
   <sys:String x:Key="History.QueryUnknown" xml:space="preserve">查询格口未确认作业</sys:String>
@@ -2153,4 +2153,14 @@
   <sys:String x:Key="Work.HidePace" xml:space="preserve">隐藏作业效率</sys:String>
   <sys:String x:Key="Work.HidePaceUserHelp" xml:space="preserve">只改变当前 Windows 用户的显示偏好。</sys:String>
   <sys:String x:Key="Work.CopyableTaskIdentifier" xml:space="preserve">只读作业标识，可选择复制</sys:String>
+  <sys:String x:Key="Settings.OpenOperations" xml:space="preserve">打开供包运维工具</sys:String>
+  <sys:String x:Key="Settings.OperationsUnavailable" xml:space="preserve">找不到本机运维程序，请检查安装目录。</sys:String>
+  <sys:String x:Key="Settings.OperationsLaunchFailed" xml:space="preserve">无法打开供包运维工具：{0}</sys:String>
+  <sys:String x:Key="Ops.DebugConnections" xml:space="preserve">连接与诊断</sys:String>
+  <sys:String x:Key="Ops.DebugCameras" xml:space="preserve">相机画面与空盘校准</sys:String>
+  <sys:String x:Key="Ops.DebugScanner" xml:space="preserve">扫码与 RCS 联调</sys:String>
+  <sys:String x:Key="Ops.DebugScannerHelp" xml:space="preserve">进入整站扫码联调会暂停供包，可测试扫码和 RCS。查看相机画面或校准已停用工位时，另一工位可继续供包。</sys:String>
+  <sys:String x:Key="Ops.DebugPendingItems" xml:space="preserve">{0} 件待核对</sys:String>
+  <sys:String x:Key="Ops.ReviewLaneStopped" xml:space="preserve">工位已停用，可以核对请求。</sys:String>
+  <sys:String x:Key="Ops.ReviewLaneRunning" xml:space="preserve">工位仍在运行，请先在工作站停用。</sys:String>
 </ResourceDictionary>

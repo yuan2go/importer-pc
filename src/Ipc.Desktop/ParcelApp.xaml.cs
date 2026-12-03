@@ -221,12 +221,19 @@ public partial class App : System.Windows.Application
             crashDiagnostics.SetContext(initial.RuntimeId.ToString(), string.Join(",", initial.Devices?.Select(d => d.DeviceId + ":" + d.Epoch) ?? []), initial.State);
             try
             {
-                if (DeploymentProfile.SupportsStandaloneOperationsTool &&
-                    DeploymentMedia.ReadInstalled(AppContext.BaseDirectory, ApplicationId, requireReady: false) is { } currentInstallation &&
-                    Path.GetFullPath(launch.DataRoot).Equals(Path.GetFullPath(currentInstallation.DataRoot), StringComparison.OrdinalIgnoreCase) &&
-                    Path.GetFullPath(launch.ConfigurationDirectory).Equals(Path.GetFullPath(currentInstallation.ConfigurationDirectory), StringComparison.OrdinalIgnoreCase))
-                    operations = new(ApplicationId, Ipc.Operations.OperationsInstallation.Load(AppContext.BaseDirectory, ApplicationId),
-                        (IParcelPresentationSource)application, initial, application);
+                if (DeploymentProfile.SupportsStandaloneOperationsTool)
+                {
+                    var installation = await Task.Run(() =>
+                    {
+                        if (DeploymentMedia.ReadInstalled(AppContext.BaseDirectory, ApplicationId, requireReady: false) is not { } installed ||
+                            !Path.GetFullPath(launch.DataRoot).Equals(Path.GetFullPath(installed.DataRoot), StringComparison.OrdinalIgnoreCase) ||
+                            !Path.GetFullPath(launch.ConfigurationDirectory).Equals(Path.GetFullPath(installed.ConfigurationDirectory), StringComparison.OrdinalIgnoreCase))
+                            return null;
+                        return Ipc.Operations.OperationsInstallation.Load(AppContext.BaseDirectory, ApplicationId);
+                    });
+                    if (installation is not null)
+                        operations = new(ApplicationId, installation, (IParcelPresentationSource)application, initial, application);
+                }
             }
             catch (Exception error) { crashDiagnostics.Report("Operations.ReadOnlyEndpointUnavailable", error); }
             var effective = initial.Configuration.Effective;

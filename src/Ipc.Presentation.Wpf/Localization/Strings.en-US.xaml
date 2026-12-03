@@ -876,7 +876,7 @@ Action incomplete: </sys:String>
 Select Scan to start.</sys:String>
   <sys:String x:Key="Debug.ManualRequest" xml:space="preserve">This request uses manual input.</sys:String>
   <sys:String x:Key="Debug.ReconcileFirst" xml:space="preserve">Check the debug result for the current station before switching cameras.</sys:String>
-  <sys:String x:Key="Ops.EnterDebug" xml:space="preserve">Start Device Diagnostics</sys:String>
+  <sys:String x:Key="Ops.EnterDebug" xml:space="preserve">Start Station-wide Scan Tests</sys:String>
   <sys:String x:Key="Ops.LeaveDebug" xml:space="preserve">End diagnostics and resume</sys:String>
   <sys:String x:Key="Ops.DebugRecords" xml:space="preserve">Diagnostics records</sys:String>
   <sys:String x:Key="Ops.ConnectionDiagnostics" xml:space="preserve">Connection diagnostics</sys:String>
@@ -1711,7 +1711,7 @@ Startup configuration · {3}</sys:String>
   <sys:String x:Key="HistoryState.PlcRejected" xml:space="preserve">Rejected by controller</sys:String>
   <sys:String x:Key="HistoryState.PhysicalCompleted" xml:space="preserve">Physical completion reported</sys:String>
   <sys:String x:Key="History.BarcodePlaceholder" xml:space="preserve">Scan or enter the full barcode</sys:String>
-  <sys:String x:Key="History.ShowFilters" xml:space="preserve">More filters</sys:String>
+  <sys:String x:Key="History.ShowFilters" xml:space="preserve">Advanced filters</sys:String>
   <sys:String x:Key="History.HideFilters" xml:space="preserve">Fewer filters</sys:String>
   <sys:String x:Key="History.FilterUnknown" xml:space="preserve">Filter unconfirmed chutes</sys:String>
   <sys:String x:Key="History.QueryUnknown" xml:space="preserve">Find jobs with unconfirmed chutes</sys:String>
@@ -2153,4 +2153,14 @@ Current check:
   <sys:String x:Key="Work.HidePace" xml:space="preserve">Hide throughput</sys:String>
   <sys:String x:Key="Work.HidePaceUserHelp" xml:space="preserve">Changes the display for this Windows user.</sys:String>
   <sys:String x:Key="Work.CopyableTaskIdentifier" xml:space="preserve">Read-only work ID. Select to copy.</sys:String>
+  <sys:String x:Key="Settings.OpenOperations" xml:space="preserve">Open Station Operations</sys:String>
+  <sys:String x:Key="Settings.OperationsUnavailable" xml:space="preserve">The operations tool is missing. Check the installation directory.</sys:String>
+  <sys:String x:Key="Settings.OperationsLaunchFailed" xml:space="preserve">Could not open Station Operations: {0}</sys:String>
+  <sys:String x:Key="Ops.DebugConnections" xml:space="preserve">Connections and Diagnostics</sys:String>
+  <sys:String x:Key="Ops.DebugCameras" xml:space="preserve">Camera View and Tray Calibration</sys:String>
+  <sys:String x:Key="Ops.DebugScanner" xml:space="preserve">Scanning and RCS Tests</sys:String>
+  <sys:String x:Key="Ops.DebugScannerHelp" xml:space="preserve">Starting station-wide testing pauses supply so you can scan and test RCS. You can view cameras or calibrate a disabled lane while the other lane keeps working.</sys:String>
+  <sys:String x:Key="Ops.DebugPendingItems" xml:space="preserve">{0} to review</sys:String>
+  <sys:String x:Key="Ops.ReviewLaneStopped" xml:space="preserve">Lane disabled. Review the request.</sys:String>
+  <sys:String x:Key="Ops.ReviewLaneRunning" xml:space="preserve">Lane active. Disable it at the workstation first.</sys:String>
 </ResourceDictionary>

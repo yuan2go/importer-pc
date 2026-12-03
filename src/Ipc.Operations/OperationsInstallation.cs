@@ -10,6 +10,7 @@ public sealed class OperationsInstallation
 {
     public DeploymentLocation Location { get; }
     public string Identity { get; }
+    public string? BusinessVersion { get; private set; }
     public string PipeName => "ImporterPc.Operations.v1." + Identity[..32];
     readonly string executable;
     readonly Action verifyCurrent;
@@ -67,6 +68,8 @@ public sealed class OperationsInstallation
             if (!files.TryGetProperty("desktop/" + name, out var hash) || Wire.FileHash(file) != hash.GetString())
                 throw new InvalidDataException("运维程序与当前安装清单不一致。");
         }
+        var release = Wire.Decode<ApplicationRelease>(File.ReadAllText(Path.Combine(desktop, "application-release.json")));
+        installation.BusinessVersion = release.BusinessVersion;
         return installation;
     }
 

@@ -32,7 +32,7 @@ public partial class ToteStationLaneControl : UserControl
         LastScanText.Text = UiText.Format("Tote.LastScan", lane.Input is null ? "—" : lane.ScanTime);
         var blocked = !vm.Fresh ? UiText.Get("Work.StateExpired")
             : !lane.SupplyEnabled || !lane.SupplyConfigured ? lane.SupplyNotice
-            : vm.RcsEndpointInUse ? UiText.Get("Work.RcsInUse")
+            : vm.RcsEndpointInUse ? ""
             : vm.Snapshot?.Paused == true ? UiText.Get("Work.InductionPaused")
             : vm.RcsState is not (SupplyStationViewModel.RcsConnectionState.Online or SupplyStationViewModel.RcsConnectionState.Simulation) ? vm.RcsServiceStatus
             : position?.Arrival is not { Confirmed: true } ? UiText.Get("Tote.AgvBlocked")

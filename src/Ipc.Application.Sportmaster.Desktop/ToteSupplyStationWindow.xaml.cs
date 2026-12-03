@@ -15,6 +15,15 @@ public partial class ToteSupplyStationWindow : UserControl
     readonly IToteSessionController tote;
     readonly ToteStationLaneControl leftLane, rightLane;
     string? noticeKey;
+    bool editingContainer, userSelectedLaneWithoutTote, updatingInputs;
+    bool discardPlanScan;
+    int? lastPlanCharacter;
+    int fastPlanGaps;
+
+    internal bool ContainerLocked => tote.ContainerCode.Length != 0 && !editingContainer;
+    internal bool MatchesContainer(string code) => tote.ContainerCode.Length != 0 &&
+        string.Equals(tote.ContainerCode, code.Trim(), StringComparison.OrdinalIgnoreCase);
+    bool ContainerHasScans => tote.LeftHistory.Count != 0 || tote.RightHistory.Count != 0;
 
     internal SupplyStationPosition Left { get; }
     internal SupplyStationPosition Right { get; }
@@ -32,17 +41,46 @@ public partial class ToteSupplyStationWindow : UserControl
         Grid.SetColumn(Right, 1);
         Lanes.Children.Add(Left);
         Lanes.Children.Add(Right);
-        ContainerInput.Text = tote.ContainerCode;
-        PlanInput.Text = tote.PlannedCount?.ToString(CultureInfo.InvariantCulture) ?? "";
-        ContainerInput.LostKeyboardFocus += (_, _) => CommitInputs();
-        PlanInput.LostKeyboardFocus += (_, _) => CommitInputs();
+        RestoreInputs();
+        ContainerInput.LostKeyboardFocus += (_, args) =>
+        {
+            if (updatingInputs || ContainerLocked) return;
+            if (!editingContainer) CommitInputs();
+            else if (!ReferenceEquals(args.NewFocus, PlanInput)) RestoreInputs();
+        };
+        PlanInput.LostKeyboardFocus += (_, args) =>
+        {
+            lastPlanCharacter = null; fastPlanGaps = 0;
+            if (updatingInputs || discardPlanScan || ReferenceEquals(args.NewFocus, ContainerInput)) return;
+            if (editingContainer) RestoreInputs();
+            else CommitInputs();
+        };
         DataObject.AddPastingHandler(ContainerInput, (_, args) =>
         {
-            if (args.SourceDataObject.GetData(DataFormats.UnicodeText) is string text && !text.Any(char.IsControl)) return;
+            var text = args.SourceDataObject.GetData(DataFormats.UnicodeText) as string;
+            if (text is not null && !text.Any(char.IsControl) &&
+                ContainerInput.Text.Length - ContainerInput.SelectionLength + text.Length <= ContainerInput.MaxLength) return;
             args.CancelCommand();
-            ShowNotice("Tote.InvalidCode");
+            RejectInputs("Tote.InvalidCode");
         });
-        ContainerInput.PreviewTextInput += (_, args) => args.Handled = args.Text.Any(char.IsControl);
+        ContainerInput.PreviewTextInput += (_, args) =>
+        {
+            if (!args.Text.Any(char.IsControl) &&
+                ContainerInput.Text.Length - ContainerInput.SelectionLength + args.Text.Length <= ContainerInput.MaxLength) return;
+            args.Handled = true;
+            RejectInputs("Tote.InvalidCode");
+        };
+        PlanInput.PreviewTextInput += (_, args) =>
+        {
+            if (AcceptPlanInput(args.Text, host.TakeBarcodeKeyTimestamp())) return;
+            args.Handled = true;
+        };
+        DataObject.AddPastingHandler(PlanInput, (_, args) =>
+        {
+            var text = args.SourceDataObject.GetData(DataFormats.UnicodeText) as string;
+            if (AcceptPlanInput(text ?? "", null)) return;
+            args.CancelCommand();
+        });
         Loaded += (_, _) => Refresh();
     }
 
@@ -50,9 +88,7 @@ public partial class ToteSupplyStationWindow : UserControl
     {
         if (host.ViewModel is { Fresh: true, Snapshot: { } snapshot }) tote.Observe(snapshot.Operations);
         if (!IsVisible) return;
-        var now = DateTimeOffset.Now;
-        ClockText.Text = now.ToString("HH:mm:ss", CultureInfo.InvariantCulture);
-        ClockText.ToolTip = now.ToString("yyyy-MM-dd HH:mm:ss zzz", CultureInfo.InvariantCulture);
+        UpdateContainerEditor();
         var assigned = tote.DispatchedCount;
         var plan = tote.PlannedCount;
         CountText.Text = plan is { } target ? UiText.Format("Tote.Progress", assigned, target) : UiText.Format("Tote.AssignedCount", assigned);
@@ -64,22 +100,119 @@ public partial class ToteSupplyStationWindow : UserControl
         rightLane.Refresh(tote.RightHistory);
     }
 
-    bool CommitInputs()
+    internal void FocusPreferredInput()
     {
-        var plan = PlanInput.Text.Trim();
+        if (editingContainer || tote.ContainerCode.Length == 0 && !userSelectedLaneWithoutTote)
+            ContainerInput.Focus();
+        else host.FocusToteLane();
+    }
+
+    internal void ChooseLane()
+    {
+        discardPlanScan = false;
+        if (tote.ContainerCode.Length == 0) userSelectedLaneWithoutTote = true;
+    }
+
+    internal bool DiscardPlanText => discardPlanScan;
+    internal bool EditorHasFocus => ContainerInput.IsKeyboardFocused || PlanInput.IsKeyboardFocused;
+
+    internal bool ConsumePlanEnd(Key key)
+    {
+        if (!discardPlanScan || key is not (Key.Enter or Key.Escape)) return false;
+        discardPlanScan = false;
+        return true;
+    }
+
+    internal bool EditActiveContainer()
+    {
+        if (!ContainerLocked) return false;
+        if (ContainerHasScans) { ShowNotice("Tote.FinishBeforeChanging"); return true; }
+        if (PlanInput.IsKeyboardFocused && !CommitInputs()) return true;
+        editingContainer = true;
+        UpdateContainerEditor();
+        ContainerInput.Focus();
+        ContainerInput.SelectAll();
+        return true;
+    }
+
+    void EditContainer_Click(object sender, RoutedEventArgs args) => EditActiveContainer();
+
+    void UpdateContainerEditor()
+    {
+        var locked = ContainerLocked;
+        ContainerInput.IsReadOnly = locked;
+        ContainerInput.IsTabStop = ContainerInput.Focusable = !locked;
+        if (locked) ContainerInput.SetResourceReference(BackgroundProperty, "Soft");
+        else ContainerInput.ClearValue(BackgroundProperty);
+        EditContainer.Visibility = locked ? Visibility.Visible : Visibility.Collapsed;
+        EditContainer.IsEnabled = !ContainerHasScans;
+        EditContainer.SetResourceReference(ToolTipProperty, ContainerHasScans ? "Tote.FinishBeforeChanging" : "Tote.EditContainerHelp");
+    }
+
+    void RestoreInputs()
+    {
+        updatingInputs = true;
+        try
+        {
+            ContainerInput.Text = tote.ContainerCode;
+            PlanInput.Text = tote.PlannedCount?.ToString(CultureInfo.InvariantCulture) ?? "";
+            editingContainer = false;
+            lastPlanCharacter = null; fastPlanGaps = 0;
+            UpdateContainerEditor();
+        }
+        finally { updatingInputs = false; }
+    }
+
+    bool RejectInputs(string key)
+    {
+        ShowNotice(key);
+        RestoreInputs();
+        return false;
+    }
+
+    internal bool AcceptPlanInput(string text, int? timestamp)
+    {
+        if (text.Length == 0 || text.Any(c => c is < '0' or > '9'))
+        {
+            RejectInputs("Tote.InvalidPlan");
+            return false;
+        }
+        if (timestamp is { } at && text.Length == 1)
+        {
+            fastPlanGaps = lastPlanCharacter is { } previous && unchecked((uint)(at - previous)) <= 35
+                ? fastPlanGaps + 1 : 0;
+            lastPlanCharacter = at;
+        }
+        else { lastPlanCharacter = null; fastPlanGaps = 0; }
+        if (fastPlanGaps < 4 && PlanInput.Text.Length - PlanInput.SelectionLength + text.Length <= PlanInput.MaxLength) return true;
+
+        // Keep discarding the burst after moving focus, through its terminating Enter.
+        // An explicit lane choice is also a safe delimiter for scanners without Enter.
+        discardPlanScan = true;
+        RejectInputs("Tote.PlanScanDiscarded");
+        host.FocusToteLane();
+        return false;
+    }
+
+    internal bool CommitInputs()
+    {
+        var plan = PlanInput.Text;
         int? count = null;
         if (plan.Length != 0)
         {
-            if (!int.TryParse(plan, NumberStyles.None, CultureInfo.InvariantCulture, out var value) || value <= 0)
-            {
-                ShowNotice("Tote.InvalidPlan"); return false;
-            }
+            if (plan.Length > 4 || plan.Any(c => c is < '0' or > '9') ||
+                !int.TryParse(plan, NumberStyles.None, CultureInfo.InvariantCulture, out var value) || value is < 1 or > 9999)
+                return RejectInputs("Tote.InvalidPlan");
             count = value;
         }
-        try { tote.ContainerCode = ContainerInput.Text.Trim(); }
-        catch (ArgumentException) { ShowNotice("Tote.InvalidCode"); return false; }
-        catch (InvalidOperationException) { ShowNotice("Tote.FinishBeforeChanging"); return false; }
+        var code = ContainerInput.Text.Trim();
+        if (ContainerLocked && code != tote.ContainerCode)
+            return RejectInputs(ContainerHasScans ? "Tote.FinishBeforeChanging" : "Tote.ContainerLocked");
+        try { tote.ContainerCode = code; }
+        catch (ArgumentException) { return RejectInputs("Tote.InvalidCode"); }
+        catch (InvalidOperationException) { return RejectInputs("Tote.FinishBeforeChanging"); }
         tote.PlannedCount = count;
+        RestoreInputs();
         ShowNotice(null);
         Refresh();
         return true;
@@ -93,9 +226,23 @@ public partial class ToteSupplyStationWindow : UserControl
 
     void ToteInput_KeyDown(object sender, KeyEventArgs args)
     {
+        if (args.Key == Key.Tab && Keyboard.Modifiers == ModifierKeys.None && sender == ContainerInput && !ContainerLocked)
+        {
+            args.Handled = true;
+            PlanInput.Focus();
+            return;
+        }
+        if (args.Key == Key.Escape)
+        {
+            args.Handled = true;
+            RestoreInputs();
+            ShowNotice(null);
+            host.FocusToteLane();
+            return;
+        }
         if (args.Key != Key.Enter) return;
         args.Handled = true;
-        if (CommitInputs()) host.FocusToteLane();
+        if (!args.IsRepeat && CommitInputs()) host.FocusToteLane();
     }
 
     void EndSupply_Click(object sender, RoutedEventArgs args)
@@ -114,18 +261,13 @@ public partial class ToteSupplyStationWindow : UserControl
             ShowNotice("Tote.EndFailed");
             return;
         }
-        ContainerInput.Text = "";
-        PlanInput.Text = "";
+        userSelectedLaneWithoutTote = false;
+        discardPlanScan = false;
+        RestoreInputs();
         leftLane.ResetHistory();
         rightLane.ResetHistory();
         ShowNotice("Tote.Ended");
         Refresh();
-        host.FocusToteLane();
+        FocusPreferredInput();
     }
-
-    async void CheckRcs_Click(object sender, RoutedEventArgs args) => await host.CheckRcsConnectionAsync();
-    void Settings_Click(object sender, RoutedEventArgs args) => host.OpenStationSettings();
-    void MinimizeFullScreen_Click(object sender, RoutedEventArgs args) => host.WindowState = WindowState.Minimized;
-    void ExitFullScreen_Click(object sender, RoutedEventArgs args) => host.Close();
-    void History_Click(object sender, RoutedEventArgs args) => host.OpenToteHistory();
 }

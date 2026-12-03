@@ -51,12 +51,6 @@
   <Border x:Name="ClassicHeader" Grid.Column="1" Padding="0" Height="56" Margin="16,12,16,0">
    <Border.Style>
     <Style TargetType="Border" BasedOn="{StaticResource WorkstationCard}">
-     <Style.Triggers>
-      <MultiDataTrigger><MultiDataTrigger.Conditions>
-       <Condition Binding="{Binding SelectedPage}" Value="history"/>
-       <Condition Binding="{Binding Path=(parameters:WindowOpeningPreference.IsFullScreen), RelativeSource={RelativeSource AncestorType=Window}}" Value="False"/>
-      </MultiDataTrigger.Conditions><Setter Property="Visibility" Value="Collapsed"/></MultiDataTrigger>
-     </Style.Triggers>
     </Style>
    </Border.Style>
    <DockPanel>
@@ -156,7 +150,11 @@
           <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding IsSettingsWorkspace}" Value="True"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></TextBlock.Style>
          </TextBlock>
          <Border DockPanel.Dock="Left" Visibility="{Binding StationAlertVisibility}" Height="18" Width="1" Background="{DynamicResource Line}" Margin="0,0,12,0"/>
-         <TextBlock AutomationProperties.AutomationId="Workstation.ActiveBlockingReasons" x:Name="ActiveBlockingReasons" Text="{Binding OperatorNotice}" ToolTip="{Binding OperatorNotice}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" FontSize="{x:Static type:UiTypography.Label}" Foreground="{DynamicResource Muted}" VerticalAlignment="Center" AutomationProperties.Name="{DynamicResource Work.StatusDescription}"/>
+         <StackPanel VerticalAlignment="Center">
+          <TextBlock AutomationProperties.AutomationId="Workstation.ActiveBlockingReasons" x:Name="ActiveBlockingReasons" Text="{Binding OperatorNotice}" ToolTip="{Binding OperatorNotice}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" FontSize="{x:Static type:UiTypography.Label}" Foreground="{DynamicResource Muted}" AutomationProperties.Name="{DynamicResource Work.StatusDescription}"/>
+          <TextBlock AutomationProperties.AutomationId="Workstation.RcsInUseNotice" Text="{Binding RcsStatusHelp}" ToolTip="{Binding RcsStatusHelp}"
+                     Visibility="{Binding RcsEndpointInUseVisibility}" TextWrapping="Wrap" FontSize="{x:Static type:UiTypography.Label}" Foreground="{DynamicResource OperatorDanger}"/>
+         </StackPanel>
         </DockPanel>
        </ScrollViewer>
        <Button AutomationProperties.AutomationId="Workstation.CompactActivationAction" x:Name="CompactActivationAction" Grid.Column="1" Content="{Binding ConfigurationActivationCompactText}" Click="ProductRestart_Click" IsEnabled="{Binding CanOpenConfigurationActivation}" MinHeight="44" Margin="12,0,0,0" VerticalAlignment="Center" ToolTip="{Binding ConfigurationActivationOutcome}">

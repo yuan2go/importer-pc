@@ -1289,7 +1289,13 @@
     <sys:String x:Key="Tote.Ended">周转箱已结束。</sys:String>
     <sys:String x:Key="Tote.EndFailed">无法结束周转箱。请检查本机存储后重试。</sys:String>
     <sys:String x:Key="Tote.InvalidCode">周转箱条码无效。请输入不超过 128 个字符且不含控制字符的条码。</sys:String>
-    <sys:String x:Key="Tote.InvalidPlan">计划数无效。请输入正整数或留空。</sys:String>
+    <sys:String x:Key="Tote.ScanContainer">请扫描周转箱条码</sys:String>
+    <sys:String x:Key="Tote.EditContainer">修改</sys:String>
+    <sys:String x:Key="Tote.EditContainerHelp">修改箱号（F4）</sys:String>
+    <sys:String x:Key="Tote.ContainerLocked">请先点「修改」再更换箱号。</sys:String>
+    <sys:String x:Key="Tote.PlanScanDiscarded">检测到条码扫描。计划件数未更改，请确认工位后重扫包裹。</sys:String>
+    <sys:String x:Key="Tote.ScanIsContainer">扫描的是当前周转箱条码，未提交。换箱前请完箱。</sys:String>
+    <sys:String x:Key="Tote.InvalidPlan">计划数无效。请输入 1–9999 的整数，或留空。</sys:String>
     <sys:String x:Key="Tote.FinishBeforeChanging">当前周转箱已有记录。请先完箱，再扫描下一个周转箱。</sys:String>
     <sys:String x:Key="Tote.Scan">扫码信息</sys:String>
     <sys:String x:Key="Tote.Task">任务信息</sys:String>

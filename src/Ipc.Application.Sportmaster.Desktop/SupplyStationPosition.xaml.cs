@@ -69,6 +69,9 @@ public partial class SupplyStationPosition : UserControl
             host.Content = element;
         }
         Move(BarcodeEntry, tote.ScanEntry);
+        Move(CurrentBarcode, tote.ScanPicture);
+        Move(WorkDetails, tote.ScanDetails);
+        CurrentBarcode.Margin = WorkDetails.Margin = new(0);
         Move(SubmitBarcode, tote.DispatchAction);
         Move(RebaseInput, tote.ConfirmInput);
         Move(ConfirmManualPlacementRemoval, tote.ParcelRemoval);
@@ -341,6 +344,16 @@ public partial class SupplyStationPosition : UserControl
         showingDraftNotice = false;
         RefreshDraftNoticeVisibility();
         if (submitting || Host is not { } host || DataContext is not SupplyStationPositionViewModel p) return;
+        if (submitted is null && editing && !overflow && host.IsActiveToteCode(BarcodeEntry.Text))
+        {
+            InputFeedback.Text = UiText.Get("Tote.ScanIsContainer");
+            completedInputBurst = true;
+            terminalTextRetained = true;
+            terminalObservationKey = p.BarcodeObservationKey;
+            PrepareResultReplacement();
+            RefreshSubmitAvailability();
+            return;
+        }
         var vm = host.ViewModel;
         if (!vm.CanStartOperation || !vm.Fresh || vm.Application is not IParcelWorkstation service)
         { InputFeedback.Text = UiText.Get("Tote.SubmitWait"); return; }

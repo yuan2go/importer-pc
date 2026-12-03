@@ -1289,7 +1289,13 @@ It may have been removed during cleanup.</sys:String>
     <sys:String x:Key="Tote.Ended">Tote finished.</sys:String>
     <sys:String x:Key="Tote.EndFailed">The tote could not be finished. Check local storage and try again.</sys:String>
     <sys:String x:Key="Tote.InvalidCode">The tote barcode is invalid. Enter up to 128 characters without control characters.</sys:String>
-    <sys:String x:Key="Tote.InvalidPlan">The planned count is invalid. Enter a positive whole number or leave it blank.</sys:String>
+    <sys:String x:Key="Tote.ScanContainer">Scan the tote barcode</sys:String>
+    <sys:String x:Key="Tote.EditContainer">Edit</sys:String>
+    <sys:String x:Key="Tote.EditContainerHelp">Change the tote barcode (F4)</sys:String>
+    <sys:String x:Key="Tote.ContainerLocked">Select Edit to change the tote barcode.</sys:String>
+    <sys:String x:Key="Tote.PlanScanDiscarded">Barcode scan detected. The planned count is unchanged. Select the lane and scan the parcel again.</sys:String>
+    <sys:String x:Key="Tote.ScanIsContainer">This barcode belongs to the current tote. Finish the tote before changing it.</sys:String>
+    <sys:String x:Key="Tote.InvalidPlan">Enter a whole number from 1 to 9999, or leave the planned count blank.</sys:String>
     <sys:String x:Key="Tote.FinishBeforeChanging">The current tote has scan records. Finish it before scanning the next tote.</sys:String>
     <sys:String x:Key="Tote.Scan">Scan info</sys:String>
     <sys:String x:Key="Tote.Task">Task info</sys:String>

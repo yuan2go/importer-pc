@@ -111,7 +111,6 @@ public partial class SupplyStationWindow : Window
         if (page is not ("workstation" or "history")) throw new ArgumentException("工作站仅提供作业与记录；现场设置使用独立非模态窗口。");
         ViewModel.SelectedPage = page; ApplyLayout();
         PageHost.Content = page == "history" ? PositionHistory() : WorkstationContent();
-        UpdateWorkstationChrome();
     }
 
     void FollowWorkstationPage()
@@ -127,7 +126,6 @@ public partial class SupplyStationWindow : Window
         if (ViewModel.SelectedPage == "workstation")
         {
             PageHost.Content = WorkstationContent();
-            UpdateWorkstationChrome();
             RestoreBarcodeFocus();
         }
     }

@@ -1289,7 +1289,13 @@
     <sys:String x:Key="Tote.Ended">Короб завершён.</sys:String>
     <sys:String x:Key="Tote.EndFailed">Не удалось завершить короб. Проверьте локальное хранилище и повторите попытку.</sys:String>
     <sys:String x:Key="Tote.InvalidCode">Недопустимый штрихкод короба. Введите до 128 символов без управляющих знаков.</sys:String>
-    <sys:String x:Key="Tote.InvalidPlan">Неверный план. Введите целое положительное число или оставьте поле пустым.</sys:String>
+    <sys:String x:Key="Tote.ScanContainer">Сканируйте код короба</sys:String>
+    <sys:String x:Key="Tote.EditContainer">Изменить</sys:String>
+    <sys:String x:Key="Tote.EditContainerHelp">Изменить код короба (F4)</sys:String>
+    <sys:String x:Key="Tote.ContainerLocked">Нажмите «Изменить», чтобы сменить код короба.</sys:String>
+    <sys:String x:Key="Tote.PlanScanDiscarded">Обнаружено сканирование. План не изменён. Выберите позицию и снова отсканируйте посылку.</sys:String>
+    <sys:String x:Key="Tote.ScanIsContainer">Отсканирован код текущего короба. Завершите короб перед его заменой.</sys:String>
+    <sys:String x:Key="Tote.InvalidPlan">Введите целое число от 1 до 9999 или оставьте план пустым.</sys:String>
     <sys:String x:Key="Tote.FinishBeforeChanging">В текущем коробе есть записи. Завершите его перед сканированием следующего.</sys:String>
     <sys:String x:Key="Tote.Scan">Данные сканирования</sys:String>
     <sys:String x:Key="Tote.Task">Данные задания</sys:String>

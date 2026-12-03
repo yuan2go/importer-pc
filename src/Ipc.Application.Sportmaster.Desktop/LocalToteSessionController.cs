@@ -37,7 +37,7 @@ public sealed class LocalToteSessionController(Action<ToteSessionSummary>? recor
         get => plannedCount;
         set
         {
-            if (value is <= 0) throw new ArgumentOutOfRangeException(nameof(value), UiText.Get("Tote.InvalidPlan"));
+            if (value is < 1 or > 9999) throw new ArgumentOutOfRangeException(nameof(value), UiText.Get("Tote.InvalidPlan"));
             if (plannedCount == value) return;
             plannedCount = value;
             Changed(nameof(PlannedCount), nameof(HasShortage), nameof(MissingCount));

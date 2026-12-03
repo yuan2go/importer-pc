@@ -2206,4 +2206,15 @@
   <sys:String x:Key="Ops.DisableLaneReviewHelp" xml:space="preserve">先停用本工位再核对。另一工位可继续供包。</sys:String>
   <sys:String x:Key="Ops.ReviewLaneDraining" xml:space="preserve">正在停用本工位，等待当前操作结束。</sys:String>
   <sys:String x:Key="Ops.ReviewCompleteEnableLocally" xml:space="preserve">已解除本位发送拦截。请回到工作站确认现场后点击“启用”。</sys:String>
+  <sys:String x:Key="Work.Global.Pause" xml:space="preserve">暂停供包</sys:String>
+  <sys:String x:Key="Work.Global.Running" xml:space="preserve">正在执行：{0}…</sys:String>
+  <sys:String x:Key="Work.Global.Committed" xml:space="preserve">操作已记录</sys:String>
+  <sys:String x:Key="Work.Global.Rejected" xml:space="preserve">操作被拒绝</sys:String>
+  <sys:String x:Key="Work.Global.Conflict" xml:space="preserve">状态已变化</sys:String>
+  <sys:String x:Key="Work.Global.NotReady" xml:space="preserve">工作站未就绪</sys:String>
+  <sys:String x:Key="Work.Global.Refresh" xml:space="preserve">请刷新查看当前状态。</sys:String>
+  <sys:String x:Key="Work.Global.PauseConflict" xml:space="preserve">暂停时状态多次变化，请刷新确认当前状态。</sys:String>
+  <sys:String x:Key="Work.Global.CheckGuards" xml:space="preserve">当前无法执行。请查看工作站的供包条件。</sys:String>
+  <sys:String x:Key="Work.Global.AppStopped" xml:space="preserve">供包台已停止。</sys:String>
+  <sys:String x:Key="Work.Global.Uncertain" xml:space="preserve">请刷新核对当前状态。详情：{0}</sys:String>
 </ResourceDictionary>

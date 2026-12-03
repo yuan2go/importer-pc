@@ -392,7 +392,7 @@ public partial class OperationsWindow : Window
                 var activePreset = preset?.Pattern == Keyword.Text ? preset : null;
                 applied = new(((TimeRange.SelectedItem as ComboBoxItem)?.Tag as string) switch
                     { "today" => new DateTimeOffset(now.Date, now.Offset), "day" => now.AddHours(-24), "quarter" => now.AddMinutes(-15), _ => now.AddHours(-1) },
-                    now, Keyword.Text, Regex: activePreset is { Pattern.Length: > 0 }, Level: Level.SelectedIndex == 0 ? "" : ((ComboBoxItem)Level.SelectedItem).Content.ToString()!, Source: SourceFilter.Text)
+                    now, Keyword.Text, Regex: activePreset is { Pattern.Length: > 0 }, Level: (Level.SelectedItem as ComboBoxItem)?.Tag as string ?? "", Source: SourceFilter.Text)
                     { KeyEvents = KeyEvents.IsChecked == true, Levels = Level.SelectedIndex == 0 ? activePreset?.Levels ?? [] : [] };
                 logs = SoftwareLogReader.OperationalReadOnly(logDirectory, installation.RequireRead);
             }

@@ -2206,4 +2206,15 @@
   <sys:String x:Key="Ops.DisableLaneReviewHelp" xml:space="preserve">Отключите эту позицию перед проверкой. Вторая позиция может продолжать работу.</sys:String>
   <sys:String x:Key="Ops.ReviewLaneDraining" xml:space="preserve">Позиция отключается. Дождитесь завершения текущей операции.</sys:String>
   <sys:String x:Key="Ops.ReviewCompleteEnableLocally" xml:space="preserve">Блокировка отправки снята. Проверьте позицию на станции и нажмите «Включить».</sys:String>
+  <sys:String x:Key="Work.Global.Pause" xml:space="preserve">Приостановить подачу</sys:String>
+  <sys:String x:Key="Work.Global.Running" xml:space="preserve">Выполняется: {0}…</sys:String>
+  <sys:String x:Key="Work.Global.Committed" xml:space="preserve">Действие сохранено</sys:String>
+  <sys:String x:Key="Work.Global.Rejected" xml:space="preserve">Действие отклонено</sys:String>
+  <sys:String x:Key="Work.Global.Conflict" xml:space="preserve">Состояние изменилось</sys:String>
+  <sys:String x:Key="Work.Global.NotReady" xml:space="preserve">Станция не готова</sys:String>
+  <sys:String x:Key="Work.Global.Refresh" xml:space="preserve">Обновите данные, чтобы проверить состояние.</sys:String>
+  <sys:String x:Key="Work.Global.PauseConflict" xml:space="preserve">Состояние изменилось при приостановке. Обновите данные.</sys:String>
+  <sys:String x:Key="Work.Global.CheckGuards" xml:space="preserve">Действие недоступно. Проверьте условия подачи на станции.</sys:String>
+  <sys:String x:Key="Work.Global.AppStopped" xml:space="preserve">Рабочая станция остановлена.</sys:String>
+  <sys:String x:Key="Work.Global.Uncertain" xml:space="preserve">Обновите данные и проверьте состояние. Подробности: {0}</sys:String>
 </ResourceDictionary>

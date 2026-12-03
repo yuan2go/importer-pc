@@ -184,7 +184,7 @@ public partial class ParcelViewModel(IParcelApplication application, string titl
         { MarkReadFailure(UiText.Get("Work.StatusReadTimeout")); return; }
         if (Snapshot is { } original && original.RuntimeId != next.RuntimeId)
         {
-            globalOperationGeneration++; SetGlobalFeedback("");
+            globalOperationGeneration++; SetGlobalFeedback(null);
             pauseSubmission = null;
             retiredRuntimeIds.Add(original.RuntimeId);
             ResetHistoryForRuntime();
@@ -263,12 +263,12 @@ public partial class ParcelViewModel(IParcelApplication application, string titl
         }
         finally { SetBusy(false); runningFeedbackScope = null; }
     }
-    public Task PauseAsync() => PauseAsync("操作员请求暂停供包");
+    public Task PauseAsync() => PauseAsync("Operator requested a software pause");
     public Task PauseAsync(string reason) => Own(PauseCoreAsync(reason));
     Task<BusinessReceipt>? pauseSubmission;
     async Task PauseCoreAsync(string reason)
     {
-        var generation = BeginGlobalOperation("暂停供包");
+        var generation = BeginGlobalOperation("Work.Global.Pause");
         // Independent control lane: ordinary write mutual exclusion cannot hide Pause.
         try
         {
@@ -279,17 +279,17 @@ public partial class ParcelViewModel(IParcelApplication application, string titl
                 var r = await submitted.WaitAsync(TimeSpan.FromSeconds(2));
                 if (ReferenceEquals(pauseSubmission, submitted)) pauseSubmission = null;
                 if (r.Status == "Conflict") continue;
-                CompleteGlobalOperation(generation, "暂停供包", r.Status + " · " + r.Reason, r.Status == "Persisted");
+                CompleteGlobalOperation(generation, new("Work.Global.Pause", r));
                 try { await RefreshAsync().WaitAsync(TimeSpan.FromSeconds(2)); }
-                catch (Exception ex) { MarkReadFailure(ex.Message); CompleteGlobalOperation(generation, "暂停供包", "暂停结果：" + r.Status + " · " + r.Reason + "；状态读取未恢复，请稍后刷新。"); }
+                catch (Exception ex) { MarkReadFailure(ex.Message); CompleteGlobalOperation(generation, new("Work.Global.Pause", r, "Work.Global.Refresh")); }
                 return;
             }
-            CompleteGlobalOperation(generation, "暂停供包", "暂停时状态多次变化，请刷新后确认是否已暂停。");
+            CompleteGlobalOperation(generation, new("Work.Global.Pause", DetailKey: "Work.Global.PauseConflict"));
         }
         catch (Exception ex)
         {
             System.Diagnostics.Trace.TraceWarning(Ipc.Platform.DiagnosticText.Protect(ex.ToString()));
-            CompleteGlobalOperation(generation, "暂停供包", UiText.Get(ex is TimeoutException ? "Work.PauseTimeout" : "Work.PauseCheckStatus"));
+            CompleteGlobalOperation(generation, new("Work.Global.Pause", DetailKey: ex is TimeoutException ? "Work.PauseTimeout" : "Work.PauseCheckStatus"));
             if (pauseSubmission is { } pending) _ = Own(ObservePauseCompletionAsync(pending, generation));
         }
     }
@@ -298,26 +298,26 @@ public partial class ParcelViewModel(IParcelApplication application, string titl
         try
         {
             var result = await pending;
-            CompleteGlobalOperation(generation, "暂停供包", "原暂停结果：" + result.Status + " · " + result.Reason, result.Status == "Persisted");
+            CompleteGlobalOperation(generation, new("Work.Global.Pause", result));
         }
-        catch (Exception error) { CompleteGlobalOperation(generation, "暂停供包", "原暂停结果仍待核对：" + error.Message); }
+        catch (Exception error) { CompleteGlobalOperation(generation, new("Work.Global.Pause", DetailKey: "Work.Global.Uncertain", DetailArg: error.Message)); }
         // Keep a faulted submission for explicit reconciliation; it cannot prove no commit.
         finally { if (pending.IsCompletedSuccessfully && ReferenceEquals(pauseSubmission, pending)) pauseSubmission = null; }
     }
     public async Task CommandAsync(string kind, string? owner = null)
     {
         var global = kind == "Resume";
-        var generation = global ? BeginGlobalOperation("恢复供包") : 0;
+        var generation = global ? BeginGlobalOperation("Work.Resume") : 0;
         try
         {
             var s = RequireFreshSnapshot();
             var r = await ServiceAsync(() => application.CommandAsync(new(Wire.Id(), s.Revision, kind, owner)));
-            if (global) CompleteGlobalOperation(generation, "恢复供包", r.Status + " · " + r.Reason, r.Status == "Persisted");
+            if (global) CompleteGlobalOperation(generation, new("Work.Resume", r));
             else Message = r.Status + " · " + r.Reason;
         }
         catch (Exception ex)
         {
-            if (global) { globalOperationError = ex; CompleteGlobalOperation(generation, "恢复供包", "操作未确认：" + ex.Message + "；请刷新后确认。"); }
+            if (global) { globalOperationError = ex; CompleteGlobalOperation(generation, new("Work.Resume", DetailKey: "Work.Global.Uncertain", DetailArg: ex.Message)); }
             throw;
         }
     }

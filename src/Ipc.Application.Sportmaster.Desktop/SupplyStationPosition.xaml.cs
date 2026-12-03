@@ -71,7 +71,15 @@ public partial class SupplyStationPosition : UserControl
         Move(BarcodeEntry, tote.ScanEntry);
         Move(CurrentBarcode, tote.ScanPicture);
         Move(WorkDetails, tote.ScanDetails);
-        CurrentBarcode.Margin = WorkDetails.Margin = new(0);
+        foreach (var action in new[] { CurrentBarcode, WorkDetails })
+        {
+            action.Margin = new(0);
+            action.MinHeight = action.Height = 34;
+            action.Padding = new(8, 0, 8, 0);
+            action.FontSize = UiTypography.Label;
+        }
+        System.Windows.Automation.AutomationProperties.SetAutomationId(CurrentBarcode, "Tote.ViewImage");
+        System.Windows.Automation.AutomationProperties.SetAutomationId(WorkDetails, "Tote.ViewDetails");
         Move(SubmitBarcode, tote.DispatchAction);
         Move(RebaseInput, tote.ConfirmInput);
         Move(ConfirmManualPlacementRemoval, tote.ParcelRemoval);

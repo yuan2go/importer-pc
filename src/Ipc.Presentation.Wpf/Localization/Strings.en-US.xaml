@@ -2206,4 +2206,15 @@ Current check:
   <sys:String x:Key="Ops.DisableLaneReviewHelp" xml:space="preserve">Disable this lane before reviewing. The other lane can keep working.</sys:String>
   <sys:String x:Key="Ops.ReviewLaneDraining" xml:space="preserve">Disabling this lane. Wait for the current work to finish.</sys:String>
   <sys:String x:Key="Ops.ReviewCompleteEnableLocally" xml:space="preserve">The lane’s dispatch block is cleared. Check the lane at the workstation, then select Enable.</sys:String>
+  <sys:String x:Key="Work.Global.Pause" xml:space="preserve">Pause supply</sys:String>
+  <sys:String x:Key="Work.Global.Running" xml:space="preserve">In progress: {0}…</sys:String>
+  <sys:String x:Key="Work.Global.Committed" xml:space="preserve">Action saved</sys:String>
+  <sys:String x:Key="Work.Global.Rejected" xml:space="preserve">Action rejected</sys:String>
+  <sys:String x:Key="Work.Global.Conflict" xml:space="preserve">Status changed</sys:String>
+  <sys:String x:Key="Work.Global.NotReady" xml:space="preserve">Workstation not ready</sys:String>
+  <sys:String x:Key="Work.Global.Refresh" xml:space="preserve">Refresh to check the current status.</sys:String>
+  <sys:String x:Key="Work.Global.PauseConflict" xml:space="preserve">Status changed while pausing. Refresh to check the current status.</sys:String>
+  <sys:String x:Key="Work.Global.CheckGuards" xml:space="preserve">The action is unavailable. Check the workstation supply conditions.</sys:String>
+  <sys:String x:Key="Work.Global.AppStopped" xml:space="preserve">The workstation has stopped.</sys:String>
+  <sys:String x:Key="Work.Global.Uncertain" xml:space="preserve">Refresh to verify the current status. Details: {0}</sys:String>
 </ResourceDictionary>

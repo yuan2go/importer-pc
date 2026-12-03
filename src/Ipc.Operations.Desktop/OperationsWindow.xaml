@@ -339,7 +339,7 @@
         <StackPanel Style="{StaticResource LogFilterField}" MinWidth="128">
          <TextBlock Text="{DynamicResource Common.Level}" Style="{StaticResource OperationsHint}"/>
          <ComboBox AutomationProperties.AutomationId="Operations.Level" x:Name="Level" Margin="0" SelectedIndex="0" Height="44" AutomationProperties.Name="{DynamicResource Ops.LevelAccessible}">
-          <ComboBoxItem Content="{DynamicResource Common.All}"/><ComboBoxItem Content="{DynamicResource Common.Error}"/><ComboBoxItem Content="{DynamicResource Common.Warning}"/><ComboBoxItem Content="{DynamicResource Common.Info}"/>
+          <ComboBoxItem Tag="" Content="{DynamicResource Common.All}"/><ComboBoxItem Tag="Error" Content="{DynamicResource Common.Error}"/><ComboBoxItem Tag="Warning" Content="{DynamicResource Common.Warning}"/><ComboBoxItem Tag="Info" Content="{DynamicResource Common.Info}"/>
          </ComboBox>
         </StackPanel>
         <StackPanel Style="{StaticResource LogFilterField}" MinWidth="128">

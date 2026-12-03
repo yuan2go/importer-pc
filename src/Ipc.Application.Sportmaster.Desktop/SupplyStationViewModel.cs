@@ -139,6 +139,7 @@ public sealed partial class SupplyStationViewModel : ParcelViewModel
         SnapshotValidityChanged(DateTimeOffset.UtcNow);
         SupplyHistory = SupplyHistory.Select(row => row with { }).ToArray();
         Changed(null);
+        Changed(nameof(GlobalOperationFeedback));
         Left.RefreshLanguage();
         Right.RefreshLanguage();
     }

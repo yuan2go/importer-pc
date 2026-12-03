@@ -191,6 +191,9 @@ internal static class OperationsDispatch
             case "ISmRemoteRecovery.ConfirmRemoteRecoveryAsync/1":
                 if (args.Length != 1) throw new InvalidDataException("命令参数数量无效。");
                 return await ((ISmRemoteRecovery)application).ConfirmRemoteRecoveryAsync(Arg<ConfirmSmRemoteRecovery>(args, 0), token).ConfigureAwait(false);
+            case "IStationPositionControl.SetPositionEnabledAsync/1":
+                if (args.Length != 1) throw new InvalidDataException("命令参数数量无效。");
+                return await ((IStationPositionControl)application).SetPositionEnabledAsync(Arg<SetStationPositionEnabled>(args, 0), token).ConfigureAwait(false);
             case "IManagementWorkspace.ReadManagementWorkspaceOwnerAsync/0":
                 if (args.Length != 0) throw new InvalidDataException("命令参数数量无效。");
                 return await ((IManagementWorkspace)application).ReadManagementWorkspaceOwnerAsync(token).ConfigureAwait(false);

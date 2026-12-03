@@ -27,15 +27,20 @@ public partial class OperationsWindow : Window
     CancellationTokenSource? queryStop;
     SoftwareLogReader? logs;
     SoftwareLogQuery? applied;
+    LogTroubleshootingPreset? preset;
     string? selection, logDirectory;
     int offset;
     bool canClose, closing;
     long observedTicks;
     readonly List<string> installationNotices = [];
     OperationsOverview? current;
-    sealed record Area(string Directory, string Label);
+    sealed record Area(string Directory, string Station, bool Production);
     sealed record PositionCard(string Title, string Status, bool AllowsSupply,
-        string Vehicle, string Round, string Operation, string Manual, string Notice);
+        string Vehicle, string Round, string Operation, string Manual, string Notice)
+    {
+        public ChainCard[] Chain { get; init; } = [];
+    }
+    sealed record ChainCard(string AutomationId, string Label, string State, string Help);
     sealed record DeviceCard(string Title, string Status, string Detail, bool Confirmed = false);
 
     public OperationsWindow(OperationsInstallation installation)
@@ -55,7 +60,7 @@ public partial class OperationsWindow : Window
         WorkspaceNoticeHost.Content = workspace.Feedback;
         workspace.NavigationRequested += (_, target) =>
         {
-            Pages.SelectedIndex = target switch { "debug" => 2, "parameters" => 3, "maintenance" => 4, _ => 1 };
+            Pages.SelectedItem = Pages.Items.OfType<TabItem>().First(tab => Equals(tab.Tag, target));
         };
         OnlineLogMode.Checked += (_, _) => ShowOnlineLogs();
         OfflineLogMode.Checked += (_, _) =>
@@ -65,6 +70,7 @@ public partial class OperationsWindow : Window
         };
         ConnectionDetails.Text = UiText.Get("Ops.CheckConnection");
         ShowDeviceCards(null, DateTimeOffset.UtcNow);
+        LogPresets.Content = LogTroubleshootingPresets.Create(ApplyLogPreset);
         LogAreas.SelectionChanged += FiltersChanged; TimeRange.SelectionChanged += FiltersChanged; Level.SelectionChanged += FiltersChanged;
         SourceFilter.TextChanged += FiltersChanged; Keyword.TextChanged += FiltersChanged;
         KeyEvents.Checked += FiltersChanged; KeyEvents.Unchecked += FiltersChanged;
@@ -138,7 +144,13 @@ public partial class OperationsWindow : Window
             return;
         }
         if (Pages.SelectedItem is not TabItem { Tag: string page }) return;
-        AttachWorkspace(page switch { "debug" => DeviceDebugPage, "parameters" => ProfessionalPage, _ => MaintenancePage }, page);
+        AttachWorkspace(page switch
+        {
+            "rounds" => RoundHistoryPage,
+            "debug" => DeviceDebugPage,
+            "parameters" => ProfessionalPage,
+            _ => MaintenancePage
+        }, page);
     }
     void LogMode_Click(object sender, RoutedEventArgs args) => manualLogMode = true;
 
@@ -173,7 +185,7 @@ public partial class OperationsWindow : Window
             LogAreas.ItemsSource = directories.Select(p =>
             {
                 var parts = System.IO.Path.GetRelativePath(installation.Location.DataRoot, p).Split(System.IO.Path.DirectorySeparatorChar);
-                return new Area(p, parts[1] + " · " + (parts[0] == "Production" ? UiText.Get("Ops.ProductionLogs") : UiText.Get("Ops.SimulationLogs")));
+                return new Area(p, parts[1], parts[0] == "Production");
             }).ToArray();
             if (directories.Length > 0) LogAreas.SelectedIndex = 0;
             else LogStatus.Text = UiText.Get("Ops.NoStoredLogs");
@@ -292,7 +304,15 @@ public partial class OperationsWindow : Window
         return new(title, status, position.Admit && position.Control is not ("Disabled" or "Disabling"),
             (position.Vehicle ?? UiText.Get("Common.Pending")) + " · " + VehicleStatus(position.VehicleStatus),
             position.RoundId ?? UiText.Get("Ops.NoCurrent"), position.OperationId ?? UiText.Get("Ops.NoCurrent"), position.Manual ? UiText.Get("Ops.ManualAllowed") : UiText.Get("Ops.ManualLimited"), PositionNotice(position, overview.Devices.Any(device =>
-                device.Name == (id == "left" ? "左相机" : "右相机") && HasCurrentConfirmation(device, overview.CapturedAt))));
+                device.Name == (id == "left" ? "左相机" : "右相机") && HasCurrentConfirmation(device, overview.CapturedAt))))
+        {
+            Chain = (position.Chain ?? []).Select(node =>
+            {
+                var label = UiText.Get("Ops.Chain." + node.Key);
+                return new ChainCard("Operations.Chain." + id + "." + node.Key, label, node.State,
+                    UiText.Format("Ops.Chain.Help", label, UiText.Get("Ops.Chain.State." + node.State), UiText.Get("Ops.Chain.Detail." + node.Detail)));
+            }).ToArray()
+        };
     }
 
     void ShowDeviceCards(OperationsOverview? overview, DateTimeOffset now)
@@ -326,6 +346,18 @@ public partial class OperationsWindow : Window
         return notices.Length > 0 ? string.Join("\n", notices) : UiText.Get("Ops.CheckLane");
     }
 
+    async Task ApplyLogPreset(LogTroubleshootingPreset? value)
+    {
+        if (!queryTask.IsCompleted || closing) return;
+        preset = value;
+        TimeRange.SelectedIndex = value?.Minutes == 15 ? 3 : 0;
+        Level.SelectedIndex = 0;
+        Keyword.Clear();
+        SourceFilter.Clear();
+        KeyEvents.IsChecked = value is null;
+        await RunQuery(0, fresh: true);
+    }
+
     async void QueryClick(object sender, RoutedEventArgs e) => await RunQuery(0, fresh: true);
     async void PreviousClick(object sender, RoutedEventArgs e) => await RunQuery(Math.Max(0, offset - 200), fresh: false);
     async void NextClick(object sender, RoutedEventArgs e) => await RunQuery(offset + 200, fresh: false);
@@ -356,9 +388,14 @@ public partial class OperationsWindow : Window
             {
                 logs?.Dispose(); logs = null; selection = null; logDirectory = area.Directory;
                 var now = DateTimeOffset.Now;
-                applied = new(TimeRange.SelectedIndex switch { 1 => new DateTimeOffset(now.Date, now.Offset), 2 => now.AddHours(-24), _ => now.AddHours(-1) },
-                    now, Keyword.Text, Level: Level.SelectedIndex == 0 ? "" : ((ComboBoxItem)Level.SelectedItem).Content.ToString()!, Source: SourceFilter.Text)
-                    { KeyEvents = KeyEvents.IsChecked == true };
+                applied = new(((TimeRange.SelectedItem as ComboBoxItem)?.Tag as string) switch
+                    { "today" => new DateTimeOffset(now.Date, now.Offset), "day" => now.AddHours(-24), "quarter" => now.AddMinutes(-15), _ => now.AddHours(-1) },
+                    now, Keyword.Text, Level: (Level.SelectedItem as ComboBoxItem)?.Tag as string ?? "", Source: SourceFilter.Text)
+                {
+                    KeyEvents = KeyEvents.IsChecked == true,
+                    Levels = Level.SelectedIndex == 0 ? preset?.Levels ?? [] : [],
+                    Topic = preset?.Topic ?? SoftwareLogTopic.All
+                };
                 logs = SoftwareLogReader.OperationalReadOnly(logDirectory, installation.RequireRead);
             }
             if (logs is null || applied is null) throw new InvalidOperationException(UiText.Get("Ops.SearchLogsFirst"));
@@ -372,6 +409,7 @@ public partial class OperationsWindow : Window
             PageText.Text = UiText.Format("Ops.LogPage", offset / 200 + 1);
             PreviousButton.IsEnabled = offset > 0; NextButton.IsEnabled = page.HasMore;
             LogStatus.Text = UiText.Format("Ops.LogPageStatus", page.Entries.Length, applied.ToExclusive.ToLocalTime());
+            if (applied.Topic != SoftwareLogTopic.All) LogStatus.Text += " · " + UiText.Get("Ops.LogPreset." + applied.Topic);
             LogNotices.Text = UiText.Format("Ops.LogScope", logDirectory) + "\n" + string.Join("\n", page.Notices);
         }
         catch (OperationCanceledException) { LogStatus.Text = UiText.Get("Ops.LogCancelled"); }

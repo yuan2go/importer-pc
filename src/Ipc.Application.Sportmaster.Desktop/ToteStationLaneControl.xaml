@@ -7,6 +7,11 @@
   <Style x:Key="ToteCard" TargetType="Border" BasedOn="{StaticResource WorkstationCard}">
    <Setter Property="Padding" Value="9,5"/>
    <Setter Property="Margin" Value="0,0,0,5"/>
+   <Style.Triggers>
+    <DataTrigger Binding="{Binding IsTight}" Value="True">
+     <Setter Property="Padding" Value="8,3"/><Setter Property="Margin" Value="0,0,0,3"/>
+    </DataTrigger>
+   </Style.Triggers>
   </Style>
   <Style x:Key="ToteHeading" TargetType="TextBlock">
    <Setter Property="Foreground" Value="{DynamicResource Muted}"/>
@@ -70,7 +75,14 @@
      </Border>
      <Border Style="{StaticResource ToteCard}">
       <StackPanel>
-       <TextBlock Text="{DynamicResource Tote.Scan}" Style="{StaticResource ToteHeading}" AutomationProperties.AutomationId="Tote.ScanHeading"/>
+       <DockPanel>
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="6,0,0,0">
+         <ContentControl x:Name="ScanPicture" Margin="0,0,4,0"/>
+         <ContentControl x:Name="ScanDetails"/>
+        </StackPanel>
+        <TextBlock Text="{DynamicResource Tote.Scan}" Style="{StaticResource ToteHeading}" VerticalAlignment="Center"
+                   AutomationProperties.AutomationId="Tote.ScanHeading"/>
+       </DockPanel>
        <Grid Margin="0,2,0,0">
         <Grid.ColumnDefinitions><ColumnDefinition Width="2*"/><ColumnDefinition Width="3*"/></Grid.ColumnDefinitions>
         <TextBlock Text="{DynamicResource Tote.Barcode}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,5,0"/>
@@ -91,11 +103,16 @@
       </StackPanel>
      </Border>
      <Border x:Name="UnpackCard" Background="{DynamicResource WarningBackground}" BorderBrush="{DynamicResource WarningBorder}" BorderThickness="1"
-      CornerRadius="{DynamicResource RadiusControl}" Padding="9,5" Margin="0,0,0,5" Visibility="Collapsed">
+      CornerRadius="{DynamicResource RadiusControl}" Style="{StaticResource ToteCard}" Visibility="Collapsed">
       <StackPanel>
        <TextBlock Text="{DynamicResource Tote.Unpack}" Foreground="{DynamicResource Warning}" FontWeight="Medium" TextWrapping="Wrap" AutomationProperties.AutomationId="Tote.UnpackHeading"/>
        <TextBlock AutomationProperties.AutomationId="Tote.ScanQuantityText" x:Name="ScanQuantityText" TextWrapping="Wrap"/>
-       <ScrollViewer MaxHeight="86" VerticalScrollBarVisibility="Auto"><ItemsControl x:Name="UnpackLines"><ItemsControl.ItemTemplate><DataTemplate>
+       <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <ScrollViewer.Style><Style TargetType="ScrollViewer">
+         <Setter Property="MaxHeight" Value="86"/>
+         <Style.Triggers><DataTrigger Binding="{Binding IsTight}" Value="True"><Setter Property="MaxHeight" Value="54"/></DataTrigger></Style.Triggers>
+        </Style></ScrollViewer.Style>
+        <ItemsControl x:Name="UnpackLines"><ItemsControl.ItemTemplate><DataTemplate>
         <TextBlock Text="{Binding}" TextWrapping="Wrap" Margin="0,1"/>
        </DataTemplate></ItemsControl.ItemTemplate></ItemsControl></ScrollViewer>
        <Button IsEnabled="{Binding CanConfirmPlacementRemoval}" Click="ConfirmUnpack_Click" MinHeight="44" Margin="0,4,0,0"
@@ -105,10 +122,6 @@
        </Button>
       </StackPanel>
      </Border>
-     <WrapPanel Margin="10,0,8,5">
-      <ContentControl x:Name="ScanPicture" Margin="0,0,6,0"/>
-      <ContentControl x:Name="ScanDetails"/>
-     </WrapPanel>
      <Border x:Name="TaskCard" Style="{StaticResource ToteCard}">
       <StackPanel>
        <TextBlock Text="{DynamicResource Tote.Task}" Style="{StaticResource ToteHeading}"/>

@@ -139,6 +139,7 @@ if (args.Contains("--sm-original-frame")) { await SportmasterRcs.OriginalFrameCh
 if (args.Contains("--mvs-latency")) { SportmasterRcs.MvsLatency(args); return; }
 if (args.Contains("--mvid-runtime-probe")) { await MvidReader.ProbeRuntime(); return; }
 if (args.Contains("--mvid-reader")) { await MvidReader.Run(workspace, root); return; }
+if (args.Contains("--global-operation-language")) { await ReaderRobustnessChecks.GlobalOperationLanguage(workspace, root); return; }
 if (args.Contains("--hikrobot-camera-address")) { await ReaderRobustnessChecks.HikrobotCameraAddress(workspace, root); return; }
 if (args.Contains("--tilted-decode")) { TiltedDecode.Run(); return; }
 if (args.Contains("--mvs-software-flow")) { await SportmasterRcs.MvsSoftwareFlow(workspace, root, args); return; }

@@ -32,10 +32,14 @@ public interface ISoftwareLogSelectionLifetime
 {
     void ReleaseLogSelection(string selection);
 }
+public enum SoftwareLogTopic { All, RcsFaults, CameraDrops }
+
 public sealed record SoftwareLogQuery(DateTimeOffset From, DateTimeOffset ToExclusive, string Keyword = "", bool Regex = false, string Level = "", string Source = "")
 {
     public string[] Levels { get; init; } = [];
     public string[] Sources { get; init; } = [];
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public SoftwareLogTopic Topic { get; init; }
     public bool KeyEvents { get; init; }
     public string? OperationId { get; init; }
 }

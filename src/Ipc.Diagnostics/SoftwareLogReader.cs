@@ -109,6 +109,7 @@ public sealed partial class SoftwareLogReader : IDisposable
         q = Ipc.Platform.Wire.Decode<SoftwareLogQuery>(Ipc.Platform.Wire.Encode(q));
         if (q.Levels is null || q.Sources is null || q.Levels.Length > 6 || q.Sources.Length > 32 || q.Levels.Any(x => x is null || x.Length > 32) || q.Sources.Any(x => x is null || x.Length > 128) || q.OperationId is not null && !Guid.TryParseExact(q.OperationId, "N", out _)) throw new InvalidDataException("日志筛选超出预算或作业身份无效");
         if (q.From >= q.ToExclusive || q.ToExclusive - q.From > TimeSpan.FromDays(3660) || q.Keyword.Length > 2048 || q.Level.Length > 32 || q.Source.Length > 128) throw new InvalidDataException("请检查时间范围和检索条件长度。");
+        if (!Enum.IsDefined(q.Topic)) throw new InvalidDataException("Unsupported log query topic.");
         _ = Matcher(q);
         List<Source> sources = []; Selection? created = null;
         try

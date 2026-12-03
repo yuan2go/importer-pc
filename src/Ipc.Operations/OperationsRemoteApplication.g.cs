@@ -3,7 +3,7 @@
 using Ipc.Application.Contracts;
 using Ipc.Platform;
 namespace Ipc.Operations;
-public sealed class OperationsRemoteApplication(OperationsControlClient channel, ParcelConfigurationLocations locations) : IBusinessApplication, IParcelApplication, IWorkstationAdministration, ICameraDiagnostics, ICameraAcquisitionDiagnostics, ICameraInspection, ICameraReadRounds, IRuntimeDiagnosticsControl, IStationOperations, IDiagnosticPackageApplication, IStationDiagnostics, ISmRemoteRecovery, IManagementWorkspace, IParcelHistoryApplication, IParcelHistorySessionApplication, IParcelHistoryBatchApplication, IParcelConfigurationLocationApplication, ISoftwareLogSelectionLifetime
+public sealed class OperationsRemoteApplication(OperationsControlClient channel, ParcelConfigurationLocations locations) : IBusinessApplication, IParcelApplication, IWorkstationAdministration, ICameraDiagnostics, ICameraAcquisitionDiagnostics, ICameraInspection, ICameraReadRounds, IRuntimeDiagnosticsControl, IStationOperations, IDiagnosticPackageApplication, IStationDiagnostics, ISmRemoteRecovery, IStationPositionControl, IManagementWorkspace, IParcelHistoryApplication, IParcelHistorySessionApplication, IParcelHistoryBatchApplication, IParcelConfigurationLocationApplication, ISoftwareLogSelectionLifetime
 {
     public ParcelConfigurationLocations ConfigurationLocations => locations;
     public void ReleaseLogSelection(string selection) => channel.ReleaseLogSelection(selection);
@@ -77,6 +77,8 @@ public sealed class OperationsRemoteApplication(OperationsControlClient channel,
     Task<DiagnosticPackageReceipt> IDiagnosticPackageApplication.ExportDiagnosticPackageReportAsync(string destination, CancellationToken token) => channel.CallAsync<DiagnosticPackageReceipt>("IDiagnosticPackageApplication.ExportDiagnosticPackageReportAsync/1", [destination], token);
     Task<RequestLatencyWindow> IStationDiagnostics.ReadRequestLatencyAsync(CancellationToken token) => channel.CallAsync<RequestLatencyWindow>("IStationDiagnostics.ReadRequestLatencyAsync/0", [], token);
     Task<BusinessReceipt> ISmRemoteRecovery.ConfirmRemoteRecoveryAsync(ConfirmSmRemoteRecovery command, CancellationToken token) => channel.CallAsync<BusinessReceipt>("ISmRemoteRecovery.ConfirmRemoteRecoveryAsync/1", [command], token);
+    Task<BusinessReceipt> IStationPositionControl.SetPositionEnabledAsync(SetStationPositionEnabled command, CancellationToken token) => channel.CallAsync<BusinessReceipt>("IStationPositionControl.SetPositionEnabledAsync/1", [command], token);
+    Task<StationPositionControlRecord[]> IStationPositionControl.ReadPositionControlHistoryAsync(long beforeSequence, int limit, CancellationToken token) => throw new NotSupportedException("此能力不属于运维控制契约。");
     Task<string?> IManagementWorkspace.ReadManagementWorkspaceOwnerAsync(CancellationToken token) => channel.CallAsync<string?>("IManagementWorkspace.ReadManagementWorkspaceOwnerAsync/0", [], token);
     Task<BusinessReceipt> IManagementWorkspace.SetManagementWorkspaceAsync(string windowId, bool open, CancellationToken token) => channel.CallAsync<BusinessReceipt>("IManagementWorkspace.SetManagementWorkspaceAsync/2", [windowId, open], token);
     Task<ParcelHistorySelection> IParcelHistoryApplication.SelectHistoryAsync(ParcelHistoryFilter filter) => channel.CallAsync<ParcelHistorySelection>("IParcelHistoryApplication.SelectHistoryAsync/1", [filter], CancellationToken.None);

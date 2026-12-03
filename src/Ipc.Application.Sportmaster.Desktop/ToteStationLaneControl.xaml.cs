@@ -18,6 +18,20 @@ public partial class ToteStationLaneControl : UserControl
         this.host = host;
         this.lane = lane;
         InitializeComponent();
+        ScanEntry.IsKeyboardFocusWithinChanged += (_, _) =>
+        {
+            if (ScanEntry.IsKeyboardFocusWithin) LaneScroll.ScrollToTop();
+        };
+        LaneScroll.SizeChanged += (_, _) =>
+        {
+            if (ScanEntry.IsKeyboardFocusWithin) LaneScroll.ScrollToTop();
+        };
+        ScanEntry.RequestBringIntoView += (_, args) =>
+        {
+            if (!ScanEntry.IsKeyboardFocusWithin) return;
+            args.Handled = true;
+            LaneScroll.ScrollToTop();
+        };
         DataContext = lane;
     }
 
@@ -66,7 +80,6 @@ public partial class ToteStationLaneControl : UserControl
         }
         RejectionMessage.Text = destination is { Outcome: WcsDestinationOutcome.Rejected, Message: { Length: > 0 } raw } ? raw : "";
         RejectionMessage.Visibility = RejectionMessage.Text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
-        if (unpack is not null && shownUnpack is null) LaneScroll.ScrollToTop();
         shownUnpack = unpack;
         if (!ReferenceEquals(history, shownHistory) || languageChanged)
         {

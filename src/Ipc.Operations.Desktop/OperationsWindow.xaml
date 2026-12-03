@@ -106,6 +106,26 @@
        <TextBlock Text="{Binding Title}" Style="{StaticResource OperationsSection}" VerticalAlignment="Center"/>
       </DockPanel>
      </Border>
+     <ItemsControl ItemsSource="{Binding Chain}" Margin="0,8,0,0">
+      <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+      <ItemsControl.ItemTemplate>
+       <DataTemplate>
+        <Border AutomationProperties.AutomationId="{Binding AutomationId}" AutomationProperties.Name="{Binding Help}"
+                ToolTip="{Binding Help}" Padding="7,4" Margin="0,0,4,4" CornerRadius="{DynamicResource RadiusControl}">
+         <Border.Style><Style TargetType="Border">
+          <Setter Property="Background" Value="{DynamicResource Soft}"/>
+          <Setter Property="TextElement.Foreground" Value="{DynamicResource Muted}"/>
+          <Style.Triggers>
+           <DataTrigger Binding="{Binding State}" Value="Ok"><Setter Property="Background" Value="{DynamicResource SuccessBackground}"/><Setter Property="TextElement.Foreground" Value="{DynamicResource Success}"/></DataTrigger>
+           <DataTrigger Binding="{Binding State}" Value="Warning"><Setter Property="Background" Value="{DynamicResource WarningBackground}"/><Setter Property="TextElement.Foreground" Value="{DynamicResource Warning}"/></DataTrigger>
+           <DataTrigger Binding="{Binding State}" Value="Fault"><Setter Property="Background" Value="{DynamicResource DangerBackground}"/><Setter Property="TextElement.Foreground" Value="{DynamicResource Danger}"/></DataTrigger>
+          </Style.Triggers>
+         </Style></Border.Style>
+         <TextBlock Text="{Binding Label}" FontSize="{x:Static type:UiTypography.Label}"/>
+        </Border>
+       </DataTemplate>
+      </ItemsControl.ItemTemplate>
+     </ItemsControl>
      <Grid Margin="0,8,0,0">
       <Grid.ColumnDefinitions><ColumnDefinition Width="88"/><ColumnDefinition/></Grid.ColumnDefinitions>
       <Grid.RowDefinitions>
@@ -270,7 +290,7 @@
      </StackPanel>
     </ScrollViewer>
    </TabItem>
-   <TabItem Header="{DynamicResource Ops.LogCenter}">
+   <TabItem Header="{DynamicResource Ops.LogCenter}" Tag="logs">
     <DockPanel Margin="24,16,24,12" Background="{DynamicResource Surface}">
      <Border DockPanel.Dock="Top" Background="{DynamicResource Soft}" BorderBrush="{DynamicResource Line}"
              BorderThickness="0,0,0,1" Padding="12,8">
@@ -290,31 +310,45 @@
         <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/>
         <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
        </Grid.RowDefinitions>
-       <WrapPanel x:Name="Filters" Margin="0,0,0,4">
+       <StackPanel x:Name="Filters">
+        <ContentControl x:Name="LogPresets"/>
+        <WrapPanel Margin="0,0,0,4">
         <WrapPanel.Resources>
          <ResourceDictionary Source="/Ipc.Application.ParcelFlow.Desktop;component/ParameterSettingsTheme.xaml"/>
         </WrapPanel.Resources>
         <StackPanel Style="{StaticResource LogFilterField}" MinWidth="268">
          <TextBlock Text="{DynamicResource Ops.LogArea}" Style="{StaticResource OperationsHint}"/>
-         <ComboBox AutomationProperties.AutomationId="Operations.LogAreas" x:Name="LogAreas" Margin="0" Height="44" TextSearch.TextPath="Label" AutomationProperties.Name="{DynamicResource Ops.LogArea}">
+         <ComboBox AutomationProperties.AutomationId="Operations.LogAreas" x:Name="LogAreas" Margin="0" Height="44" TextSearch.TextPath="Station" AutomationProperties.Name="{DynamicResource Ops.LogArea}">
           <ComboBox.ItemTemplate>
            <DataTemplate>
-            <TextBlock Text="{Binding Label}" ToolTip="{Binding Label}" MaxWidth="244"
-                       TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
+            <TextBlock ToolTip="{Binding Directory}" MaxWidth="244" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis">
+             <Run Text="{Binding Station, Mode=OneWay}"/><Run Text=" · "/>
+             <Run>
+              <Run.Style>
+               <Style TargetType="Run">
+                <Setter Property="Text" Value="{DynamicResource Ops.SimulationLogs}"/>
+                <Style.Triggers><DataTrigger Binding="{Binding Production}" Value="True"><Setter Property="Text" Value="{DynamicResource Ops.ProductionLogs}"/></DataTrigger></Style.Triggers>
+               </Style>
+              </Run.Style>
+             </Run>
+            </TextBlock>
            </DataTemplate>
           </ComboBox.ItemTemplate>
          </ComboBox>
         </StackPanel>
-        <StackPanel Style="{StaticResource LogFilterField}" Width="148">
+        <StackPanel Style="{StaticResource LogFilterField}" MinWidth="174">
          <TextBlock Text="{DynamicResource Common.Time}" Style="{StaticResource OperationsHint}"/>
          <ComboBox AutomationProperties.AutomationId="Operations.TimeRange" x:Name="TimeRange" Margin="0" SelectedIndex="0" Height="44" AutomationProperties.Name="{DynamicResource Ops.TimeAccessible}">
-          <ComboBoxItem Content="{DynamicResource Ops.LastHour}"/><ComboBoxItem Content="{DynamicResource Common.DateToday}"/><ComboBoxItem Content="{DynamicResource Common.LastDay}"/>
+          <ComboBoxItem Tag="hour" Content="{DynamicResource Ops.LastHour}"/>
+         <ComboBoxItem Tag="today" Content="{DynamicResource Common.DateToday}"/>
+         <ComboBoxItem Tag="day" Content="{DynamicResource Common.LastDay}"/>
+         <ComboBoxItem Tag="quarter" Content="{DynamicResource Ops.Last15Minutes}"/>
          </ComboBox>
         </StackPanel>
         <StackPanel Style="{StaticResource LogFilterField}" MinWidth="128">
          <TextBlock Text="{DynamicResource Common.Level}" Style="{StaticResource OperationsHint}"/>
          <ComboBox AutomationProperties.AutomationId="Operations.Level" x:Name="Level" Margin="0" SelectedIndex="0" Height="44" AutomationProperties.Name="{DynamicResource Ops.LevelAccessible}">
-          <ComboBoxItem Content="{DynamicResource Common.All}"/><ComboBoxItem Content="{DynamicResource Common.Error}"/><ComboBoxItem Content="{DynamicResource Common.Warning}"/><ComboBoxItem Content="{DynamicResource Common.Info}"/>
+          <ComboBoxItem Tag="" Content="{DynamicResource Common.All}"/><ComboBoxItem Tag="Error" Content="{DynamicResource Common.Error}"/><ComboBoxItem Tag="Warning" Content="{DynamicResource Common.Warning}"/><ComboBoxItem Tag="Info" Content="{DynamicResource Common.Info}"/>
          </ComboBox>
         </StackPanel>
         <StackPanel Style="{StaticResource LogFilterField}" MinWidth="128">
@@ -326,7 +360,8 @@
          <TextBox AutomationProperties.AutomationId="Operations.Keyword" x:Name="Keyword" Height="44" Margin="0" AutomationProperties.Name="{DynamicResource Ops.KeywordAccessible}"/>
         </StackPanel>
         <CheckBox AutomationProperties.AutomationId="Operations.KeyEvents" x:Name="KeyEvents" Content="{DynamicResource Ops.KeyEvents}" IsChecked="True" VerticalAlignment="Bottom" MinHeight="44" Margin="0,0,0,6"/>
-       </WrapPanel>
+        </WrapPanel>
+       </StackPanel>
        <DockPanel Grid.Row="1" Margin="0,0,0,8">
         <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
          <Button AutomationProperties.AutomationId="Operations.QueryButton" x:Name="QueryButton" Content="{DynamicResource Common.Query}" Click="QueryClick" Style="{DynamicResource Primary}"/>
@@ -343,7 +378,7 @@
                  SelectionUnit="FullRow" SelectionChanged="LogSelectionChanged" ClipboardCopyMode="IncludeHeader" AutomationProperties.Name="{DynamicResource Ops.QueryLog}">
         <DataGrid.Columns>
          <DataGridTextColumn Header="{Binding [Ops.TimeLocal], Source={x:Static type:UiText.Current}}" Binding="{Binding At, StringFormat={}{0:MM-dd HH:mm:ss.fff}}" Width="180"/>
-         <DataGridTextColumn Header="{Binding [Common.Level], Source={x:Static type:UiText.Current}}" Binding="{Binding Level}" Width="75"/>
+         <DataGridTextColumn Header="{Binding [Common.Level], Source={x:Static type:UiText.Current}}" Binding="{Binding Level}" Width="96"/>
          <DataGridTextColumn Header="{Binding [Common.Source], Source={x:Static type:UiText.Current}}" Binding="{Binding Source}" Width="110"/>
          <DataGridTextColumn Header="{Binding [Ops.Event], Source={x:Static type:UiText.Current}}" Binding="{Binding EventCode}" Width="210"/>
          <DataGridTextColumn Header="{Binding [Common.Original], Source={x:Static type:UiText.Current}}" Binding="{Binding Text}" Width="*"/>
@@ -370,6 +405,9 @@
       </Grid>
      </Grid>
     </DockPanel>
+   </TabItem>
+   <TabItem Header="{DynamicResource HistoryRounds.Rounds}" Tag="rounds" AutomationProperties.AutomationId="Operations.RoundsTab">
+    <ContentControl x:Name="RoundHistoryPage"/>
    </TabItem>
    <TabItem Header="{DynamicResource Ops.Debug}" Tag="debug"><ContentControl x:Name="DeviceDebugPage" Margin="24,16,24,12"/></TabItem>
    <TabItem Header="{DynamicResource Ops.Parameters}" Tag="parameters">

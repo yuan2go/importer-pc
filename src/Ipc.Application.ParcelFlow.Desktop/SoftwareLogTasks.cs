@@ -11,16 +11,16 @@ public sealed partial class SoftwareLogControl
     readonly Button exportMenu = new() { Content = "导出…", MinHeight = 44 };
     string? operationFilter;
     long operationNavigation;
-    int? relativeHours = 1;
+    int? relativeMinutes = 60;
     bool updatingRelativeRange;
     void RefreshRelativeRange()
     {
-        if (relativeHours is not { } hours) return;
+        if (relativeMinutes is not { } minutes) return;
         var now = DateTimeInput.SecondNow();
         updatingRelativeRange = true;
         try
         {
-            from.Text = (hours == 0 ? new DateTimeOffset(DateTime.Today) : now.AddHours(-hours)).ToString("O");
+            from.Text = (minutes == 0 ? new DateTimeOffset(DateTime.Today) : now.AddMinutes(-minutes)).ToString("O");
             to.Text = now.AddSeconds(1).ToString("O");
         }
         finally { updatingRelativeRange = false; }
@@ -37,8 +37,8 @@ public sealed partial class SoftwareLogControl
             await Task.Delay(20);
             if (navigation != operationNavigation || diagnosticsClosed) throw new OperationCanceledException("日志导航已改变");
         }
-        relativeHours = null;
-        operationFilter = operation; keyword.Clear(); keyEvents.IsChecked = false;
+        relativeMinutes = null;
+        operationFilter = operation; topic = SoftwareLogTopic.All; keyword.Clear(); keyEvents.IsChecked = false;
         selectedLevels.Clear(); selectedSources.Clear(); level.SelectedIndex = 0; source.Clear();
         from.Text = DateTimeInput.SecondNow().AddDays(-7).ToString("O"); to.Text = DateTimeInput.SecondNow().AddMinutes(1).ToString("O");
         await Run(Search);
@@ -58,10 +58,11 @@ public sealed partial class SoftwareLogControl
         if (advancedFilters.Content is Panel extra) extra.Children.Insert(0, timeFilters);
         advancedFilters.Header = "更多筛选";
         search.Children.Add(keyEvents); keyEvents.Checked += (_, _) => InvalidateSelection(); keyEvents.Unchecked += (_, _) => InvalidateSelection();
-        foreach (var (name, hours) in new[] { ("最近1小时", 1), ("今天", 0), ("最近24小时", 24) })
+        foreach (var (key, minutes) in new[] { ("Ops.Last15Minutes", 15), ("Ops.LastHour", 60), ("Common.DateToday", 0), ("Common.LastDay", 1440) })
         {
-            var preset = new Button { Content = name, MinHeight = 44, Margin = new(4, 0, 4, 4) };
-            preset.Click += (_, _) => { relativeHours = hours; RefreshRelativeRange(); InvalidateSelection(); };
+            var preset = new Button { MinHeight = 44, Margin = new(4, 0, 4, 4) };
+            WorkstationLocalizationManager.Bind(preset, ContentControl.ContentProperty, key);
+            preset.Click += (_, _) => { relativeMinutes = minutes; RefreshRelativeRange(); InvalidateSelection(); };
             search.Children.Add(preset);
         }
         var multi = new WrapPanel(); search.Children.Add(multi);
@@ -77,7 +78,7 @@ public sealed partial class SoftwareLogControl
         }
         Select("级别多选", ["信息", "警告", "错误", "调试", "无法解析"], selectedLevels);
         Select("来源多选", ["RCS请求", "RCS结果", "相机识码", "相机通信", "扫码与准入", "参数", "管理模式", "存储", "诊断日志"], selectedSources);
-        var all = new Button { Content = "全部日志", MinHeight = 44 }; all.Click += (_, _) => { operationFilter = null; keyEvents.IsChecked = false; selectedLevels.Clear(); selectedSources.Clear(); level.SelectedIndex = 0; source.Clear(); InvalidateSelection(); }; multi.Children.Add(all);
+        var all = new Button { Content = "全部日志", MinHeight = 44 }; all.Click += (_, _) => { operationFilter = null; topic = SoftwareLogTopic.All; keyEvents.IsChecked = false; selectedLevels.Clear(); selectedSources.Clear(); level.SelectedIndex = 0; source.Clear(); InvalidateSelection(); }; multi.Children.Add(all);
         extraActions.Children.Remove(exportButton); extraActions.Children.Remove(rangeButton); exportButton.Visibility = rangeButton.Visibility = Visibility.Collapsed;
         var exports = new ContextMenu();
         foreach (var (label, allInRange) in new[] { ("导出筛选结果…", false), ("导出该时段全部日志…", true) })

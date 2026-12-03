@@ -24,8 +24,9 @@ internal static partial class Program
     static string executable => Environment.ProcessPath!;
     static string workspace = null!, root = null!;
     const string OperationsPassword = "SYNTH-OPERATIONS-12345";
-    static readonly Dictionary<int, Task<string>> childErrors = [];
-    static Task<string> ErrorText(Process process) => childErrors[process.Id];
+    // Windows may recycle an exited child's PID during the same test run.
+    static readonly Dictionary<Process, Task<string>> childErrors = [];
+    static Task<string> ErrorText(Process process) => childErrors[process];
     static void Check(bool condition, string message)
     { if (!condition) throw new InvalidOperationException(message); Console.WriteLine("PASS OPERATIONS " + message); }
     [STAThread]
@@ -144,7 +145,7 @@ internal static partial class Program
         start.Environment["IPC_FIXTURE_ROOT"] = root;
         start.Environment["IPC_FIXTURE_ROLE"] = role;
         if (role is not ("server" or "server-restart" or "server-smoke" or "wrong-role")) start.ArgumentList.Add(InstallationIdentity.OperationsArgument);
-        var child = Process.Start(start)!; childErrors.Add(child.Id, child.StandardError.ReadToEndAsync()); return child;
+        var child = Process.Start(start)!; childErrors.Add(child, child.StandardError.ReadToEndAsync()); return child;
     }
     static async Task Ready(Process process)
     {
@@ -202,6 +203,18 @@ internal static partial class Program
             RootOwnership = () => new ResourceLease(Path.Combine(root, "leases"), ["operations-synthetic-business-owner"])
         };
         await h.StartAsync(ready); var initial = await h.App.SnapshotAsync();
+        if (smoke)
+        {
+            var config = initial.Configuration.Effective;
+            var logs = Path.Combine(h.Launch.DataRoot, config.Mode.ToString(), config.StationId, config.ApplicationId, "diagnostics");
+            foreach (var (level, source, kind) in new[]
+            {
+                ("Error", "RCS", "PR19-LEVEL-ERROR RCS_REQUEST_TIMEOUT"),
+                ("警告", "相机通信", "PR19-LEVEL-WARNING CameraDisconnected"),
+                ("信息", "测试", "PR19-LEVEL-INFO")
+            })
+                RuntimeJournal.AppendMetadata(logs, new { At = DateTimeOffset.UtcNow, Level = level, Source = source, Event = kind });
+        }
         if (!(await h.App.ManagementModeStatusAsync()).Configured) await h.App.ConfigureManagementPasswordAsync(OperationsPassword);
         var endpoint = new OperationsServer(Installation(), (IParcelPresentationSource)h.App, initial, h.App);
         try
@@ -350,12 +363,27 @@ internal static partial class Program
             await control.ConnectAsync(default); IParcelApplication remote = Remote(control);
             var authority = (IWorkstationAdministration)remote;
             await Reject(() => remote.SnapshotAsync(), "authenticated installation alone cannot read privileged configuration");
+            await Reject(() => remote.RoundHistoryAsync(), "passive installation identity cannot query parcel rounds over the control pipe");
             await Reject(() => remote.CommandAsync(new(Wire.Id(), 0, "CalibrateEmptyTray", "left", "DisabledLane")),
                 "isolated calibration still requires a session grant across the control pipe");
             var grant = await authority.EnterManagementSessionAsync(OperationsPassword);
             Check(grant?.Authorized == true && (await observer.ReadAsync(default)).Positions.All(p => p.Admit),
                 "login grants a scoped session without acquiring production pause");
             var snapshot = await remote.SnapshotAsync(); var before = snapshot.Configuration.Pending ?? snapshot.Configuration.Effective;
+            var rounds = await remote.RoundHistoryAsync("left", 20);
+            Check(rounds.Items.Length <= 20 && (await observer.ReadAsync(default)) is { Paused: false } running &&
+                running.Positions.All(position => position.Admit), "authorized round queries keep production running");
+            var left = snapshot.Positions!.Single(position => position.Id == "left");
+            var transition = new SetStationPositionEnabled(Wire.Id(), snapshot.RuntimeId, "left", left.SupplyControl!.Revision, true);
+            try
+            {
+                await ((IStationPositionControl)remote).SetPositionEnabledAsync(transition, default);
+                throw new InvalidOperationException("Remote control unexpectedly allowed lane enable.");
+            }
+            catch (UnauthorizedAccessException error) when (error.Message == "Remote operations can only disable a lane.")
+            {
+                Check(true, "the authenticated control server refuses remote lane enable");
+            }
             var camera = snapshot.Positions!.Single(position => position.Id == "left").ReaderDeviceId;
             await Reject(() => remote.CommandAsync(new(Wire.Id(), snapshot.Revision, "CalibrateEmptyTray", camera, "StationDebug")),
                 "an authorized pipe cannot borrow station debug without owning its workspace");
@@ -501,7 +529,7 @@ internal static partial class Program
                 var output = await outputRead;
                 var errors = await ErrorText(nativeControl);
                 File.WriteAllText(Path.Combine(root, "stage2-native-ui.log"), output + errors);
-                Check(nativeControl.ExitCode == 0, "five native operations pages and professional field ownership: " + errors + output);
+                Check(nativeControl.ExitCode == 0, "native operations pages and professional field ownership: " + errors + output);
             }
             var request = new OperationsRequest(1, Installation().Identity, OperationsProtocol.Permission, Guid.NewGuid(), value.RuntimeId);
             foreach (var invalid in new[] { request with { Protocol = 2 }, request with { Installation = "other-installation" },

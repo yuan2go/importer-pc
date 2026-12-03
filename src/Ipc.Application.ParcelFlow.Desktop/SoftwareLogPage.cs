@@ -43,6 +43,7 @@ public sealed partial class SoftwareLogControl : UserControl
     long detailVersion, viewVersion;
     string? selection;
     SoftwareLogQuery? query;
+    SoftwareLogTopic topic;
     int offset;
     bool more, busy, compact;
     public SoftwareLogControl(IWorkstationAdministration service)
@@ -179,7 +180,7 @@ public sealed partial class SoftwareLogControl : UserControl
         foreach (var box in new[] { from, to }) box.TextChanged += (_, _) =>
         {
             if (updatingRelativeRange) return;
-            relativeHours = null; InvalidateSelection();
+            relativeMinutes = null; InvalidateSelection();
         };
         foreach (var box in new[] { keyword, source }) box.TextChanged += (_, _) => InvalidateSelection();
         regex.Checked += (_, _) => InvalidateSelection(); regex.Unchecked += (_, _) => InvalidateSelection(); level.SelectionChanged += (_, _) => InvalidateSelection();
@@ -195,7 +196,8 @@ public sealed partial class SoftwareLogControl : UserControl
                 " · " + (string.IsNullOrEmpty(query.Level) ? "全部级别" : query.Level) + " · " + (string.IsNullOrEmpty(query.Source) ? "全部来源" : query.Source) +
                 (string.IsNullOrEmpty(query.Keyword) ? "" : " · " + (query.Regex ? "正则：" : "关键词：") + query.Keyword) +
                 (query.OperationId is null ? "" : " · 作业 " + query.OperationId) + (query.KeyEvents ? " · 关键事件" : "") +
-                (query.Levels.Length == 0 ? "" : " · 级别 " + string.Join("/", query.Levels)) + (query.Sources.Length == 0 ? "" : " · 来源 " + string.Join("/", query.Sources))
+                (query.Levels.Length == 0 ? "" : " · 级别 " + string.Join("/", query.Levels)) + (query.Sources.Length == 0 ? "" : " · 来源 " + string.Join("/", query.Sources)) +
+                (query.Topic == SoftwareLogTopic.All ? "" : " · " + UiText.Get("Ops.LogPreset." + query.Topic))
             : "待查询：" + DateTimeInput.Display(from.Text, "请选择开始时间") + " 至 " + DateTimeInput.Display(to.Text, "请选择结束时间") + "（本机时间）";
         previousButton.IsEnabled = !busy && selection is not null && offset > 0; nextButton.IsEnabled = !busy && selection is not null && more;
         contextButton.IsEnabled = !busy && selection is not null && viewMode.SelectedIndex == 0 && SelectedEntry is not null;
@@ -276,14 +278,32 @@ public sealed partial class SoftwareLogControl : UserControl
     public void UseParentHeading()
     {
         title.Visibility = Visibility.Collapsed;
+        filters.Children.Insert(0, LogTroubleshootingPresets.Create(ApplyTroubleshootingPreset));
         ((DockPanel)Content).Margin = new(12, 8, 12, 8);
     }
+    async Task ApplyTroubleshootingPreset(LogTroubleshootingPreset? preset)
+    {
+        if (busy || suspended) return;
+        operationFilter = null;
+        relativeMinutes = preset?.Minutes ?? 60;
+        topic = preset?.Topic ?? SoftwareLogTopic.All;
+        keyword.Clear();
+        regex.IsChecked = false;
+        source.Clear();
+        selectedLevels.Clear();
+        selectedSources.Clear();
+        if (preset is not null) selectedLevels.UnionWith(preset.Levels);
+        level.SelectedIndex = 0;
+        keyEvents.IsChecked = preset is null;
+        await Run(Search);
+    }
+
     SoftwareLogQuery ReadQuery()
     {
         RefreshRelativeRange();
         static bool Parse(string value, out DateTimeOffset at) => DateTimeOffset.TryParse(value, CultureInfo.InvariantCulture, DateTimeStyles.None, out at) && System.Text.RegularExpressions.Regex.IsMatch(value, @"(Z|[+-]\d{2}:\d{2})$");
         if (!Parse(from.Text, out var start) || !Parse(to.Text, out var end) || start >= end) throw new InvalidOperationException("请修正开始和结束时间，结束时间必须晚于开始时间。");
-        return new(start, end, keyword.Text, regex.IsChecked == true, level.SelectedIndex == 0 ? "" : level.Text, source.Text) { Levels = selectedLevels.ToArray(), Sources = selectedSources.ToArray(), KeyEvents = keyEvents.IsChecked == true, OperationId = operationFilter };
+        return new(start, end, keyword.Text, regex.IsChecked == true, level.SelectedIndex == 0 ? "" : level.Text, source.Text) { Levels = selectedLevels.ToArray(), Sources = selectedSources.ToArray(), KeyEvents = keyEvents.IsChecked == true, OperationId = operationFilter, Topic = topic };
     }
     int ContextSize() => int.TryParse(context.Text, out var value) && value is >= 0 and <= 200 ? value : throw new InvalidOperationException("上下文条数须为0～200。");
     async Task Run(Func<Task> action)

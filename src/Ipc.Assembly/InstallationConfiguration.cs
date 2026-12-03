@@ -1,6 +1,7 @@
 using System.Security.AccessControl;
 using System.Security.Principal;
 using Ipc.Application.Contracts;
+using Ipc.Application.ParcelFlow;
 using Ipc.Platform;
 
 namespace Ipc.Assembly;
@@ -15,6 +16,21 @@ public static class InstallationConfiguration
         if (new FileInfo(ledger).Length > 4 * 1024 * 1024) throw new InvalidDataException("原配置文件过大，原件已保留，请核对本站配置。");
         return ConfigurationRevisions<ParcelConfiguration>.ReadCurrentEnvelope(File.ReadAllText(ledger)).Effective;
     }
+    internal static void ValidateCleanSeed(FlowDefinition definition, WindowsDeploymentRequest request, ParcelConfiguration seed)
+    {
+        var packaged = Path.Combine(request.MediaRoot, "app", "config", "business.json");
+        DeploymentPaths.RequireOrdinaryAncestors(packaged);
+        if (Wire.FileHash(packaged) != Wire.FileHash(Path.Combine(request.ConfigurationSource, "business.json")))
+            throw new InvalidDataException("全新覆盖安装须使用安装包内置的初始配置。");
+
+        // The packaged first-run template leaves the station code for the operator.
+        // Validate the rest of the seed without modifying the inspected media bytes.
+        var candidate = seed.StationCode == "" ? seed with { StationCode = SystemParameterDefaults.StationCode(seed.StationId) } : seed;
+        var errors = definition.Validate(candidate);
+        if (errors.Length != 0)
+            throw new InvalidDataException("安装包初始配置无效：" + string.Join("; ", errors));
+    }
+
     internal static bool MissingSeed(string directory)
     {
         var path = Path.Combine(directory, "business.json"); DeploymentPaths.RequireOrdinaryAncestors(path);
@@ -23,8 +39,10 @@ public static class InstallationConfiguration
         catch (DirectoryNotFoundException) { return true; }
     }
 
-    public static string Prepare(ParcelConfiguration initial, DeploymentLocation? installed, string destination, string? dataRoot = null)
+    public static string Prepare(ParcelConfiguration initial, DeploymentLocation? installed, string destination, string? dataRoot = null,
+        DeploymentMedia? cleanOverwriteMedia = null)
     {
+        if (cleanOverwriteMedia is not null) return Path.Combine(cleanOverwriteMedia.Root, "app", "config");
         if (installed is not null)
         {
             if (installed.ApplicationId != initial.ApplicationId) throw new InvalidDataException("安装记录属于其他软件，原配置已保留。");

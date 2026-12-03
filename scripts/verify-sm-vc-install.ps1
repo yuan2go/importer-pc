@@ -265,17 +265,16 @@ if (!(Test-Path -LiteralPath 'D:/ProgramData')) {
 New-Item -ItemType Directory -Path "$testArea/DeploymentLogs" -Force | Out-Null
 Set-Acl -LiteralPath $testArea -AclObject $protected
 Set-Acl -LiteralPath "$testArea/DeploymentLogs" -AclObject $protected
-# Exercise the original installed two-apphost format through a real same-version
-# quiet upgrade, including its protected inventory and actual common-menu link.
-$legacySha = 'c9fe4167547dfa83ca25eb21173745bfb361e22d'
-$legacySource = Join-Path $verificationRoot 'previous-source'
-git fetch --no-tags origin $legacySha
-if ($LASTEXITCODE) { throw 'Cannot fetch the pinned dual-apphost baseline' }
-git -c core.longpaths=true -c core.protectNTFS=false worktree add -b ci/legacy-operations $legacySource $legacySha
-if ($LASTEXITCODE) { throw 'Cannot check out the pinned dual-apphost baseline' }
-Push-Location $legacySource
+# Exercise a real same-version quiet upgrade from the supported single-apphost baseline.
+$previousSha = '493e488ecd2bcb76d3be75f6dfcfa6a40b0ce92b'
+$previousSource = Join-Path $verificationRoot 'previous-source'
+git fetch --no-tags origin $previousSha
+if ($LASTEXITCODE) { throw 'Cannot fetch the pinned single-apphost baseline' }
+git -c core.longpaths=true -c core.protectNTFS=false worktree add -b ci/previous-operations $previousSource $previousSha
+if ($LASTEXITCODE) { throw 'Cannot check out the pinned single-apphost baseline' }
+Push-Location $previousSource
 try {
-    python scripts/package-application.py --application sportmaster --target win-x64 --output "$verificationRoot/previous-media" --source-branch ci/legacy-operations --test-instance --verification-without-vendor-runtime --vc-redist $inputRoot > "$evidence/build-previous-media.log" 2>&1
+    python scripts/package-application.py --application sportmaster --target win-x64 --output "$verificationRoot/previous-media" --source-branch ci/previous-operations --test-instance --verification-without-vendor-runtime --vc-redist $inputRoot > "$evidence/build-previous-media.log" 2>&1
     if ($LASTEXITCODE) { Get-Content "$evidence/build-previous-media.log" -Tail 20; throw 'Previous medium build failed' }
     python scripts/package-installer.py --media "$verificationRoot/previous-media.zip" --output "$verificationRoot/previous-installer" --test-instance > "$evidence/build-previous-installer.log" 2>&1
     if ($LASTEXITCODE) { Get-Content "$evidence/build-previous-installer.log" -Tail 20; throw 'Previous installer build failed' }
@@ -284,14 +283,14 @@ $previousInstaller = (Get-ChildItem -LiteralPath "$verificationRoot/previous-ins
 $previousOperation = [Guid]::NewGuid().ToString('N')
 $previousLog = "$testArea/DeploymentLogs/previous-install.jsonl"
 $previousError = "$evidence/previous-install-stderr.log"
-$previousProcess = Start-Process -FilePath $previousInstaller -ArgumentList @('/quiet', '/norestart', "/operationid=$previousOperation", "/log=$previousLog") -PassThru -Wait -WindowStyle Hidden -RedirectStandardError $previousError
+$previousProcess = Start-Process -FilePath $previousInstaller -ArgumentList @('/quiet', '/norestart', "/operationid=$previousOperation", "/dataroot=$testArea/data/original", "/log=$previousLog") -PassThru -Wait -WindowStyle Hidden -RedirectStandardError $previousError
 if (Test-Path -LiteralPath $previousLog) { Copy-Item -LiteralPath $previousLog -Destination "$evidence/previous-install.jsonl" }
 if ($previousProcess.ExitCode) {
     if (Test-Path -LiteralPath $previousLog) { Get-Content -LiteralPath $previousLog -Tail 12 }
     Get-Content -LiteralPath $previousError -Tail 12
-    $legacyRegistration = 'D:/ImporterPcTest/Machine/deployments'
-    if (Test-Path -LiteralPath $legacyRegistration) {
-        Get-ChildItem -LiteralPath $legacyRegistration -File -Filter "*$previousOperation*" |
+    $previousRegistration = 'D:/ImporterPcTest/Machine/deployments'
+    if (Test-Path -LiteralPath $previousRegistration) {
+        Get-ChildItem -LiteralPath $previousRegistration -File -Filter "*$previousOperation*" |
             Copy-Item -Destination $evidence
     }
     throw "Previous test installation failed: $($previousProcess.ExitCode)"
@@ -304,7 +303,7 @@ function Read-OperationsLink {
     return ($result | ConvertFrom-Json)
 }
 $beforeLink = Read-OperationsLink
-if ((Split-Path $beforeLink.Target -Leaf) -ne 'Ipc.Operations.Desktop.Test.exe' -or $beforeLink.Arguments -or !(Test-Path -LiteralPath $beforeLink.Target)) { throw 'Previous deployment has no usable legacy operations link' }
+if ((Split-Path $beforeLink.Target -Leaf) -ne 'Ipc.Desktop.Test.exe' -or $beforeLink.Arguments -ne '--operations' -or !(Test-Path -LiteralPath $beforeLink.Target)) { throw 'Previous deployment has no usable operations link' }
 python scripts/package-application.py --application sportmaster --target win-x64 --output "$verificationRoot/test-media" --source-branch ci/runtime-install --test-instance --verification-without-vendor-runtime --vc-redist $inputRoot > "$evidence/build-test-media.log" 2>&1
 if ($LASTEXITCODE) { Get-Content "$evidence/build-test-media.log" -Tail 20; throw 'Test-identity medium build failed' }
 python scripts/package-installer.py --media "$verificationRoot/test-media.zip" --output "$verificationRoot/test-installer" --test-instance > "$evidence/build-test-installer.log" 2>&1
@@ -319,10 +318,75 @@ if ($testProcess.ExitCode) {
     throw "Test installation failed: $($testProcess.ExitCode)"
 }
 $updatedLink = Read-OperationsLink
-if ((Split-Path $updatedLink.Target -Leaf) -ne 'Ipc.Desktop.Test.exe' -or $updatedLink.Arguments -ne '--operations' -or !(Test-Path -LiteralPath $updatedLink.Target)) { throw 'Upgrade did not replace the legacy menu link' }
-Write-Output 'PASS same-version dual-apphost to single-apphost overlay and native shortcut replacement'
+if ((Split-Path $updatedLink.Target -Leaf) -ne 'Ipc.Desktop.Test.exe' -or $updatedLink.Arguments -ne '--operations' -or $beforeLink.Target -eq $updatedLink.Target -or !(Test-Path -LiteralPath $updatedLink.Target)) { throw 'Upgrade did not replace the previous operations link' }
+Write-Output 'PASS same-version overlay preserves and retargets the native operations shortcut'
 Verify-InstalledOperations -mediaRoot "$verificationRoot/test-media" -name 'test'
 if ((Get-FileHash -LiteralPath $registration).Hash -ne $formalRegistrationHash) { throw 'Test installation changed the ordinary deployment registration' }
+$testRegistration = 'D:/ImporterPcTest/Machine/deployments/sportmaster.json'
+$original = Get-Content -LiteralPath $testRegistration -Raw | ConvertFrom-Json
+if (!$original.PreviousDeployment -or !(Test-Path -LiteralPath $original.PreviousDeployment.ReleaseRoot)) {
+    throw 'Clean overwrite fixture requires a previous release after the ordinary upgrade'
+}
+$station = Join-Path $original.DataRoot 'Production/site-fixture/sportmaster'
+New-Item -ItemType Directory -Path $station | Out-Null
+Set-Content -LiteralPath "$station/configuration.json" -Value '{ corrupt old configuration'
+Set-Content -LiteralPath "$station/station.db" -Value 'old database format'
+Set-Content -LiteralPath (Join-Path $original.ConfigurationDirectory 'business.json') -Value '{ damaged startup configuration'
+$key = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData(
+    [Text.Encoding]::UTF8.GetBytes([IO.Path]::GetFullPath($original.DataRoot).TrimEnd([IO.Path]::DirectorySeparatorChar).ToUpperInvariant()))).Substring(0,24)
+$credential = "D:/ImporterPcTest/Administrators/$key/management-mode.json"
+Set-Content -LiteralPath $credential -Value 'synthetic obsolete credential material'
+$replacement = "$testArea/data/replacement"
+$replacementSite = "$replacement/Production/site-fixture/sportmaster"
+New-Item -ItemType Directory -Path $replacementSite -Force | Out-Null
+Set-Content -LiteralPath "$replacementSite/station.db" -Value 'leftover data in chosen target'
+$foreign = "$evidence/clean-overwrite-outside.txt"
+Set-Content -LiteralPath $foreign -Value 'outside data'
+$link = Join-Path $original.DataRoot 'outside-link'
+New-Item -ItemType SymbolicLink -Path $link -Value $foreign | Out-Null
+function Invoke-CleanOverwrite([string]$name) {
+    $log = "$testArea/DeploymentLogs/$name.jsonl"
+    $process = Start-Process -FilePath $testInstaller -ArgumentList @('/quiet', '/clean-overwrite', '/norestart',
+        "/dataroot=$replacement", "/log=$log") -PassThru -Wait -WindowStyle Hidden
+    if (!(Test-Path -LiteralPath $log)) { throw "Missing clean overwrite result ($name): $($process.ExitCode)" }
+    Copy-Item -LiteralPath $log -Destination "$evidence/$name.jsonl"
+    return $process.ExitCode
+}
+$originalHash = (Get-FileHash -LiteralPath $testRegistration).Hash
+try {
+    if ((Invoke-CleanOverwrite 'clean-overwrite-link') -eq 0 -or (Get-FileHash -LiteralPath $testRegistration).Hash -ne $originalHash -or
+        !(Test-Path -LiteralPath "$station/station.db") -or (Get-Content -LiteralPath $foreign) -ne 'outside data') {
+        throw 'Clean overwrite failed to preserve registration and data when encountering an external symbolic link'
+    }
+} finally { Remove-Item -LiteralPath $link }
+$lockedFile = "$station/station.db"
+$lock = [IO.File]::Open($lockedFile, 'Open', 'Read', 'Read')
+try {
+    if ((Invoke-CleanOverwrite 'clean-overwrite-locked') -eq 0 -or
+        (Get-Content -LiteralPath $testRegistration -Raw | ConvertFrom-Json).LifecycleState -ne 'PartiallyPurged' -or
+        !(Test-Path -LiteralPath $lockedFile) -or
+        !(Select-String -LiteralPath "$evidence/clean-overwrite-locked.jsonl" -SimpleMatch 'station.db' -Quiet)) {
+        throw 'Clean overwrite did not stop and report the locked path without claiming installation'
+    }
+} finally { $lock.Dispose() }
+if ((Invoke-CleanOverwrite 'clean-overwrite-success') -ne 0) {
+    Get-Content -LiteralPath "$evidence/clean-overwrite-success.jsonl"
+    throw 'Clean overwrite could not recover from partially removed state'
+}
+$clean = Get-Content -LiteralPath $testRegistration -Raw | ConvertFrom-Json
+$freshSeed = Join-Path $clean.ConfigurationDirectory 'business.json'
+if ($clean.LifecycleState -ne 'Installed' -or $clean.PreviousDeployment -or
+    [IO.Path]::GetFullPath($clean.DataRoot) -ne [IO.Path]::GetFullPath($replacement) -or
+    (Get-FileHash -LiteralPath $freshSeed).Hash -ne (Get-FileHash -LiteralPath "$verificationRoot/test-media/app/config/business.json").Hash -or
+    (Get-ChildItem -LiteralPath $replacement -Force) -or (Get-Content -LiteralPath $foreign) -ne 'outside data') {
+    throw 'Clean overwrite did not commit a fresh seed and empty data directory'
+}
+foreach ($removedPath in @($original.DataRoot, $credential, $original.ReleaseRoot, $original.MaintenanceRoot,
+    $original.PreviousDeployment.ReleaseRoot, $original.PreviousDeployment.MaintenanceRoot)) {
+    if (Test-Path -LiteralPath $removedPath) { throw "Clean overwrite retained owned history: $removedPath" }
+}
+if ((Get-FileHash -LiteralPath $registration).Hash -ne $formalRegistrationHash) { throw 'Clean overwrite touched the formal deployment' }
+Write-Output 'PASS CLEAN-OVERWRITE rejects external links, reports locks, replaces damaged data and credentials, and preserves the formal instance.'
 $testProcess = Start-Process -FilePath $testInstaller -ArgumentList @('/quiet', '/uninstall', '/norestart', "/operationid=$([Guid]::NewGuid().ToString('N'))", "/log=$testArea/DeploymentLogs/uninstall.jsonl") -PassThru -Wait -WindowStyle Hidden
 if (Test-Path -LiteralPath "$testArea/DeploymentLogs/uninstall.jsonl") { Copy-Item -LiteralPath "$testArea/DeploymentLogs/uninstall.jsonl" -Destination "$evidence/test-uninstall.jsonl" }
 if ($testProcess.ExitCode) {

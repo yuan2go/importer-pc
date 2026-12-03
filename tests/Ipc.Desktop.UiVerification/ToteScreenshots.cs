@@ -19,7 +19,11 @@ static partial class Program
     {
         var surface = (FrameworkElement)window.Content;
         await NativeClientSize.Set(window, surface, 1366, 768);
-        await AwaitUi(() => window.ViewModel.Fresh && window.ViewModel.Left.CanSubmitBarcode);
+        // Expire a settled read. Production deliberately disables manual retry while
+        // the periodic read still owns the shared refresh slot.
+        var pendingRead = typeof(SupplyStationWindow).GetField("pendingRefresh", BindingFlags.Instance | BindingFlags.NonPublic)!;
+        await AwaitUi(() => window.ViewModel.Fresh && window.ViewModel.Left.CanSubmitBarcode &&
+            pendingRead.GetValue(window) is Task { IsCompleted: true });
         var refresh = typeof(ToteSupplyStationWindow).GetMethod("Refresh", BindingFlags.Instance | BindingFlags.NonPublic)!;
         var retries = Visuals<Button>(page).Where(button =>
             AutomationProperties.GetAutomationId(button) == "Tote.RetryConnection").ToArray();
@@ -42,7 +46,9 @@ static partial class Program
                 retries.Any(button => !button.IsVisible || !button.IsEnabled || !Equals(button.Content, UiText.Get("Work.RetryConnection"))) ||
                 Visuals<Button>(page).Any(button => button.IsVisible &&
                     AutomationProperties.GetAutomationId(button) == "Tote.ConfigureCameraCode"))
-                throw new InvalidOperationException("Both lanes must show syncing task values and offer only the reconnect action.");
+                throw new InvalidOperationException("Both lanes must show syncing task values and offer only the reconnect action. " +
+                    $"Values: {string.Join(", ", taskValues.Select(item => $"{item.Text}/{item.IsVisible}"))}. " +
+                    $"Retry: {string.Join(", ", retries.Select(button => $"{button.Content}/{button.IsVisible}/{button.IsEnabled}"))}.");
 
             CaptureInternal(evidence, "pr12-workstation-syncing-zh", surface, lines);
             foreach (var retry in retries) retry.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));

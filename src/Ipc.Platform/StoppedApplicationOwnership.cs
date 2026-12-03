@@ -11,20 +11,24 @@ internal sealed class StoppedApplicationOwnership : IDisposable
     public string Application { get; }
     public string[] Directories { get; private set; } = [];
 
-    public StoppedApplicationOwnership(string leaseRoot, string application, string dataRoot, CancellationToken token)
+    public StoppedApplicationOwnership(string leaseRoot, string application, string dataRoot, CancellationToken token, string? additionalDataRoot = null)
     {
         token.ThrowIfCancellationRequested();
         Application = application; DataRoot = Path.GetFullPath(dataRoot);
         try
         {
             root = ApplicationRootOwnership.AcquireAt(leaseRoot, application, DataRoot);
-            Directories = Discover(application, DataRoot, token);
+            var additional = additionalDataRoot is null ? DataRoot : InstallationIdentity.CanonicalPath(additionalDataRoot);
+            string[] DiscoverAll() => new[] { InstallationIdentity.CanonicalPath(DataRoot), additional }
+                .Distinct(StringComparer.OrdinalIgnoreCase).SelectMany(path => Discover(application, path, token))
+                .Distinct(StringComparer.OrdinalIgnoreCase).Order(StringComparer.OrdinalIgnoreCase).ToArray();
+            Directories = DiscoverAll();
             foreach (var directory in Directories)
             {
                 token.ThrowIfCancellationRequested();
                 stations.Add(new ResourceLease(directory, ["application-owner"], createDirectory: false, removeOnClose: true));
             }
-            if (!Discover(application, DataRoot, token).SequenceEqual(Directories, StringComparer.OrdinalIgnoreCase))
+            if (!DiscoverAll().SequenceEqual(Directories, StringComparer.OrdinalIgnoreCase))
                 throw new IOException("原站点目录在停机核对时变化；全部数据保留，请重新检查。");
         }
         catch (Exception acquisition)
@@ -63,13 +67,18 @@ internal sealed class StoppedApplicationOwnership : IDisposable
         return result.Order(StringComparer.OrdinalIgnoreCase).ToArray();
     }
 
-    public void Dispose()
+    internal void ReleaseStationLeases()
     {
         var failures = new List<Exception>();
         foreach (var station in stations.AsEnumerable().Reverse().ToArray())
             try { station.Dispose(); stations.Remove(station); } catch (Exception error) { failures.Add(error); }
-        // Retain the global fence if an original local owner did not release.
-        if (failures.Count == 0) { root?.Dispose(); root = null; }
-        else throw new AggregateException("原站点所有权尚未释放，全应用停机围栏保留。", failures);
+        if (failures.Count != 0) throw new AggregateException("原站点所有权尚未释放，全应用停机围栏保留。", failures);
+    }
+
+    public void Dispose()
+    {
+        ReleaseStationLeases();
+        root?.Dispose();
+        root = null;
     }
 }

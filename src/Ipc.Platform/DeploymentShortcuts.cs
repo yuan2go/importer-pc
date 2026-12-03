@@ -1,11 +1,12 @@
-using System.Runtime.Versioning;
 using System.Text.Json;
+using System.Runtime.Versioning;
 
 namespace Ipc.Platform;
 
 public sealed record DeploymentShortcutOptions(bool StartMenu, bool Desktop,
     [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] bool AutoStart = false);
-public sealed record DeploymentShortcut(string Path, string Target, string Arguments, string WorkingDirectory);
+public sealed record DeploymentShortcut(string Path, string Target, string Arguments, string WorkingDirectory,
+    string? IconPath = null, int IconIndex = 0);
 
 public static class DeploymentShortcuts
 {
@@ -23,9 +24,15 @@ public static class DeploymentShortcuts
         var result = new List<DeploymentShortcut>();
         if (options.StartMenu && profile.UseDualProgramShortcuts)
         {
-            result.Add(new(System.IO.Path.Combine(programs, InstallationIdentity.DisplayName, InstallationIdentity.DisplayName + ".lnk"), target, "", location.ReleaseRoot));
-            result.Add(new(System.IO.Path.Combine(programs, InstallationIdentity.DisplayName, InstallationIdentity.OperationsDisplayName + ".lnk"),
+            var folder = Path.Combine(programs, InstallationIdentity.DisplayName);
+            result.Add(new(Path.Combine(folder, InstallationIdentity.DisplayName + ".lnk"), target, "", location.ReleaseRoot));
+            result.Add(new(Path.Combine(folder, InstallationIdentity.OperationsDisplayName + ".lnk"),
                 target, InstallationIdentity.OperationsArgument, location.ReleaseRoot));
+            var uninstallTarget = UninstallTarget(location);
+            var icon = Path.Combine(Path.GetDirectoryName(uninstallTarget)!, "uninstall.ico");
+            result.Add(new(Path.Combine(folder, InstallationIdentity.UninstallDisplayName + ".lnk"),
+                uninstallTarget, InstallationIdentity.UninstallArgument, location.MaintenanceRoot ?? location.ReleaseRoot,
+                File.Exists(icon) ? icon : uninstallTarget));
         }
         else if (options.StartMenu)
             result.AddRange(VersionedMenu(location, profile, programs));
@@ -34,6 +41,9 @@ public static class DeploymentShortcuts
             result.Add(AutoStartEntry(location, startup));
         return result.ToArray();
     }
+
+    internal static string UninstallTarget(DeploymentLocation location) =>
+        Path.Combine(location.MaintenanceRoot ?? location.ReleaseRoot, "desktop", InstallationIdentity.DesktopExecutable);
 
     [SupportedOSPlatform("windows")]
     public static void Create(DeploymentLocation location, string programs, string desktop, DeploymentLocation? previous = null, string? startup = null)
@@ -44,19 +54,10 @@ public static class DeploymentShortcuts
         var plan = Plan(location, profile, programs, desktop, startup);
         if (profile.UseDualProgramShortcuts && location.InventoryFile is { } inventory)
         {
-            // A retained deployment may predate the observer. Project its declared
-            // entries, never borrow an EXE from another build or infer capability
-            // from a missing file in an otherwise incomplete dual-program release.
             DeploymentPaths.RequireOrdinaryAncestors(inventory);
             if (new FileInfo(inventory).Length > 4 * 1024 * 1024 ||
                 !string.Equals(Wire.FileHash(inventory), location.InventorySha256, StringComparison.OrdinalIgnoreCase))
                 throw new InvalidDataException("无法验证安装文件，请先检查安装登记。");
-            using var declared = JsonDocument.Parse(File.ReadAllText(inventory));
-            var files = declared.RootElement.GetProperty("Files");
-            if (files.TryGetProperty("desktop/" + InstallationIdentity.LegacyOperationsExecutable, out _))
-                plan = plan.Select(entry => entry.Arguments == InstallationIdentity.OperationsArgument ? LegacyTool(entry, location) : entry).ToArray();
-            else if (!files.TryGetProperty("desktop/Ipc.Operations.Desktop.dll", out _))
-                plan = plan.Where(entry => entry.Arguments != InstallationIdentity.OperationsArgument).ToArray();
         }
         foreach (var entry in plan)
         {
@@ -68,12 +69,14 @@ public static class DeploymentShortcuts
                   PreviousOwnsTarget(location, previous, entry, link.TargetPath, link.Arguments)))
                 throw new IOException("保留目标不同的既有快捷方式：" + entry.Path);
             link.TargetPath = entry.Target; link.Arguments = entry.Arguments; link.WorkingDirectory = entry.WorkingDirectory;
-            link.Description = profile.ShortcutDescription; link.SetIcon(entry.Target, 0); link.Save(entry.Path);
+            link.Description = profile.ShortcutDescription; link.SetIcon(entry.IconPath ?? entry.Target, entry.IconIndex); link.Save(entry.Path);
         }
         var candidates = OwnedCandidates(location, programs, desktop, startup)
             .Concat(previous is null ? [] : OwnedCandidates(previous, programs, desktop, startup));
         RemoveOwned(candidates.Where(c => !plan.Any(p => string.Equals(p.Path, c.Path, StringComparison.OrdinalIgnoreCase) &&
             string.Equals(p.Target, c.Target, StringComparison.OrdinalIgnoreCase) && p.Arguments == c.Arguments)));
+        if (!plan.Any(entry => string.Equals(Path.GetDirectoryName(entry.Path), Path.Combine(programs, InstallationIdentity.DisplayName), StringComparison.OrdinalIgnoreCase)))
+            RemoveEmptyMenuFolder(programs);
     }
 
     [SupportedOSPlatform("windows")]
@@ -85,25 +88,50 @@ public static class DeploymentShortcuts
             // original deployment descriptor, never an arbitrary same-named executable.
             var root = System.IO.Path.GetDirectoryName(System.IO.Path.GetDirectoryName(target));
             if (root is null) return false;
-            var descriptor = System.IO.Path.Combine(root, "deployment-location.json");
+            string? cacheInventory = null;
+            var descriptor = Path.Combine(root, "deployment-location.json");
+            if (!File.Exists(descriptor) && entry.Arguments == InstallationIdentity.UninstallArgument)
+            {
+                cacheInventory = Path.Combine(root, "installed-inventory.json");
+                if (!File.Exists(cacheInventory)) return false;
+                MachineRuntimePolicy.RequireProtectedEvidence(cacheInventory);
+                if (new FileInfo(cacheInventory).Length > 4 * 1024 * 1024) throw new InvalidDataException("Shortcut cache inventory quota exceeded");
+                using var inventory = JsonDocument.Parse(File.ReadAllText(cacheInventory));
+                root = inventory.RootElement.GetProperty("ReleaseRoot").GetString();
+                if (root is null || !Path.IsPathFullyQualified(root)) return false;
+                descriptor = Path.Combine(root, "deployment-location.json");
+            }
             if (!File.Exists(descriptor)) return false;
             _ = TrustedProgramRoots.RequireBoundary(root); MachineRuntimePolicy.RequireProtectedEvidence(descriptor);
             if (new FileInfo(descriptor).Length > 65536) throw new InvalidDataException("Shortcut ownership descriptor quota exceeded");
             previous = Wire.Decode<DeploymentLocation>(File.ReadAllText(descriptor));
             if (!string.Equals(previous.ReleaseRoot, root, StringComparison.OrdinalIgnoreCase)) return false;
+            if (cacheInventory is not null && (!string.Equals(previous.InventoryFile, cacheInventory, StringComparison.OrdinalIgnoreCase) ||
+                !string.Equals(Wire.FileHash(cacheInventory), previous.InventorySha256, StringComparison.OrdinalIgnoreCase)))
+                return false;
         }
-        return previous.ApplicationId == current.ApplicationId && previous.RuntimeAccountSid == current.RuntimeAccountSid &&
-            string.Equals(System.IO.Path.GetFullPath(previous.DataRoot), System.IO.Path.GetFullPath(current.DataRoot), StringComparison.OrdinalIgnoreCase) &&
-            (string.Equals(target, Path.Combine(previous.ReleaseRoot, "desktop", InstallationIdentity.DesktopExecutable), StringComparison.OrdinalIgnoreCase) &&
-                arguments == (Path.GetFileName(entry.Path) == InstallationIdentity.OperationsDisplayName + ".lnk" ? InstallationIdentity.OperationsArgument : entry.Arguments) ||
-             Path.GetFileName(entry.Path) == InstallationIdentity.OperationsDisplayName + ".lnk" &&
-                arguments == "" && string.Equals(target, Path.Combine(previous.ReleaseRoot, "desktop", InstallationIdentity.LegacyOperationsExecutable), StringComparison.OrdinalIgnoreCase));
+        if (previous.ApplicationId != current.ApplicationId || previous.RuntimeAccountSid != current.RuntimeAccountSid ||
+            !string.Equals(Path.GetFullPath(previous.DataRoot), Path.GetFullPath(current.DataRoot), StringComparison.OrdinalIgnoreCase) ||
+            arguments != entry.Arguments)
+            return false;
+        return string.Equals(target, Path.Combine(previous.ReleaseRoot, "desktop", InstallationIdentity.DesktopExecutable), StringComparison.OrdinalIgnoreCase) ||
+            entry.Arguments == InstallationIdentity.UninstallArgument && string.Equals(target, UninstallTarget(previous), StringComparison.OrdinalIgnoreCase);
     }
 
     [SupportedOSPlatform("windows")]
     public static void Remove(DeploymentLocation location, string programs, string desktop, string? startup = null)
     {
         RemoveOwned(OwnedCandidates(location, programs, desktop, startup));
+        RemoveEmptyMenuFolder(programs);
+    }
+
+    static void RemoveEmptyMenuFolder(string programs)
+    {
+        var folder = Path.Combine(programs, InstallationIdentity.DisplayName);
+        if (!Directory.Exists(folder)) return;
+        DeploymentPaths.RequireOrdinaryAncestors(folder);
+        if (!Directory.EnumerateFileSystemEntries(folder).Any())
+            Directory.Delete(folder, recursive: false);
     }
 
     static DeploymentShortcut AutoStartEntry(DeploymentLocation location, string startup) =>
@@ -177,16 +205,14 @@ public static class DeploymentShortcuts
         return location;
     }
 
-    static DeploymentShortcut LegacyTool(DeploymentShortcut entry, DeploymentLocation location) =>
-        entry with { Target = Path.Combine(location.ReleaseRoot, "desktop", InstallationIdentity.LegacyOperationsExecutable), Arguments = "" };
-
     static IEnumerable<DeploymentShortcut> OwnedCandidates(DeploymentLocation location, string programs, string desktop, string? startup = null)
     {
         var profile = RequireShortcutProfile(location);
         foreach (var entry in Plan(location with { Shortcuts = new(true, true, true) }, profile, programs, desktop, startup))
         {
             yield return entry;
-            if (entry.Arguments == InstallationIdentity.OperationsArgument) yield return LegacyTool(entry, location);
+            if (entry.Arguments == InstallationIdentity.UninstallArgument && location.MaintenanceRoot is not null)
+                yield return entry with { Target = UninstallTarget(location with { MaintenanceRoot = null }) };
         }
         if (profile.UseDualProgramShortcuts)
         {

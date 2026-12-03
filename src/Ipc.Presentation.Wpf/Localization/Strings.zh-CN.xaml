@@ -2099,4 +2099,10 @@
   <sys:String x:Key="Uninstall.PartialCleanup" xml:space="preserve">部分文件暂未删除。关闭占用它们的程序或重启后重试。</sys:String>
   <sys:String x:Key="Management.PasswordUnavailable" xml:space="preserve">管理密码存储不可用。</sys:String>
   <sys:String x:Key="Management.PasswordReadFailed" xml:space="preserve">无法读取本站管理密码，请检查安装目录。</sys:String>
+    <sys:String x:Key="Setup.InstallationMode">安装方式</sys:String>
+    <sys:String x:Key="Setup.PreserveSiteData">保留站点配置和数据</sys:String>
+    <sys:String x:Key="Setup.CleanOverwrite">全新覆盖安装</sys:String>
+    <sys:String x:Key="Setup.CleanOverwriteWarning">全新覆盖安装将永久删除本站配置、作业数据和管理密码。安装后需重新配置供包台。</sys:String>
+    <sys:String x:Key="Setup.CleanOverwriteOldRoot">原数据目录：{0}</sys:String>
+    <sys:String x:Key="Setup.ConfirmCleanOverwrite">删除本站数据并安装</sys:String>
 </ResourceDictionary>

@@ -90,12 +90,15 @@ public static partial class ParcelStartupServices
         if (media is null) throw new ArgumentException("安装或修复须使用完整安装包。");
         if (command.Action == "Repair" && installed is not { LifecycleState: "Installed" })
             throw new ArgumentException("未安装时不能选择修复。");
-        var data = installed?.DataRoot ?? command.DataRoot ?? InstallationIdentity.DefaultDataRoot;
+        var data = (command.CleanOverwrite ? command.DataRoot ?? installed?.DataRoot : installed?.DataRoot ?? command.DataRoot)
+            ?? InstallationIdentity.DefaultDataRoot;
         if (command.DataRoot is not null && !Path.GetFullPath(command.DataRoot).Equals(Path.GetFullPath(data), StringComparison.OrdinalIgnoreCase))
             throw new ArgumentException("更新保留原数据根。");
         var program = installed is null ? InstallationIdentity.DefaultProgramRoot : Path.GetDirectoryName(Path.GetDirectoryName(installed.ReleaseRoot))!;
         ApplicationRootOwnership.RequireWindowsStorage(data, program);
         if (installed is { LifecycleState: "Installed" } && installed.SourceCommit == media.SourceCommit &&
+            Path.TrimEndingDirectorySeparator(Path.GetFullPath(data)).Equals(
+                Path.TrimEndingDirectorySeparator(installed.DataRoot), StringComparison.OrdinalIgnoreCase) &&
             WindowsDeploymentSetup.MatchesInstalledOperation(installed, command.OperationId) &&
             DeploymentMedia.InventoryIdentity(DeploymentMedia.Inspect(installed.ReleaseRoot, ApplicationId)) == DeploymentMedia.InventoryIdentity(media))
         {
@@ -105,9 +108,9 @@ public static partial class ParcelStartupServices
         var seed = Path.Combine(Path.GetTempPath(), "ipc-quiet-seed-" + Wire.Id());
         try
         {
-            var prepared = PrepareInstallationConfiguration(installed, seed, data);
+            var prepared = PrepareInstallationConfiguration(installed, seed, data, command.CleanOverwrite ? media : null);
             var account = installed?.RuntimeAccountSid ?? MachineRuntimePolicy.SharedUsersSid;
-            var plan = Review(media, account, data, prepared, null, [], false, program) with
+            var plan = Review(media, account, data, prepared, null, [], false, program, default, command.CleanOverwrite) with
             {
                 OperationId = command.OperationId,
                 Shortcuts = installed?.Shortcuts is { } shortcuts

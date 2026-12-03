@@ -7,7 +7,7 @@ using Ipc.Platform;
 
 static class InstallationConfigurationChecks
 {
-    public static void Run(string root)
+    public static void Run(string workspace, string root)
     {
         void Check(bool value, string text) { if (!value) throw new Exception(text); Console.WriteLine("PASS INSTALL-SEED " + text); }
         void Reject(Action action, string text)
@@ -54,6 +54,31 @@ static class InstallationConfigurationChecks
         File.WriteAllText(ledger, "{ malformed original configuration"); var malformedHash = Wire.FileHash(ledger);
         Reject(() => InstallationConfiguration.Prepare(initial, installed, Path.Combine(root, "malformed-output")), "an unreadable saved configuration is preserved instead of silently replaced with defaults");
         Check(Wire.FileHash(ledger) == malformedHash && !Directory.Exists(Path.Combine(root, "malformed-output")), "failed preparation preserves the complete original and creates no replacement");
+        var packagedRoot = Directory.CreateDirectory(Path.Combine(root, "clean-media", "app", "config")).FullName;
+        var packagedSeed = Path.Combine(packagedRoot, "business.json");
+        File.Copy(Path.Combine(workspace, "config", installed.ApplicationId, "business.json"), packagedSeed);
+        File.WriteAllText(Path.Combine(packagedRoot, "rcs.parameters.json"), "{}");
+        File.WriteAllText(Path.Combine(config, "business.json"), "{ malformed startup configuration");
+        var malformedSeedHash = Wire.FileHash(Path.Combine(config, "business.json"));
+        var packagedFiles = Directory.EnumerateFiles(packagedRoot).ToDictionary(path => "app/config/" + Path.GetFileName(path), path => Wire.FileHash(path));
+        var medium = new DeploymentMedia(Path.GetFullPath(Path.Combine(packagedRoot, "..", "..")), installed.ApplicationId, installed.SourceCommit, packagedFiles);
+        var requestedSeed = InstallationConfiguration.Prepare(initial, installed, Path.Combine(root, "clean-temporary"), data, medium);
+        Check(requestedSeed == packagedRoot && Wire.FileHash(ledger) == malformedHash && Wire.FileHash(database) == databaseHash &&
+            Wire.FileHash(Path.Combine(config, "business.json")) == malformedSeedHash,
+            "clean preparation uses the fresh medium without reading or changing the broken configuration and business database");
+        var cleanRequest = new WindowsDeploymentRequest(medium.Root, installed.ApplicationId, medium.SourceCommit, "synthetic-account",
+            data, requestedSeed, RunMode.Production, null, null, []) { CleanOverwrite = true };
+        var cleanSeed = Wire.Decode<ParcelConfiguration>(File.ReadAllText(packagedSeed));
+        InstallationConfiguration.ValidateCleanSeed(new SportmasterFlow(), cleanRequest, cleanSeed);
+        Check(cleanSeed.StationCode == "" && Wire.FileHash(packagedSeed) == packagedFiles["app/config/business.json"],
+            "the shipped template remains byte-for-byte intact and leaves the station code for first configuration");
+        var hashes = WindowsDeploymentSetup.ConfigurationFiles(requestedSeed).ToDictionary(path => Path.GetFileName(path), path => Wire.FileHash(path));
+        Check(WindowsDeploymentSetup.MatchesPackagedSeed(medium, hashes), "clean overwrite admits the complete packaged seed");
+        hashes.Remove("rcs.parameters.json");
+        Check(!WindowsDeploymentSetup.MatchesPackagedSeed(medium, hashes), "clean overwrite rejects an incomplete packaged seed");
+        hashes["rcs.parameters.json"] = Wire.Hash("modified seed");
+        Check(!WindowsDeploymentSetup.MatchesPackagedSeed(medium, hashes), "clean overwrite rejects a changed packaged seed");
+        File.Delete(Path.Combine(config, "business.json"));
         File.WriteAllText(ledger, Wire.Encode(CurrentConfigurationFixture.Create(19, initial, (ParcelConfiguration?)null, "Effective", (string?)null)));
         Reject(() => InstallationConfiguration.Prepare(initial, installed, Path.Combine(root, "wrong-identity")), "saved configuration with another station identity cannot be copied into this station");
         File.WriteAllText(ledger, Wire.Encode(CurrentConfigurationFixture.Create(19, effective, (ParcelConfiguration?)null, "Effective", (string?)null)));

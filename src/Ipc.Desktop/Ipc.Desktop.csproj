@@ -9,7 +9,7 @@
  <Target Name="CheckDefaultWorkstationPage" BeforeTargets="PrepareForBuild">
   <Error Condition="'$(BusinessModule)' == 'Sportmaster' And !$([System.Text.RegularExpressions.Regex]::IsMatch('$(DefaultWorkstationPage)', '\A(supply-station|tote-station)\z'))" Text="DefaultWorkstationPage must be supply-station or tote-station for Sportmaster."/>
  </Target>
- <ItemGroup><Compile Include="DesktopCrashHooks.cs"/><Page Include="Themes/Workstation.xaml"/><Resource Include="Assets/importer-pc.ico"/><Resource Include="Assets/cainiao.png"/></ItemGroup>
+ <ItemGroup><Compile Include="DesktopCrashHooks.cs"/><Page Include="Themes/Workstation.xaml"/><Resource Include="Assets/importer-pc.ico"/><Resource Include="Assets/cainiao.png"/><Content Include="Assets/uninstall.ico" TargetPath="uninstall.ico" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest"/></ItemGroup>
  <ItemGroup><Compile Include="ParcelStartupWindow.cs"/></ItemGroup>
  <ItemGroup Condition="'$(BusinessModule)' == 'Sportmaster'"><ProjectReference Include="../Ipc.Operations.Desktop/Ipc.Operations.Desktop.csproj"/></ItemGroup>
  <PropertyGroup Condition="'$(BusinessModule)' == 'Sportmaster'"><DefineConstants>$(DefineConstants);SPORTMASTER</DefineConstants></PropertyGroup>

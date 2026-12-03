@@ -14,6 +14,9 @@ public sealed record WindowsDeploymentRequest(string MediaRoot, string Applicati
 {
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public DesktopRecoveryOptions? Recovery { get; init; }
+
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool CleanOverwrite { get; init; }
 }
 
 public static partial class WindowsDeploymentSetup
@@ -97,9 +100,9 @@ public static partial class WindowsDeploymentSetup
     [SupportedOSPlatform("windows")]
     public static DeploymentLocation Install(WindowsDeploymentRequest request, Action<WindowsDeploymentRequest> validateConfiguration,
         Action<DeploymentLocation> createShortcuts, Action<WindowsInstallationStage>? progress, MaintenanceExecution? execution,
-        Action<WindowsCameraRuntimeOutcome[]>? reportCameraRuntime)
+        Action<WindowsCameraRuntimeOutcome[]>? reportCameraRuntime, Action<DeploymentLocation>? removeShortcuts = null)
     {
-        var installed = InstallCore(request, validateConfiguration, createShortcuts, progress, execution, reportCameraRuntime);
+        var installed = InstallCore(request, validateConfiguration, createShortcuts, progress, execution, reportCameraRuntime, removeShortcuts);
         if (installed.PreviousDeployment is not null) PruneOldVersions(request.ApplicationId);
         return installed;
     }
@@ -107,7 +110,7 @@ public static partial class WindowsDeploymentSetup
     [SupportedOSPlatform("windows")]
     static DeploymentLocation InstallCore(WindowsDeploymentRequest request, Action<WindowsDeploymentRequest> validateConfiguration,
         Action<DeploymentLocation> createShortcuts, Action<WindowsInstallationStage>? progress, MaintenanceExecution? execution,
-        Action<WindowsCameraRuntimeOutcome[]>? reportCameraRuntime)
+        Action<WindowsCameraRuntimeOutcome[]>? reportCameraRuntime, Action<DeploymentLocation>? removeShortcuts)
     {
         execution?.Checkpoint(); execution?.Report(MaintenanceStage.Checking);
         MachineRuntimePolicy.RequireExtensionInstallerAuthority();
@@ -116,6 +119,8 @@ public static partial class WindowsDeploymentSetup
             throw new InvalidDataException("已移除外部动态插件加载，请使用内置驱动和组件模块。");
         var profile = ProductDeploymentCatalog.Find(request.ApplicationId);
         if (profile?.UsesStrictWindowsStorage == true) ApplicationRootOwnership.RequireWindowsStorage(request.DataRoot, request.ProgramRoot);
+        if (request.CleanOverwrite && (profile?.UsesStrictWindowsStorage != true || request.RepairSeed || removeShortcuts is null))
+            throw new ArgumentException("全新覆盖安装须使用当前完整安装包和清理入口，不能与修复同时执行。");
         request.Recovery?.Validate();
         var media = DeploymentMedia.Inspect(request.MediaRoot, request.ApplicationId, execution?.Token ?? CancellationToken.None);
         if (media.SourceCommit != request.SourceCommit) throw new InvalidDataException("Selected media changed");
@@ -125,23 +130,33 @@ public static partial class WindowsDeploymentSetup
         if (request.ConfigurationHashes is null || !sourceFiles.Select(Path.GetFileName).Order().SequenceEqual(request.ConfigurationHashes.Keys.Order()) ||
             sourceFiles.Any(path => !request.ConfigurationHashes.TryGetValue(Path.GetFileName(path), out var hash) || Wire.FileHash(path) != hash))
             throw new InvalidDataException("Selected seed configuration changed after review; read and review it again");
+        if (request.CleanOverwrite && !MatchesPackagedSeed(media, request.ConfigurationHashes))
+            throw new InvalidDataException("全新覆盖安装须使用安装包内置的初始配置。");
         var sid = new SecurityIdentifier(request.RuntimeAccountSid);
         if (!sid.IsAccountSid() && request.RuntimeAccountSid != MachineRuntimePolicy.SharedUsersSid) throw new InvalidDataException("Choose an existing Windows account");
         _ = sid.Translate(typeof(NTAccount));
         var data = Path.GetFullPath(request.DataRoot); DeploymentPaths.RequireOrdinaryAncestors(data);
-        PreviewDataAccess(data, request.RuntimeAccountSid);
+        PreviewInstallationDataAccess(data, request.RuntimeAccountSid, request.CleanOverwrite);
         var vendor = TrustedProgramRoots.Normalize(request.ProgramRoot ?? TrustedProgramRoots.Default, data);
         if (data.StartsWith(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles) + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
             throw new InvalidDataException("Data must be outside Program Files");
-        using var programUse = profile?.UsesProgramUseLock == true ? DeploymentProgramUse.Maintain(Current(request.ApplicationId)) : null;
+        var observed = Current(request.ApplicationId);
+        using var programUse = profile?.UsesProgramUseLock == true ? DeploymentProgramUse.Maintain(observed) : null;
         if (execution is { Committing: false }) execution.BeginCommit(MaintenanceStage.InstallingMachine);
         else execution?.Report(MaintenanceStage.InstallingMachine);
-        MachineRuntimeSetup.InstallForAccount(request.RuntimeAccountSid);
-        using var rootOwnership = profile?.UsesStrictWindowsStorage == true ? new StoppedApplicationOwnership(MachineRuntimePolicy.InstallerLeaseRoot(""), request.ApplicationId, data, execution?.Token ?? default) : null;
-        TrustedProgramRoots.Approve(vendor, data, sid); ProtectedDirectory(Path.Combine(vendor, "releases"), sid);
+        var existingAccount = request.CleanOverwrite ? ReadCleanOverwriteRuntimeAccount() : null;
+        MachineRuntimeSetup.InstallForAccount(existingAccount ?? request.RuntimeAccountSid);
+        var changingAccount = existingAccount is not null && existingAccount != request.RuntimeAccountSid;
+        using var rootOwnership = profile?.UsesStrictWindowsStorage == true
+            ? new StoppedApplicationOwnership(MachineRuntimePolicy.InstallerLeaseRoot(""), request.ApplicationId,
+                request.CleanOverwrite ? observed?.DataRoot ?? data : data, execution?.Token ?? default,
+                request.CleanOverwrite ? data : null)
+            : null;
         ProtectedDirectory(Path.Combine(MachineRoot, "deployments"), sid);
         using var setup = new FileStream(Path.Combine(MachineRoot, "deployments", request.ApplicationId + ".lease"), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
         var before = Current(request.ApplicationId);
+        if (request.CleanOverwrite && Wire.Encode(before) != Wire.Encode(observed))
+            throw new InvalidOperationException("安装登记已变化，请重新检查安装选项。");
         if (MatchInstalledRequest(request, before) is { } completed)
         {
             _ = DeploymentMedia.Inspect(completed.ReleaseRoot, request.ApplicationId);
@@ -150,17 +165,23 @@ public static partial class WindowsDeploymentSetup
             return completed;
         }
         // A partial permanent deletion must never become an empty working station.
-        if (before?.LifecycleState is "Purging" or "PartiallyPurged")
+        if (!request.CleanOverwrite && before?.LifecycleState is ("Purging" or "PartiallyPurged"))
             throw new InvalidOperationException("本站数据永久删除尚未完成，不能安装；请先核对并继续原次删除。");
-        if (before is { LifecycleState: "Installed" })
+        if (!request.CleanOverwrite && before is { LifecycleState: "Installed" })
         {
             var candidateRelease = Wire.Decode<ApplicationRelease>(File.ReadAllText(Path.Combine(media.Root, "app", "application-release.json")));
             RequireInstallationVersion(candidateRelease, Path.Combine(before.ReleaseRoot, "app", "application-release.json"));
         }
         if ((before is null ? null : Wire.FileHash(Registration(request.ApplicationId))) != request.ExpectedRegistrationHash)
             throw new InvalidOperationException("部署登记在计划审阅后变化；重新审阅，不覆盖并行安装");
-        if (before is not null && (!string.Equals(Path.GetFullPath(before.DataRoot), data, StringComparison.OrdinalIgnoreCase) || before.RuntimeAccountSid != request.RuntimeAccountSid))
+        if (!request.CleanOverwrite && before is not null && (!string.Equals(Path.GetFullPath(before.DataRoot), data, StringComparison.OrdinalIgnoreCase) || before.RuntimeAccountSid != request.RuntimeAccountSid))
             throw new InvalidDataException("升级保留原账户和数据根；位置/账户迁移须走完整恢复流程");
+        using var otherDeployments = request.CleanOverwrite ? AcquireOtherPurgeDeployments(request.ApplicationId, MachineRoot) : null;
+        var config = request.RepairSeed ? Path.Combine(MachineRoot, "configuration", request.ApplicationId + "-" + Wire.Id()) :
+            (request.CleanOverwrite ? null : before?.ConfigurationDirectory) ?? Path.Combine(MachineRoot, "configuration", request.ApplicationId);
+        var cleanRoots = request.CleanOverwrite ? PlanCleanOverwrite(request, before, vendor, data, config, changingAccount) : [];
+        TrustedProgramRoots.Approve(vendor, data, sid);
+        ProtectedDirectory(Path.Combine(vendor, "releases"), sid);
         var requiredBytes = checked(media.Files.Keys.Sum(n => new FileInfo(Path.Combine(media.Root, n)).Length) + 67108864);
         if (new DriveInfo(Path.GetPathRoot(vendor)!).AvailableFreeSpace < requiredBytes) throw new IOException("程序目标卷空间不足");
         var releaseRoot = Path.Combine(vendor, "releases", request.ApplicationId + "-" + media.SourceCommit[..12] + "-" + Wire.Id());
@@ -172,8 +193,13 @@ public static partial class WindowsDeploymentSetup
             reportCameraRuntime?.Invoke(cameraRuntime);
             progress?.Invoke(WindowsInstallationStage.PreparingConfiguration);
             ProtectedDirectory(Path.Combine(MachineRoot, "configuration"), sid);
-            var config = request.RepairSeed ? Path.Combine(MachineRoot, "configuration", request.ApplicationId + "-" + Wire.Id()) :
-                before?.ConfigurationDirectory ?? Path.Combine(MachineRoot, "configuration", request.ApplicationId);
+            if (request.CleanOverwrite)
+            {
+                rootOwnership!.ReleaseStationLeases();
+                ClearForCleanOverwrite(before, cleanRoots, removeShortcuts!);
+                before = null;
+                if (changingAccount) SwitchCleanOverwriteRuntimeAccount(sid, vendor, request.ApplicationId);
+            }
             if (!File.Exists(Path.Combine(config, "business.json")))
             {
                 // Publish a complete seed directory once; upgrades retain it byte for byte.
@@ -200,6 +226,8 @@ public static partial class WindowsDeploymentSetup
             }
             else { MachineRuntimePolicy.RequireProtectedEvidence(Path.Combine(config, "business.json")); validateConfiguration(request with { ConfigurationSource = config }); }
 
+            if (request.CleanOverwrite && Directory.Exists(data))
+                throw new IOException("全新覆盖安装的数据目录在清理后重新出现：" + data);
             if (!Directory.Exists(data)) new DirectoryInfo(data).Create(MachineRuntimeSetup.DirectoryAcl(sid, FileSystemRights.Modify));
             progress?.Invoke(WindowsInstallationStage.InstallingComponents);
             var location = new DeploymentLocation(request.ApplicationId, media.SourceCommit, releaseRoot, config, data, request.RuntimeAccountSid,
@@ -234,6 +262,17 @@ public static partial class WindowsDeploymentSetup
         {
             if (Current(request.ApplicationId)?.ReleaseRoot == releaseRoot)
                 throw new InstallationOutcomeUnknownException("程序已安装，请检查快捷方式和系统入口。", error);
+            if (request.CleanOverwrite)
+            {
+                try
+                {
+                    var staged = SafeDirectoryRemover.Inspect(releaseRoot, [releaseRoot]);
+                    foreach (var path in SafeDirectoryRemover.Remove(staged))
+                        System.Diagnostics.Trace.TraceWarning("Could not remove staged installation file: {0}", path);
+                }
+                catch (Exception cleanup) when (cleanup is IOException or UnauthorizedAccessException or InvalidDataException)
+                { System.Diagnostics.Trace.TraceWarning("Could not remove staged installation at {0}: {1}", releaseRoot, cleanup.Message); }
+            }
             throw;
         }
     }

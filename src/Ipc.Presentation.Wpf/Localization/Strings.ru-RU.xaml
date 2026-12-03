@@ -2099,4 +2099,10 @@
   <sys:String x:Key="Uninstall.PartialCleanup" xml:space="preserve">Часть файлов осталась. Закройте использующие их программы или перезагрузите Windows и повторите попытку.</sys:String>
   <sys:String x:Key="Management.PasswordUnavailable" xml:space="preserve">Хранилище пароля управления недоступно.</sys:String>
   <sys:String x:Key="Management.PasswordReadFailed" xml:space="preserve">Не удалось прочитать пароль станции. Проверьте каталог установки.</sys:String>
+    <sys:String x:Key="Setup.InstallationMode">Режим установки</sys:String>
+    <sys:String x:Key="Setup.PreserveSiteData">Сохранить настройки и данные станции</sys:String>
+    <sys:String x:Key="Setup.CleanOverwrite">Чистая установка</sys:String>
+    <sys:String x:Key="Setup.CleanOverwriteWarning">Чистая установка удаляет настройки, рабочие записи и пароль управления этой станции. После установки настройте станцию заново.</sys:String>
+    <sys:String x:Key="Setup.CleanOverwriteOldRoot">Прежняя папка данных: {0}</sys:String>
+    <sys:String x:Key="Setup.ConfirmCleanOverwrite">Удалить данные и установить</sys:String>
 </ResourceDictionary>

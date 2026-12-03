@@ -70,8 +70,10 @@ public static partial class ParcelStartupServices
         if (Directory.Exists(destination) || File.Exists(destination)) throw new IOException("新站种子暂存目标须为新目录");
         Directory.CreateDirectory(destination); File.WriteAllText(Path.Combine(destination, "business.json"), Wire.Encode(c));
     }
-    public static string PrepareInstallationConfiguration(DeploymentLocation? installed, string destination, string? dataRoot = null)
-        => InstallationConfiguration.Prepare(ParcelAssembly.Definition().InitialConfiguration() with { Mode = RunMode.Production }, installed, destination, dataRoot);
+    public static string PrepareInstallationConfiguration(DeploymentLocation? installed, string destination, string? dataRoot = null,
+        DeploymentMedia? cleanOverwriteMedia = null)
+        => InstallationConfiguration.Prepare(ParcelAssembly.Definition().InitialConfiguration() with { Mode = RunMode.Production },
+            installed, destination, dataRoot, cleanOverwriteMedia);
     static bool IsInitialDraft(ParcelConfiguration candidate) => candidate.Mode == RunMode.Production &&
         Wire.Encode(candidate with { StationId = SystemParameterDefaults.InitialStationId }) == Wire.Encode(ParcelAssembly.Definition().InitialConfiguration());
     public static string ApplicationId => ParcelAssembly.Definition().Id;
@@ -93,6 +95,9 @@ public static partial class ParcelStartupServices
     public static WindowsDeploymentRequest Review(DeploymentMedia media, string account, string dataRoot, string configurationSource,
         string? trustFile, string[] packages, bool repairSeed, string? programRoot, CancellationToken token)
         => ReviewCore(media, account, dataRoot, configurationSource, trustFile, packages, repairSeed, programRoot, Wire.Id(), token);
+    public static WindowsDeploymentRequest Review(DeploymentMedia media, string account, string dataRoot, string configurationSource,
+        string? trustFile, string[] packages, bool repairSeed, string? programRoot, CancellationToken token, bool cleanOverwrite)
+        => ReviewCore(media, account, dataRoot, configurationSource, trustFile, packages, repairSeed, programRoot, Wire.Id(), token, cleanOverwrite);
 
     internal static WindowsDeploymentRequest RevalidateDeployment(DeploymentMedia media, WindowsDeploymentRequest original)
     {
@@ -100,7 +105,7 @@ public static partial class ParcelStartupServices
         // Re-observe every reviewed input while retaining the original operation.
         // Revalidation cannot mint missing identities or shortcut decisions.
         var reviewed = ReviewCore(media, original.RuntimeAccountSid, original.DataRoot, original.ConfigurationSource,
-            original.TrustFile, original.Packages.Keys.ToArray(), original.RepairSeed, original.ProgramRoot, original.OperationId)
+            original.TrustFile, original.Packages.Keys.ToArray(), original.RepairSeed, original.ProgramRoot, original.OperationId, cleanOverwrite: original.CleanOverwrite)
             with
         { ChangePlanIdentity = original.ChangePlanIdentity, BackupDestination = original.BackupDestination, Shortcuts = original.Shortcuts, Recovery = original.Recovery };
         if (!System.Text.Json.Nodes.JsonNode.DeepEquals(System.Text.Json.Nodes.JsonNode.Parse(Wire.Encode(reviewed)), System.Text.Json.Nodes.JsonNode.Parse(Wire.Encode(original))))
@@ -111,7 +116,7 @@ public static partial class ParcelStartupServices
     }
 
     static WindowsDeploymentRequest ReviewCore(DeploymentMedia media, string account, string dataRoot, string configurationSource,
-        string? trustFile, string[] packages, bool repairSeed, string? programRoot, string? operationId, CancellationToken token = default)
+        string? trustFile, string[] packages, bool repairSeed, string? programRoot, string? operationId, CancellationToken token = default, bool cleanOverwrite = false)
     {
         token.ThrowIfCancellationRequested();
         if (!OperatingSystem.IsWindows()) throw new PlatformNotSupportedException();
@@ -133,10 +138,11 @@ public static partial class ParcelStartupServices
         }
         var request = new WindowsDeploymentRequest(media.Root, ApplicationId, media.SourceCommit, sid.Value, data, source, seed.Mode, null, null, [], repairSeed,
             files.ToDictionary(p => Path.GetFileName(p), p => Wire.FileHash(p, token)), TrustedProgramRoots.Normalize(programRoot ?? TrustedProgramRoots.Default, data),
-            File.Exists(WindowsDeploymentSetup.Registration(ApplicationId)) ? Wire.FileHash(WindowsDeploymentSetup.Registration(ApplicationId)) : null, OperationId: operationId);
+            File.Exists(WindowsDeploymentSetup.Registration(ApplicationId)) ? Wire.FileHash(WindowsDeploymentSetup.Registration(ApplicationId)) : null, OperationId: operationId)
+        { CleanOverwrite = cleanOverwrite };
         ValidateSeed(request);
         TrustedProgramRoots.Preview(request.ProgramRoot!, request.DataRoot);
-        WindowsDeploymentSetup.PreviewDataAccess(request.DataRoot, request.RuntimeAccountSid);
+        WindowsDeploymentSetup.PreviewInstallationDataAccess(request.DataRoot, request.RuntimeAccountSid, cleanOverwrite);
         token.ThrowIfCancellationRequested();
         return request;
     }
@@ -268,10 +274,11 @@ public static partial class ParcelStartupServices
                 ValidateSeed(install); // Validate bounded source/identity and ordinary paths before creating even an owner lease.
                 progress?.Invoke(WindowsInstallationStage.CheckingInstallation);
                 var previous = WindowsDeploymentSetup.Current(install.ApplicationId);
-                // Installation replaces programs only. Runtime history and original requests
-                // stay in place; the platform holds the application lifetime ownership throughout.
-                _ = WindowsDeploymentSetup.Install(install, ValidateSeed, location => { if (!OperatingSystem.IsWindows()) throw new PlatformNotSupportedException(); CreateShortcuts(location, previous); },
-                    progress, execution, reportCameraRuntime);
+                _ = WindowsDeploymentSetup.Install(install, ValidateSeed, location =>
+                {
+                    if (!OperatingSystem.IsWindows()) throw new PlatformNotSupportedException();
+                    CreateShortcuts(location, install.CleanOverwrite ? null : previous);
+                }, progress, execution, reportCameraRuntime, RemoveShortcuts);
                 break;
             default: throw new InvalidDataException("Unknown maintenance action");
         }
@@ -293,6 +300,11 @@ public static partial class ParcelStartupServices
         if (c.SchemaVersion != 3 || !ExtensionSchema.IsId(c.StationId) || !Enum.IsDefined(c.Mode) ||
             c.Mode != request.Mode || c.ApplicationId != request.ApplicationId || c.ApplicationId != ApplicationId)
             throw new InvalidDataException("初始配置的身份或格式无效。请选择新的空数据目录。");
+        if (request.CleanOverwrite)
+        {
+            InstallationConfiguration.ValidateCleanSeed(ParcelAssembly.Definition(), request, c);
+            return;
+        }
         var errors = ParcelAssembly.Definition().Validate(c);
         // Retaining the reviewed original only admits maintenance; runtime admission remains independent.
         var retainingOriginal = deployed is { LifecycleState: "Installed" } && deployed.ApplicationId == c.ApplicationId && !request.RepairSeed &&

@@ -19,7 +19,7 @@ public sealed class StartupSetupWindow : StartupWorkflowWindow
     internal Func<string, DeploymentLocation?> CurrentInstallation { get; set; } = WindowsDeploymentSetup.Current;
     internal Func<DeploymentLocation, uint> LaunchDesktop { get; set; } = location => OrdinaryRuntimeProcess.LaunchForCurrentUser(
         Path.Combine(location.ReleaseRoot, "desktop", InstallationIdentity.DesktopExecutable), ["--after-install"], location.ReleaseRoot);
-    internal Func<DeploymentMedia, string, string, string, string?, string[], bool, string?, CancellationToken, WindowsDeploymentRequest> Review { get; set; } = ParcelStartupServices.Review;
+    internal Func<DeploymentMedia, string, string, string, string?, string[], bool, string?, CancellationToken, bool, WindowsDeploymentRequest> Review { get; set; } = ParcelStartupServices.Review;
     internal Func<WindowsDeploymentRequest, IProgress<WindowsInstallationStage>, IProgress<MaintenanceProgress>, CancellationToken, Task<DeploymentLocation>> Install { get; set; } = ParcelStartupServices.InstallWithPreflightAsync;
     internal Func<WindowsDeploymentRequest, DeploymentLocation?> ReadInstalledResult { get; set; } = WindowsDeploymentSetup.ReadInstalledResult;
     internal Func<WindowsDeploymentRequest, IProgress<MaintenanceProgress>, CancellationToken, Task> RepairRegistration { get; set; } = (request, progress, token) =>
@@ -52,7 +52,7 @@ public sealed class StartupSetupWindow : StartupWorkflowWindow
     string? installationRecordDirectory;
     string? preparedConfigurationDirectory;
     readonly TextBlock recordFeedback = new TextBlock { TextWrapping = TextWrapping.Wrap, FontSize = UiTypography.Label, Margin = new(0, 10, 0, 0) }.Themed(TextBlock.ForegroundProperty, "Danger");
-    bool selectedStartMenu = true, selectedDesktop = true, selectedAutoStart, advancedExpanded;
+    bool selectedCleanOverwrite, selectedStartMenu = true, selectedDesktop = true, selectedAutoStart, advancedExpanded;
     int step;
     string installationKind = UiText.Get("Setup.Install");
     double optionsHeight = 560;
@@ -172,6 +172,32 @@ public sealed class StartupSetupWindow : StartupWorkflowWindow
         selectedStartMenu = startMenu.IsChecked == true; selectedDesktop = desktopIcon.IsChecked == true;
         selectedAutoStart = autoStart?.IsChecked == true;
     }
+    void ChangeInstallationMode(bool clean)
+    {
+        if (selectedCleanOverwrite == clean) return;
+        CaptureInputs();
+        selectedCleanOverwrite = clean;
+        preflightError = "";
+        Render();
+        var id = clean ? "Installation.CleanOverwrite" : "Installation.PreserveSiteData";
+        if (Body.Children.OfType<StackPanel>().SelectMany(panel => panel.Children.OfType<RadioButton>())
+            .FirstOrDefault(button => AutomationProperties.GetAutomationId(button) == id) is { } selected)
+            selected.Focus();
+    }
+
+    void ShowCleanOverwriteWarning(DeploymentLocation? current)
+    {
+        var warning = new TextBlock
+        {
+            Text = UiText.Get("Setup.CleanOverwriteWarning") + (current is null ? "" :
+                Environment.NewLine + UiText.Format("Setup.CleanOverwriteOldRoot", current.DataRoot)),
+            TextWrapping = TextWrapping.Wrap
+        }.Themed(TextBlock.ForegroundProperty, "Warning");
+        AutomationProperties.SetAutomationId(warning, "Installation.CleanOverwriteWarning");
+        Body.Children.Add(new Border { Child = warning, Padding = new(12, 8, 12, 8), Margin = new(0, 6, 0, 0) }
+            .Themed(Border.BackgroundProperty, "WarningBackground"));
+    }
+
     void Render()
     {
         if (step == 3 && installed is not null && initialLanguage is { } language && !languageApplied)
@@ -201,7 +227,7 @@ public sealed class StartupSetupWindow : StartupWorkflowWindow
         inspect.Visibility = outcomeUnknown ? Visibility.Visible : Visibility.Collapsed;
         repairCommitted.Visibility = outcomeUnknown && installed is not null ? Visibility.Visible : Visibility.Collapsed;
         inspect.IsDefault = outcomeUnknown && installed is null;
-        resumeRemoval.Visibility = step == 1 && !InlineReviewReady && CurrentInstallation(ApplicationId) is { LifecycleState: not "Installed" } ? Visibility.Visible : Visibility.Collapsed;
+        resumeRemoval.Visibility = step == 1 && !InlineReviewReady && !selectedCleanOverwrite && CurrentInstallation(ApplicationId) is { LifecycleState: not "Installed" } ? Visibility.Visible : Visibility.Collapsed;
         recordFeedback.Text = "";
         recordFeedback.ToolTip = null;
         if (outcomeUnknown)
@@ -243,7 +269,8 @@ public sealed class StartupSetupWindow : StartupWorkflowWindow
         {
             Height = Math.Min(optionsHeight, MaxHeight);
             var current = InlineReviewReady ? reviewedLocation : CurrentInstallation(ApplicationId);
-            var retainRegistered = deploymentProfile.PreservesInstallationConfiguration && current is not null;
+            var clean = InlineReviewReady ? reviewed!.CleanOverwrite : selectedCleanOverwrite;
+            var retainRegistered = deploymentProfile.PreservesInstallationConfiguration && current is not null && !clean;
             if (retainRegistered)
             {
                 selectedProgram = Directory.GetParent(Directory.GetParent(current!.ReleaseRoot)!.FullName)!.FullName;
@@ -255,14 +282,28 @@ public sealed class StartupSetupWindow : StartupWorkflowWindow
                 enteredData = reviewed.DataRoot;
             }
             ShowBuildIdentity(current, media);
-            installationKind = current is null ? UiText.Get("Setup.Install") : current.LifecycleState != "Installed" ? UiText.Get("Setup.Reinstall") : current.SourceCommit == media?.SourceCommit ? UiText.Get("Setup.Repair") : UiText.Get("Setup.Update");
+            installationKind = clean ? UiText.Get("Setup.CleanOverwrite") : current is null ? UiText.Get("Setup.Install") : current.LifecycleState != "Installed" ? UiText.Get("Setup.Reinstall") : current.SourceCommit == media?.SourceCommit ? UiText.Get("Setup.Repair") : UiText.Get("Setup.Update");
             if (InlineReviewReady)
             {
                 Section(UiText.Get("Setup.Impact"));
-                Note(current?.LifecycleState == "Purged" ? UiText.Get("Setup.DataPurged")
+                if (clean) ShowCleanOverwriteWarning(current);
+                else Note(current?.LifecycleState == "Purged" ? UiText.Get("Setup.DataPurged")
                     : UiText.Get("Setup.ActionLabel") + installationKind + UiText.Get("Setup.KeepStation"));
                 Note(UiText.Get("Setup.RequiresWindowsAdmin"));
                 Summary(UiText.Get("Setup.AutoStartShort"), reviewed!.Shortcuts!.AutoStart ? UiText.Get("Common.Enabled") : UiText.Get("Common.DisabledSetting"));
+            }
+            if (!InlineReviewReady && deploymentProfile.UsesStrictWindowsStorage)
+            {
+                Section(UiText.Get("Setup.InstallationMode"));
+                var modes = new StackPanel();
+                var preserve = new RadioButton { Content = UiText.Get("Setup.PreserveSiteData"), IsChecked = !clean, MinHeight = 36 };
+                var overwrite = new RadioButton { Content = UiText.Get("Setup.CleanOverwrite"), IsChecked = clean, MinHeight = 36 };
+                AutomationProperties.SetAutomationId(preserve, "Installation.PreserveSiteData");
+                AutomationProperties.SetAutomationId(overwrite, "Installation.CleanOverwrite");
+                modes.Children.Add(preserve); modes.Children.Add(overwrite); Body.Children.Add(modes);
+                preserve.Checked += (_, _) => ChangeInstallationMode(false);
+                overwrite.Checked += (_, _) => ChangeInstallationMode(true);
+                if (clean) ShowCleanOverwriteWarning(current);
             }
             Section(UiText.Get("Setup.Location"));
             // New SM stations use independent D-drive locations. Existing deployments
@@ -316,7 +357,7 @@ public sealed class StartupSetupWindow : StartupWorkflowWindow
             else { Section(UiText.Get("Setup.Settings")); Row(UiText.Get("Setup.Shortcuts"), shortcuts); }
             if (deploymentProfile.RequiresBundledCameraDependencies)
                 Note(UiText.Get("Setup.BundledDrivers"));
-            if (current is not null && !InlineReviewReady)
+            if (current is not null && !InlineReviewReady && !clean)
             {
                 if (current.LifecycleState == "Purged")
                 {
@@ -344,7 +385,7 @@ public sealed class StartupSetupWindow : StartupWorkflowWindow
                 AutomationProperties.SetName(detail, UiText.Get("Setup.Preflight"));
                 Body.Children.Add(new Expander { Header = UiText.Get("Setup.ThisPreflight"), IsExpanded = true, Content = detail, Margin = new(0, 12, 0, 0) });
             }
-            next.Content = InlineReviewReady ? UiText.Get("Setup.Install") : UiText.Get("Common.Next");
+            next.Content = InlineReviewReady ? UiText.Get(clean ? "Setup.ConfirmCleanOverwrite" : "Setup.Install") : UiText.Get("Common.Next");
         }
         else if (step == 2)
         {
@@ -517,7 +558,8 @@ public sealed class StartupSetupWindow : StartupWorkflowWindow
             {
                 if (preparedConfigurationDirectory is { } previous && Directory.Exists(previous)) { File.Delete(Path.Combine(previous, "business.json")); Directory.Delete(previous); }
                 preparedConfigurationDirectory = Path.Combine(Path.GetTempPath(), "ipc-install-seed-" + Wire.Id());
-                configPath = await Task.Run(() => ParcelStartupServices.PrepareInstallationConfiguration(current, preparedConfigurationDirectory, enteredData));
+                configPath = await Task.Run(() => ParcelStartupServices.PrepareInstallationConfiguration(current, preparedConfigurationDirectory,
+                    enteredData, selectedCleanOverwrite ? media : null));
             }
             else if (current is null) { var seedDirectory = Path.Combine(Path.GetTempPath(), "ipc-new-site-" + Wire.Id()); await Task.Run(() => ParcelStartupServices.CreateSiteSeed(media!, seedDirectory, newStation, RunMode.Production)); configPath = seedDirectory; }
             var preview = await RunMaintenance(UiText.Get("Setup.CheckOptionsDetails") + media!.Root + UiText.Get("Setup.ProgramDetails") + selectedProgram + UiText.Get("Setup.DataDetails") + enteredData + UiText.Get("Setup.PreflightCancelDetail"), (progress, token) =>
@@ -525,7 +567,7 @@ public sealed class StartupSetupWindow : StartupWorkflowWindow
                 try
                 {
                     progress.Report(new(MaintenanceStage.Verifying, null, null, true));
-                    var candidate = Review(media!, selectedAccount, enteredData!, configPath, null, [], false, selectedProgram, token) with { Shortcuts = new(selectedStartMenu, selectedDesktop, selectedAutoStart) };
+                    var candidate = Review(media!, selectedAccount, enteredData!, configPath, null, [], false, selectedProgram, token, selectedCleanOverwrite) with { Shortcuts = new(selectedStartMenu, selectedDesktop, selectedAutoStart) };
                     token.ThrowIfCancellationRequested(); return Task.FromResult(candidate);
                 }
                 catch (OperationCanceledException) when (token.IsCancellationRequested) { throw new MaintenanceCancelledException(UiText.Get("Setup.PreflightStopped")); }

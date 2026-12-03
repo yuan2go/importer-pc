@@ -15,14 +15,15 @@ public static partial class WindowsDeploymentSetup
         using var machine = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64);
         if (location.LifecycleState != "Installed") { machine.DeleteSubKeyTree(SystemKey(location.ApplicationId), false); return; }
         using var key = machine.CreateSubKey(SystemKey(location.ApplicationId), true);
-        var executable = Path.Combine(location.MaintenanceRoot ?? location.ReleaseRoot, "desktop", InstallationIdentity.DesktopExecutable);
+        var executable = DeploymentShortcuts.UninstallTarget(location);
+        var displayIcon = Path.Combine(location.ReleaseRoot, "desktop", InstallationIdentity.DesktopExecutable);
         var release = Wire.Decode<ApplicationRelease>(File.ReadAllText(Path.Combine(location.ReleaseRoot, "app", "application-release.json")));
         key.SetValue("DisplayName", ProductDeploymentCatalog.Find(location.ApplicationId)?.DisplayName ?? "菜鸟供包台 · " + location.ApplicationId);
         key.SetValue("DisplayVersion", release.BusinessVersion ?? "reference");
         key.SetValue("QuietUninstallString", "\"" + executable + "\" /quiet /uninstall /norestart");
         key.SetValue("EstimatedSize", (int)Math.Min(int.MaxValue, new DirectoryInfo(location.ReleaseRoot).EnumerateFiles("*", SearchOption.AllDirectories).Sum(f => f.Length) / 1024), RegistryValueKind.DWord);
         key.SetValue("Publisher", "Importer PC reference project"); key.SetValue("InstallLocation", location.ReleaseRoot);
-        key.SetValue("DisplayIcon", executable); key.SetValue("UninstallString", "\"" + executable + "\" --product-maintenance");
+        key.SetValue("DisplayIcon", displayIcon); key.SetValue("UninstallString", "\"" + executable + "\" " + InstallationIdentity.UninstallArgument);
         key.DeleteValue("ModifyPath", false);
         key.SetValue("URLInfoAbout", "https://github.com/yuan2go/importer-pc"); key.SetValue("NoModify", 1, RegistryValueKind.DWord);
         key.SetValue("Comments", "卸载不创建备份，默认保留本站数据；可选择同时删除本站数据。共享驱动保留。");
@@ -226,9 +227,10 @@ public static partial class WindowsDeploymentSetup
             if (new FileInfo(file).Length > 1024 * 1024) throw new InvalidDataException("其他安装登记无法核对，数据保留。");
             var other = Wire.Decode<DeploymentLocation>(File.ReadAllText(file));
             if (other.ApplicationId != Path.GetFileNameWithoutExtension(file)) throw new InvalidDataException("其他安装登记身份无法核对，数据保留。");
-            if (roots.Any(root => DataPurgeRoots(other, machineRoot).Append(other.ReleaseRoot).Any(owned =>
-                TrustedProgramRoots.Contains(root, owned) || TrustedProgramRoots.Contains(owned, root))))
-                throw new InvalidDataException("本站目录与其他安装共用，无法单独删除本站数据。程序可卸载，数据保留，请交实施人员处理。");
+            for (var version = other; version is not null; version = version.PreviousDeployment)
+                if (roots.Any(root => DataPurgeRoots(version, machineRoot).Concat(ProgramRoots(version)).Any(owned =>
+                    InstallationIdentity.Overlaps(InstallationIdentity.CanonicalPath(root), InstallationIdentity.CanonicalPath(owned)))))
+                    throw new InvalidDataException("本站目录与其他安装共用，无法单独删除本站数据。程序可卸载，数据保留，请交实施人员处理。");
         }
     }
 

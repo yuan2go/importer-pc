@@ -15,7 +15,8 @@ public static class InstallationIdentity
     public static string DisplayName => IsTest ? "菜鸟供包台（测试）" : "菜鸟供包台";
     public static string DesktopExecutable => IsTest ? "Ipc.Desktop.Test.exe" : "Ipc.Desktop.exe";
     public const string OperationsArgument = "--operations";
-    public static string LegacyOperationsExecutable => IsTest ? "Ipc.Operations.Desktop.Test.exe" : "Ipc.Operations.Desktop.exe";
+    public static string UninstallDisplayName => IsTest ? "卸载菜鸟供包台（测试）" : "卸载菜鸟供包台";
+    public const string UninstallArgument = "--product-maintenance";
     public static string OperationsDisplayName => IsTest ? "供包运维工具（测试）" : "供包运维工具";
     public static string ProtectedAnchor => IsTest ? TestProtectedAnchor : @"D:\ImporterPc";
     public static string StorageRegistryKey => @"SOFTWARE\" + ProductName + @"\Storage";
@@ -89,7 +90,7 @@ public static class InstallationIdentity
 
     // Resolve existing ancestors too: an 8.3 alias must not turn a reserved
     // directory into an apparently unrelated destination for a new child.
-    static string CanonicalPath(string path)
+    internal static string CanonicalPath(string path)
     {
         var full = Path.GetFullPath(path);
         if (!OperatingSystem.IsWindows()) return full;

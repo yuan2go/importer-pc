@@ -45,6 +45,7 @@ static partial class Program
         await CaptureToteStation(root, evidence, lines);
         await CaptureCameraCodeJump(root, evidence, lines);
         await CaptureInstaller(evidence, lines);
+        await CaptureCleanOverwriteSetup(evidence, lines);
         await CaptureClassicCopyEvidence(root, evidence, lines);
         await CaptureWorkstation(root, evidence, lines);
         await CaptureFirstConfiguration(evidence, lines);

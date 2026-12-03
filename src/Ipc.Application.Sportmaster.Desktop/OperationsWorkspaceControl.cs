@@ -52,6 +52,7 @@ public sealed partial class OperationsWorkspaceControl : UserControl
     readonly ContentControl diagnostic = new(), debugHost = new();
     StationDebugControl? debug;
     SoftwareLogControl? logs;
+    ParcelRoundHistoryControl? rounds;
     FrameworkElement? maintenance;
     Button? resumeAction;
     Border? leftReview, rightReview;
@@ -193,7 +194,7 @@ public sealed partial class OperationsWorkspaceControl : UserControl
         AuthorizationAction.Content = UiText.Get(HasConfirmedGrant ? "Ops.Permissions" : "Ops.VerifyPassword");
         RenderAuthorizationText();
         model.RefreshLanguage();
-        debug?.RefreshLanguage();
+        debug?.RefreshLanguage(); rounds?.RefreshLanguage();
         UpdateMaintenanceState();
         if (ReferenceEquals(page.Content, authorizationGuide)) ShowAuthorizationGuide();
     }
@@ -324,6 +325,7 @@ public sealed partial class OperationsWorkspaceControl : UserControl
             if (ReferenceEquals(page.Content, authorizationGuide)) ShowPage(selected);
             parameters.IsEnabled = model.Fresh;
             if (logs is not null) logs.IsEnabled = model.Fresh;
+            if (rounds is not null) rounds.IsEnabled = model.Fresh;
             diagnostic.IsEnabled = model.Fresh;
             if (diagnostic.Content is OperationsDeviceDiagnostics devices) devices.DebugActive = workspace;
             enterDebug.IsEnabled = !acting && !workspace && model.Fresh;
@@ -343,20 +345,24 @@ public sealed partial class OperationsWorkspaceControl : UserControl
         parameters.IsEnabled = false; diagnostic.IsEnabled = false;
         enterDebug.IsEnabled = false;
         logs?.Revoke(); debug?.Revoke();
+        if (!HasConfirmedGrant)
+        {
+            rounds?.Revoke();
+            if (selected == "rounds") ShowAuthorizationGuide();
+        }
         if (logs is not null) logs.IsEnabled = false;
+        if (rounds is not null) rounds.IsEnabled = false;
     }
     void ShowAuthorizationGuide()
     {
-        guideHeading.Text = selected == "debug" ? UiText.Get("Ops.UnlockDebug") : UiText.Get("Ops.UnlockParams");
-        guideDescription.Text = selected == "debug"
-            ? UiText.Get("Ops.UnlockDebugHelp")
-            : UiText.Get("Ops.UnlockParamsHelp");
+        guideHeading.Text = UiText.Get(selected switch { "debug" => "Ops.UnlockDebug", "rounds" => "Ops.UnlockRounds", _ => "Ops.UnlockParams" });
+        guideDescription.Text = UiText.Get(selected switch { "debug" => "Ops.UnlockDebugHelp", "rounds" => "Ops.UnlockRoundsHelp", _ => "Ops.UnlockParamsHelp" });
         page.Content = authorizationGuide;
     }
     public void ShowPage(string target)
     {
         selected = target;
-        if (target is ("debug" or "parameters") && !workspace && (!model.IsManagementMode || !connected()))
+        if (target == "rounds" && !HasConfirmedGrant || target is ("debug" or "parameters") && !workspace && (!model.IsManagementMode || !connected()))
         {
             ShowAuthorizationGuide();
             return;
@@ -364,6 +370,7 @@ public sealed partial class OperationsWorkspaceControl : UserControl
         page.Content = target switch
         {
             "parameters" => parameters,
+            "rounds" => rounds ??= new(model),
             "debug" => device,
             "logs" => logs ??= CreateLogs(),
             "maintenance" => maintenance ??= Maintenance(),

@@ -2163,4 +2163,47 @@ Current check:
   <sys:String x:Key="Ops.DebugPendingItems" xml:space="preserve">{0} to review</sys:String>
   <sys:String x:Key="Ops.ReviewLaneStopped" xml:space="preserve">Lane disabled. Review the request.</sys:String>
   <sys:String x:Key="Ops.ReviewLaneRunning" xml:space="preserve">Lane active. Disable it at the workstation first.</sys:String>
+  <sys:String x:Key="Ops.Chain.Camera" xml:space="preserve">Camera</sys:String>
+  <sys:String x:Key="Ops.Chain.EmptyTray" xml:space="preserve">Tray</sys:String>
+  <sys:String x:Key="Ops.Chain.ReadRule" xml:space="preserve">Scan</sys:String>
+  <sys:String x:Key="Ops.Chain.Vehicle" xml:space="preserve">Vehicle</sys:String>
+  <sys:String x:Key="Ops.Chain.Fence" xml:space="preserve">Dispatch</sys:String>
+  <sys:String x:Key="Ops.Chain.Rcs" xml:space="preserve">RCS</sys:String>
+  <sys:String x:Key="Ops.Chain.Help" xml:space="preserve">{0} · {1}
+{2}</sys:String>
+  <sys:String x:Key="Ops.Chain.State.Ok" xml:space="preserve">Ready</sys:String>
+  <sys:String x:Key="Ops.Chain.State.Warning" xml:space="preserve">Attention</sys:String>
+  <sys:String x:Key="Ops.Chain.State.Fault" xml:space="preserve">Blocked</sys:String>
+  <sys:String x:Key="Ops.Chain.State.Muted" xml:space="preserve">Inactive</sys:String>
+  <sys:String x:Key="Ops.Chain.Detail.Ready" xml:space="preserve">This step is ready.</sys:String>
+  <sys:String x:Key="Ops.Chain.Detail.Disabled" xml:space="preserve">This lane is disabled.</sys:String>
+  <sys:String x:Key="Ops.Chain.Detail.CameraOffline" xml:space="preserve">The camera is offline or its connection is unconfirmed.</sys:String>
+  <sys:String x:Key="Ops.Chain.Detail.Simulation" xml:space="preserve">Simulation mode.</sys:String>
+  <sys:String x:Key="Ops.Chain.Detail.Calibrating" xml:space="preserve">Empty-tray calibration in progress.</sys:String>
+  <sys:String x:Key="Ops.Chain.Detail.NeedsCalibration" xml:space="preserve">Calibrate the empty tray.</sys:String>
+  <sys:String x:Key="Ops.Chain.Detail.InvalidRule" xml:space="preserve">Check the barcode filter settings.</sys:String>
+  <sys:String x:Key="Ops.Chain.Detail.Overload" xml:space="preserve">The input or processing queue is full.</sys:String>
+  <sys:String x:Key="Ops.Chain.Detail.MultipleCodes" xml:space="preserve">Multiple candidate barcodes detected. Check the parcel.</sys:String>
+  <sys:String x:Key="Ops.Chain.Detail.ReadWaiting" xml:space="preserve">Automatic scanning is on hold.</sys:String>
+  <sys:String x:Key="Ops.Chain.Detail.VehicleBusy" xml:space="preserve">The vehicle is busy.</sys:String>
+  <sys:String x:Key="Ops.Chain.Detail.VehicleWaiting" xml:space="preserve">Waiting for a confirmed vehicle at this lane.</sys:String>
+  <sys:String x:Key="Ops.Chain.Detail.ReviewRequired" xml:space="preserve">Review the dispatch result in Maintenance.</sys:String>
+  <sys:String x:Key="Ops.Chain.Detail.Disabling" xml:space="preserve">Disabling. The lane is finishing its current work.</sys:String>
+  <sys:String x:Key="Ops.Chain.Detail.RemoveParcel" xml:space="preserve">Follow the work card and remove the parcel.</sys:String>
+  <sys:String x:Key="Ops.Chain.Detail.RequestPending" xml:space="preserve">Waiting for the lane request to finish.</sys:String>
+  <sys:String x:Key="Ops.Chain.Detail.Paused" xml:space="preserve">Supply is paused.</sys:String>
+  <sys:String x:Key="Ops.Chain.Detail.NotConfigured" xml:space="preserve">RCS is not configured.</sys:String>
+  <sys:String x:Key="Ops.Chain.Detail.RcsOffline" xml:space="preserve">RCS is offline or its connection confirmation expired.</sys:String>
+  <sys:String x:Key="Ops.Chain.Detail.RcsWaiting" xml:space="preserve">Waiting for RCS to confirm its connection.</sys:String>
+  <sys:String x:Key="Ops.UnlockRounds" xml:space="preserve">Unlock parcel rounds</sys:String>
+  <sys:String x:Key="Ops.UnlockRoundsHelp" xml:space="preserve">Verify the management password to view rounds and original images. Supply can continue.</sys:String>
+  <sys:String x:Key="Ops.Last15Minutes" xml:space="preserve">Last 15 minutes</sys:String>
+  <sys:String x:Key="Ops.LogPreset.RecentErrors" xml:space="preserve">Recent errors and warnings</sys:String>
+  <sys:String x:Key="Ops.LogPreset.RcsFaults" xml:space="preserve">RCS timeouts and rejections</sys:String>
+  <sys:String x:Key="Ops.LogPreset.CameraDrops" xml:space="preserve">Camera disconnects</sys:String>
+  <sys:String x:Key="Ops.LogPreset.Reset" xml:space="preserve">Reset filters</sys:String>
+  <sys:String x:Key="Ops.DisableLaneForReview" xml:space="preserve">Disable this lane</sys:String>
+  <sys:String x:Key="Ops.DisableLaneReviewHelp" xml:space="preserve">Disable this lane before reviewing. The other lane can keep working.</sys:String>
+  <sys:String x:Key="Ops.ReviewLaneDraining" xml:space="preserve">Disabling this lane. Wait for the current work to finish.</sys:String>
+  <sys:String x:Key="Ops.ReviewCompleteEnableLocally" xml:space="preserve">The lane’s dispatch block is cleared. Check the lane at the workstation, then select Enable.</sys:String>
 </ResourceDictionary>

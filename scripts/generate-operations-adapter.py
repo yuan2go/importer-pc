@@ -7,11 +7,11 @@ INTERFACES = ['IBusinessApplication', 'IParcelApplication', 'IWorkstationAdminis
               'ICameraDiagnostics', 'ICameraAcquisitionDiagnostics', 'ICameraInspection',
               'ICameraReadRounds', 'IRuntimeDiagnosticsControl',
               'IStationOperations', 'IDiagnosticPackageApplication', 'IStationDiagnostics',
-              'ISmRemoteRecovery', 'IManagementWorkspace', 'IParcelHistoryApplication',
+              'ISmRemoteRecovery', 'IStationPositionControl', 'IManagementWorkspace', 'IParcelHistoryApplication',
               'IParcelHistorySessionApplication', 'IParcelHistoryBatchApplication']
 REFUSED = {'LoginAsync', 'LogoutAsync', 'AuthorizeMaintenanceAsync',
            'ReconnectAsync', 'QueryAsync', 'EmitReference',
-           'EmitReferenceAt', 'EmitReferenceWeight', 'EnterManagementModeAsync'}
+           'EmitReferenceAt', 'EmitReferenceWeight', 'EnterManagementModeAsync', 'ReadPositionControlHistoryAsync'}
 
 def split_parameters(text):
     result, begin, depth = [], 0, 0

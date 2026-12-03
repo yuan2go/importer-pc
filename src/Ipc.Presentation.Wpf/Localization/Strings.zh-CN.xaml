@@ -2163,4 +2163,47 @@
   <sys:String x:Key="Ops.DebugPendingItems" xml:space="preserve">{0} 件待核对</sys:String>
   <sys:String x:Key="Ops.ReviewLaneStopped" xml:space="preserve">工位已停用，可以核对请求。</sys:String>
   <sys:String x:Key="Ops.ReviewLaneRunning" xml:space="preserve">工位仍在运行，请先在工作站停用。</sys:String>
+  <sys:String x:Key="Ops.Chain.Camera" xml:space="preserve">相机</sys:String>
+  <sys:String x:Key="Ops.Chain.EmptyTray" xml:space="preserve">空盘</sys:String>
+  <sys:String x:Key="Ops.Chain.ReadRule" xml:space="preserve">识码</sys:String>
+  <sys:String x:Key="Ops.Chain.Vehicle" xml:space="preserve">小车</sys:String>
+  <sys:String x:Key="Ops.Chain.Fence" xml:space="preserve">发送</sys:String>
+  <sys:String x:Key="Ops.Chain.Rcs" xml:space="preserve">RCS</sys:String>
+  <sys:String x:Key="Ops.Chain.Help" xml:space="preserve">{0} · {1}
+{2}</sys:String>
+  <sys:String x:Key="Ops.Chain.State.Ok" xml:space="preserve">正常</sys:String>
+  <sys:String x:Key="Ops.Chain.State.Warning" xml:space="preserve">等待处理</sys:String>
+  <sys:String x:Key="Ops.Chain.State.Fault" xml:space="preserve">阻塞</sys:String>
+  <sys:String x:Key="Ops.Chain.State.Muted" xml:space="preserve">未参与</sys:String>
+  <sys:String x:Key="Ops.Chain.Detail.Ready" xml:space="preserve">本环节就绪。</sys:String>
+  <sys:String x:Key="Ops.Chain.Detail.Disabled" xml:space="preserve">本工位已停用。</sys:String>
+  <sys:String x:Key="Ops.Chain.Detail.CameraOffline" xml:space="preserve">相机当前离线或尚未确认连接。</sys:String>
+  <sys:String x:Key="Ops.Chain.Detail.Simulation" xml:space="preserve">模拟模式。</sys:String>
+  <sys:String x:Key="Ops.Chain.Detail.Calibrating" xml:space="preserve">正在校准空托盘。</sys:String>
+  <sys:String x:Key="Ops.Chain.Detail.NeedsCalibration" xml:space="preserve">空托盘尚未校准。</sys:String>
+  <sys:String x:Key="Ops.Chain.Detail.InvalidRule" xml:space="preserve">条码规则无法执行，请检查配置。</sys:String>
+  <sys:String x:Key="Ops.Chain.Detail.Overload" xml:space="preserve">输入或处理队列已满。</sys:String>
+  <sys:String x:Key="Ops.Chain.Detail.MultipleCodes" xml:space="preserve">检测到多个候选条码，请检查当前包裹。</sys:String>
+  <sys:String x:Key="Ops.Chain.Detail.ReadWaiting" xml:space="preserve">当前未开放自动识码。</sys:String>
+  <sys:String x:Key="Ops.Chain.Detail.VehicleBusy" xml:space="preserve">小车正在执行任务。</sys:String>
+  <sys:String x:Key="Ops.Chain.Detail.VehicleWaiting" xml:space="preserve">等待本位小车到位确认。</sys:String>
+  <sys:String x:Key="Ops.Chain.Detail.ReviewRequired" xml:space="preserve">请在维护中心核对发送结果。</sys:String>
+  <sys:String x:Key="Ops.Chain.Detail.Disabling" xml:space="preserve">正在停用，等待本位处理收尾。</sys:String>
+  <sys:String x:Key="Ops.Chain.Detail.RemoveParcel" xml:space="preserve">请按作业卡处理并取下本件。</sys:String>
+  <sys:String x:Key="Ops.Chain.Detail.RequestPending" xml:space="preserve">等待本位请求处理完成。</sys:String>
+  <sys:String x:Key="Ops.Chain.Detail.Paused" xml:space="preserve">当前已暂停供包。</sys:String>
+  <sys:String x:Key="Ops.Chain.Detail.NotConfigured" xml:space="preserve">尚未配置 RCS。</sys:String>
+  <sys:String x:Key="Ops.Chain.Detail.RcsOffline" xml:space="preserve">RCS 离线或连接确认超时。</sys:String>
+  <sys:String x:Key="Ops.Chain.Detail.RcsWaiting" xml:space="preserve">等待 RCS 确认连接。</sys:String>
+  <sys:String x:Key="Ops.UnlockRounds" xml:space="preserve">授权查看包裹轮次</sys:String>
+  <sys:String x:Key="Ops.UnlockRoundsHelp" xml:space="preserve">验证管理密码后可查询轮次和查看原图，供包可继续运行。</sys:String>
+  <sys:String x:Key="Ops.Last15Minutes" xml:space="preserve">近 15 分钟</sys:String>
+  <sys:String x:Key="Ops.LogPreset.RecentErrors" xml:space="preserve">近 15 分钟异常</sys:String>
+  <sys:String x:Key="Ops.LogPreset.RcsFaults" xml:space="preserve">RCS 超时与拒收</sys:String>
+  <sys:String x:Key="Ops.LogPreset.CameraDrops" xml:space="preserve">相机掉线</sys:String>
+  <sys:String x:Key="Ops.LogPreset.Reset" xml:space="preserve">重置筛选</sys:String>
+  <sys:String x:Key="Ops.DisableLaneForReview" xml:space="preserve">先停用本工位</sys:String>
+  <sys:String x:Key="Ops.DisableLaneReviewHelp" xml:space="preserve">先停用本工位再核对。另一工位可继续供包。</sys:String>
+  <sys:String x:Key="Ops.ReviewLaneDraining" xml:space="preserve">正在停用本工位，等待当前操作结束。</sys:String>
+  <sys:String x:Key="Ops.ReviewCompleteEnableLocally" xml:space="preserve">已解除本位发送拦截。请回到工作站确认现场后点击“启用”。</sys:String>
 </ResourceDictionary>

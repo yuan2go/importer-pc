@@ -118,6 +118,7 @@ public sealed partial class ParcelRuntime : IStationPositionControl
         await gate.WaitAsync(token).ConfigureAwait(false);
         try
         {
+            if (LocalManagementMode.ExpectedCommandSession is not null) Management.Require();
             if (stopped || stopping.IsCancellationRequested || !definition.UsesIndependentPositionControl || repository is null || !SessionValid)
                 return new("Rejected", "供包台尚未就绪或操作员会话已失效。", repository?.Revision ?? 0);
             if (repository.PriorCommand(command) is { } prior) return prior;

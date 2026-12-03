@@ -2163,4 +2163,47 @@
   <sys:String x:Key="Ops.DebugPendingItems" xml:space="preserve">На проверке: {0}</sys:String>
   <sys:String x:Key="Ops.ReviewLaneStopped" xml:space="preserve">Позиция отключена. Проверьте запрос.</sys:String>
   <sys:String x:Key="Ops.ReviewLaneRunning" xml:space="preserve">Позиция работает. Сначала отключите её на станции.</sys:String>
+  <sys:String x:Key="Ops.Chain.Camera" xml:space="preserve">Камера</sys:String>
+  <sys:String x:Key="Ops.Chain.EmptyTray" xml:space="preserve">Лоток</sys:String>
+  <sys:String x:Key="Ops.Chain.ReadRule" xml:space="preserve">Сканирование</sys:String>
+  <sys:String x:Key="Ops.Chain.Vehicle" xml:space="preserve">Тележка</sys:String>
+  <sys:String x:Key="Ops.Chain.Fence" xml:space="preserve">Отправка</sys:String>
+  <sys:String x:Key="Ops.Chain.Rcs" xml:space="preserve">RCS</sys:String>
+  <sys:String x:Key="Ops.Chain.Help" xml:space="preserve">{0} · {1}
+{2}</sys:String>
+  <sys:String x:Key="Ops.Chain.State.Ok" xml:space="preserve">Готово</sys:String>
+  <sys:String x:Key="Ops.Chain.State.Warning" xml:space="preserve">Требуется внимание</sys:String>
+  <sys:String x:Key="Ops.Chain.State.Fault" xml:space="preserve">Заблокировано</sys:String>
+  <sys:String x:Key="Ops.Chain.State.Muted" xml:space="preserve">Не используется</sys:String>
+  <sys:String x:Key="Ops.Chain.Detail.Ready" xml:space="preserve">Этот этап готов.</sys:String>
+  <sys:String x:Key="Ops.Chain.Detail.Disabled" xml:space="preserve">Позиция отключена.</sys:String>
+  <sys:String x:Key="Ops.Chain.Detail.CameraOffline" xml:space="preserve">Камера отключена или подключение ещё не подтверждено.</sys:String>
+  <sys:String x:Key="Ops.Chain.Detail.Simulation" xml:space="preserve">Режим имитации.</sys:String>
+  <sys:String x:Key="Ops.Chain.Detail.Calibrating" xml:space="preserve">Идёт калибровка пустого лотка.</sys:String>
+  <sys:String x:Key="Ops.Chain.Detail.NeedsCalibration" xml:space="preserve">Откалибруйте пустой лоток.</sys:String>
+  <sys:String x:Key="Ops.Chain.Detail.InvalidRule" xml:space="preserve">Проверьте настройки фильтра штрихкодов.</sys:String>
+  <sys:String x:Key="Ops.Chain.Detail.Overload" xml:space="preserve">Очередь ввода или обработки заполнена.</sys:String>
+  <sys:String x:Key="Ops.Chain.Detail.MultipleCodes" xml:space="preserve">Обнаружено несколько штрихкодов. Проверьте посылку.</sys:String>
+  <sys:String x:Key="Ops.Chain.Detail.ReadWaiting" xml:space="preserve">Автоматическое сканирование приостановлено.</sys:String>
+  <sys:String x:Key="Ops.Chain.Detail.VehicleBusy" xml:space="preserve">Тележка выполняет задание.</sys:String>
+  <sys:String x:Key="Ops.Chain.Detail.VehicleWaiting" xml:space="preserve">Ожидание подтверждения прибытия тележки.</sys:String>
+  <sys:String x:Key="Ops.Chain.Detail.ReviewRequired" xml:space="preserve">Проверьте результат отправки в разделе обслуживания.</sys:String>
+  <sys:String x:Key="Ops.Chain.Detail.Disabling" xml:space="preserve">Позиция отключается после завершения текущей работы.</sys:String>
+  <sys:String x:Key="Ops.Chain.Detail.RemoveParcel" xml:space="preserve">Следуйте указаниям карточки и уберите посылку.</sys:String>
+  <sys:String x:Key="Ops.Chain.Detail.RequestPending" xml:space="preserve">Ожидание завершения запроса позиции.</sys:String>
+  <sys:String x:Key="Ops.Chain.Detail.Paused" xml:space="preserve">Подача приостановлена.</sys:String>
+  <sys:String x:Key="Ops.Chain.Detail.NotConfigured" xml:space="preserve">RCS не настроена.</sys:String>
+  <sys:String x:Key="Ops.Chain.Detail.RcsOffline" xml:space="preserve">RCS недоступна или время подтверждения связи истекло.</sys:String>
+  <sys:String x:Key="Ops.Chain.Detail.RcsWaiting" xml:space="preserve">Ожидание подтверждения связи с RCS.</sys:String>
+  <sys:String x:Key="Ops.UnlockRounds" xml:space="preserve">Открыть доступ к циклам посылок</sys:String>
+  <sys:String x:Key="Ops.UnlockRoundsHelp" xml:space="preserve">Подтвердите пароль, чтобы просматривать циклы и исходные изображения. Подача продолжится.</sys:String>
+  <sys:String x:Key="Ops.Last15Minutes" xml:space="preserve">Последние 15 минут</sys:String>
+  <sys:String x:Key="Ops.LogPreset.RecentErrors" xml:space="preserve">Недавние ошибки и предупреждения</sys:String>
+  <sys:String x:Key="Ops.LogPreset.RcsFaults" xml:space="preserve">Тайм-ауты и отказы RCS</sys:String>
+  <sys:String x:Key="Ops.LogPreset.CameraDrops" xml:space="preserve">Отключения камер</sys:String>
+  <sys:String x:Key="Ops.LogPreset.Reset" xml:space="preserve">Сбросить фильтры</sys:String>
+  <sys:String x:Key="Ops.DisableLaneForReview" xml:space="preserve">Отключить эту позицию</sys:String>
+  <sys:String x:Key="Ops.DisableLaneReviewHelp" xml:space="preserve">Отключите эту позицию перед проверкой. Вторая позиция может продолжать работу.</sys:String>
+  <sys:String x:Key="Ops.ReviewLaneDraining" xml:space="preserve">Позиция отключается. Дождитесь завершения текущей операции.</sys:String>
+  <sys:String x:Key="Ops.ReviewCompleteEnableLocally" xml:space="preserve">Блокировка отправки снята. Проверьте позицию на станции и нажмите «Включить».</sys:String>
 </ResourceDictionary>

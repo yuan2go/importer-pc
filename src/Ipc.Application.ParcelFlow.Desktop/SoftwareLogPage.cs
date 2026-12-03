@@ -179,7 +179,7 @@ public sealed partial class SoftwareLogControl : UserControl
         foreach (var box in new[] { from, to }) box.TextChanged += (_, _) =>
         {
             if (updatingRelativeRange) return;
-            relativeHours = null; InvalidateSelection();
+            relativeMinutes = null; InvalidateSelection();
         };
         foreach (var box in new[] { keyword, source }) box.TextChanged += (_, _) => InvalidateSelection();
         regex.Checked += (_, _) => InvalidateSelection(); regex.Unchecked += (_, _) => InvalidateSelection(); level.SelectionChanged += (_, _) => InvalidateSelection();
@@ -276,8 +276,25 @@ public sealed partial class SoftwareLogControl : UserControl
     public void UseParentHeading()
     {
         title.Visibility = Visibility.Collapsed;
+        filters.Children.Insert(0, LogTroubleshootingPresets.Create(ApplyTroubleshootingPreset));
         ((DockPanel)Content).Margin = new(12, 8, 12, 8);
     }
+    async Task ApplyTroubleshootingPreset(LogTroubleshootingPreset? preset)
+    {
+        if (busy || suspended) return;
+        operationFilter = null;
+        relativeMinutes = preset?.Minutes ?? 60;
+        keyword.Text = preset?.Pattern ?? "";
+        regex.IsChecked = preset is { Pattern.Length: > 0 };
+        source.Clear();
+        selectedLevels.Clear();
+        selectedSources.Clear();
+        if (preset is not null) selectedLevels.UnionWith(preset.Levels);
+        level.SelectedIndex = 0;
+        keyEvents.IsChecked = preset is null;
+        await Run(Search);
+    }
+
     SoftwareLogQuery ReadQuery()
     {
         RefreshRelativeRange();

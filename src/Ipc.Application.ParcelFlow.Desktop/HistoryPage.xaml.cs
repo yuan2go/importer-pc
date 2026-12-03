@@ -3,6 +3,7 @@ using System.ComponentModel;
 using System.Windows.Automation;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
 namespace Ipc.Application.ParcelFlow.Desktop;
@@ -56,7 +57,8 @@ public partial class HistoryPage : UserControl
         InitializeComponent();
         Loaded += (_, _) =>
         {
-            ArrangeTaskFilters(); FitQueryViewport(); UpdateDetailsVisibility(); ObserveTimePreset(DataContext as ParcelViewModel);
+            RcsTaskColumn.Visibility = DataContext is ParcelViewModel { DesktopProfile.UsesCompactHistoryLayout: true } ? Visibility.Visible : Visibility.Collapsed;
+            FitQueryViewport(); UpdateDetailsVisibility(); ObserveTimePreset(DataContext as ParcelViewModel);
             inputOwner = Window.GetWindow(this);
             if (inputOwner is not null) { inputOwner.PreviewMouseDown += OwnerMouseDown; inputOwner.PreviewKeyDown += OwnerKeyDown; }
         };
@@ -71,9 +73,8 @@ public partial class HistoryPage : UserControl
         StructuredDetailsPanel.IsVisibleChanged += (_, _) => UpdateDetailsVisibility();
         RawDetailsText.IsVisibleChanged += (_, _) => UpdateDetailsVisibility();
         SizeChanged += (_, _) => FitQueryViewport();
-        AllHistoryFilters.SizeChanged += (_, _) => FitQueryViewport();
-        HistoryQueryActions.SizeChanged += (_, _) => FitQueryViewport();
-        HistoryPresetHost.SizeChanged += (_, _) => FitQueryViewport();
+        PrimaryToolbar.SizeChanged += (_, _) => FitQueryViewport();
+        HistoryTimeBar.SizeChanged += (_, _) => FitQueryViewport();
         HistoryStatusLine.SizeChanged += (_, _) => FitQueryViewport();
         ((FrameworkElement)HistoryStatusLine.Parent).SizeChanged += (_, _) => FitQueryViewport();
         HistoryDetailPanel.SizeChanged += (_, _) => FitQueryViewport();
@@ -90,18 +91,11 @@ public partial class HistoryPage : UserControl
     {
         var shortPage = ActualHeight < 500;
         HistoryLayout.Margin = shortPage ? new(12, 2, 12, 2) : new(20, 16, 20, 12);
-        HistoryQueryActions.Margin = shortPage ? new(0, 2, 0, 0) : new(0, 6, 0, 0);
-        HistoryHeading.FontSize = UiTypography.Body;
-        HistoryHeading.Visibility = DataContext is ParcelViewModel { DesktopProfile.UsesCompactHistoryLayout: true } || shortPage ? Visibility.Collapsed : Visibility.Visible;
-        PlaceHistoryTimePresets(shortPage);
         var header = HistoryRows.Template?.FindName("PART_ColumnHeadersPresenter", HistoryRows) is FrameworkElement headers
             ? Math.Max(38, headers.ActualHeight) : 38;
         var row = double.IsFinite(HistoryRows.RowHeight) ? HistoryRows.RowHeight : 44;
-        var filterHeader = AllHistoryFilters.IsVisible &&
-            AllHistoryFilters.Template?.FindName("HeaderSite", AllHistoryFilters) is FrameworkElement headerSite ? headerSite.ActualHeight : 0;
-        var fixedHeight = HistoryLayout.Margin.Top + HistoryLayout.Margin.Bottom + (HistoryHeading.IsVisible ? HistoryHeading.ActualHeight + HistoryHeading.Margin.Bottom : 0) +
-            HistoryQueryActions.ActualHeight + HistoryQueryActions.Margin.Top + HistoryQueryActions.Margin.Bottom + HistoryPresetHost.ActualHeight + filterHeader +
-            ((FrameworkElement)HistoryStatusLine.Parent).ActualHeight;
+        var fixedHeight = HistoryLayout.Margin.Top + HistoryLayout.Margin.Bottom + PrimaryToolbar.ActualHeight +
+            HistoryTimeBar.ActualHeight + HistoryTimeBar.Margin.Top + ((FrameworkElement)HistoryStatusLine.Parent).ActualHeight;
         // Global receipts and custody reasons change the page's available height.
         // Keep the real header and one full result row; filters retain their own scroll.
         var dpi = System.Windows.Media.VisualTreeHelper.GetDpi(this).DpiScaleY;
@@ -150,11 +144,19 @@ public partial class HistoryPage : UserControl
     }
     void SetTimePreset(Button? selected, ParcelViewModel vm)
     {
-        if (timePreset is not null) AutomationProperties.SetItemStatus(timePreset, "");
+        if (timePreset is not null)
+        {
+            Selector.SetIsSelected(timePreset, false);
+            timePreset.ClearValue(AutomationProperties.ItemStatusProperty);
+        }
         timePreset = selected;
         presetStart = vm.HistoryFrom;
         presetEnd = vm.HistoryToExclusive;
-        if (selected is not null) AutomationProperties.SetItemStatus(selected, "已选");
+        if (selected is not null)
+        {
+            Selector.SetIsSelected(selected, true);
+            selected.SetResourceReference(AutomationProperties.ItemStatusProperty, "History.Selected");
+        }
     }
     async void Copy_Click(object s, RoutedEventArgs e)
     {

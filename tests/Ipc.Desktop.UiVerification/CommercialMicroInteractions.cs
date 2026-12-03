@@ -65,7 +65,8 @@ static partial class Program
                 await Capture(window, 1366, 768, evidence, "pr7b-supply-chute-cells-" + file, lines);
                 if (!rendered.IsVisible)
                     throw new InvalidOperationException("The classic chute cleared before the evidence was captured.");
-                var widthBinding = BindingOperations.GetBindingBase(rendered, FrameworkElement.MaxWidthProperty)!;
+                if (!double.IsPositiveInfinity(rendered.MaxWidth))
+                    throw new InvalidOperationException("The normal chute cells must let the enclosing Viewbox fit the full code.");
                 rendered.MaxWidth = 3.1 * fullWidth;
                 try
                 {
@@ -73,7 +74,7 @@ static partial class Program
                     AssertChuteCells(rendered, "Wi…", window.ViewModel.Left.DisplaySlotFontSize);
                     await CaptureChuteToast(window, copy, chuteCode, evidence, "supply-copy-trimmed-" + file, lines);
                 }
-                finally { BindingOperations.SetBinding(rendered, FrameworkElement.MaxWidthProperty, widthBinding); }
+                finally { rendered.ClearValue(FrameworkElement.MaxWidthProperty); }
                 await CaptureChuteToast(window, copy, chuteCode, evidence, "pr7a-supply-" + file, lines);
 
                 var before = await fixture.App.SnapshotAsync();
@@ -120,11 +121,25 @@ static partial class Program
         var clipboard = Clipboard.GetDataObject();
         try
         {
-            Press(copy);
-            await AwaitUi(() => toast.IsVisible);
-            var message = ById<TextBlock>(toast, "Workstation.ToastMessage").Text;
-            if (message != UiText.Format("Work.ChuteCopied", expected) || Clipboard.GetText() != expected)
-                throw new InvalidOperationException("Chute copy did not return the exact code: " + message);
+            var message = "";
+            var confirmation = UiText.Format("Work.ChuteCopied", expected);
+            var copied = false;
+            for (var attempt = 0; attempt < 3 && !copied; attempt++)
+            {
+                await AwaitUi(() => !toast.IsVisible);
+                Press(copy);
+                await AwaitUi(() => toast.IsVisible);
+                message = ById<TextBlock>(toast, "Workstation.ToastMessage").Text;
+                // A desktop clipboard monitor can hold the clipboard between the
+                // click and the test read. Keep requiring the exact code and toast.
+                for (var read = 0; read < 6 && !copied; read++)
+                {
+                    try { copied = message == confirmation && Clipboard.GetText() == expected; }
+                    catch (System.Runtime.InteropServices.COMException error) when (ClipboardBusy(error)) { }
+                    if (!copied) await Task.Delay(50);
+                }
+            }
+            if (!copied) throw new InvalidOperationException("Chute copy did not return the exact code: " + message);
             if (!ReferenceEquals(focus, Keyboard.FocusedElement) || toast.IsHitTestVisible || toast.Focusable)
                 throw new InvalidOperationException("Chute feedback interrupted the focused input or accepted input itself.");
             await Capture(window, 1366, 768, evidence, file, lines);
@@ -132,11 +147,24 @@ static partial class Program
         }
         finally
         {
-            if (clipboard is null) Clipboard.Clear();
-            else Clipboard.SetDataObject(clipboard, copy: true);
+            for (var attempt = 0; ; attempt++)
+            {
+                try
+                {
+                    if (clipboard is null) Clipboard.Clear();
+                    else Clipboard.SetDataObject(clipboard, copy: true);
+                    break;
+                }
+                catch (System.Runtime.InteropServices.COMException error) when (ClipboardBusy(error) && attempt < 9)
+                {
+                    await Task.Delay(50);
+                }
+            }
         }
         await AwaitUi(() => !toast.IsVisible);
         lines.Add("PASS TOAST exact chute copied, focus retained, feedback faded");
+
+        static bool ClipboardBusy(System.Runtime.InteropServices.COMException error) => error.HResult == unchecked((int)0x800401D0);
     }
 
     static async Task VerifyToastLifetime(List<string> lines)

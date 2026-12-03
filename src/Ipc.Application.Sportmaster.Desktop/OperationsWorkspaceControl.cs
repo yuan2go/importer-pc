@@ -43,16 +43,19 @@ public sealed partial class OperationsWorkspaceControl : UserControl
     readonly DispatcherTimer timer = new() { Interval = TimeSpan.FromSeconds(1) };
     string window = Wire.Id();
     readonly DockPanel device = new();
-    readonly Button evidenceViewToggle = new() { Content = UiText.Get("Debug.Records"), Visibility = Visibility.Collapsed };
-    readonly TextBlock deviceHeading = Text(UiText.Get("Ops.BrowseDiagnostics"));
+    enum DebugPage { Connections, Cameras, Scanner, Records }
+
     readonly ContentControl deviceView = new();
-    readonly Button deviceViewToggle = new() { Content = UiText.Get("Ops.ConnectionDiagnostics"), MinHeight = 44 };
+    readonly Dictionary<DebugPage, Button> debugSegments = [];
+    DebugPage debugPage;
     readonly List<Button> actionButtons = [];
     readonly ContentControl diagnostic = new(), debugHost = new();
     StationDebugControl? debug;
     SoftwareLogControl? logs;
     FrameworkElement? maintenance;
-    Button? resumeAction, recoverLeft, recoverRight;
+    Button? resumeAction;
+    Border? leftReview, rightReview;
+    TextBlock? leftReviewCount, rightReviewCount, leftReviewStatus, rightReviewStatus;
     Border? activeExceptions;
     CancellationTokenSource? diagnosticExport;
     string authorizationLabelKey = "Ops.ReadOnly";
@@ -91,8 +94,6 @@ public sealed partial class OperationsWorkspaceControl : UserControl
         AutomationProperties.SetAutomationId(message, "Operations.ActionFeedback");
         AutomationProperties.SetAutomationId(enterDebug, "Operations.EnterDebug");
         AutomationProperties.SetAutomationId(leaveDebug, "Operations.ExitDebug");
-        AutomationProperties.SetAutomationId(deviceViewToggle, "Operations.DeviceView");
-        AutomationProperties.SetAutomationId(evidenceViewToggle, "Operations.DebugRecords");
         AutomationProperties.SetLiveSetting(status, AutomationLiveSetting.Polite);
         SetAuthorizationStatus("Ops.ReadOnly", "Ops.VerifyForActions");
         AuthorizationAction = Action("Authorize", UiText.Get("Ops.VerifyPassword"), async () =>
@@ -146,29 +147,36 @@ public sealed partial class OperationsWorkspaceControl : UserControl
         AutomationProperties.SetLiveSetting(message, AutomationLiveSetting.Polite);
         message.SetBinding(TextBox.TextProperty, new Binding(nameof(model.Message)) { Source = model, Mode = BindingMode.OneWay });
         Content = page;
-        var debugActions = new WrapPanel();
-        debugActions.Children.Add(enterDebug);
-        debugActions.Children.Add(leaveDebug);
-        debugActions.Children.Add(deviceViewToggle);
-        debugActions.Children.Add(evidenceViewToggle);
-        evidenceViewToggle.Click += (_, _) => evidenceViewToggle.Content = debug?.ToggleEvidence() == true ? UiText.Get("Debug.BackToScan") : UiText.Get("Debug.Records");
+        var segments = new WrapPanel();
+        AutomationProperties.SetAutomationId(segments, "Operations.DebugSegments");
+        AddSegment(DebugPage.Connections, "Operations.DebugConnections", "Ops.DebugConnections");
+        AddSegment(DebugPage.Cameras, "Operations.DeviceView", "Ops.DebugCameras");
+        AddSegment(DebugPage.Scanner, "Operations.DebugScan", "Ops.DebugScanner");
+        AddSegment(DebugPage.Records, "Operations.DebugRecords", "Debug.Records");
+
+        void AddSegment(DebugPage target, string id, string key)
+        {
+            var segment = new Button { MinHeight = 44 };
+            segment.SetResourceReference(StyleProperty, "SegmentedToggleOption");
+            segment.Margin = new(0, 0, 4, 4);
+            WorkstationLocalizationManager.Bind(segment, ContentControl.ContentProperty, key);
+            AutomationProperties.SetAutomationId(segment, id);
+            segment.Click += (_, _) => ShowDeviceView(target);
+            segments.Children.Add(segment);
+            debugSegments.Add(target, segment);
+        }
+
+        segments.Children.Add(enterDebug);
+        segments.Children.Add(leaveDebug);
         WorkstationLocalizationManager.Bind(enterDebug, ContentControl.ContentProperty, "Ops.EnterDebug");
         WorkstationLocalizationManager.Bind(leaveDebug, ContentControl.ContentProperty, "Ops.LeaveDebug");
         enterDebug.SetResourceReference(StyleProperty, "OperationsDebugAction");
-        var debugBar = new DockPanel();
-        DockPanel.SetDock(debugActions, Dock.Right);
-        debugBar.Children.Add(debugActions);
-        deviceHeading.FontSize = UiTypography.Group;
-        deviceHeading.FontWeight = UiTypography.Emphasis;
-        deviceHeading.VerticalAlignment = VerticalAlignment.Center;
-        debugBar.Children.Add(deviceHeading);
-        var debugToolbar = new Border { Child = debugBar, Padding = new(14, 2, 6, 2) };
+        var debugToolbar = new Border { Child = segments, Padding = new(12, 6, 12, 0) };
         debugToolbar.SetResourceReference(StyleProperty, "WorkstationCard");
         DockPanel.SetDock(debugToolbar, Dock.Top);
         device.Children.Add(debugToolbar);
-        deviceViewToggle.Click += (_, _) => { if (ReferenceEquals(deviceView.Content, diagnostic) && HasConfirmedGrant) ShowDebugView(); else ShowDiagnosticsView(); };
-        debugHost.Content = Text(UiText.Get("Ops.DebugNotStarted"));
-        device.Children.Add(deviceView); ShowDiagnosticsView();
+        device.Children.Add(deviceView);
+        ShowDeviceView(DebugPage.Connections);
         enterDebug.Click += async (_, _) => await Run(BeginDebug);
         leaveDebug.Click += async (_, _) => await Run(EndDebug);
         parameters.DiagnosticsRequested += (_, _) => Navigate("debug");
@@ -185,18 +193,8 @@ public sealed partial class OperationsWorkspaceControl : UserControl
         AuthorizationAction.Content = UiText.Get(HasConfirmedGrant ? "Ops.Permissions" : "Ops.VerifyPassword");
         RenderAuthorizationText();
         model.RefreshLanguage();
-        if (ReferenceEquals(deviceView.Content, debugHost))
-        {
-            deviceHeading.Text = UiText.Get(workspace ? "Ops.ScanDiagnostics" : "Ops.CameraCalibration");
-            deviceViewToggle.Content = UiText.Get("Ops.ConnectionDiagnostics");
-            evidenceViewToggle.Content = UiText.Get(debug?.IsEvidenceVisible == true ? "Debug.BackToScan" : "Debug.Records");
-            debug?.RefreshLanguage();
-        }
-        else if (ReferenceEquals(deviceView.Content, diagnostic))
-        {
-            deviceHeading.Text = UiText.Get("Ops.BrowseDiagnostics");
-            deviceViewToggle.Content = UiText.Get(workspace ? "Ops.BackToDiagnostics" : "Ops.OpenCameraView");
-        }
+        debug?.RefreshLanguage();
+        UpdateMaintenanceState();
         if (ReferenceEquals(page.Content, authorizationGuide)) ShowAuthorizationGuide();
     }
 
@@ -310,9 +308,9 @@ public sealed partial class OperationsWorkspaceControl : UserControl
             if (workspace && actualOwner != window)
             {
                 workspace = false; debug?.Revoke(); debug?.ObserveReleasedWorkspace();
-                debugHost.Content = Text(UiText.Get("Ops.DebugReleased"));
+                ShowDeviceView(debugPage);
             }
-            else if (!workspace && actualOwner == window) { workspace = true; ShowDebugView(); }
+            else if (!workspace && actualOwner == window) { workspace = true; ShowDeviceView(DebugPage.Scanner); }
             UpdateAuthorizationAction(HasConfirmedGrant);
             if (workspace)
                 SetAuthorizationStatus("Ops.DebugPaused", "Ops.ConfirmDebugEnd", "Warning");
@@ -373,7 +371,7 @@ public sealed partial class OperationsWorkspaceControl : UserControl
         };
         if (target == "debug" && diagnostic.Content is null)
             diagnostic.Content = new OperationsDeviceDiagnostics(model, OpenDiagnosticSettings,
-                position => { if (HasConfirmedGrant) { ShowDebugView(); debug?.SelectPosition(position); } else model.Message = UiText.Get("Ops.UnlockFirst"); });
+                position => { if (HasConfirmedGrant) { ShowDeviceView(DebugPage.Cameras); debug?.SelectPosition(position); } else model.Message = UiText.Get("Ops.UnlockFirst"); });
         parameters.IsEnabled = model.IsManagementMode && model.Fresh;
         diagnostic.IsEnabled = model.IsManagementMode && model.Fresh;
         if (diagnostic.Content is OperationsDeviceDiagnostics devices) devices.DebugActive = workspace;
@@ -435,35 +433,55 @@ public sealed partial class OperationsWorkspaceControl : UserControl
         var receipt = await ((IManagementWorkspace)model.Application).SetManagementWorkspaceAsync(window, true, CancellationToken.None);
         if (receipt.Status is not ("Paused" or "PausedWithCameraWarning" or "Opened")) throw new InvalidOperationException(receipt.Reason);
         workspace = true;
-        ShowDebugView(); await Refresh();
+        ShowDeviceView(DebugPage.Scanner);
+        await Refresh();
     }
-    void ShowDebugView()
+
+    void ShowDeviceView(DebugPage target)
     {
-        debug ??= new StationDebugControl(model, _ => { Navigate("parameters"); return Task.CompletedTask; }, ShowOperation);
-        debug.SetStationDebug(workspace);
-        debugHost.Content = debug;
+        if (target != DebugPage.Connections && !HasConfirmedGrant)
+        {
+            model.Message = UiText.Get("Ops.UnlockFirst");
+            return;
+        }
+
+        debugPage = target;
+        foreach (var (segment, button) in debugSegments)
+            Selector.SetIsSelected(button, segment == target);
+
+        var showEntry = target == DebugPage.Scanner && !workspace;
+        enterDebug.Visibility = showEntry ? Visibility.Visible : Visibility.Collapsed;
+        leaveDebug.Visibility = workspace ? Visibility.Visible : Visibility.Collapsed;
+        if (target == DebugPage.Connections)
+        {
+            deviceView.Content = diagnostic;
+            return;
+        }
+
+        if (showEntry)
+        {
+            var explanation = Text("");
+            WorkstationLocalizationManager.Bind(explanation, TextBlock.TextProperty, "Ops.DebugScannerHelp");
+            explanation.Margin = new(14, 12, 14, 0);
+            debugHost.Content = explanation;
+        }
+        else
+        {
+            debug ??= new StationDebugControl(model, _ => { Navigate("parameters"); return Task.CompletedTask; }, ShowOperation);
+            debug.SetStationDebug(workspace, target == DebugPage.Scanner, target == DebugPage.Records);
+            debugHost.Content = debug;
+        }
         deviceView.Content = debugHost;
-        deviceViewToggle.Content = UiText.Get("Ops.ConnectionDiagnostics");
-        evidenceViewToggle.Visibility = workspace ? Visibility.Visible : Visibility.Collapsed;
-        deviceHeading.Text = workspace ? UiText.Get("Ops.ScanDiagnostics") : UiText.Get("Ops.CameraCalibration");
-        enterDebug.Visibility = workspace ? Visibility.Collapsed : Visibility.Visible;
-        leaveDebug.Visibility = workspace ? Visibility.Visible : Visibility.Collapsed;
     }
-    void ShowDiagnosticsView()
-    {
-        deviceView.Content = diagnostic;
-        evidenceViewToggle.Visibility = Visibility.Collapsed;
-        deviceViewToggle.Content = workspace ? UiText.Get("Ops.BackToDiagnostics") : UiText.Get("Ops.OpenCameraView");
-        deviceHeading.Text = UiText.Get("Ops.BrowseDiagnostics");
-        enterDebug.Visibility = workspace ? Visibility.Collapsed : Visibility.Visible;
-        leaveDebug.Visibility = workspace ? Visibility.Visible : Visibility.Collapsed;
-    }
+
     async Task EndDebug()
     {
         if (debug is not null) await debug.QuiesceAsync();
         var receipt = await ((IManagementWorkspace)model.Application).SetManagementWorkspaceAsync(window, false, CancellationToken.None);
         if (receipt.Status != "Restored") throw new InvalidOperationException(receipt.Reason);
-        workspace = false; debug?.ConfirmWorkspaceClosed(receipt); debugHost.Content = Text(UiText.Get("Ops.DebugEnded")); ShowDiagnosticsView();
+        workspace = false;
+        debug?.ConfirmWorkspaceClosed(receipt);
+        ShowDeviceView(DebugPage.Connections);
         await Refresh();
     }
     FrameworkElement Maintenance()
@@ -501,9 +519,31 @@ public sealed partial class OperationsWorkspaceControl : UserControl
         Copy(exceptions, "Ops.ActiveExceptions", heading: true);
         var links = new WrapPanel { Margin = new(0, 6, 0, 0) };
         exceptions.Children.Add(links);
-        recoverLeft = MaintenanceAction("Maintenance.RecoverLeft", "Ops.RecoverLeft", () => ConfirmRemotePositionRecovery("left"));
-        recoverRight = MaintenanceAction("Maintenance.RecoverRight", "Ops.RecoverRight", () => ConfirmRemotePositionRecovery("right"));
-        links.Children.Add(recoverLeft); links.Children.Add(recoverRight);
+        var recoverLeft = MaintenanceAction("Maintenance.RecoverLeft", "Ops.RecoverLeft", () => ConfirmRemotePositionRecovery("left"));
+        var recoverRight = MaintenanceAction("Maintenance.RecoverRight", "Ops.RecoverRight", () => ConfirmRemotePositionRecovery("right"));
+        (leftReview, leftReviewCount, leftReviewStatus) = AddReview(recoverLeft, "Left");
+        (rightReview, rightReviewCount, rightReviewStatus) = AddReview(recoverRight, "Right");
+
+        (Border Card, TextBlock Count, TextBlock State) AddReview(Button action, string side)
+        {
+            var header = new DockPanel();
+            var count = Text("");
+            AutomationProperties.SetAutomationId(count, "Operations.Maintenance.Pending" + side);
+            var badge = new Border { Child = count, Margin = new(6, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
+            badge.SetResourceReference(StyleProperty, "StatusPillNeutral");
+            DockPanel.SetDock(badge, Dock.Right);
+            header.Children.Add(badge);
+            header.Children.Add(action);
+            var state = Text("");
+            AutomationProperties.SetAutomationId(state, "Operations.Maintenance.State" + side);
+            state.SetResourceReference(TextBlock.ForegroundProperty, "Muted");
+            var contents = new StackPanel();
+            contents.Children.Add(header);
+            contents.Children.Add(state);
+            var card = new Border { Child = contents, Margin = new(0, 0, 12, 0) };
+            links.Children.Add(card);
+            return (card, count, state);
+        }
 
         var routine = new UniformGrid { Columns = 2 };
         routine.SizeChanged += (_, args) => routine.Columns = args.NewSize.Width < 760 ? 1 : 2;
@@ -569,19 +609,26 @@ public sealed partial class OperationsWorkspaceControl : UserControl
     {
         if (activeExceptions is null) return;
         var snapshot = model.Fresh && HasConfirmedGrant ? model.Snapshot : null;
-        bool NeedsRemoteReview(string position)
+        var left = UpdateReview("left", leftReview!, leftReviewCount!, leftReviewStatus!);
+        var right = UpdateReview("right", rightReview!, rightReviewCount!, rightReviewStatus!);
+        activeExceptions.Visibility = left || right ? Visibility.Visible : Visibility.Collapsed;
+
+        bool UpdateReview(string position, Border card, TextBlock count, TextBlock state)
         {
             var lane = snapshot?.Positions?.FirstOrDefault(item => item.Id == position);
-            if (lane?.Arrival is not { TargetOperation: { } id } arrival || snapshot is null) return false;
-            return snapshot.Operations.FirstOrDefault(item => item.Id == id) is { } operation
-                ? operation.State == ParcelState.WcsUnknown
-                : arrival.RecoveryReason is not null;
+            var arrival = lane?.Arrival;
+            var operation = snapshot?.Operations.FirstOrDefault(item => item.Id == arrival?.TargetOperation);
+            var show = arrival?.TargetOperation is not null &&
+                (operation is null ? arrival.RecoveryReason is not null : operation.State == ParcelState.WcsUnknown);
+            card.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+            if (!show) return false;
+
+            // One unresolved target is retained per position and may outlive its history row.
+            var stopped = lane?.SupplyControl?.Mode == StationPositionMode.Disabled;
+            count.Text = UiText.Format("Ops.DebugPendingItems", 1);
+            state.Text = UiText.Get(stopped ? "Ops.ReviewLaneStopped" : "Ops.ReviewLaneRunning");
+            return true;
         }
-        var left = NeedsRemoteReview("left");
-        var right = NeedsRemoteReview("right");
-        recoverLeft!.Visibility = left ? Visibility.Visible : Visibility.Collapsed;
-        recoverRight!.Visibility = right ? Visibility.Visible : Visibility.Collapsed;
-        activeExceptions.Visibility = left || right ? Visibility.Visible : Visibility.Collapsed;
         resumeAction!.IsEnabled = !acting && !closing && snapshot?.Paused == true;
     }
     SoftwareLogControl CreateLogs()

@@ -69,6 +69,9 @@ public partial class SupplyStationPosition : UserControl
             host.Content = element;
         }
         Move(BarcodeEntry, tote.ScanEntry);
+        Move(CurrentBarcode, tote.ScanPicture);
+        Move(WorkDetails, tote.ScanDetails);
+        CurrentBarcode.Margin = WorkDetails.Margin = new(0);
         Move(SubmitBarcode, tote.DispatchAction);
         Move(RebaseInput, tote.ConfirmInput);
         Move(ConfirmManualPlacementRemoval, tote.ParcelRemoval);
@@ -190,7 +193,7 @@ public partial class SupplyStationPosition : UserControl
         FocusBarcodeInput();
         if (submitting || submitted is not null || BarcodeEntry.IsReadOnly) return;
         if (BarcodeEntry.Text.Length - BarcodeEntry.SelectionLength + text.Length > 4096)
-        { overflow = true; InputFeedback.Text = "条码超长，请清空后重扫。"; RefreshSubmitAvailability(); return; }
+        { overflow = true; InputFeedback.Text = UiText.Get("Work.BarcodeTooLong"); RefreshSubmitAvailability(); return; }
         ExpectKeyboardText(text, timestamp);
         var caret = BarcodeEntry.SelectionStart + text.Length;
         BarcodeEntry.SelectedText = text;
@@ -237,8 +240,8 @@ public partial class SupplyStationPosition : UserControl
         inputBasis = new(snapshot.RuntimeId, snapshot.Configuration.Revision, p.Input?.Observation.Id, p.Operation?.Id, p.CurrentRound?.Id, p.Arrival?.Generation, p.Arrival?.PlacementBoundary);
     }
     string DraftNotice => DataContext is SupplyStationPositionViewModel { HasCurrentInput: true } p
-        ? p.ShowConfirmedTask ? "输入未提交；下方格口属于 " + p.Barcode + "。" : "输入未提交；本位当前读码：" + (p.Barcode.Length == 0 ? "多个或无效条码" : p.Barcode) + "。"
-        : "输入未提交。";
+        ? p.ShowConfirmedTask ? UiText.Format("Work.InputDraftChute", p.Barcode) : UiText.Format("Work.InputDraftCurrentRead", p.Barcode.Length == 0 ? UiText.Get("Work.InputDraftInvalidRead") : p.Barcode)
+        : UiText.Get("Work.InputDraft");
     void InputChanged(object sender, TextChangedEventArgs e)
     {
         if (BarcodeEntry is null || updatingDisplay || submitting || submitted is not null) return;
@@ -259,7 +262,7 @@ public partial class SupplyStationPosition : UserControl
         else ResetPdaDetection();
         terminalTextRetained = false; RebaseInput.Visibility = Visibility.Collapsed;
         editing = BarcodeEntry.Text.Length > 0;
-        showingDraftNotice = editing; InputFeedback.Text = editing ? DraftNotice : "输入已清空，相机读码将自动更新。";
+        showingDraftNotice = editing; InputFeedback.Text = editing ? DraftNotice : UiText.Get("Work.InputCleared");
         if (!editing)
         {
             inputBasis = null; overflow = false;
@@ -302,10 +305,10 @@ public partial class SupplyStationPosition : UserControl
     void Entry_PreviewTextInput(object sender, TextCompositionEventArgs e)
     {
         if (submitting || submitted is not null)
-        { e.Handled = true; InputFeedback.Text = "上一次提交还在处理，本次扫描未接收；结果出来后请重扫。"; return; }
+        { e.Handled = true; InputFeedback.Text = UiText.Get("Work.PreviousSubmissionBusy"); return; }
         PrepareResultReplacement();
         if (BarcodeEntry.Text.Length - BarcodeEntry.SelectionLength + e.Text.Length > 4096 || e.Text.Any(char.IsControl))
-        { e.Handled = true; overflow = true; showingDraftNotice = false; RefreshSubmitAvailability(); InputFeedback.Text = "条码过长或含无效字符，已停止接收。请清空后重新输入完整条码。"; }
+        { e.Handled = true; overflow = true; showingDraftNotice = false; RefreshSubmitAvailability(); InputFeedback.Text = UiText.Get("Work.BarcodeTooLongOrInvalid"); }
         else ExpectKeyboardText(e.Text, Host?.TakeBarcodeKeyTimestamp());
     }
     void ExpectKeyboardText(string text, int? timestamp)
@@ -341,6 +344,16 @@ public partial class SupplyStationPosition : UserControl
         showingDraftNotice = false;
         RefreshDraftNoticeVisibility();
         if (submitting || Host is not { } host || DataContext is not SupplyStationPositionViewModel p) return;
+        if (submitted is null && editing && !overflow && host.IsActiveToteCode(BarcodeEntry.Text))
+        {
+            InputFeedback.Text = UiText.Get("Tote.ScanIsContainer");
+            completedInputBurst = true;
+            terminalTextRetained = true;
+            terminalObservationKey = p.BarcodeObservationKey;
+            PrepareResultReplacement();
+            RefreshSubmitAvailability();
+            return;
+        }
         var vm = host.ViewModel;
         if (!vm.CanStartOperation || !vm.Fresh || vm.Application is not IParcelWorkstation service)
         { InputFeedback.Text = UiText.Get("Tote.SubmitWait"); return; }
@@ -404,7 +417,7 @@ public partial class SupplyStationPosition : UserControl
                 vm.Message = InputFeedback.Text;
             }
         try { await vm.RefreshAsync(); }
-        catch (Exception error) { vm.MarkReadFailure("提交后的状态读取失败：" + error.Message); }
+        catch (Exception error) { vm.MarkReadFailure(UiText.Format("Work.StatusAfterSubmitFailed", error.Message)); }
         finally
         {
         submitting = false; BarcodeEntry.IsReadOnly = submitted is not null;

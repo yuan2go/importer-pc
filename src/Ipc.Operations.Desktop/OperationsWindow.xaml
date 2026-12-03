@@ -311,13 +311,13 @@
           <ComboBoxItem Content="{DynamicResource Ops.LastHour}"/><ComboBoxItem Content="{DynamicResource Common.DateToday}"/><ComboBoxItem Content="{DynamicResource Common.LastDay}"/>
          </ComboBox>
         </StackPanel>
-        <StackPanel Style="{StaticResource LogFilterField}" Width="88">
+        <StackPanel Style="{StaticResource LogFilterField}" MinWidth="128">
          <TextBlock Text="{DynamicResource Common.Level}" Style="{StaticResource OperationsHint}"/>
          <ComboBox AutomationProperties.AutomationId="Operations.Level" x:Name="Level" Margin="0" SelectedIndex="0" Height="44" AutomationProperties.Name="{DynamicResource Ops.LevelAccessible}">
           <ComboBoxItem Content="{DynamicResource Common.All}"/><ComboBoxItem Content="{DynamicResource Common.Error}"/><ComboBoxItem Content="{DynamicResource Common.Warning}"/><ComboBoxItem Content="{DynamicResource Common.Info}"/>
          </ComboBox>
         </StackPanel>
-        <StackPanel Style="{StaticResource LogFilterField}" Width="88">
+        <StackPanel Style="{StaticResource LogFilterField}" MinWidth="128">
          <TextBlock Text="{DynamicResource Common.Source}" Style="{StaticResource OperationsHint}"/>
          <TextBox AutomationProperties.AutomationId="Operations.SourceFilter" x:Name="SourceFilter" Height="44" Margin="0" AutomationProperties.Name="{DynamicResource Ops.LogSource}"/>
         </StackPanel>

@@ -16,13 +16,13 @@ public partial class SupplyStationWindow
     };
 
     bool ShowingTote => ActiveWorkstationPage == WorkstationPages.ToteStation && ViewModel.SelectedPage == "workstation";
-    internal void OpenToteHistory() => History_Click(this, new RoutedEventArgs());
     internal void FocusToteLane()
     {
         if (ShowingTote && CanRestoreBarcodeFocus)
-            (RecentPosition() ?? ActiveLanes.FirstOrDefault(lane =>
-                lane.DataContext is SupplyStationPositionViewModel { SupplyEnabled: true }))?.FocusBarcodeInput();
+            PreferredLane()?.FocusBarcodeInput();
     }
+
+    internal bool IsActiveToteCode(string code) => ShowingTote && toteWorkstation?.MatchesContainer(code) == true;
 
     async void CheckRcs_Click(object sender, RoutedEventArgs e) => await CheckRcsConnectionAsync();
 
@@ -51,21 +51,6 @@ public partial class SupplyStationWindow
         if ((theme || language) && settingsWindow?.IsVisible != true)
             Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.ContextIdle, new Action(() =>
                 ToastHost.Show(UiText.Get(theme && language ? "Settings.PreferencesApplied" : theme ? "Settings.ThemeApplied" : "Settings.LanguageApplied"))));
-    }
-
-    void UpdateWorkstationChrome()
-    {
-        if (ShowingTote)
-        {
-            ClassicHeader.Visibility = DailyNavigation.Visibility = NavigationToggle.Visibility = WorkstationFooter.Visibility = Visibility.Collapsed;
-        }
-        else
-        {
-            ClassicHeader.ClearValue(VisibilityProperty);
-            DailyNavigation.ClearValue(VisibilityProperty);
-            NavigationToggle.ClearValue(VisibilityProperty);
-            WorkstationFooter.ClearValue(VisibilityProperty);
-        }
     }
 
     void RefreshWorkstationContent() => toteWorkstation?.Refresh();

@@ -19,7 +19,13 @@
    <Setter Property="HorizontalAlignment" Value="Right"/>
   </Style>
  </UserControl.Resources>
- <Border Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="{DynamicResource RadiusCard}">
+ <Border x:Name="LaneCard" AutomationProperties.AutomationId="Tote.LaneCard" Background="{DynamicResource Surface}" CornerRadius="{DynamicResource RadiusCard}">
+  <Border.Style><Style TargetType="Border">
+   <Setter Property="BorderBrush" Value="{DynamicResource Line}"/><Setter Property="BorderThickness" Value="1"/>
+   <Style.Triggers><DataTrigger Binding="{Binding InputTargetActive}" Value="True">
+    <Setter Property="BorderBrush" Value="{DynamicResource Accent}"/><Setter Property="BorderThickness" Value="2"/>
+   </DataTrigger></Style.Triggers>
+  </Style></Border.Style>
   <Grid>
    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
    <Grid Margin="10,7,10,7">
@@ -84,6 +90,25 @@
        </Grid>
       </StackPanel>
      </Border>
+     <Border x:Name="UnpackCard" Background="{DynamicResource WarningBackground}" BorderBrush="{DynamicResource WarningBorder}" BorderThickness="1"
+      CornerRadius="{DynamicResource RadiusControl}" Padding="9,5" Margin="0,0,0,5" Visibility="Collapsed">
+      <StackPanel>
+       <TextBlock Text="{DynamicResource Tote.Unpack}" Foreground="{DynamicResource Warning}" FontWeight="Medium" TextWrapping="Wrap" AutomationProperties.AutomationId="Tote.UnpackHeading"/>
+       <TextBlock AutomationProperties.AutomationId="Tote.ScanQuantityText" x:Name="ScanQuantityText" TextWrapping="Wrap"/>
+       <ScrollViewer MaxHeight="86" VerticalScrollBarVisibility="Auto"><ItemsControl x:Name="UnpackLines"><ItemsControl.ItemTemplate><DataTemplate>
+        <TextBlock Text="{Binding}" TextWrapping="Wrap" Margin="0,1"/>
+       </DataTemplate></ItemsControl.ItemTemplate></ItemsControl></ScrollViewer>
+       <Button IsEnabled="{Binding CanConfirmPlacementRemoval}" Click="ConfirmUnpack_Click" MinHeight="44" Margin="0,4,0,0"
+        Style="{DynamicResource UnpackAction}"
+        AutomationProperties.AutomationId="Tote.ConfirmUnpack">
+        <TextBlock Text="{DynamicResource Tote.UnpackConfirm}" TextAlignment="Center" TextWrapping="Wrap"/>
+       </Button>
+      </StackPanel>
+     </Border>
+     <WrapPanel Margin="10,0,8,5">
+      <ContentControl x:Name="ScanPicture" Margin="0,0,6,0"/>
+      <ContentControl x:Name="ScanDetails"/>
+     </WrapPanel>
      <Border x:Name="TaskCard" Style="{StaticResource ToteCard}">
       <StackPanel>
        <TextBlock Text="{DynamicResource Tote.Task}" Style="{StaticResource ToteHeading}"/>
@@ -113,16 +138,18 @@
              </DataTrigger></Style.Triggers>
             </Style></TextBlock.Style>
            </TextBlock>
-           <local:ChuteCodeCells FontSize="34"
-                                Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
-                                Focusable="False" IsHitTestVisible="False" AutomationProperties.AutomationId="Tote.ChuteValue">
-            <local:ChuteCodeCells.Style><Style TargetType="local:ChuteCodeCells">
-             <Setter Property="Text" Value="{Binding DisplaySlot}"/>
-             <Style.Triggers><DataTrigger Binding="{Binding DisplaySlot}" Value="">
-              <Setter Property="Text" Value="—"/>
-             </DataTrigger></Style.Triggers>
-            </Style></local:ChuteCodeCells.Style>
-           </local:ChuteCodeCells>
+           <Viewbox MaxHeight="48" Stretch="Uniform" StretchDirection="DownOnly">
+            <local:ChuteCodeCells x:Name="ToteChuteValue" FontSize="{x:Static ui:UiTypography.Barcode}"
+                                 Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                 Focusable="False" IsHitTestVisible="False" AutomationProperties.AutomationId="Tote.ChuteValue">
+             <local:ChuteCodeCells.Style><Style TargetType="local:ChuteCodeCells">
+              <Setter Property="Text" Value="{Binding DisplaySlot}"/>
+              <Style.Triggers><DataTrigger Binding="{Binding DisplaySlot}" Value="">
+               <Setter Property="Text" Value="—"/>
+              </DataTrigger></Style.Triggers>
+             </Style></local:ChuteCodeCells.Style>
+            </local:ChuteCodeCells>
+           </Viewbox>
           </StackPanel>
           <Path Grid.Column="1" Data="M 5,5 L 14,5 14,14 5,14 Z M 2,10 L 2,2 10,2" Width="16" Height="16" Margin="7,0,0,0"
                 Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.4"
@@ -142,21 +169,6 @@
          <DataTrigger Binding="{Binding ShowRecentChute}" Value="False"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
         </Style.Triggers></Style></TextBlock.Style>
        </TextBlock>
-      </StackPanel>
-     </Border>
-     <Border x:Name="UnpackCard" Background="{DynamicResource WarningBackground}" BorderBrush="{DynamicResource WarningBorder}" BorderThickness="1"
-      CornerRadius="{DynamicResource RadiusControl}" Padding="9,5" Margin="0,0,0,5" Visibility="Collapsed">
-      <StackPanel>
-       <TextBlock Text="{DynamicResource Tote.Unpack}" Foreground="{DynamicResource Warning}" FontWeight="Medium" TextWrapping="Wrap" AutomationProperties.AutomationId="Tote.UnpackHeading"/>
-       <TextBlock AutomationProperties.AutomationId="Tote.ScanQuantityText" x:Name="ScanQuantityText" TextWrapping="Wrap"/>
-       <ItemsControl x:Name="UnpackLines"><ItemsControl.ItemTemplate><DataTemplate>
-        <TextBlock Text="{Binding}" TextWrapping="Wrap" Margin="0,1"/>
-       </DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
-       <Button IsEnabled="{Binding CanConfirmPlacementRemoval}" Click="ConfirmUnpack_Click" MinHeight="44" Margin="0,4,0,0"
-        Style="{DynamicResource UnpackAction}"
-        AutomationProperties.AutomationId="Tote.ConfirmUnpack">
-        <TextBlock Text="{DynamicResource Tote.UnpackConfirm}" TextAlignment="Center" TextWrapping="Wrap"/>
-       </Button>
       </StackPanel>
      </Border>
      <TextBox x:Name="RejectionMessage" Style="{DynamicResource OperatorCopyableNotice}" MaxHeight="76" Margin="0,0,0,5"

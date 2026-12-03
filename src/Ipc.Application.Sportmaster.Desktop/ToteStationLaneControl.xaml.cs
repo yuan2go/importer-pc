@@ -32,7 +32,7 @@ public partial class ToteStationLaneControl : UserControl
         LastScanText.Text = UiText.Format("Tote.LastScan", lane.Input is null ? "—" : lane.ScanTime);
         var blocked = !vm.Fresh ? UiText.Get("Work.StateExpired")
             : !lane.SupplyEnabled || !lane.SupplyConfigured ? lane.SupplyNotice
-            : vm.RcsEndpointInUse ? UiText.Get("Work.RcsInUse")
+            : vm.RcsEndpointInUse ? ""
             : vm.Snapshot?.Paused == true ? UiText.Get("Work.InductionPaused")
             : vm.RcsState is not (SupplyStationViewModel.RcsConnectionState.Online or SupplyStationViewModel.RcsConnectionState.Simulation) ? vm.RcsServiceStatus
             : position?.Arrival is not { Confirmed: true } ? UiText.Get("Tote.AgvBlocked")
@@ -54,6 +54,7 @@ public partial class ToteStationLaneControl : UserControl
         SkuText.Text = destination?.SkuId ?? unpack?.SkuId ?? "—";
         QuantityText.Text = destination?.Quantity ?? unpack?.ScanQty.ToString() ?? "—";
         UnpackCard.Visibility = unpack is null ? Visibility.Collapsed : Visibility.Visible;
+        if (unpack is not null && unpack != shownUnpack) LaneScroll.ScrollToTop();
         TaskCard.Visibility = unpack is not null && string.IsNullOrEmpty(destination?.WaveNo) && string.IsNullOrEmpty(destination?.TaskId)
             ? Visibility.Collapsed : Visibility.Visible;
         ParcelRemoval.Visibility = unpack is null ? Visibility.Visible : Visibility.Collapsed;

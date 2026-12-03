@@ -38,27 +38,64 @@ public sealed class ChuteCodeCells : Control
 
     protected override Size MeasureOverride(Size constraint)
     {
-        var dpi = VisualTreeHelper.GetDpi(this);
-        var width = new StringInfo(Text).LengthInTextElements * PixelAlignedCellWidth(dpi);
-        return new Size(Math.Min(width, constraint.Width), FontFamily.LineSpacing * FontSize);
+        var cells = FormatCells(Text);
+        return new Size(Math.Min(cells.Sum(cell => cell.Width), constraint.Width), FontFamily.LineSpacing * FontSize);
     }
 
     protected override void OnRender(DrawingContext drawing)
     {
-        var dpi = VisualTreeHelper.GetDpi(this);
-        var cellWidth = PixelAlignedCellWidth(dpi);
-        var code = new StringInfo(Text);
-        var count = Math.Min(code.LengthInTextElements, (int)Math.Floor(RenderSize.Width / cellWidth));
-        var left = (RenderSize.Width - count * cellWidth) / 2;
-        var typeface = new Typeface(FontFamily, FontStyle, FontWeight, FontStretch);
-        for (var i = 0; i < count; i++)
+        var cells = FormatCells(Text);
+        var width = cells.Sum(cell => cell.Width);
+        if (width > RenderSize.Width + 0.001)
         {
-            var character = i == count - 1 && count < code.LengthInTextElements ? "…" : code.SubstringByTextElements(i, 1);
+            // An explicit width constraint can still require an ellipsis.
+            var suffix = FormatCells("…")[0];
+            width = suffix.Width;
+            var count = 0;
+            while (count < cells.Length && width + cells[count].Width <= RenderSize.Width + 0.001)
+            {
+                width += cells[count].Width;
+                count++;
+            }
+            cells = width <= RenderSize.Width + 0.001 ? [.. cells.Take(count), suffix] : [];
+        }
+
+        var left = (RenderSize.Width - width) / 2;
+        foreach (var cell in cells)
+        {
+            var glyphWidth = cell.Glyph.WidthIncludingTrailingWhitespace;
+            var center = left + cell.Width / 2;
+            var fitWidth = double.IsNaN(CellWidth) && glyphWidth > cell.Width;
+            if (fitWidth) drawing.PushTransform(new ScaleTransform(cell.Width / glyphWidth, 1, center, 0));
+            drawing.DrawText(cell.Glyph, new Point(center - glyphWidth / 2, 0));
+            if (fitWidth) drawing.Pop();
+            left += cell.Width;
+        }
+    }
+
+    (FormattedText Glyph, double Width)[] FormatCells(string text)
+    {
+        var dpi = VisualTreeHelper.GetDpi(this);
+        var typeface = new Typeface(FontFamily, FontStyle, FontWeight, FontStretch);
+        var code = new StringInfo(text);
+        var cells = new (FormattedText Glyph, double Width)[code.LengthInTextElements];
+        for (var i = 0; i < cells.Length; i++)
+        {
+            var character = code.SubstringByTextElements(i, 1);
             var glyph = new FormattedText(character, CultureInfo.CurrentCulture, FlowDirection.LeftToRight,
                 typeface, FontSize, Foreground, dpi.PixelsPerDip);
-            drawing.DrawText(glyph, new Point(left + (cellWidth - glyph.WidthIncludingTrailingWhitespace) / 2, 0));
-            left += cellWidth;
+            var width = MinCellWidth(character, glyph.WidthIncludingTrailingWhitespace);
+            cells[i] = (glyph, Math.Ceiling(width * dpi.DpiScaleX) / dpi.DpiScaleX);
         }
+        return cells;
+    }
+
+    double MinCellWidth(string character, double glyphWidth)
+    {
+        if (!double.IsNaN(CellWidth)) return CellWidth;
+        var compact = FontSize * 0.64;
+        var asciiCode = character.Length == 1 && (char.IsAsciiLetterOrDigit(character[0]) || character[0] == '-');
+        return asciiCode || character == "…" ? compact : Math.Max(compact, glyphWidth);
     }
 
     protected override void OnDpiChanged(DpiScale oldDpi, DpiScale newDpi)
@@ -71,12 +108,6 @@ public sealed class ChuteCodeCells : Control
     protected override HitTestResult HitTestCore(PointHitTestParameters parameters) => new PointHitTestResult(this, parameters.HitPoint);
 
     protected override AutomationPeer OnCreateAutomationPeer() => new CodePeer(this);
-
-    double PixelAlignedCellWidth(DpiScale dpi)
-    {
-        var width = double.IsNaN(CellWidth) ? FontSize : CellWidth;
-        return Math.Ceiling(width * dpi.DpiScaleX) / dpi.DpiScaleX;
-    }
 
     sealed class CodePeer(ChuteCodeCells owner) : FrameworkElementAutomationPeer(owner)
     {

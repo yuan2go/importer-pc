@@ -1,6 +1,7 @@
 using Ipc.Presentation.Wpf;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Threading;
@@ -69,6 +70,14 @@ public partial class SupplyStationWindow
             var eligible = !args.IsRepeat && ViewModel.SelectedPage == "workstation";
             barcodeKeyTimestamp = eligible && args.Key != Key.Enter ? at : null;
             barcodeEnterTimestamp = eligible && args.Key == Key.Enter ? at : null;
+            if (ShowingTote && toteWorkstation is { } tote)
+            {
+                if (tote.ConsumePlanEnd(args.Key)) { args.Handled = true; return; }
+                if (args.Key == Key.Escape && tote.EditorHasFocus) return;
+                if (args.Key == Key.F4 && !args.IsRepeat && Keyboard.Modifiers == ModifierKeys.None &&
+                    CanRestoreBarcodeFocus && tote.EditActiveContainer())
+                { args.Handled = true; return; }
+            }
             if (args.Key == Key.Escape && ViewModel.SelectedPage == "workstation" && ViewModel.InputTargetPosition.Length != 0)
             {
                 args.Handled = true;
@@ -78,14 +87,22 @@ public partial class SupplyStationWindow
             if (args.Key is not (Key.F2 or Key.F3) || Keyboard.Modifiers != ModifierKeys.None || !CanRestoreBarcodeFocus) return;
             var id = args.Key == Key.F2 ? "left" : "right";
             if (ActiveLanes.FirstOrDefault(c => c.DataContext is SupplyStationPositionViewModel p && p.PositionId == id && p.SupplyEnabled) is not { IsVisible: true, IsEnabled: true } target) return;
-            args.Handled = true; recentInputPosition = id; target.FocusBarcodeInput();
+            args.Handled = true;
+            if (ShowingTote) toteWorkstation?.ChooseLane();
+            recentInputPosition = id;
+            target.FocusBarcodeInput();
         };
         PreviewMouseDown += (_, args) =>
         {
             if (ViewModel.SelectedPage != "workstation") return;
             for (var source = args.OriginalSource as DependencyObject; source is not null;
                 source = source is System.Windows.Media.Visual or System.Windows.Media.Media3D.Visual3D ? System.Windows.Media.VisualTreeHelper.GetParent(source) : LogicalTreeHelper.GetParent(source))
-                if (source is SupplyStationPosition) return;
+                if (source is SupplyStationPosition lane)
+                {
+                    if (ShowingTote && lane.DataContext is SupplyStationPositionViewModel { SupplyEnabled: true })
+                        toteWorkstation?.ChooseLane();
+                    return;
+                }
             CancelBarcodeSelection();
         };
         ViewModel.PropertyChanged += (_, args) =>
@@ -106,8 +123,16 @@ public partial class SupplyStationWindow
             // Explicit Tab/Enter navigation and other editors remain native.
             if (!CanRestoreBarcodeFocus || Keyboard.Modifiers.HasFlag(ModifierKeys.Control) || Keyboard.Modifiers.HasFlag(ModifierKeys.Alt) ||
                 args.Text.Length == 0 || args.Text.Any(char.IsControl)) return;
-            if (ViewModel.InputTargetPosition is "left" or "right" && RecentPosition() is { } position &&
-                WorkInputHasFocus && !position.IsBarcodeInputFocused)
+            if (ShowingTote && toteWorkstation?.DiscardPlanText == true)
+            {
+                args.Handled = true;
+                TakeBarcodeKeyTimestamp();
+                return;
+            }
+            if (Keyboard.FocusedElement is TextBoxBase { IsReadOnly: false }) return;
+            var routeClassic = ViewModel.InputTargetPosition is "left" or "right" && WorkInputHasFocus;
+            var routeLockedTote = ShowingTote && toteWorkstation?.ContainerLocked == true;
+            if ((routeClassic || routeLockedTote) && PreferredLane() is { } position && !position.IsBarcodeInputFocused)
             { args.Handled = true; position.ReceiveScannerText(args.Text, TakeBarcodeKeyTimestamp()); }
         };
     }
@@ -147,19 +172,22 @@ public partial class SupplyStationWindow
             reading = true; var token = lifetime.Token;
             try { var value = await StationPace.Read(ViewModel.Application).WaitAsync(token); if (!token.IsCancellationRequested) { last = value; ViewModel.SetPace(value); } }
             catch (OperationCanceledException) { }
-            catch (Exception error) { last = null; ViewModel.SetPace(null); PaceBadge.ToolTip = ChineseInterfaceText.ParameterMessage(error.Message, "作业效率读取中断；持续失败时请在诊断页导出诊断记录。"); }
+            catch (Exception error) { last = null; ViewModel.SetPace(null); PaceBadge.ToolTip = ChineseInterfaceText.ParameterMessage(error.Message, UiText.Get("Work.PaceReadInterrupted")); }
             finally { reading = false; }
         }
         paceTimer.Tick += async (_, _) => await Read();
         Loaded += async (_, _) => { lifetime = new(); paceTimer.Start(); await Read(); };
         Closed += (_, _) => { paceTimer.Stop(); lifetime?.Cancel(); lifetime?.Dispose(); lifetime = null; };
-        var menu = new ContextMenu(); var hide = new MenuItem { Header = "隐藏作业效率", ToolTip = "只改变当前 Windows 用户的显示偏好" };
+        var menu = new ContextMenu(); var hide = new MenuItem { Header = UiText.Get("Work.HidePace"), ToolTip = UiText.Get("Work.HidePaceUserHelp") };
         hide.Click += async (_, _) => { try { await ViewModel.RequireManagementModeAsync(); Ipc.Platform.PresentationPreferences.Save("sportmaster", "pace", false); ViewModel.SetPaceVisibility(false); } catch (Exception error) { ViewModel.Message = error.Message; } }; menu.Items.Add(hide); PaceBadge.ContextMenu = menu;
     }
     bool CanRestoreBarcodeFocus => IsLoaded && IsActive && IsEnabled && !closing && !closed &&
         ViewModel.SelectedPage == "workstation" && ViewModel.ViewportReady && !OwnedWindows.OfType<Window>().Any(w => w.IsVisible && w.IsActive);
     SupplyStationPosition? RecentPosition() => ActiveLanes.FirstOrDefault(c =>
         c.DataContext is SupplyStationPositionViewModel p && p.PositionId == recentInputPosition && p.SupplyEnabled);
+    SupplyStationPosition? PreferredLane() => RecentPosition() ?? ActiveLanes.FirstOrDefault(lane =>
+        lane.DataContext is SupplyStationPositionViewModel { SupplyEnabled: true });
+
     internal void RefreshEnabledPositionFocus()
     {
         if (ViewModel.InputTargetPosition.Length == 0 || RecentPosition() is not null) return;
@@ -176,7 +204,7 @@ public partial class SupplyStationWindow
         {
             focusRestoreQueued = false;
             if (!CanRestoreBarcodeFocus) return;
-            if (ShowingTote) FocusToteLane();
+            if (ShowingTote) toteWorkstation?.FocusPreferredInput();
             else if (!barcodeSelectionCancelled) RecentPosition()?.FocusBarcodeInput();
         }));
     }

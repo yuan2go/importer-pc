@@ -17,6 +17,19 @@ internal static class ReaderRobustnessChecks
         await h.StartAsync();
         await SnapshotOrdering(h);
     }
+    internal static async Task HikrobotCameraAddress(string workspace, string root)
+    {
+        await using var fixture = new ManualSupplyHarness(workspace, root, deferred: false);
+        await fixture.StartAsync(ready: false);
+        var model = new SupplyStationViewModel(fixture.App);
+        await model.RefreshAsync();
+        foreach (var (lane, ip) in new[] { (model.Left, "192.0.2.21"), (model.Right, "192.0.2.22") })
+        {
+            Check(lane.CameraAddress == UiText.Get("Work.CameraAddress") + ip && lane.ReaderIdentity == ip + " · " + lane.ReaderId,
+                "the built-in Hikrobot IP and configured reader identity are visible on " + lane.PositionId);
+        }
+    }
+
     static void DecodeCases()
     {
         using var qr = new Barcode("SYNTH-SECONDARY-28", new CreatorOptions(BarcodeFormat.QRCode));

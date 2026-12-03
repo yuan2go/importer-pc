@@ -42,7 +42,7 @@ Original operation: </sys:String>
     <sys:String x:Key="Setup.RecheckOptions" xml:space="preserve">Check setup options again</sys:String>
     <sys:String x:Key="Setup.UninstallAction" xml:space="preserve">Uninstall…</sys:String>
     <sys:String x:Key="Setup.CancelPreparing" xml:space="preserve">Stopping media preparation. Please wait…</sys:String>
-    <sys:String x:Key="Setup.RegisteredPathHelp" xml:space="preserve">The registered location is kept. Use a full backup and restore to move it.</sys:String>
+    <sys:String x:Key="Setup.RegisteredPathHelp" xml:space="preserve">Choose Clean Overwrite to change directories or reinstall with fresh site data.</sys:String>
     <sys:String x:Key="Setup.FrozenPathHelp" xml:space="preserve">Options were verified. Select Edit options to change them.</sys:String>
     <sys:String x:Key="Setup.Browse" xml:space="preserve">Browse…</sys:String>
     <sys:String x:Key="Setup.BrowseName" xml:space="preserve">Browse </sys:String>
@@ -87,7 +87,7 @@ Original operation: </sys:String>
     <sys:String x:Key="Setup.Location" xml:space="preserve">Installation location</sys:String>
     <sys:String x:Key="Setup.ProgramDirectory" xml:space="preserve">Program folder</sys:String>
     <sys:String x:Key="Setup.DataDirectory" xml:space="preserve">Data folder</sys:String>
-    <sys:String x:Key="Setup.MaintainLocation" xml:space="preserve">Setup keeps the registered program and data folders. To move them, make a full backup and follow the restore procedure.</sys:String>
+    <sys:String x:Key="Setup.MaintainLocation" xml:space="preserve">Setup keeps the current installation locations by default. Choose Clean Overwrite to change locations or start with fresh site data.</sys:String>
     <sys:String x:Key="Setup.StartMenuShortcut" xml:space="preserve">Create Start menu shortcuts</sys:String>
     <sys:String x:Key="Setup.DesktopShortcut" xml:space="preserve">Create a desktop shortcut</sys:String>
     <sys:String x:Key="Setup.AutostartUnavailable" xml:space="preserve">The start-up shortcut could not be checked. Check this account’s Windows Startup folder.</sys:String>
@@ -876,7 +876,7 @@ Action incomplete: </sys:String>
 Select Scan to start.</sys:String>
   <sys:String x:Key="Debug.ManualRequest" xml:space="preserve">This request uses manual input.</sys:String>
   <sys:String x:Key="Debug.ReconcileFirst" xml:space="preserve">Check the debug result for the current station before switching cameras.</sys:String>
-  <sys:String x:Key="Ops.EnterDebug" xml:space="preserve">Start Device Diagnostics</sys:String>
+  <sys:String x:Key="Ops.EnterDebug" xml:space="preserve">Start Station-wide Scan Tests</sys:String>
   <sys:String x:Key="Ops.LeaveDebug" xml:space="preserve">End diagnostics and resume</sys:String>
   <sys:String x:Key="Ops.DebugRecords" xml:space="preserve">Diagnostics records</sys:String>
   <sys:String x:Key="Ops.ConnectionDiagnostics" xml:space="preserve">Connection diagnostics</sys:String>
@@ -1289,7 +1289,13 @@ It may have been removed during cleanup.</sys:String>
     <sys:String x:Key="Tote.Ended">Tote finished.</sys:String>
     <sys:String x:Key="Tote.EndFailed">The tote could not be finished. Check local storage and try again.</sys:String>
     <sys:String x:Key="Tote.InvalidCode">The tote barcode is invalid. Enter up to 128 characters without control characters.</sys:String>
-    <sys:String x:Key="Tote.InvalidPlan">The planned count is invalid. Enter a positive whole number or leave it blank.</sys:String>
+    <sys:String x:Key="Tote.ScanContainer">Scan the tote barcode</sys:String>
+    <sys:String x:Key="Tote.EditContainer">Edit</sys:String>
+    <sys:String x:Key="Tote.EditContainerHelp">Change the tote barcode (F4)</sys:String>
+    <sys:String x:Key="Tote.ContainerLocked">Select Edit to change the tote barcode.</sys:String>
+    <sys:String x:Key="Tote.PlanScanDiscarded">Barcode scan detected. The planned count is unchanged. Select the lane and scan the parcel again.</sys:String>
+    <sys:String x:Key="Tote.ScanIsContainer">This barcode belongs to the current tote. Finish the tote before changing it.</sys:String>
+    <sys:String x:Key="Tote.InvalidPlan">Enter a whole number from 1 to 9999, or leave the planned count blank.</sys:String>
     <sys:String x:Key="Tote.FinishBeforeChanging">The current tote has scan records. Finish it before scanning the next tote.</sys:String>
     <sys:String x:Key="Tote.Scan">Scan info</sys:String>
     <sys:String x:Key="Tote.Task">Task info</sys:String>
@@ -1705,7 +1711,7 @@ Startup configuration · {3}</sys:String>
   <sys:String x:Key="HistoryState.PlcRejected" xml:space="preserve">Rejected by controller</sys:String>
   <sys:String x:Key="HistoryState.PhysicalCompleted" xml:space="preserve">Physical completion reported</sys:String>
   <sys:String x:Key="History.BarcodePlaceholder" xml:space="preserve">Scan or enter the full barcode</sys:String>
-  <sys:String x:Key="History.ShowFilters" xml:space="preserve">More filters</sys:String>
+  <sys:String x:Key="History.ShowFilters" xml:space="preserve">Advanced filters</sys:String>
   <sys:String x:Key="History.HideFilters" xml:space="preserve">Fewer filters</sys:String>
   <sys:String x:Key="History.FilterUnknown" xml:space="preserve">Filter unconfirmed chutes</sys:String>
   <sys:String x:Key="History.QueryUnknown" xml:space="preserve">Find jobs with unconfirmed chutes</sys:String>
@@ -2105,4 +2111,56 @@ Current check:
     <sys:String x:Key="Setup.CleanOverwriteWarning">Clean overwrite permanently deletes this site’s configuration, work records, and management password. Set up the workstation again after installation.</sys:String>
     <sys:String x:Key="Setup.CleanOverwriteOldRoot">Previous data folder: {0}</sys:String>
     <sys:String x:Key="Setup.ConfirmCleanOverwrite">Delete site data and install</sys:String>
+  <sys:String x:Key="Management.Mode" xml:space="preserve">Management Mode</sys:String>
+  <sys:String x:Key="Management.Password" xml:space="preserve">Management password</sys:String>
+  <sys:String x:Key="Management.ConfirmPassword" xml:space="preserve">Confirm password</sys:String>
+  <sys:String x:Key="Management.PasswordRules" xml:space="preserve">Use 5–256 characters. A numeric password is allowed.</sys:String>
+  <sys:String x:Key="Management.ForgotPassword" xml:space="preserve">Forgot the management password?</sys:String>
+  <sys:String x:Key="Management.ChangePassword" xml:space="preserve">Change management password</sys:String>
+  <sys:String x:Key="Management.NewPassword" xml:space="preserve">New management password</sys:String>
+  <sys:String x:Key="Management.RepeatNewPassword" xml:space="preserve">Repeat new password</sys:String>
+  <sys:String x:Key="Management.PasswordChangeEndsAccess" xml:space="preserve">Changing the password ends management access.</sys:String>
+  <sys:String x:Key="Management.ChangeAndExit" xml:space="preserve">Change password and exit management mode</sys:String>
+  <sys:String x:Key="Management.EnterMode" xml:space="preserve">Enter management mode</sys:String>
+  <sys:String x:Key="Management.ShowPassword" xml:space="preserve">Show password</sys:String>
+  <sys:String x:Key="Management.ShownPassword" xml:space="preserve">Visible password: {0}</sys:String>
+  <sys:String x:Key="Management.VerifyPassword" xml:space="preserve">Verify management password</sys:String>
+  <sys:String x:Key="Management.EnterNamedView" xml:space="preserve">Open {0}</sys:String>
+  <sys:String x:Key="Management.CredentialsUnreadable" xml:space="preserve">The management password file is missing or unreadable. Contact the installer.</sys:String>
+  <sys:String x:Key="Management.RepairRequired" xml:space="preserve">Management access is unavailable. Repair the software with the installer.</sys:String>
+  <sys:String x:Key="Management.AuthorizedUntil" xml:space="preserve">Management access ends at {0}. Current work continues when you enter or leave management mode.</sys:String>
+  <sys:String x:Key="Management.KeepPassword" xml:space="preserve">Keep this password safe. It protects station settings.</sys:String>
+  <sys:String x:Key="Management.SetAndContinue" xml:space="preserve">Set and continue</sys:String>
+  <sys:String x:Key="Management.PasswordMismatch" xml:space="preserve">The passwords differ. Enter them again.</sys:String>
+  <sys:String x:Key="Management.SettingPassword" xml:space="preserve">Setting the management password. Confirm any Windows elevation prompt.</sys:String>
+  <sys:String x:Key="Management.IncorrectPassword" xml:space="preserve">Incorrect management password. Try again.</sys:String>
+  <sys:String x:Key="Management.GrantChanged" xml:space="preserve">Management access changed. Verify the password to continue.</sys:String>
+  <sys:String x:Key="Management.ResetPassword" xml:space="preserve">Reset management password</sys:String>
+  <sys:String x:Key="Management.ResetRequiresWindows" xml:space="preserve">A Windows administrator must approve the reset. Device settings and work history are kept.</sys:String>
+  <sys:String x:Key="Management.ResetEndsAccess" xml:space="preserve">Resetting the password ends current management access.</sys:String>
+  <sys:String x:Key="Management.PasswordLengthAndCharacters" xml:space="preserve">Use 5–256 characters without control characters.</sys:String>
+  <sys:String x:Key="Management.WaitingForElevation" xml:space="preserve">Verify this station in the Windows elevation prompt, then confirm.</sys:String>
+  <sys:String x:Key="Work.BarcodeTooLong" xml:space="preserve">The barcode is too long. Clear it and scan again.</sys:String>
+  <sys:String x:Key="Work.InputDraftChute" xml:space="preserve">The entry is unsent. The chute below belongs to {0}.</sys:String>
+  <sys:String x:Key="Work.InputDraftCurrentRead" xml:space="preserve">The entry is unsent. Current read: {0}.</sys:String>
+  <sys:String x:Key="Work.InputDraftInvalidRead" xml:space="preserve">multiple or invalid barcodes</sys:String>
+  <sys:String x:Key="Work.InputDraft" xml:space="preserve">The entry is unsent.</sys:String>
+  <sys:String x:Key="Work.InputCleared" xml:space="preserve">Entry cleared. Camera reads will update automatically.</sys:String>
+  <sys:String x:Key="Work.PreviousSubmissionBusy" xml:space="preserve">The previous scan is still processing. Scan again when its result appears.</sys:String>
+  <sys:String x:Key="Work.BarcodeTooLongOrInvalid" xml:space="preserve">The barcode is too long or contains invalid characters. Clear it and scan the full barcode again.</sys:String>
+  <sys:String x:Key="Work.StatusAfterSubmitFailed" xml:space="preserve">Could not refresh status after submission: {0}</sys:String>
+  <sys:String x:Key="Work.PaceReadInterrupted" xml:space="preserve">Throughput is unavailable. If the issue continues, export diagnostics.</sys:String>
+  <sys:String x:Key="Work.HidePace" xml:space="preserve">Hide throughput</sys:String>
+  <sys:String x:Key="Work.HidePaceUserHelp" xml:space="preserve">Changes the display for this Windows user.</sys:String>
+  <sys:String x:Key="Work.CopyableTaskIdentifier" xml:space="preserve">Read-only work ID. Select to copy.</sys:String>
+  <sys:String x:Key="Settings.OpenOperations" xml:space="preserve">Open Station Operations</sys:String>
+  <sys:String x:Key="Settings.OperationsUnavailable" xml:space="preserve">The operations tool is missing. Check the installation directory.</sys:String>
+  <sys:String x:Key="Settings.OperationsLaunchFailed" xml:space="preserve">Could not open Station Operations: {0}</sys:String>
+  <sys:String x:Key="Ops.DebugConnections" xml:space="preserve">Connections and Diagnostics</sys:String>
+  <sys:String x:Key="Ops.DebugCameras" xml:space="preserve">Camera View and Tray Calibration</sys:String>
+  <sys:String x:Key="Ops.DebugScanner" xml:space="preserve">Scanning and RCS Tests</sys:String>
+  <sys:String x:Key="Ops.DebugScannerHelp" xml:space="preserve">Starting station-wide testing pauses supply so you can scan and test RCS. You can view cameras or calibrate a disabled lane while the other lane keeps working.</sys:String>
+  <sys:String x:Key="Ops.DebugPendingItems" xml:space="preserve">{0} to review</sys:String>
+  <sys:String x:Key="Ops.ReviewLaneStopped" xml:space="preserve">Lane disabled. Review the request.</sys:String>
+  <sys:String x:Key="Ops.ReviewLaneRunning" xml:space="preserve">Lane active. Disable it at the workstation first.</sys:String>
 </ResourceDictionary>

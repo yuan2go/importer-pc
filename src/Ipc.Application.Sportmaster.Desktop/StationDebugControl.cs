@@ -45,7 +45,7 @@ internal sealed partial class StationDebugControl : UserControl
     string position = "left", loadedFrame = "";
     string? ownedScanSession, ownedScanRound, ownedManualRound;
     Guid? ownedManualRuntime;
-    bool active, busy, polling, fit = true, authoritative, stationDebug = true;
+    bool active, busy, polling, fit = true, authoritative, stationDebug = true, showScanControls = true;
     long generation;
     TaskCompletionSource? actionFinished;
     Task deactivation = Task.CompletedTask;
@@ -114,13 +114,6 @@ internal sealed partial class StationDebugControl : UserControl
         };
         Unloaded += (_, _) => Deactivate();
     }
-    internal bool IsEvidenceVisible => tabs.SelectedIndex == 1;
-    public bool ToggleEvidence()
-    {
-        tabs.SelectedIndex = tabs.SelectedIndex == 0 ? 1 : 0;
-        return tabs.SelectedIndex == 1;
-    }
-
     async Task PrepareManualAsync(CancellationToken token)
     {
         if (!vm.Fresh || vm.Snapshot is not { } snapshot) throw new InvalidOperationException(UiText.Get("Debug.RestoreStatus"));
@@ -375,13 +368,14 @@ internal sealed partial class StationDebugControl : UserControl
         calibrate.Content = UiText.Get(Position.TrayPresence?.Calibrating == true ? "Debug.CalibratingStatus" : "Debug.ConfirmTray");
         left.IsEnabled = right.IsEnabled = !busy && batch is null; left.SetResourceReference(BackgroundProperty, position == "left" ? "AccentBackground" : "Surface"); right.SetResourceReference(BackgroundProperty, position == "right" ? "AccentBackground" : "Surface");
     }
-    public void SetStationDebug(bool enabled)
+    public void SetStationDebug(bool enabled, bool showScanner, bool showEvidence)
     {
-        if (stationDebug == enabled) return;
         stationDebug = enabled;
-        if (!enabled) { tabs.SelectedIndex = 0; previewTabs.SelectedIndex = 0; }
+        showScanControls = enabled && showScanner;
+        tabs.SelectedIndex = showEvidence ? 1 : 0;
+        if (!showScanControls) previewTabs.SelectedIndex = 0;
         requestCard.Visibility = trigger.Visibility = lockedFrameTab.Visibility = barcode.Visibility =
-            batchExpander.Visibility = readStatus.Visibility = enabled ? Visibility.Visible : Visibility.Collapsed;
+            batchExpander.Visibility = readStatus.Visibility = showScanControls ? Visibility.Visible : Visibility.Collapsed;
         LayoutColumns();
         Buttons();
     }
@@ -399,7 +393,7 @@ internal sealed partial class StationDebugControl : UserControl
 
     void LayoutColumns()
     {
-        var split = stationDebug && ActualWidth >= 940;
+        var split = showScanControls && ActualWidth >= 940;
         requestColumn.Width = split ? new(4, GridUnitType.Star) : new(0);
         Grid.SetColumn(requestCard, split ? 1 : 0);
         Grid.SetRow(requestCard, split ? 0 : 1);

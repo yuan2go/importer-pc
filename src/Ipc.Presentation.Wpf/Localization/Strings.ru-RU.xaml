@@ -42,7 +42,7 @@
     <sys:String x:Key="Setup.RecheckOptions" xml:space="preserve">Проверить параметры заново</sys:String>
     <sys:String x:Key="Setup.UninstallAction" xml:space="preserve">Удалить программу…</sys:String>
     <sys:String x:Key="Setup.CancelPreparing" xml:space="preserve">Подготовка прерывается. Подождите…</sys:String>
-    <sys:String x:Key="Setup.RegisteredPathHelp" xml:space="preserve">Используется сохранённый путь. Для переноса выполните полное резервное копирование и восстановление.</sys:String>
+    <sys:String x:Key="Setup.RegisteredPathHelp" xml:space="preserve">Для смены каталогов или переустановки с очисткой данных выберите «Чистая установка поверх текущей».</sys:String>
     <sys:String x:Key="Setup.FrozenPathHelp" xml:space="preserve">Параметры проверены. Для изменения выберите «Изменить параметры».</sys:String>
     <sys:String x:Key="Setup.Browse" xml:space="preserve">Обзор…</sys:String>
     <sys:String x:Key="Setup.BrowseName" xml:space="preserve">Выбрать: </sys:String>
@@ -87,7 +87,7 @@
     <sys:String x:Key="Setup.Location" xml:space="preserve">Место установки</sys:String>
     <sys:String x:Key="Setup.ProgramDirectory" xml:space="preserve">Папка программы</sys:String>
     <sys:String x:Key="Setup.DataDirectory" xml:space="preserve">Папка данных</sys:String>
-    <sys:String x:Key="Setup.MaintainLocation" xml:space="preserve">Сохраняются зарегистрированные папки программы и данных. Для переноса сделайте полную резервную копию и выполните восстановление.</sys:String>
+    <sys:String x:Key="Setup.MaintainLocation" xml:space="preserve">По умолчанию сохраняются текущие каталоги. Для смены каталогов или очистки данных выберите «Чистая установка поверх текущей».</sys:String>
     <sys:String x:Key="Setup.StartMenuShortcut" xml:space="preserve">Создать ярлыки в меню «Пуск»</sys:String>
     <sys:String x:Key="Setup.DesktopShortcut" xml:space="preserve">Создать ярлык на рабочем столе</sys:String>
     <sys:String x:Key="Setup.AutostartUnavailable" xml:space="preserve">Не удалось проверить ярлык автозапуска. Проверьте папку автозагрузки для этой учётной записи Windows.</sys:String>
@@ -2111,4 +2111,46 @@
     <sys:String x:Key="Setup.CleanOverwriteWarning">Чистая установка удаляет настройки, рабочие записи и пароль управления этой станции. После установки настройте станцию заново.</sys:String>
     <sys:String x:Key="Setup.CleanOverwriteOldRoot">Прежняя папка данных: {0}</sys:String>
     <sys:String x:Key="Setup.ConfirmCleanOverwrite">Удалить данные и установить</sys:String>
+  <sys:String x:Key="Management.Mode" xml:space="preserve">Режим управления</sys:String>
+  <sys:String x:Key="Management.Password" xml:space="preserve">Пароль управления</sys:String>
+  <sys:String x:Key="Management.ConfirmPassword" xml:space="preserve">Подтвердите пароль</sys:String>
+  <sys:String x:Key="Management.PasswordRules" xml:space="preserve">Введите от 5 до 256 символов. Можно использовать только цифры.</sys:String>
+  <sys:String x:Key="Management.ForgotPassword" xml:space="preserve">Забыли пароль управления?</sys:String>
+  <sys:String x:Key="Management.ChangePassword" xml:space="preserve">Изменить пароль управления</sys:String>
+  <sys:String x:Key="Management.NewPassword" xml:space="preserve">Новый пароль управления</sys:String>
+  <sys:String x:Key="Management.RepeatNewPassword" xml:space="preserve">Повторите новый пароль</sys:String>
+  <sys:String x:Key="Management.PasswordChangeEndsAccess" xml:space="preserve">После смены пароля режим управления завершится.</sys:String>
+  <sys:String x:Key="Management.ChangeAndExit" xml:space="preserve">Изменить пароль и выйти из режима управления</sys:String>
+  <sys:String x:Key="Management.EnterMode" xml:space="preserve">Войти в режим управления</sys:String>
+  <sys:String x:Key="Management.ShowPassword" xml:space="preserve">Показать пароль</sys:String>
+  <sys:String x:Key="Management.ShownPassword" xml:space="preserve">Видимый пароль: {0}</sys:String>
+  <sys:String x:Key="Management.VerifyPassword" xml:space="preserve">Проверить пароль управления</sys:String>
+  <sys:String x:Key="Management.EnterNamedView" xml:space="preserve">Открыть «{0}»</sys:String>
+  <sys:String x:Key="Management.CredentialsUnreadable" xml:space="preserve">Файл пароля управления отсутствует или недоступен. Обратитесь к установщику.</sys:String>
+  <sys:String x:Key="Management.RepairRequired" xml:space="preserve">Режим управления недоступен. Восстановите программу с помощью установщика.</sys:String>
+  <sys:String x:Key="Management.AuthorizedUntil" xml:space="preserve">Доступ действует до {0}. При входе в режим управления и выходе из него текущие операции продолжаются.</sys:String>
+  <sys:String x:Key="Management.KeepPassword" xml:space="preserve">Храните этот пароль в надёжном месте. Он защищает настройки станции.</sys:String>
+  <sys:String x:Key="Management.SetAndContinue" xml:space="preserve">Сохранить и продолжить</sys:String>
+  <sys:String x:Key="Management.PasswordMismatch" xml:space="preserve">Пароли не совпадают. Введите их ещё раз.</sys:String>
+  <sys:String x:Key="Management.SettingPassword" xml:space="preserve">Установка пароля управления. Подтвердите запрос Windows на повышение прав.</sys:String>
+  <sys:String x:Key="Management.IncorrectPassword" xml:space="preserve">Неверный пароль управления. Попробуйте ещё раз.</sys:String>
+  <sys:String x:Key="Management.GrantChanged" xml:space="preserve">Доступ к управлению изменился. Подтвердите пароль, чтобы продолжить.</sys:String>
+  <sys:String x:Key="Management.ResetPassword" xml:space="preserve">Сбросить пароль управления</sys:String>
+  <sys:String x:Key="Management.ResetRequiresWindows" xml:space="preserve">Сброс должен подтвердить администратор Windows. Настройки устройств и журнал операций сохранятся.</sys:String>
+  <sys:String x:Key="Management.ResetEndsAccess" xml:space="preserve">Сброс пароля прекращает действующий доступ к управлению.</sys:String>
+  <sys:String x:Key="Management.PasswordLengthAndCharacters" xml:space="preserve">Введите от 5 до 256 символов без управляющих символов.</sys:String>
+  <sys:String x:Key="Management.WaitingForElevation" xml:space="preserve">Проверьте станцию в запросе Windows на повышение прав и подтвердите действие.</sys:String>
+  <sys:String x:Key="Work.BarcodeTooLong" xml:space="preserve">Штрихкод слишком длинный. Очистите поле и повторите сканирование.</sys:String>
+  <sys:String x:Key="Work.InputDraftChute" xml:space="preserve">Ввод не отправлен. Ячейка ниже относится к {0}.</sys:String>
+  <sys:String x:Key="Work.InputDraftCurrentRead" xml:space="preserve">Ввод не отправлен. Текущее считывание: {0}.</sys:String>
+  <sys:String x:Key="Work.InputDraftInvalidRead" xml:space="preserve">несколько или недопустимые штрихкоды</sys:String>
+  <sys:String x:Key="Work.InputDraft" xml:space="preserve">Ввод не отправлен.</sys:String>
+  <sys:String x:Key="Work.InputCleared" xml:space="preserve">Поле очищено. Данные с камеры обновятся автоматически.</sys:String>
+  <sys:String x:Key="Work.PreviousSubmissionBusy" xml:space="preserve">Предыдущее сканирование ещё обрабатывается. Дождитесь результата и повторите сканирование.</sys:String>
+  <sys:String x:Key="Work.BarcodeTooLongOrInvalid" xml:space="preserve">Штрихкод слишком длинный или содержит недопустимые символы. Очистите поле и отсканируйте код целиком.</sys:String>
+  <sys:String x:Key="Work.StatusAfterSubmitFailed" xml:space="preserve">Не удалось обновить состояние после отправки: {0}</sys:String>
+  <sys:String x:Key="Work.PaceReadInterrupted" xml:space="preserve">Данные производительности недоступны. Если ошибка повторяется, экспортируйте диагностику.</sys:String>
+  <sys:String x:Key="Work.HidePace" xml:space="preserve">Скрыть производительность</sys:String>
+  <sys:String x:Key="Work.HidePaceUserHelp" xml:space="preserve">Меняет отображение для текущего пользователя Windows.</sys:String>
+  <sys:String x:Key="Work.CopyableTaskIdentifier" xml:space="preserve">Идентификатор операции доступен для копирования.</sys:String>
 </ResourceDictionary>

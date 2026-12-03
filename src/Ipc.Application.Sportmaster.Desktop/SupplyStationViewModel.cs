@@ -285,11 +285,20 @@ public sealed partial class SupplyStationPositionViewModel : INotifyPropertyChan
     WcsDestinationResult? CurrentDestination => CurrentTaskAvailable
         ? Operation!.Wcs!.Replies.LastOrDefault(r => r.BusinessAccepted == true && r.RequestId == Operation.Wcs.Request.Id &&
             r.PayloadHash == Operation.Wcs.Request.PayloadHash)?.Destination : null;
-    string TaskValue(string? value) => !owner.Fresh ? UiText.Get("Common.Expired") : !CurrentTaskAvailable ? "—" : string.IsNullOrWhiteSpace(value) ? UiText.Get("Work.NotReturned") : value;
-    public string WaveNo => TaskValue(CurrentDestination?.WaveNo);
-    public string TaskId => TaskValue(CurrentDestination?.TaskId);
-    public string SkuId => TaskValue(CurrentDestination?.SkuId);
-    public string ResponseQuantity => TaskValue(CurrentDestination?.Quantity);
+    public sealed record TaskIdentifier(string Text, bool HasValue);
+
+    TaskIdentifier TaskValue(string? value) => !owner.Fresh ? new(UiText.Get("Common.Expired"), false) :
+        !CurrentTaskAvailable ? new("—", false) :
+        string.IsNullOrWhiteSpace(value) ? new(UiText.Get("Work.NotReturned"), false) : new(value, true);
+
+    public TaskIdentifier WaveIdentifier => TaskValue(CurrentDestination?.WaveNo);
+    public TaskIdentifier TaskNumber => TaskValue(CurrentDestination?.TaskId);
+    public TaskIdentifier SkuIdentifier => TaskValue(CurrentDestination?.SkuId);
+    public TaskIdentifier QuantityIdentifier => TaskValue(CurrentDestination?.Quantity);
+    public string WaveNo => WaveIdentifier.Text;
+    public string TaskId => TaskNumber.Text;
+    public string SkuId => SkuIdentifier.Text;
+    public string ResponseQuantity => QuantityIdentifier.Text;
     public string RawCandidates => Input is null ? UiText.Get("Work.NoObservation") : Input.Observation.Codes.Length == 0 ? UiText.Get("Work.NoBarcodeDetected") : string.Join("\n", Input.Observation.Codes);
     public string SelectionSummary => Input?.BarcodeSelection is { } selection
         ? selection.Detail + UiText.Get("Work.ValidBarcodeSuffix") + selection.Matches
@@ -381,8 +390,8 @@ public sealed partial class SupplyStationPositionViewModel : INotifyPropertyChan
         ReaderId = binding?.ReaderDeviceId ?? UiText.Get("Common.NotConfigured");
         var reader = snapshot is null ? null : ParcelBindings.Readers(snapshot.Configuration.Effective).SingleOrDefault(r => r.DeviceId == ReaderId);
         var extension = snapshot?.Configuration.Effective.Extensions?.Instances.SingleOrDefault(x => reader?.Driver == "extension:" + x.Id);
-        var address = extension?.Parameters.GetValueOrDefault("device.ip");
-        if (reader?.Driver == "tcp-line") address = reader.Parameters?.GetValueOrDefault("device.ip");
+        var address = reader?.Parameters?.GetValueOrDefault("device.ip");
+        if (string.IsNullOrWhiteSpace(address)) address = extension?.Parameters.GetValueOrDefault("device.ip");
         CameraAddress = string.IsNullOrWhiteSpace(address) ? UiText.Get("Work.AddressMissing") : UiText.Get("Work.CameraAddress") + address;
         ReaderIdentity = string.IsNullOrWhiteSpace(address) ? ReaderId : address + " · " + ReaderId;
         var recent = snapshot?.Operations.Where(x => (x.PositionId ?? "main") == PositionId)
@@ -428,7 +437,9 @@ public sealed partial class SupplyStationPositionViewModel : INotifyPropertyChan
             (nameof(CompactVehicleStatusText), CompactVehicleStatusText), (nameof(VehicleStatusForegroundKey), VehicleStatusForegroundKey),
             (nameof(Barcode), Barcode), (nameof(Slot), Slot), (nameof(SlotAvailable), SlotAvailable), (nameof(NeedsAttention), NeedsAttention), (nameof(SlotFontSize), SlotFontSize),
             (nameof(CurrentTaskAvailable), CurrentTaskAvailable), (nameof(HasCurrentInput), HasCurrentInput), (nameof(AttentionReason), AttentionReason), (nameof(WaveNo), WaveNo), (nameof(TaskId), TaskId),
-            (nameof(SkuId), SkuId), (nameof(ResponseQuantity), ResponseQuantity), (nameof(RawCandidates), RawCandidates),
+            (nameof(SkuId), SkuId), (nameof(ResponseQuantity), ResponseQuantity),
+            (nameof(WaveIdentifier), WaveIdentifier), (nameof(TaskNumber), TaskNumber), (nameof(SkuIdentifier), SkuIdentifier), (nameof(QuantityIdentifier), QuantityIdentifier),
+            (nameof(RawCandidates), RawCandidates),
             (nameof(SelectionSummary), SelectionSummary), (nameof(SelectedCode), SelectedCode), (nameof(ScanTime), ScanTime), (nameof(ScanSummary), ScanSummary), (nameof(ObservationIdentity), ObservationIdentity),
             (nameof(Presentation), Presentation), (nameof(Status), Status), (nameof(OperatorInstruction), OperatorInstruction),
             (nameof(OriginalResponsibility), OriginalResponsibility),

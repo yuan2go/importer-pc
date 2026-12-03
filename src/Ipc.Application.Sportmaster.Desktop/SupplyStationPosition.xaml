@@ -134,7 +134,7 @@
        <TextBlock Text="{Binding DisplayPresentation.Icon}" Style="{StaticResource StationResultHeading}" FontSize="{x:Static type:UiTypography.Exception}" Margin="0,0,8,0" AutomationProperties.Name="{DynamicResource Work.StatusSymbol}"/>
        <TextBlock Text="{Binding DisplayStatus}" Style="{StaticResource StationResultHeading}" FontSize="{x:Static type:UiTypography.Status}" FontWeight="{x:Static type:UiTypography.Emphasis}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
       </DockPanel>
-      <Grid Grid.Row="1" x:Name="SlotViewport">
+      <Grid Grid.Row="1">
        <Grid.Style>
         <Style TargetType="Grid">
          <Setter Property="Margin" Value="0,4"/>
@@ -148,7 +148,7 @@
        <Viewbox Stretch="Uniform" StretchDirection="DownOnly">
         <local:ChuteCodeCells AutomationProperties.AutomationId="Workstation.CurrentSlot" PreviewMouseLeftButtonUp="CurrentSlot_Click"
                               Text="{Binding DisplaySlot}" ToolTip="{Binding DisplaySlot}" FontSize="{Binding DisplaySlotFontSize}"
-                              MaxWidth="{Binding ActualWidth, ElementName=SlotViewport}" Focusable="False" Foreground="{DynamicResource Ink}">
+                              Focusable="False" Foreground="{DynamicResource Ink}">
          <local:ChuteCodeCells.Style>
           <Style TargetType="local:ChuteCodeCells">
            <Style.Triggers>
@@ -408,19 +408,19 @@
              BorderThickness="1" CornerRadius="{DynamicResource RadiusControl}" IsHitTestVisible="False"/>
      <DockPanel Grid.Row="0" Grid.Column="0" Margin="8,2,6,0">
       <TextBlock Text="{DynamicResource Work.Wave}" Style="{StaticResource LaneTaskLabel}"/>
-      <TextBox x:Name="WaveValue" Tag="{Binding WaveNo}" ToolTip="{Binding Text,RelativeSource={RelativeSource Self}}" Style="{StaticResource StationTaskValue}" AutomationProperties.Name="{DynamicResource Work.WaveAccessible}"/>
+      <TextBox x:Name="WaveValue" Tag="{Binding WaveIdentifier}" ToolTip="{Binding Text,RelativeSource={RelativeSource Self}}" Style="{StaticResource StationTaskValue}" AutomationProperties.Name="{DynamicResource Work.WaveAccessible}"/>
      </DockPanel>
      <DockPanel Grid.Row="0" Grid.Column="1" Margin="8,2,6,0">
       <TextBlock Text="{DynamicResource Work.Task}" Style="{StaticResource LaneTaskLabel}"/>
-      <TextBox x:Name="TaskValue" Tag="{Binding TaskId}" ToolTip="{Binding Text,RelativeSource={RelativeSource Self}}" Style="{StaticResource StationTaskValue}" AutomationProperties.Name="{DynamicResource Work.TaskAccessible}"/>
+      <TextBox x:Name="TaskValue" Tag="{Binding TaskNumber}" ToolTip="{Binding Text,RelativeSource={RelativeSource Self}}" Style="{StaticResource StationTaskValue}" AutomationProperties.Name="{DynamicResource Work.TaskAccessible}"/>
      </DockPanel>
      <DockPanel Grid.Row="1" Grid.Column="0" Margin="8,0,6,2">
       <TextBlock Text="{DynamicResource Work.Sku}" Style="{StaticResource LaneTaskLabel}"/>
-      <TextBox x:Name="SkuValue" Tag="{Binding SkuId}" ToolTip="{Binding Text,RelativeSource={RelativeSource Self}}" Style="{StaticResource StationTaskValue}" AutomationProperties.Name="{DynamicResource Work.SkuAccessible}"/>
+      <TextBox x:Name="SkuValue" Tag="{Binding SkuIdentifier}" ToolTip="{Binding Text,RelativeSource={RelativeSource Self}}" Style="{StaticResource StationTaskValue}" AutomationProperties.Name="{DynamicResource Work.SkuAccessible}"/>
      </DockPanel>
      <DockPanel Grid.Row="1" Grid.Column="1" Margin="8,0,6,2">
       <TextBlock Text="{DynamicResource Work.ReturnQuantity}" Style="{StaticResource LaneTaskLabel}"/>
-      <TextBox x:Name="QuantityValue" Tag="{Binding ResponseQuantity}" ToolTip="{Binding Text,RelativeSource={RelativeSource Self}}" Style="{StaticResource StationTaskValue}" FontFamily="{x:Static type:UiTypography.Interface}" AutomationProperties.Name="{DynamicResource Work.ReturnQuantityAccessible}"/>
+      <TextBox x:Name="QuantityValue" Tag="{Binding QuantityIdentifier}" ToolTip="{Binding Text,RelativeSource={RelativeSource Self}}" Style="{StaticResource StationTaskValue}" FontFamily="{x:Static type:UiTypography.Interface}" AutomationProperties.Name="{DynamicResource Work.ReturnQuantityAccessible}"/>
      </DockPanel>
     </Grid>
     <StackPanel Grid.Row="4" x:Name="FixedActions" Style="{StaticResource StationPositionActions}">

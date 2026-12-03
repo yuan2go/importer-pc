@@ -138,16 +138,18 @@
              </DataTrigger></Style.Triggers>
             </Style></TextBlock.Style>
            </TextBlock>
-           <local:ChuteCodeCells FontSize="34"
-                                Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
-                                Focusable="False" IsHitTestVisible="False" AutomationProperties.AutomationId="Tote.ChuteValue">
-            <local:ChuteCodeCells.Style><Style TargetType="local:ChuteCodeCells">
-             <Setter Property="Text" Value="{Binding DisplaySlot}"/>
-             <Style.Triggers><DataTrigger Binding="{Binding DisplaySlot}" Value="">
-              <Setter Property="Text" Value="—"/>
-             </DataTrigger></Style.Triggers>
-            </Style></local:ChuteCodeCells.Style>
-           </local:ChuteCodeCells>
+           <Viewbox MaxHeight="48" Stretch="Uniform" StretchDirection="DownOnly">
+            <local:ChuteCodeCells x:Name="ToteChuteValue" FontSize="{x:Static ui:UiTypography.Barcode}"
+                                 Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                 Focusable="False" IsHitTestVisible="False" AutomationProperties.AutomationId="Tote.ChuteValue">
+             <local:ChuteCodeCells.Style><Style TargetType="local:ChuteCodeCells">
+              <Setter Property="Text" Value="{Binding DisplaySlot}"/>
+              <Style.Triggers><DataTrigger Binding="{Binding DisplaySlot}" Value="">
+               <Setter Property="Text" Value="—"/>
+              </DataTrigger></Style.Triggers>
+             </Style></local:ChuteCodeCells.Style>
+            </local:ChuteCodeCells>
+           </Viewbox>
           </StackPanel>
           <Path Grid.Column="1" Data="M 5,5 L 14,5 14,14 5,14 Z M 2,10 L 2,2 10,2" Width="16" Height="16" Margin="7,0,0,0"
                 Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.4"

@@ -172,13 +172,13 @@ public partial class SupplyStationWindow
             reading = true; var token = lifetime.Token;
             try { var value = await StationPace.Read(ViewModel.Application).WaitAsync(token); if (!token.IsCancellationRequested) { last = value; ViewModel.SetPace(value); } }
             catch (OperationCanceledException) { }
-            catch (Exception error) { last = null; ViewModel.SetPace(null); PaceBadge.ToolTip = ChineseInterfaceText.ParameterMessage(error.Message, "作业效率读取中断；持续失败时请在诊断页导出诊断记录。"); }
+            catch (Exception error) { last = null; ViewModel.SetPace(null); PaceBadge.ToolTip = ChineseInterfaceText.ParameterMessage(error.Message, UiText.Get("Work.PaceReadInterrupted")); }
             finally { reading = false; }
         }
         paceTimer.Tick += async (_, _) => await Read();
         Loaded += async (_, _) => { lifetime = new(); paceTimer.Start(); await Read(); };
         Closed += (_, _) => { paceTimer.Stop(); lifetime?.Cancel(); lifetime?.Dispose(); lifetime = null; };
-        var menu = new ContextMenu(); var hide = new MenuItem { Header = "隐藏作业效率", ToolTip = "只改变当前 Windows 用户的显示偏好" };
+        var menu = new ContextMenu(); var hide = new MenuItem { Header = UiText.Get("Work.HidePace"), ToolTip = UiText.Get("Work.HidePaceUserHelp") };
         hide.Click += async (_, _) => { try { await ViewModel.RequireManagementModeAsync(); Ipc.Platform.PresentationPreferences.Save("sportmaster", "pace", false); ViewModel.SetPaceVisibility(false); } catch (Exception error) { ViewModel.Message = error.Message; } }; menu.Items.Add(hide); PaceBadge.ContextMenu = menu;
     }
     bool CanRestoreBarcodeFocus => IsLoaded && IsActive && IsEnabled && !closing && !closed &&

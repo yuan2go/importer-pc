@@ -8,14 +8,14 @@
  <Style x:Key="ParameterQuietAction" TargetType="Button" BasedOn="{StaticResource ParameterAction}"><Setter Property="Background" Value="Transparent"/><Setter Property="BorderBrush" Value="Transparent"/><Setter Property="Foreground" Value="{DynamicResource Accent}"/><Setter Property="Padding" Value="12,6"/></Style>
 
  <Style TargetType="TextBox" BasedOn="{StaticResource WorkstationTextBox}">
-  <Setter Property="Margin" Value="0"/><Setter Property="MinHeight" Value="40"/><Setter Property="Padding" Value="10,7"/>
+  <Setter Property="Margin" Value="0"/><Setter Property="MinHeight" Value="44"/><Setter Property="Padding" Value="10,7"/>
   <Style.Triggers><Trigger Property="IsReadOnly" Value="True"><Setter Property="Background" Value="{DynamicResource Soft}"/></Trigger></Style.Triggers>
  </Style>
  <Style TargetType="PasswordBox" BasedOn="{StaticResource WorkstationPasswordBox}">
-  <Setter Property="Margin" Value="0"/><Setter Property="MinHeight" Value="40"/><Setter Property="Padding" Value="10,7"/>
+  <Setter Property="Margin" Value="0"/><Setter Property="MinHeight" Value="44"/><Setter Property="Padding" Value="10,7"/>
  </Style>
  <Style TargetType="ComboBox" BasedOn="{StaticResource WorkstationComboBox}">
-  <Setter Property="Margin" Value="0"/><Setter Property="MinHeight" Value="40"/>
+  <Setter Property="Margin" Value="0"/><Setter Property="MinHeight" Value="44"/>
  </Style>
 
  <DataTemplate x:Key="ThemeNameTemplate"><TextBlock Text="{type:LocalizedLabel DisplayName}"/></DataTemplate>
@@ -25,7 +25,7 @@
  <GroupStyle x:Key="ParameterDirectoryGroup"><GroupStyle.HeaderTemplate><DataTemplate><TextBlock Text="{type:LocalizedLabel Name}" Foreground="{DynamicResource Muted}" FontSize="{x:Static type:UiTypography.Label}" FontWeight="{x:Static type:UiTypography.Emphasis}" Margin="12,20,8,6"/></DataTemplate></GroupStyle.HeaderTemplate></GroupStyle>
  <Style TargetType="ListBoxItem">
   <Setter Property="FocusVisualStyle" Value="{DynamicResource FocusRing}"/>
-  <Setter Property="MinHeight" Value="40"/><Setter Property="Margin" Value="0,0,0,2"/><Setter Property="Padding" Value="12,8"/><Setter Property="FontWeight" Value="Normal"/><Setter Property="Foreground" Value="{DynamicResource Ink}"/><Setter Property="HorizontalContentAlignment" Value="Stretch"/><Setter Property="Cursor" Value="Hand"/>
+  <Setter Property="MinHeight" Value="44"/><Setter Property="Margin" Value="0,0,0,2"/><Setter Property="Padding" Value="12,8"/><Setter Property="FontWeight" Value="Normal"/><Setter Property="Foreground" Value="{DynamicResource Ink}"/><Setter Property="HorizontalContentAlignment" Value="Stretch"/><Setter Property="Cursor" Value="Hand"/>
   <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ListBoxItem">
    <Grid>
     <Border x:Name="Chrome" CornerRadius="{DynamicResource RadiusControl}" Background="Transparent" BorderThickness="1" BorderBrush="Transparent" Padding="{TemplateBinding Padding}" SnapsToDevicePixels="True"><ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center"/></Border>

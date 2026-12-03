@@ -165,7 +165,7 @@
     </Border>
    </Grid>
    <ControlTemplate.Triggers>
-        <Trigger Property="IsEnabled" Value="False"><Setter Property="Foreground" Value="{DynamicResource Muted}"/><Setter Property="Background" Value="{DynamicResource Soft}"/></Trigger>
+    <Trigger Property="IsEnabled" Value="False"><Setter Property="Foreground" Value="{DynamicResource Muted}"/><Setter Property="Background" Value="{DynamicResource Soft}"/></Trigger>
    </ControlTemplate.Triggers>
   </ControlTemplate></Setter.Value></Setter>
  </Style>
@@ -505,6 +505,7 @@
     <Border x:Name="KeyboardOutline" BorderBrush="{DynamicResource Accent}" BorderThickness="2" CornerRadius="{DynamicResource RadiusControl}" IsHitTestVisible="False" Visibility="Collapsed"/>
    </Grid>
    <ControlTemplate.Triggers>
+    <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="KeyboardOutline" Property="Visibility" Value="Visible"/></Trigger>
         <Trigger Property="IsEnabled" Value="False"><Setter Property="Foreground" Value="{DynamicResource Muted}"/><Setter Property="Background" Value="{DynamicResource Soft}"/></Trigger>
    </ControlTemplate.Triggers>
   </ControlTemplate></Setter.Value></Setter>

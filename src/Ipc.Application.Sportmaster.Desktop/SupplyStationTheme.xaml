@@ -12,7 +12,7 @@
   <Setter Property="FontSize" Value="{x:Static type:UiTypography.Body}"/>
   <Setter Property="Margin" Value="0,0,0,12"/>
   <Setter Property="IsTabStop" Value="True"/>
-  <Setter Property="AutomationProperties.Name" Value="只读作业标识，可选择复制"/>
+  <Setter Property="AutomationProperties.Name" Value="{DynamicResource Work.CopyableTaskIdentifier}"/>
  </Style>
  <Style x:Key="StationTaskLabel" TargetType="TextBlock">
   <Setter Property="Foreground" Value="{DynamicResource Muted}"/>
@@ -35,12 +35,11 @@
   <Setter Property="IsTabStop" Value="False"/>
   <Style.Triggers>
    <DataTrigger Binding="{Binding ShowConfirmedTask}" Value="True">
-    <Setter Property="Text" Value="{Binding Tag, RelativeSource={RelativeSource Self}}"/>
+    <Setter Property="Text" Value="{Binding Tag.Text, RelativeSource={RelativeSource Self}}"/>
     <Setter Property="IsTabStop" Value="True"/>
    </DataTrigger>
    <DataTrigger Binding="{Binding IsTight}" Value="True"><Setter Property="MaxHeight" Value="34"/></DataTrigger>
-   <Trigger Property="Text" Value="未返回"><Setter Property="Foreground" Value="{DynamicResource Muted}"/></Trigger>
-   <Trigger Property="Text" Value="—"><Setter Property="Foreground" Value="{DynamicResource Muted}"/></Trigger>
+   <DataTrigger Binding="{Binding Tag.HasValue, RelativeSource={RelativeSource Self}}" Value="False"><Setter Property="Foreground" Value="{DynamicResource Muted}"/></DataTrigger>
   </Style.Triggers>
  </Style>
  <Style x:Key="StationButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">

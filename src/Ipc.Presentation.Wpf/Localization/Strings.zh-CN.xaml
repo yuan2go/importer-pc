@@ -42,7 +42,7 @@
     <sys:String x:Key="Setup.RecheckOptions" xml:space="preserve">重新检查安装选项</sys:String>
     <sys:String x:Key="Setup.UninstallAction" xml:space="preserve">卸载程序…</sys:String>
     <sys:String x:Key="Setup.CancelPreparing" xml:space="preserve">正在取消安装文件准备，请稍候…</sys:String>
-    <sys:String x:Key="Setup.RegisteredPathHelp" xml:space="preserve">沿用已登记位置；迁移位置请使用完整备份与恢复流程。</sys:String>
+    <sys:String x:Key="Setup.RegisteredPathHelp" xml:space="preserve">如需更换目录或清库重装，请选择“全新覆盖安装”。</sys:String>
     <sys:String x:Key="Setup.FrozenPathHelp" xml:space="preserve">安装选项已核对；需要修改时请先选择修改选项。</sys:String>
     <sys:String x:Key="Setup.Browse" xml:space="preserve">浏览…</sys:String>
     <sys:String x:Key="Setup.BrowseName" xml:space="preserve">浏览</sys:String>
@@ -87,7 +87,7 @@
     <sys:String x:Key="Setup.Location" xml:space="preserve">安装位置</sys:String>
     <sys:String x:Key="Setup.ProgramDirectory" xml:space="preserve">程序目录</sys:String>
     <sys:String x:Key="Setup.DataDirectory" xml:space="preserve">数据目录</sys:String>
-    <sys:String x:Key="Setup.MaintainLocation" xml:space="preserve">沿用本机已登记的程序和数据位置。需要迁移位置时，请先完成完整备份，再按恢复流程处理。</sys:String>
+    <sys:String x:Key="Setup.MaintainLocation" xml:space="preserve">默认沿用当前安装位置。如需更换目录或清库重装，请选择“全新覆盖安装”。</sys:String>
     <sys:String x:Key="Setup.StartMenuShortcut" xml:space="preserve">在开始菜单创建快捷方式</sys:String>
     <sys:String x:Key="Setup.DesktopShortcut" xml:space="preserve">在桌面创建快捷方式</sys:String>
     <sys:String x:Key="Setup.AutostartUnavailable" xml:space="preserve">未能核对本账户的启动快捷方式，请检查 Windows 启动目录。</sys:String>
@@ -2111,4 +2111,46 @@
     <sys:String x:Key="Setup.CleanOverwriteWarning">全新覆盖安装将永久删除本站配置、作业数据和管理密码。安装后需重新配置供包台。</sys:String>
     <sys:String x:Key="Setup.CleanOverwriteOldRoot">原数据目录：{0}</sys:String>
     <sys:String x:Key="Setup.ConfirmCleanOverwrite">删除本站数据并安装</sys:String>
+  <sys:String x:Key="Management.Mode" xml:space="preserve">管理模式</sys:String>
+  <sys:String x:Key="Management.Password" xml:space="preserve">管理密码</sys:String>
+  <sys:String x:Key="Management.ConfirmPassword" xml:space="preserve">确认密码</sys:String>
+  <sys:String x:Key="Management.PasswordRules" xml:space="preserve">5–256 个字符，可使用纯数字。</sys:String>
+  <sys:String x:Key="Management.ForgotPassword" xml:space="preserve">忘记管理密码？</sys:String>
+  <sys:String x:Key="Management.ChangePassword" xml:space="preserve">修改管理密码</sys:String>
+  <sys:String x:Key="Management.NewPassword" xml:space="preserve">新管理密码</sys:String>
+  <sys:String x:Key="Management.RepeatNewPassword" xml:space="preserve">再次输入新密码</sys:String>
+  <sys:String x:Key="Management.PasswordChangeEndsAccess" xml:space="preserve">修改后将退出管理模式。</sys:String>
+  <sys:String x:Key="Management.ChangeAndExit" xml:space="preserve">修改密码并退出管理模式</sys:String>
+  <sys:String x:Key="Management.EnterMode" xml:space="preserve">进入管理模式</sys:String>
+  <sys:String x:Key="Management.ShowPassword" xml:space="preserve">显示密码</sys:String>
+  <sys:String x:Key="Management.ShownPassword" xml:space="preserve">显示的密码：{0}</sys:String>
+  <sys:String x:Key="Management.VerifyPassword" xml:space="preserve">验证管理密码</sys:String>
+  <sys:String x:Key="Management.EnterNamedView" xml:space="preserve">进入{0}</sys:String>
+  <sys:String x:Key="Management.CredentialsUnreadable" xml:space="preserve">管理密码文件缺失或无法识别，请联系部署负责人。</sys:String>
+  <sys:String x:Key="Management.RepairRequired" xml:space="preserve">管理授权不可用，请用安装包修复软件。</sys:String>
+  <sys:String x:Key="Management.AuthorizedUntil" xml:space="preserve">管理授权有效至 {0}。进入或退出管理模式时，当前作业继续运行。</sys:String>
+  <sys:String x:Key="Management.KeepPassword" xml:space="preserve">此密码用于保护参数设置，请妥善保管。</sys:String>
+  <sys:String x:Key="Management.SetAndContinue" xml:space="preserve">设置并继续</sys:String>
+  <sys:String x:Key="Management.PasswordMismatch" xml:space="preserve">两次密码不一致，请重新输入。</sys:String>
+  <sys:String x:Key="Management.SettingPassword" xml:space="preserve">正在设置管理密码。如出现 Windows 授权窗口，请确认。</sys:String>
+  <sys:String x:Key="Management.IncorrectPassword" xml:space="preserve">管理密码不正确，请重新输入。</sys:String>
+  <sys:String x:Key="Management.GrantChanged" xml:space="preserve">管理授权已改变，请重新验证后继续。</sys:String>
+  <sys:String x:Key="Management.ResetPassword" xml:space="preserve">重置管理密码</sys:String>
+  <sys:String x:Key="Management.ResetRequiresWindows" xml:space="preserve">需要本机 Windows 管理员确认。设备配置和业务记录将保留。</sys:String>
+  <sys:String x:Key="Management.ResetEndsAccess" xml:space="preserve">重置后，现有管理授权将结束。</sys:String>
+  <sys:String x:Key="Management.PasswordLengthAndCharacters" xml:space="preserve">管理密码须为 5–256 个字符，不能包含控制字符。</sys:String>
+  <sys:String x:Key="Management.WaitingForElevation" xml:space="preserve">请在 Windows 授权窗口核对本站并确认。</sys:String>
+  <sys:String x:Key="Work.BarcodeTooLong" xml:space="preserve">条码超长，请清空后重扫。</sys:String>
+  <sys:String x:Key="Work.InputDraftChute" xml:space="preserve">输入未提交。下方格口属于 {0}。</sys:String>
+  <sys:String x:Key="Work.InputDraftCurrentRead" xml:space="preserve">输入未提交。当前读码：{0}。</sys:String>
+  <sys:String x:Key="Work.InputDraftInvalidRead" xml:space="preserve">多个或无效条码</sys:String>
+  <sys:String x:Key="Work.InputDraft" xml:space="preserve">输入未提交。</sys:String>
+  <sys:String x:Key="Work.InputCleared" xml:space="preserve">输入已清空，相机读码将自动更新。</sys:String>
+  <sys:String x:Key="Work.PreviousSubmissionBusy" xml:space="preserve">正在处理上一件，请在结果返回后重扫。</sys:String>
+  <sys:String x:Key="Work.BarcodeTooLongOrInvalid" xml:space="preserve">条码过长或含无效字符，请清空后重扫完整条码。</sys:String>
+  <sys:String x:Key="Work.StatusAfterSubmitFailed" xml:space="preserve">提交后无法刷新状态：{0}</sys:String>
+  <sys:String x:Key="Work.PaceReadInterrupted" xml:space="preserve">作业效率暂无法读取。持续失败时，请导出诊断包。</sys:String>
+  <sys:String x:Key="Work.HidePace" xml:space="preserve">隐藏作业效率</sys:String>
+  <sys:String x:Key="Work.HidePaceUserHelp" xml:space="preserve">只改变当前 Windows 用户的显示偏好。</sys:String>
+  <sys:String x:Key="Work.CopyableTaskIdentifier" xml:space="preserve">只读作业标识，可选择复制</sys:String>
 </ResourceDictionary>

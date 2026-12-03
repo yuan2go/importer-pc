@@ -30,6 +30,40 @@ internal static class ReaderRobustnessChecks
         }
     }
 
+    internal static async Task GlobalOperationLanguage(string workspace, string root)
+    {
+        await using var fixture = new ManualSupplyHarness(workspace, root, deferred: false);
+        await fixture.StartAsync();
+        await ManagementModeFixture.Authorize(fixture.App);
+        foreach (var camera in fixture.Factory.Cameras.Values) camera.ConfirmConnected();
+        var model = new SupplyStationViewModel(fixture.App);
+        var notices = 0;
+        model.PropertyChanged += (_, args) => { if (args.PropertyName == nameof(model.GlobalOperationFeedback)) notices++; };
+        try
+        {
+            await model.RefreshAsync();
+            foreach (var operation in new[] { "Work.Global.Pause", "Work.Resume" })
+            {
+                UiText.SetLanguage("zh-CN");
+                if (operation == "Work.Global.Pause") await model.PauseAsync();
+                else await model.CommandAsync("Resume");
+                foreach (var locale in new[] { "zh-CN", "en-US", "ru-RU" })
+                {
+                    var before = notices;
+                    UiText.SetLanguage(locale);
+                    model.RefreshLanguage();
+                    var rendered = model.GlobalOperationFeedback;
+                    Check(notices > before && model.GlobalReceiptCommitted && rendered ==
+                        UiText.Get(operation) + " · " + UiText.Get("Work.Global.Committed") &&
+                        (locale == "zh-CN" || !System.Text.RegularExpressions.Regex.IsMatch(rendered, @"[\u3400-\u9fff]")),
+                        "global action receipt redraws in " + locale + " for " + operation);
+                }
+            }
+            Check(!(await fixture.App.SnapshotAsync()).Paused, "the localized resume receipt follows the durable workstation state");
+        }
+        finally { UiText.SetLanguage("zh-CN"); }
+    }
+
     static void DecodeCases()
     {
         using var qr = new Barcode("SYNTH-SECONDARY-28", new CreatorOptions(BarcodeFormat.QRCode));

@@ -38,7 +38,7 @@ public sealed partial class SoftwareLogControl
             if (navigation != operationNavigation || diagnosticsClosed) throw new OperationCanceledException("日志导航已改变");
         }
         relativeMinutes = null;
-        operationFilter = operation; keyword.Clear(); keyEvents.IsChecked = false;
+        operationFilter = operation; topic = SoftwareLogTopic.All; keyword.Clear(); keyEvents.IsChecked = false;
         selectedLevels.Clear(); selectedSources.Clear(); level.SelectedIndex = 0; source.Clear();
         from.Text = DateTimeInput.SecondNow().AddDays(-7).ToString("O"); to.Text = DateTimeInput.SecondNow().AddMinutes(1).ToString("O");
         await Run(Search);
@@ -78,7 +78,7 @@ public sealed partial class SoftwareLogControl
         }
         Select("级别多选", ["信息", "警告", "错误", "调试", "无法解析"], selectedLevels);
         Select("来源多选", ["RCS请求", "RCS结果", "相机识码", "相机通信", "扫码与准入", "参数", "管理模式", "存储", "诊断日志"], selectedSources);
-        var all = new Button { Content = "全部日志", MinHeight = 44 }; all.Click += (_, _) => { operationFilter = null; keyEvents.IsChecked = false; selectedLevels.Clear(); selectedSources.Clear(); level.SelectedIndex = 0; source.Clear(); InvalidateSelection(); }; multi.Children.Add(all);
+        var all = new Button { Content = "全部日志", MinHeight = 44 }; all.Click += (_, _) => { operationFilter = null; topic = SoftwareLogTopic.All; keyEvents.IsChecked = false; selectedLevels.Clear(); selectedSources.Clear(); level.SelectedIndex = 0; source.Clear(); InvalidateSelection(); }; multi.Children.Add(all);
         extraActions.Children.Remove(exportButton); extraActions.Children.Remove(rangeButton); exportButton.Visibility = rangeButton.Visibility = Visibility.Collapsed;
         var exports = new ContextMenu();
         foreach (var (label, allInRange) in new[] { ("导出筛选结果…", false), ("导出该时段全部日志…", true) })

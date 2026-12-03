@@ -260,7 +260,12 @@ static partial class Program
                 Visuals<TextBlock>(page).Any(text => AutomationProperties.GetAutomationId(text) == "Tote.ClockText"))
                 throw new InvalidOperationException("Tote must show the shared status, clock, navigation and footer without duplicate chrome.");
             Apply("ru-RU", light);
+            var global = ById<TextBox>(window, "Workstation.GlobalOperationFeedback");
+            await AwaitUi(() => global.IsVisible && global.Text == UiText.Get("Work.Resume") + " · " + UiText.Get("Work.Global.Committed"));
+            if (System.Text.RegularExpressions.Regex.IsMatch(global.Text, @"[\u3400-\u9fff]"))
+                throw new InvalidOperationException("The Russian resume notice still contains Chinese.");
             await Capture(window, 1366, 768, evidence, "pr18-tote-locked-ru", lines);
+            await Capture(window, 1366, 768, evidence, "pr19-tote-locked-ru", lines);
             Apply("en-US", light);
             var heartbeats = fixture.Peer.HeartbeatRequests.Count;
             var requests = fixture.Peer.Requests.Count;
@@ -304,7 +309,23 @@ static partial class Program
             var scale = VisualTreeHelper.GetDpi(window);
             Apply("zh-CN", light);
             await Capture(window, 1366 / scale.DpiScaleX, 768 / scale.DpiScaleY, evidence, "pr18-tote-unpack-zh", lines);
+            leftBarcodeEntry.Focus();
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+            window.UpdateLayout();
             AssertUnpackInView(rightLane);
+            AssertVisibleInLane(leftLane, ById<TextBlock>(leftLane, "Tote.VehicleText"), insideScroll: true);
+            AssertVisibleInLane(leftLane, ById<TextBlock>(leftLane, "Tote.ScanHeading"), insideScroll: true);
+            AssertVisibleInLane(rightLane, ById<Button>(rightLane, "Tote.ViewImage"), insideScroll: true);
+            AssertVisibleInLane(rightLane, ById<Button>(rightLane, "Tote.ViewDetails"), insideScroll: true);
+            var clearAction = ById<Button>(rightLane, "Tote.ClearButton");
+            var submitAction = (Button)((ContentControl)rightLane.FindName("DispatchAction")).Content;
+            AssertVisibleInLane(rightLane, clearAction, insideScroll: false);
+            AssertVisibleInLane(rightLane, submitAction, insideScroll: false);
+            if (clearAction.ActualHeight < 44 || submitAction.ActualHeight < 44 || !leftBarcodeEntry.IsKeyboardFocused ||
+                ById<ScrollViewer>(leftLane, "Tote.LaneScroll").VerticalOffset != 0)
+                throw new InvalidOperationException("The focused left lane or the right lane's 44 DIP actions did not fit at the physical screen size.");
+            await Capture(window, 1366 / scale.DpiScaleX, 768 / scale.DpiScaleY, evidence, "pr19-tote-unpack-1366x768-zh", lines);
+            lines.Add("PASS PR19 the physical 1366×768 view keeps vehicle status, scan tools, unpack and primary actions in view");
 
             Apply("ru-RU", dark);
             await Capture(window, 1366, 768, evidence, "pr7a-tote-unpack-ru-dark", lines);
@@ -388,6 +409,16 @@ static partial class Program
                 throw new InvalidOperationException($"Chute glyph '{expected[i]}' has the wrong face, size or cell center ({center:F2} DIP).");
         }
         return cellWidth;
+    }
+
+    static void AssertVisibleInLane(ToteStationLaneControl lane, FrameworkElement element, bool insideScroll)
+    {
+        var viewport = insideScroll ? (FrameworkElement)ById<ScrollViewer>(lane, "Tote.LaneScroll") : lane;
+        var topLeft = element.TranslatePoint(new Point(), viewport);
+        var bottomRight = element.TranslatePoint(new Point(element.ActualWidth, element.ActualHeight), viewport);
+        if (!element.IsVisible || topLeft.Y < -1 || topLeft.X < -1 ||
+            bottomRight.Y > viewport.ActualHeight + 1 || bottomRight.X > viewport.ActualWidth + 1)
+            throw new InvalidOperationException($"The lane clips {AutomationProperties.GetAutomationId(element)}: {topLeft}–{bottomRight} in {viewport.RenderSize}.");
     }
 
     static void AssertUnpackInView(ToteStationLaneControl lane)

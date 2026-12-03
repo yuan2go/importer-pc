@@ -110,6 +110,14 @@ static partial class Program
             })
                 archive.CreateEntryFromFile(Path.Combine(evidence, name + ".png"), name + ".png", CompressionLevel.Optimal);
 
+        using (var archive = ZipFile.Open(Path.Combine(evidence, "PR19-mttr-125dpi.zip"), ZipArchiveMode.Create))
+            foreach (var name in new[]
+            {
+                "pr19-tote-locked-ru", "pr19-tote-unpack-1366x768-zh", "pr19-ops-overview-chain-zh",
+                "pr19-ops-rounds-zh", "pr19-ops-log-presets-ru"
+            })
+                archive.CreateEntryFromFile(Path.Combine(evidence, name + ".png"), name + ".png", CompressionLevel.Optimal);
+
         if (File.Exists(Path.Combine(evidence, "pr7a-installer-step1-ru.png")))
         {
             using var archive = ZipFile.Open(Path.Combine(evidence, "PR7A-commercial-ui-125dpi.zip"), ZipArchiveMode.Create);

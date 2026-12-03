@@ -34,7 +34,7 @@ public partial class OperationsWindow : Window
     long observedTicks;
     readonly List<string> installationNotices = [];
     OperationsOverview? current;
-    sealed record Area(string Directory, string Label);
+    sealed record Area(string Directory, string Station, bool Production);
     sealed record PositionCard(string Title, string Status, bool AllowsSupply,
         string Vehicle, string Round, string Operation, string Manual, string Notice)
     {
@@ -185,7 +185,7 @@ public partial class OperationsWindow : Window
             LogAreas.ItemsSource = directories.Select(p =>
             {
                 var parts = System.IO.Path.GetRelativePath(installation.Location.DataRoot, p).Split(System.IO.Path.DirectorySeparatorChar);
-                return new Area(p, parts[1] + " · " + (parts[0] == "Production" ? UiText.Get("Ops.ProductionLogs") : UiText.Get("Ops.SimulationLogs")));
+                return new Area(p, parts[1], parts[0] == "Production");
             }).ToArray();
             if (directories.Length > 0) LogAreas.SelectedIndex = 0;
             else LogStatus.Text = UiText.Get("Ops.NoStoredLogs");
@@ -352,7 +352,7 @@ public partial class OperationsWindow : Window
         preset = value;
         TimeRange.SelectedIndex = value?.Minutes == 15 ? 3 : 0;
         Level.SelectedIndex = 0;
-        Keyword.Text = value?.Pattern ?? "";
+        Keyword.Clear();
         SourceFilter.Clear();
         KeyEvents.IsChecked = value is null;
         await RunQuery(0, fresh: true);
@@ -364,7 +364,6 @@ public partial class OperationsWindow : Window
     void CancelClick(object sender, RoutedEventArgs e) => queryStop?.Cancel();
     void FiltersChanged(object sender, RoutedEventArgs e)
     {
-        if (ReferenceEquals(sender, Keyword) && Keyword.Text != preset?.Pattern) preset = null;
         if (selection is null || !queryTask.IsCompleted) return;
         logs?.Release(selection); selection = null; applied = null;
         LogGrid.ItemsSource = null; LogDetail.Clear(); LogNotices.Clear(); PageText.Text = "";
@@ -389,11 +388,14 @@ public partial class OperationsWindow : Window
             {
                 logs?.Dispose(); logs = null; selection = null; logDirectory = area.Directory;
                 var now = DateTimeOffset.Now;
-                var activePreset = preset?.Pattern == Keyword.Text ? preset : null;
                 applied = new(((TimeRange.SelectedItem as ComboBoxItem)?.Tag as string) switch
                     { "today" => new DateTimeOffset(now.Date, now.Offset), "day" => now.AddHours(-24), "quarter" => now.AddMinutes(-15), _ => now.AddHours(-1) },
-                    now, Keyword.Text, Regex: activePreset is { Pattern.Length: > 0 }, Level: (Level.SelectedItem as ComboBoxItem)?.Tag as string ?? "", Source: SourceFilter.Text)
-                    { KeyEvents = KeyEvents.IsChecked == true, Levels = Level.SelectedIndex == 0 ? activePreset?.Levels ?? [] : [] };
+                    now, Keyword.Text, Level: (Level.SelectedItem as ComboBoxItem)?.Tag as string ?? "", Source: SourceFilter.Text)
+                {
+                    KeyEvents = KeyEvents.IsChecked == true,
+                    Levels = Level.SelectedIndex == 0 ? preset?.Levels ?? [] : [],
+                    Topic = preset?.Topic ?? SoftwareLogTopic.All
+                };
                 logs = SoftwareLogReader.OperationalReadOnly(logDirectory, installation.RequireRead);
             }
             if (logs is null || applied is null) throw new InvalidOperationException(UiText.Get("Ops.SearchLogsFirst"));
@@ -407,6 +409,7 @@ public partial class OperationsWindow : Window
             PageText.Text = UiText.Format("Ops.LogPage", offset / 200 + 1);
             PreviousButton.IsEnabled = offset > 0; NextButton.IsEnabled = page.HasMore;
             LogStatus.Text = UiText.Format("Ops.LogPageStatus", page.Entries.Length, applied.ToExclusive.ToLocalTime());
+            if (applied.Topic != SoftwareLogTopic.All) LogStatus.Text += " · " + UiText.Get("Ops.LogPreset." + applied.Topic);
             LogNotices.Text = UiText.Format("Ops.LogScope", logDirectory) + "\n" + string.Join("\n", page.Notices);
         }
         catch (OperationCanceledException) { LogStatus.Text = UiText.Get("Ops.LogCancelled"); }

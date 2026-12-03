@@ -1,19 +1,20 @@
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
+using Ipc.Application.Contracts;
 
 namespace Ipc.Application.ParcelFlow.Desktop;
 
-public sealed record LogTroubleshootingPreset(int Minutes, string Pattern, string[] Levels);
+public sealed record LogTroubleshootingPreset(int Minutes, SoftwareLogTopic Topic, string[] Levels);
 
 public static class LogTroubleshootingPresets
 {
     public static WrapPanel Create(Func<LogTroubleshootingPreset?, Task> apply)
     {
         var bar = new WrapPanel { Margin = new(0, 0, 0, 4) };
-        Add("RecentErrors", new(15, "", ["Error", "Warning"]));
-        Add("RcsFaults", new(60, "(?:RCS|WCS).*(?:timeout|timed.?out|reject|unknown|超时|拒绝|拒收)", []));
-        Add("CameraDrops", new(60, "(?:camera|hikrobot|MVID|MVS|相机).*(?:disconnect|offline|reconnect|断线|离线|重连)", []));
+        Add("RecentErrors", new(15, SoftwareLogTopic.All, ["Error", "Warning"]));
+        Add("RcsFaults", new(60, SoftwareLogTopic.RcsFaults, []));
+        Add("CameraDrops", new(60, SoftwareLogTopic.CameraDrops, []));
         Add("Reset", null);
         return bar;
 

@@ -318,16 +318,25 @@
         </WrapPanel.Resources>
         <StackPanel Style="{StaticResource LogFilterField}" MinWidth="268">
          <TextBlock Text="{DynamicResource Ops.LogArea}" Style="{StaticResource OperationsHint}"/>
-         <ComboBox AutomationProperties.AutomationId="Operations.LogAreas" x:Name="LogAreas" Margin="0" Height="44" TextSearch.TextPath="Label" AutomationProperties.Name="{DynamicResource Ops.LogArea}">
+         <ComboBox AutomationProperties.AutomationId="Operations.LogAreas" x:Name="LogAreas" Margin="0" Height="44" TextSearch.TextPath="Station" AutomationProperties.Name="{DynamicResource Ops.LogArea}">
           <ComboBox.ItemTemplate>
            <DataTemplate>
-            <TextBlock Text="{Binding Label}" ToolTip="{Binding Label}" MaxWidth="244"
-                       TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
+            <TextBlock ToolTip="{Binding Directory}" MaxWidth="244" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis">
+             <Run Text="{Binding Station, Mode=OneWay}"/><Run Text=" · "/>
+             <Run>
+              <Run.Style>
+               <Style TargetType="Run">
+                <Setter Property="Text" Value="{DynamicResource Ops.SimulationLogs}"/>
+                <Style.Triggers><DataTrigger Binding="{Binding Production}" Value="True"><Setter Property="Text" Value="{DynamicResource Ops.ProductionLogs}"/></DataTrigger></Style.Triggers>
+               </Style>
+              </Run.Style>
+             </Run>
+            </TextBlock>
            </DataTemplate>
           </ComboBox.ItemTemplate>
          </ComboBox>
         </StackPanel>
-        <StackPanel Style="{StaticResource LogFilterField}" Width="148">
+        <StackPanel Style="{StaticResource LogFilterField}" MinWidth="174">
          <TextBlock Text="{DynamicResource Common.Time}" Style="{StaticResource OperationsHint}"/>
          <ComboBox AutomationProperties.AutomationId="Operations.TimeRange" x:Name="TimeRange" Margin="0" SelectedIndex="0" Height="44" AutomationProperties.Name="{DynamicResource Ops.TimeAccessible}">
           <ComboBoxItem Tag="hour" Content="{DynamicResource Ops.LastHour}"/>
@@ -369,7 +378,7 @@
                  SelectionUnit="FullRow" SelectionChanged="LogSelectionChanged" ClipboardCopyMode="IncludeHeader" AutomationProperties.Name="{DynamicResource Ops.QueryLog}">
         <DataGrid.Columns>
          <DataGridTextColumn Header="{Binding [Ops.TimeLocal], Source={x:Static type:UiText.Current}}" Binding="{Binding At, StringFormat={}{0:MM-dd HH:mm:ss.fff}}" Width="180"/>
-         <DataGridTextColumn Header="{Binding [Common.Level], Source={x:Static type:UiText.Current}}" Binding="{Binding Level}" Width="75"/>
+         <DataGridTextColumn Header="{Binding [Common.Level], Source={x:Static type:UiText.Current}}" Binding="{Binding Level}" Width="96"/>
          <DataGridTextColumn Header="{Binding [Common.Source], Source={x:Static type:UiText.Current}}" Binding="{Binding Source}" Width="110"/>
          <DataGridTextColumn Header="{Binding [Ops.Event], Source={x:Static type:UiText.Current}}" Binding="{Binding EventCode}" Width="210"/>
          <DataGridTextColumn Header="{Binding [Common.Original], Source={x:Static type:UiText.Current}}" Binding="{Binding Text}" Width="*"/>

@@ -8,6 +8,7 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
+using Ipc.Application.Contracts;
 using Ipc.Application.ParcelFlow.Desktop;
 using Ipc.Application.Sportmaster.Desktop;
 using Ipc.Operations;
@@ -42,12 +43,12 @@ internal static partial class Program
             Check(app.Resources["Background"] is SolidColorBrush palette && palette.Color == expected,
                 "operations loads the saved dark palette at application scope so its dialogs inherit the same theme");
         }
-        async Task Until(Func<bool> condition)
+        async Task Until(Func<bool> condition, Func<string>? describe = null)
         {
             var started = Stopwatch.GetTimestamp();
             while (!condition())
             {
-                if (Stopwatch.GetElapsedTime(started) > TimeSpan.FromSeconds(20)) throw new TimeoutException("Native operations condition not reached");
+                if (Stopwatch.GetElapsedTime(started) > TimeSpan.FromSeconds(20)) throw new TimeoutException(describe?.Invoke() ?? "Native operations condition not reached");
                 await Task.Delay(30); await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
             }
         }
@@ -97,7 +98,10 @@ internal static partial class Program
                 window.Show(); var tabs = (TabControl)window.FindName("Pages");
                 await NativeClientSize.Set(window, (FrameworkElement)window.Content, 1280, 760);
                 await Until(() => Visuals(window).OfType<TextBlock>().Any(text => AutomationProperties.GetAutomationId(text) == "Operations.ConnectionStatus" && text.Text == UiText.Get("Ops.Connected")));
+                await Until(() => Visuals(window).OfType<Border>().Count(border =>
+                    AutomationProperties.GetAutomationId(border).StartsWith("Operations.Chain.", StringComparison.Ordinal) && border.IsVisible) == 12);
                 Capture("operations-overview");
+                if (smoke) Capture("pr19-ops-overview-chain-zh");
                 var reconnect = FindButton("Operations.ReconnectNow");
                 var offlineLogMode = (RadioButton)window.FindName("OfflineLogMode");
                 var onlineLogMode = (RadioButton)window.FindName("OnlineLogMode");
@@ -147,10 +151,44 @@ internal static partial class Program
                     var query = (Button)window.FindName("QueryButton");
                     await Until(() => query.IsVisible && query.IsEnabled && ((ComboBox)window.FindName("LogAreas")).SelectedItem is not null);
                     Press(query);
-                    await Until(() => ((DataGrid)window.FindName("LogGrid")).Items.Count > 0 && query.IsEnabled);
+                    var grid = (DataGrid)window.FindName("LogGrid");
+                    await Until(() => grid.Items.Count > 0 && query.IsEnabled);
+                    var levels = (ComboBox)window.FindName("Level");
+                    var keyword = (TextBox)window.FindName("Keyword");
+                    PresentationPreferences.SaveLanguage(installation.Location.ApplicationId, "ru-RU");
+                    await Until(() => UiText.Language == "ru-RU");
+                    ((CheckBox)window.FindName("KeyEvents")).IsChecked = false;
+                    keyword.Text = "PR19-LEVEL-";
+                    levels.SelectedItem = levels.Items.OfType<ComboBoxItem>().Single(item => Equals(item.Tag, "Error"));
+                    Press(query);
+                    await Until(() => grid.Items.OfType<SoftwareLogEntry>().Any(entry => entry.Text.Contains("PR19-LEVEL-ERROR", StringComparison.Ordinal)) && query.IsEnabled);
+                    Check(grid.Items.Count == 1, "Russian error level filters by the exact canonical code");
+                    Button VisiblePreset(string id) => Visuals(window).OfType<Button>().Single(button =>
+                        button.IsVisible && AutomationProperties.GetAutomationId(button) == "Operations.LogPreset." + id);
+                    Press(VisiblePreset("RecentErrors"));
+                    await Until(() => grid.Items.OfType<SoftwareLogEntry>().Any(entry => entry.Text.Contains("PR19-LEVEL-WARNING", StringComparison.Ordinal)) && query.IsEnabled);
+                    Check(!grid.Items.OfType<SoftwareLogEntry>().Any(entry => entry.Text.Contains("PR19-LEVEL-INFO", StringComparison.Ordinal)),
+                        "recent errors includes warning and excludes information");
+                    Capture("pr19-ops-log-presets-ru");
+                    Press(VisiblePreset("RcsFaults"));
+                    await Until(() => grid.Items.OfType<SoftwareLogEntry>().Any(entry => entry.Text.Contains("PR19-LEVEL-ERROR", StringComparison.Ordinal)) &&
+                        !grid.Items.OfType<SoftwareLogEntry>().Any(entry => entry.Text.Contains("PR19-LEVEL-WARNING", StringComparison.Ordinal)) && query.IsEnabled);
+                    Press(VisiblePreset("CameraDrops"));
+                    await Until(() => grid.Items.OfType<SoftwareLogEntry>().Any(entry => entry.Text.Contains("PR19-LEVEL-WARNING", StringComparison.Ordinal)) &&
+                        !grid.Items.OfType<SoftwareLogEntry>().Any(entry => entry.Text.Contains("PR19-LEVEL-ERROR", StringComparison.Ordinal)) && query.IsEnabled,
+                        () => $"Camera preset: keyword={keyword.Text}; query={query.IsEnabled}; " +
+                            ((TextBlock)window.FindName("LogStatus")).Text + "; events=" + string.Join(", ", grid.Items.OfType<SoftwareLogEntry>().Select(entry => entry.EventCode)));
+                    Press(VisiblePreset("Reset"));
+                    await Until(() => ((CheckBox)window.FindName("KeyEvents")).IsChecked == true && query.IsEnabled &&
+                        grid.Items.OfType<SoftwareLogEntry>().Any(entry => entry.Text.Contains("PR19-LEVEL-ERROR", StringComparison.Ordinal)));
+                    Check(keyword.Text.Length == 0 && levels.SelectedIndex == 0 &&
+                        Equals(((ComboBoxItem)((ComboBox)window.FindName("TimeRange")).SelectedItem).Tag, "hour"),
+                        "reset restores the standard recent key events");
+                    PresentationPreferences.SaveLanguage(installation.Location.ApplicationId, "zh-CN");
+                    await Until(() => UiText.Language == "zh-CN");
                 }
                 Capture("operations-logs");
-                tabs.SelectedIndex = 3;
+                tabs.SelectedItem = tabs.Items.OfType<TabItem>().Single(tab => Equals(tab.Tag, "parameters"));
                 await Until(() => Visuals(window).OfType<OperationsWorkspaceControl>().Any());
                 Capture("operations-parameters-locked");
                 Check(Equals(AuthorizeButton().Content, UiText.Get("Ops.VerifyPassword")), "unauthorized action has the full password label");
@@ -335,7 +373,7 @@ internal static partial class Program
                 Check(!editor.NavigateToParameter("ThemeId") && !Visuals(window).OfType<ComboBox>().Any(choice =>
                     AutomationProperties.GetAutomationId(choice) == "StationSettings.Theme"), "technical editor does not expose the per-user theme selector");
                 Check(!model.Snapshot!.Paused && (loseOwner ? model.Snapshot.Positions!.Single(p => p.Id == "right").Admit : model.Snapshot.Positions!.All(p => p.Admit)), "native login and professional page leave legitimate admission open; existing parcel ownership is retained");
-                tabs.SelectedIndex = 2;
+                tabs.SelectedItem = tabs.Items.OfType<TabItem>().Single(tab => Equals(tab.Tag, "debug"));
                 await Until(() => Visuals(window).OfType<Button>().Any(button =>
                     AutomationProperties.GetAutomationId(button) == "Operations.DeviceView" && button.IsVisible));
                 Press(FindButton("Operations.DeviceView"));
@@ -443,7 +481,7 @@ internal static partial class Program
                 await Until(() => model.Snapshot is { Paused: false, Positions: { } positions } &&
                     (smoke ? positions.Single(p => p.Id == "right").Admit : positions.All(p => p.Admit)) &&
                     FindButton("Operations.EnterDebug").IsEnabled);
-                tabs.SelectedIndex = 4;
+                tabs.SelectedItem = tabs.Items.OfType<TabItem>().Single(tab => Equals(tab.Tag, "maintenance"));
                 await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
                 Capture("operations-maintenance");
                 var banner = Visuals(window).OfType<Border>().Single(item =>
@@ -509,10 +547,28 @@ internal static partial class Program
                         throw new InvalidOperationException("Original-request evidence did not open: " + model.Message +
                             " / " + string.Join(", ", window.OwnedWindows.OfType<Window>().Where(child => child.IsVisible).Select(child => child.Title)), error);
                     }
-                    Check(Visuals(recovery!).OfType<TextBox>().Single().MaxLength == 2048 && Visuals(recovery!).OfType<TextBlock>()
-                        .Any(text => text.Text == UiText.Get("Ops.LaneStillDisabling")),
-                        "exception button opens original-request evidence and explains the real lane stop prerequisite");
+                    var disable = Visuals(recovery!).OfType<Button>().Single(button =>
+                        AutomationProperties.GetAutomationId(button) == "Ops.DisableLaneForReview");
+                    var record = Visuals(recovery!).OfType<Button>().Single(button => Equals(button.Content, UiText.Get("Ops.RecordRemoteReview")));
+                    Check(Visuals(recovery!).OfType<TextBox>().Single().MaxLength == 2048 && disable.IsVisible && disable.IsEnabled && !record.IsEnabled &&
+                        Visuals(recovery!).OfType<TextBlock>().Any(text => text.Text == UiText.Get("Ops.DisableLaneReviewHelp")),
+                        "exception review explains the lane stop prerequisite and blocks evidence submission until then");
+                    Press(disable);
+                    await Until(() => record.IsEnabled && !disable.IsVisible && model.Snapshot?.Positions?.Single(position =>
+                        position.Id == "right").SupplyControl?.Mode == StationPositionMode.Disabled);
+                    Check(model.Snapshot is { Paused: false, Positions: { } maintained } &&
+                        maintained.Single(position => position.Id == "left").SupplyControl?.Mode == StationPositionMode.Enabled &&
+                        maintained.Single(position => position.Id == "right").Arrival?.TargetOperation is not null,
+                        "authorized remote stop changes only the target lane and retains its original dispatch fence");
                     recovery!.Close();
+
+                    tabs.SelectedItem = tabs.Items.OfType<TabItem>().Single(tab => Equals(tab.Tag, "rounds"));
+                    await Until(() => Visuals(window).OfType<ParcelRoundHistoryControl>().Any(control => control.IsVisible));
+                    Press(FindButton("PositionHistory.QueryRounds"));
+                    await Until(() => Visuals(window).OfType<DataGrid>().Any(table =>
+                        AutomationProperties.GetAutomationId(table) == "PositionHistory.RoundRows" && table.IsVisible && table.Items.Count > 0));
+                    Check(!(await model.Application.SnapshotAsync()).Paused, "authorized parcel rounds open across IPC without a supply pause");
+                    Capture("pr19-ops-rounds-zh");
                 }
                 tabs.SelectedIndex = 1;
                 SelectLogMode(onlineLogMode);

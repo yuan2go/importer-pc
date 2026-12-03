@@ -112,9 +112,8 @@ static partial class Program
         await using var owner = new NativeWindowOwner(window);
         window.Show();
         await NativeClientSize.Set(window, (FrameworkElement)window.Content, 1366, 768);
-        var page = Visuals<ToteSupplyStationWindow>(window).Single();
-        var notice = ById<TextBlock>(page, "Workstation.RcsInUseNotice");
-        var status = ById<Button>(page, "Workstation.RcsStatus");
+        var notice = ById<TextBlock>(window, "Workstation.RcsInUseNotice");
+        var status = ById<Button>(window, "Workstation.RcsStatus");
         var resources = System.Windows.Application.Current.Resources;
         var language = new WorkstationLocalizationManager();
         var previousLanguage = UiText.Language;
@@ -126,6 +125,9 @@ static partial class Program
                 await AwaitUi(() => UiText.Language == locale && window.ViewModel.Fresh && notice.IsVisible &&
                     notice.Text == UiText.Get("Work.RcsInUse") && Equals(status.ToolTip, notice.Text));
                 await Capture(window, 1366, 768, evidence, "pr9-workstation-rcs-in-use-" + suffix, lines);
+                var statusViewport = (ScrollViewer)window.FindName("StatusDiagnostics");
+                if (notice.TranslatePoint(new Point(0, notice.ActualHeight), statusViewport).Y > statusViewport.ActualHeight + 1)
+                    throw new InvalidOperationException("The full lease-conflict guidance must fit in the common status bar.");
             }
             held.Dispose();
             await AwaitUi(() => window.ViewModel.RcsState == SupplyStationViewModel.RcsConnectionState.Online && !notice.IsVisible);

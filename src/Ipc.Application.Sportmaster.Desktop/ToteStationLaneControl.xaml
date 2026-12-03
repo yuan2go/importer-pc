@@ -88,10 +88,6 @@
          <TextBlock AutomationProperties.AutomationId="Tote.QuantityText" x:Name="QuantityText"/>
         </StackPanel>
        </Grid>
-       <WrapPanel Margin="0,2,0,0">
-        <ContentControl x:Name="ScanPicture" Margin="0,0,6,0"/>
-        <ContentControl x:Name="ScanDetails"/>
-       </WrapPanel>
       </StackPanel>
      </Border>
      <Border x:Name="UnpackCard" Background="{DynamicResource WarningBackground}" BorderBrush="{DynamicResource WarningBorder}" BorderThickness="1"
@@ -109,6 +105,10 @@
        </Button>
       </StackPanel>
      </Border>
+     <WrapPanel Margin="10,0,8,5">
+      <ContentControl x:Name="ScanPicture" Margin="0,0,6,0"/>
+      <ContentControl x:Name="ScanDetails"/>
+     </WrapPanel>
      <Border x:Name="TaskCard" Style="{StaticResource ToteCard}">
       <StackPanel>
        <TextBlock Text="{DynamicResource Tote.Task}" Style="{StaticResource ToteHeading}"/>

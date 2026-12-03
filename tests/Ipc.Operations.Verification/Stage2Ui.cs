@@ -336,7 +336,19 @@ internal static partial class Program
                     AutomationProperties.GetAutomationId(choice) == "StationSettings.Theme"), "technical editor does not expose the per-user theme selector");
                 Check(!model.Snapshot!.Paused && (loseOwner ? model.Snapshot.Positions!.Single(p => p.Id == "right").Admit : model.Snapshot.Positions!.All(p => p.Admit)), "native login and professional page leave legitimate admission open; existing parcel ownership is retained");
                 tabs.SelectedIndex = 2;
-                await Until(() => Visuals(window).OfType<Button>().Any(b => AutomationProperties.GetAutomationId(b) == "Operations.EnterDebug" && b.IsEnabled));
+                await Until(() => Visuals(window).OfType<Button>().Any(button =>
+                    AutomationProperties.GetAutomationId(button) == "Operations.DeviceView" && button.IsVisible));
+                Press(FindButton("Operations.DeviceView"));
+                await Until(() => Visuals(window).OfType<UserControl>().Any(c => c.IsVisible && c.GetType().Name == "StationDebugControl"));
+                Check(!(await model.Application.SnapshotAsync()).Paused && !FindButton("Operations.EnterDebug").IsVisible,
+                    "opening the camera segment leaves production running");
+                Press(FindButton("Operations.DebugRecords"));
+                await Until(() => System.Windows.Controls.Primitives.Selector.GetIsSelected(FindButton("Operations.DebugRecords")));
+                Check(!(await model.Application.SnapshotAsync()).Paused, "opening debug records leaves production running");
+                Press(FindButton("Operations.DebugScan"));
+                await Until(() => FindButton("Operations.EnterDebug") is { IsEnabled: true, IsVisible: true });
+                Check(!(await model.Application.SnapshotAsync()).Paused, "selecting scanning only offers the explicit station-wide pause entry");
+                Capture("pr18-operations-debug-segments-zh");
                 var confirm = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(100) };
                 confirm.Tick += (_, _) =>
                 {
@@ -479,6 +491,11 @@ internal static partial class Program
                     Check(recover.IsVisible && recover.IsEnabled && !FindButton("Operations.Maintenance.RecoverLeft").IsVisible &&
                         !Visuals(window).OfType<FrameworkElement>().Any(item => item.IsVisible && AutomationProperties.GetAutomationId(item) == "Operations.Maintenance.ConfirmRestore"),
                         "one real Unknown target displays only its own direct recovery action");
+                    Check(Visuals(window).OfType<TextBlock>().Single(text => AutomationProperties.GetAutomationId(text) ==
+                        "Operations.Maintenance.PendingRight").Text == UiText.Format("Ops.DebugPendingItems", 1) &&
+                        Visuals(window).OfType<TextBlock>().Single(text => AutomationProperties.GetAutomationId(text) ==
+                        "Operations.Maintenance.StateRight").Text == UiText.Get("Ops.ReviewLaneRunning"),
+                        "the active exception displays one pending item and the actual lane stop prerequisite");
                     Capture("pr11-ops-maintenance-exception-banner-zh");
                     Press(recover);
                     Window? recovery = null;

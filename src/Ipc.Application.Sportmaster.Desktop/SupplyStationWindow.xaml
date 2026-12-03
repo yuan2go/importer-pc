@@ -151,7 +151,11 @@
          </TextBlock>
          <Border DockPanel.Dock="Left" Visibility="{Binding StationAlertVisibility}" Height="18" Width="1" Background="{DynamicResource Line}" Margin="0,0,12,0"/>
          <StackPanel VerticalAlignment="Center">
-          <TextBlock AutomationProperties.AutomationId="Workstation.ActiveBlockingReasons" x:Name="ActiveBlockingReasons" Text="{Binding OperatorNotice}" ToolTip="{Binding OperatorNotice}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" FontSize="{x:Static type:UiTypography.Label}" Foreground="{DynamicResource Muted}" AutomationProperties.Name="{DynamicResource Work.StatusDescription}"/>
+          <TextBlock AutomationProperties.AutomationId="Workstation.ActiveBlockingReasons" x:Name="ActiveBlockingReasons" Text="{Binding OperatorNotice}" ToolTip="{Binding OperatorNotice}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" FontSize="{x:Static type:UiTypography.Label}" Foreground="{DynamicResource Muted}" AutomationProperties.Name="{DynamicResource Work.StatusDescription}">
+           <TextBlock.Style><Style TargetType="TextBlock"><Style.Triggers>
+            <DataTrigger Binding="{Binding RcsEndpointInUseVisibility}" Value="Visible"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+           </Style.Triggers></Style></TextBlock.Style>
+          </TextBlock>
           <TextBlock AutomationProperties.AutomationId="Workstation.RcsInUseNotice" Text="{Binding RcsStatusHelp}" ToolTip="{Binding RcsStatusHelp}"
                      Visibility="{Binding RcsEndpointInUseVisibility}" TextWrapping="Wrap" FontSize="{x:Static type:UiTypography.Label}" Foreground="{DynamicResource OperatorDanger}"/>
          </StackPanel>

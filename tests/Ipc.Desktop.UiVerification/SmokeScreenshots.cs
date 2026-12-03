@@ -102,6 +102,14 @@ static partial class Program
                 "pr15-ops-storage-ru", "pr15-offline-maintenance-zh", "pr15-offline-maintenance-ru" })
                 archive.CreateEntryFromFile(Path.Combine(evidence, name + ".png"), name + ".png", CompressionLevel.Optimal);
 
+        using (var archive = ZipFile.Open(Path.Combine(evidence, "PR18-ux-125dpi.zip"), ZipArchiveMode.Create))
+            foreach (var name in new[]
+            {
+                "pr18-tote-locked-zh", "pr18-tote-locked-ru", "pr18-tote-unpack-zh",
+                "pr18-station-settings-operations-zh", "pr18-history-filters-zh", "pr18-operations-debug-segments-zh"
+            })
+                archive.CreateEntryFromFile(Path.Combine(evidence, name + ".png"), name + ".png", CompressionLevel.Optimal);
+
         if (File.Exists(Path.Combine(evidence, "pr7a-installer-step1-ru.png")))
         {
             using var archive = ZipFile.Open(Path.Combine(evidence, "PR7A-commercial-ui-125dpi.zip"), ZipArchiveMode.Create);
@@ -312,6 +320,13 @@ static partial class Program
             Press(Visuals<Button>(window).Single(b => AutomationProperties.GetAutomationId(b) == "History.Query"));
             await AwaitUi(() => !model.Busy && model.CanExportHistory);
             await Capture(window, 1536, 816, evidence, "records-jobs", lines);
+            var today = ById<Button>(window, "History.Today");
+            var advanced = ById<Expander>(window, "History.AdvancedFilters");
+            if (!Selector.GetIsSelected(today) || !today.IsVisible || !advanced.IsVisible || advanced.IsExpanded ||
+                !ById<Button>(window, "History.Query").IsVisible)
+                throw new InvalidOperationException("The basic filters and actions must be visible above the collapsed advanced filters.");
+            await Capture(window, 1366, 768, evidence, "pr18-history-filters-zh", lines);
+            lines.Add("PASS PR18 primary record filters and time presets stay visible before opening advanced filters");
             var roundTab = Visuals<TabItem>(window).Single(t => AutomationProperties.GetAutomationId(t) == "PositionHistory.ParcelRounds");
             roundTab.IsSelected = true;
             await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
@@ -326,6 +341,8 @@ static partial class Program
             var station = window.OwnedWindows.OfType<StationSettingsWindow>().Single(w => w.IsVisible);
             await using var stationOwner = new NativeWindowOwner(station);
             await Capture(station, 1220, 800, evidence, "settings-readonly", lines);
+            var operationsEntry = ById<Button>(station, "StationSettings.OpenOperations");
+            if (operationsEntry.IsVisible) throw new InvalidOperationException("Read-only settings must hide the standalone operations action.");
             var volume = ById<Slider>(station, "StationSettings.CueVolume");
             if (!volume.IsVisible || !volume.IsEnabled || volume.Value != 80)
                 throw new InvalidOperationException("The read-only station settings must offer the default 80% cue volume.");
@@ -343,6 +360,10 @@ static partial class Program
             await AwaitUi(() => !login!.IsVisible && ((ContentControl)station.FindName("EditorHost")).IsVisible && model.HasLoadedConfiguration);
             if ((await fixture.App.SnapshotAsync()).Paused)
                 throw new InvalidOperationException("Modeless station settings paused the workstation.");
+            if (!operationsEntry.IsVisible || !operationsEntry.IsEnabled)
+                throw new InvalidOperationException("Authorized settings with the matching local executable must offer the standalone operations action.");
+            await Capture(station, 1220, 800, evidence, "pr18-station-settings-operations-zh", lines);
+            lines.Add("PASS PR18 only the authorized settings view offers the same-installation operations launch");
             var policy = model.StructuredPolicy!;
             var savedStationCode = policy.StationCode;
             policy.StationCode = "SYNTH-EDIT-DRAFT";

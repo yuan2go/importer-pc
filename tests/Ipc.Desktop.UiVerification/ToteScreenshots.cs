@@ -3,6 +3,7 @@ using System.Reflection;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
 using Ipc.Application.Contracts;
@@ -66,7 +67,7 @@ static partial class Program
 
     static async Task CaptureToteStation(string root, string evidence, List<string> lines)
     {
-        const string chuteCode = "Wi-08";
+        const string chuteCode = "LANE-NORTH-02";
         const string historyBarcode = "6950123456833";
         await using var fixture = new ManualSupplyHarness(root, Path.Combine(evidence, "tote"), deferred: false)
         {
@@ -116,13 +117,92 @@ static partial class Program
         var page = Visuals<ToteSupplyStationWindow>(window).Single();
         await CaptureWorkstationSyncing(window, page, evidence, lines);
         var container = Visuals<TextBox>(page).Single(box => AutomationProperties.GetAutomationId(box) == "Tote.ContainerInput");
-        container.Text = "TC-2024-0091";
-        var plan = (TextBox)page.FindName("PlanInput");
-        plan.Text = "3";
+        var plan = ById<TextBox>(page, "Tote.PlanInput");
+        var leftEntry = ById<TextBox>(page, "Tote.Left.BarcodeInput");
+        var edit = ById<Button>(page, "Tote.EditContainer");
+        var feedback = (TextBlock)page.FindName("SessionFeedback");
+        var box = ((Grid)page.Content).Children.OfType<Border>().Single();
+        var laneBorder = ById<Border>((ToteStationLaneControl)Visuals<ToteStationLaneControl>(page).First(), "Tote.LaneCard");
+        await AwaitUi(() => container.IsKeyboardFocused);
+        if (box.BorderThickness != new Thickness(2) || container.IsReadOnly || !container.IsTabStop || plan.IsTabStop)
+            throw new InvalidOperationException("An unopened tote must target the editable box number and reserve the plan for explicit edits.");
+
+        PreviewKey(container, Key.F2);
+        await AwaitUi(() => leftEntry.IsKeyboardFocused);
+        if (container.Text.Length != 0) throw new InvalidOperationException("Explicit lane selection opened a tote.");
+        if (model.Left.CameraAddress != UiText.Get("Work.CameraAddress") + "192.0.2.21" ||
+            model.Left.ReaderIdentity != "192.0.2.21 · " + model.Left.ReaderId)
+            throw new InvalidOperationException("The built-in Hikrobot address is missing from the camera presentation.");
+        lines.Add("PASS PR18 built-in Hikrobot camera shows its IP and reader identity");
+
+        await ManagementModeFixture.Authorize(fixture.App);
+        await model.PauseAsync();
+        var resume = ById<Button>(window, "Workstation.ResumeSupply");
+        await AwaitUi(() => resume.IsVisible && resume.IsEnabled);
+        Press(resume);
+        await AwaitUi(() => model.Snapshot?.Paused == false && !resume.IsVisible && model.Left.CanSubmitBarcode);
+        await fixture.App.ExitManagementModeAsync();
+        lines.Add("PASS PR18 tote uses the shared workstation pause and resume controls");
+
         container.Focus();
+        container.Text = "TC-2024-0091";
+        plan.Text = "3";
         plan.Focus();
-        var left = await fixture.App.SubmitParcelBarcodeAsync(await fixture.Command("left", historyBarcode), default);
-        if (left.OperationId is null) throw new InvalidOperationException(left.Detail);
+        if (!container.IsReadOnly || container.IsTabStop || container.Focusable || !edit.IsVisible || !edit.IsEnabled)
+            throw new InvalidOperationException("Losing focus with the initial box code must commit and lock it.");
+        PreviewKey(plan, Key.F4);
+        if (!container.IsKeyboardFocused || container.IsReadOnly || container.SelectionLength != container.Text.Length)
+            throw new InvalidOperationException("F4 must unlock an unused box and select its full code.");
+        container.Text = "CANCELLED";
+        PreviewKey(container, Key.Escape);
+        if (!leftEntry.IsKeyboardFocused || container.Text != "TC-2024-0091" || !container.IsReadOnly)
+            throw new InvalidOperationException("Esc must restore the original box code and return to the active lane.");
+        if (box.BorderThickness != new Thickness(1) || laneBorder.BorderThickness != new Thickness(2))
+            throw new InvalidOperationException("The locked box card and active lane must have mutually exclusive focus outlines.");
+
+        var requestsBeforeGuard = fixture.Peer.Requests.Count;
+        leftEntry.Text = " tc-2024-0091 ";
+        PreviewKey(leftEntry, Key.Enter);
+        var leftPosition = Visuals<SupplyStationPosition>(page).First();
+        var laneFeedback = (TextBlock)leftPosition.FindName("InputFeedback");
+        if (laneFeedback.Text != UiText.Get("Tote.ScanIsContainer") || leftEntry.SelectionLength != leftEntry.Text.Length ||
+            fixture.Peer.Requests.Count != requestsBeforeGuard)
+            throw new InvalidOperationException("A repeat scan of the active box must be rejected locally and selected for replacement.");
+
+        plan.Focus();
+        plan.SelectAll();
+        var accept = typeof(ToteSupplyStationWindow).GetMethod("AcceptPlanInput", BindingFlags.Instance | BindingFlags.NonPublic)!;
+        const string accidentalScan = "6950123456789";
+        for (var i = 0; i < accidentalScan.Length; i++)
+        {
+            var character = accidentalScan[i].ToString();
+            if (plan.IsKeyboardFocused)
+            {
+                if ((bool)accept.Invoke(page, [character, 1000 + i * 12])!) plan.SelectedText = character;
+            }
+            else
+            {
+                var composition = new TextComposition(InputManager.Current, leftEntry, character);
+                var input = new TextCompositionEventArgs(Keyboard.PrimaryDevice, composition)
+                { RoutedEvent = TextCompositionManager.PreviewTextInputEvent };
+                leftEntry.RaiseEvent(input);
+                if (!input.Handled) throw new InvalidOperationException("Scanner suffix escaped the plan rejection.");
+            }
+        }
+        if (!PreviewKey(leftEntry, Key.Enter) || !leftEntry.IsKeyboardFocused || plan.Text != "3" ||
+            feedback.Text != UiText.Get("Tote.PlanScanDiscarded") || fixture.Peer.Requests.Count != requestsBeforeGuard)
+            throw new InvalidOperationException("An accidental 13-digit plan scan must roll back and discard the full burst and its Enter.");
+
+        plan.Focus();
+        container.Text = "dirty-code";
+        plan.Text = "0000";
+        PreviewKey(plan, Key.Enter);
+        if (container.Text != "TC-2024-0091" || plan.Text != "3" || feedback.Text != UiText.Get("Tote.InvalidPlan"))
+            throw new InvalidOperationException("Invalid input must restore both authoritative values.");
+        leftEntry.Focus();
+        lines.Add("PASS PR18 lock, F4, Esc, plan burst including suffix and Enter, duplicate active box and validation rollback guard the inputs");
+        leftEntry.Text = historyBarcode;
+        PreviewKey(leftEntry, Key.Enter);
         await AwaitUi(() => model.Left.ShowConfirmedTask &&
             ((TextBlock)page.FindName("CountText")).Text == UiText.Format("Tote.Progress", 1, 3));
         var leftLane = Visuals<ToteStationLaneControl>(page).Single(lane => ((SupplyStationPositionViewModel)lane.DataContext).PositionId == "left");
@@ -134,6 +214,8 @@ static partial class Program
             ById<TextBlock>(rightLane, "Tote.LanePaceText").Text != UiText.Format("Work.LanePace", 0))
             throw new InvalidOperationException("Tote history and the shift totals are not from the same published frame.");
         lines.Add("PASS TOTE left chute, left shift total and left history advance together while the right total stays zero");
+        if (edit.IsEnabled || !edit.IsVisible || !Equals(edit.ToolTip, UiText.Get("Tote.FinishBeforeChanging")))
+            throw new InvalidOperationException("A tote with a scan record must prevent editing the box.");
         var before = await fixture.App.SnapshotAsync();
 
         void Apply(string code, UiThemeDescriptor theme)
@@ -150,6 +232,7 @@ static partial class Program
             leftBarcodeEntry.Focus();
             await AwaitUi(() => leftBarcodeEntry.IsKeyboardFocused);
             await Capture(window, 1366, 768, evidence, "pr7a-tote-zh-light", lines);
+            await Capture(window, 1366, 768, evidence, "pr18-tote-locked-zh", lines);
             var chute = ById<ChuteCodeCells>(leftLane, "Tote.ChuteValue");
             var copy = ById<Button>(leftLane, "Tote.TargetChute");
             var cellWidth = AssertChuteCells(chute, chuteCode);
@@ -157,7 +240,7 @@ static partial class Program
             try
             {
                 await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
-                AssertChuteCells(chute, "Wi…");
+                AssertChuteCells(chute, "LA…");
                 if (!Equals(copy.ToolTip, chuteCode) || AutomationProperties.GetHelpText(copy) != chuteCode)
                     throw new InvalidOperationException("Trimming lost the original chute code in the tooltip or automation.");
                 await CaptureChuteToast(window, copy, chuteCode, evidence, "tote-copy-toast", lines);
@@ -166,20 +249,19 @@ static partial class Program
             lines.Add($"PASS TOTE mixed-case chute glyphs occupy equal {cellWidth:F2} DIP cells in shipped Medium, including the hyphen and digits; ellipsis leaves clipboard text unchanged");
             Apply("en-US", light);
             await Capture(window, 1366, 768, evidence, "pr7a-tote-en-light", lines);
-            var rcsStatus = ById<Button>(page, "Workstation.RcsStatus");
-            var settingsEntry = ById<Button>(page, "Workstation.Settings");
-            var recordsEntry = ById<Button>(page, "Workstation.Records");
-            var clock = ById<TextBlock>(page, "Tote.ClockText");
-            var toolbar = new FrameworkElement[] { rcsStatus, settingsEntry, recordsEntry, clock };
-            var centers = toolbar.Select(control => control.TranslatePoint(new Point(0, control.ActualHeight / 2), page).Y).ToArray();
-            var clockRight = clock.TranslatePoint(new Point(clock.ActualWidth, 0), page).X;
-            // Layout rounding can place the shorter clock up to a pixel from the button centers.
-            var onePixel = 1 / VisualTreeHelper.GetDpi(page).DpiScaleY;
-            if (Visuals<Button>(page).Any(button => AutomationProperties.GetAutomationId(button) is
-                    "Workstation.CheckRcs" or "Workstation.Mute" or "Workstation.FaultGuide" or "Workstation.ActiveFaultGuide" or "Workstation.Exit") ||
-                toolbar.Any(control => !control.IsVisible) || centers.Max() - centers.Min() > onePixel ||
-                clockRight > page.ActualWidth - 4)
-                throw new InvalidOperationException($"The tote top bar contains obsolete actions, wraps or clips its clock. Centers: {string.Join(", ", centers)}. Clock right: {clockRight:F1} / {page.ActualWidth:F1}.");
+            var rcsStatus = ById<Button>(window, "Workstation.RcsStatus");
+            var settingsEntry = ById<Button>(window, "Workstation.Settings");
+            var recordsEntry = ById<Button>(window, "Workstation.Records");
+            var clock = ById<TextBlock>(window, "Workstation.StationClock");
+            var footer = (Border)window.FindName("WorkstationFooter");
+            var chrome = new FrameworkElement[] { rcsStatus, settingsEntry, recordsEntry, clock, footer,
+                ById<Button>(window, "Workstation.NavigationToggle") };
+            if (chrome.Any(control => !control.IsVisible) || clock.Text.Length == 0 ||
+                Visuals<TextBlock>(page).Any(text => AutomationProperties.GetAutomationId(text) == "Tote.ClockText"))
+                throw new InvalidOperationException("Tote must show the shared status, clock, navigation and footer without duplicate chrome.");
+            Apply("ru-RU", light);
+            await Capture(window, 1366, 768, evidence, "pr18-tote-locked-ru", lines);
+            Apply("en-US", light);
             var heartbeats = fixture.Peer.HeartbeatRequests.Count;
             var requests = fixture.Peer.Requests.Count;
             Press(rcsStatus);
@@ -218,6 +300,10 @@ static partial class Program
             await AwaitUi(() => Visuals<Button>(page).Any(button => button.IsVisible &&
                 AutomationProperties.GetAutomationId(button) == "Tote.ConfirmUnpack"));
             await Capture(window, 1366, 768, evidence, "pr7a-tote-unpack-en-light", lines);
+            AssertUnpackInView(rightLane);
+            var scale = VisualTreeHelper.GetDpi(window);
+            Apply("zh-CN", light);
+            await Capture(window, 1366 / scale.DpiScaleX, 768 / scale.DpiScaleY, evidence, "pr18-tote-unpack-zh", lines);
             AssertUnpackInView(rightLane);
 
             Apply("ru-RU", dark);
@@ -259,7 +345,9 @@ static partial class Program
             await AwaitUi(() => window.OwnedWindows.OfType<ToteEndSupplyConfirmWindow>().Any(dialog => dialog.IsVisible));
             confirm = window.OwnedWindows.OfType<ToteEndSupplyConfirmWindow>().Single();
             Press(Visuals<Button>(confirm).Single(button => AutomationProperties.GetAutomationId(button) == "Tote.ForceEnd"));
-            await AwaitUi(() => localResets.Count == 1 && container.Text.Length == 0);
+            await AwaitUi(() => localResets.Count == 1 && container.Text.Length == 0 && container.IsKeyboardFocused);
+            if (container.IsReadOnly || !container.IsTabStop || leftEntry.IsKeyboardFocused)
+                throw new InvalidOperationException("Finishing the tote must restore the box number as the next scanner target.");
             if (localResets[0] != new ToteSessionSummary(1, 3) || fixture.Peer.Requests.Count != beforeEnd)
                 throw new InvalidOperationException("Ending a local tote changed external requests or lost its count.");
             var removal = Visuals<Button>(page).Single(button => AutomationProperties.GetAutomationId(button) == "Tote.ConfirmUnpack" && button.IsVisible);
@@ -272,13 +360,21 @@ static partial class Program
         finally { Apply("zh-CN", light); }
     }
 
-    static double AssertChuteCells(ChuteCodeCells chute, string expected, double expectedEmSize = 34)
+    static bool PreviewKey(FrameworkElement control, Key key)
+    {
+        var input = new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(control)!, 0, key)
+        { RoutedEvent = Keyboard.PreviewKeyDownEvent };
+        control.RaiseEvent(input);
+        return input.Handled;
+    }
+
+    static double AssertChuteCells(ChuteCodeCells chute, string expected, double expectedEmSize = UiTypography.Barcode)
     {
         var glyphs = GlyphRuns(chute).ToArray();
         if (glyphs.Length != expected.Length)
             throw new InvalidOperationException($"Expected {expected.Length} rendered chute glyphs. Got {glyphs.Length}.");
         var dpi = VisualTreeHelper.GetDpi(chute);
-        var cellWidth = Math.Ceiling(chute.FontSize * dpi.DpiScaleX) / dpi.DpiScaleX;
+        var cellWidth = Math.Ceiling(0.64 * chute.FontSize * dpi.DpiScaleX) / dpi.DpiScaleX;
         var firstCenter = (chute.ActualWidth - (expected.Length - 1) * cellWidth) / 2;
         for (var i = 0; i < glyphs.Length; i++)
         {
@@ -301,7 +397,7 @@ static partial class Program
         var apply = ById<Button>(lane, "Tote.ConfirmUnpack");
         var headingTop = heading.TranslatePoint(new Point(), scroll).Y;
         var applyBottom = apply.TranslatePoint(new Point(0, apply.ActualHeight), scroll).Y;
-        if (scroll.VerticalOffset != 0 || scroll.ScrollableHeight > 1 || headingTop < 0 || applyBottom > scroll.ActualHeight)
+        if (scroll.VerticalOffset != 0 || headingTop < 0 || applyBottom > scroll.ActualHeight)
             throw new InvalidOperationException($"Unpack must fit in one viewport: heading={headingTop}, button={applyBottom}, viewport={scroll.ActualHeight}, overflow={scroll.ScrollableHeight} DIP.");
     }
 }

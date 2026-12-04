@@ -304,6 +304,9 @@ public sealed partial class ParameterSettingsControl : UserControl
             "no-dest-to-exp" => "Param.MissingChute",
             "request-timeout-ms" => "Param.RequestTimeout",
             "heartbeat-interval-ms" => "Param.Heartbeat",
+            "motion.still-ms" => "Param.Still",
+            "presence.empty-ms" => "Param.EmptyTrayRemoval",
+            "image.maximum-payload-bytes" => "Param.FramePayloadLimit",
             _ => null
         };
         void SetCaption(bool required)

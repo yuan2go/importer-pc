@@ -1647,7 +1647,7 @@ Startup configuration · {3}</sys:String>
   <sys:String x:Key="Param.ConnectionSaveHint" xml:space="preserve">Enter and save the connection settings.</sys:String>
   <sys:String x:Key="Param.ConnectionPendingHint" xml:space="preserve">Other saved changes are pending.</sys:String>
   <sys:String x:Key="Param.CameraCodeHint" xml:space="preserve">Leave blank to disable this position.</sys:String>
-  <sys:String x:Key="Param.HeartbeatHint" xml:space="preserve">Default 1000 ms.</sys:String>
+  <sys:String x:Key="Param.HeartbeatHint" xml:space="preserve">Default 500 ms.</sys:String>
   <sys:String x:Key="Param.RequestTimeoutHint" xml:space="preserve">One limit for connecting, sending and receiving.</sys:String>
   <sys:String x:Key="Param.StillHint" xml:space="preserve">Use 0 to scan every frame.</sys:String>
   <sys:String x:Key="Param.ReadSerialAgain" xml:space="preserve">Read again</sys:String>
@@ -1667,6 +1667,8 @@ Startup configuration · {3}</sys:String>
   <sys:String x:Key="Param.DriverQueue" xml:space="preserve">Driver queue capacity</sys:String>
   <sys:String x:Key="Param.DriverQueueBytes" xml:space="preserve">Driver queue memory limit</sys:String>
   <sys:String x:Key="Param.Still" xml:space="preserve">Scan after settling</sys:String>
+  <sys:String x:Key="Param.EmptyTrayRemoval" xml:space="preserve">Empty tray confirmation time</sys:String>
+  <sys:String x:Key="Param.FramePayloadLimit" xml:space="preserve">Maximum frame payload in bytes</sys:String>
   <sys:String x:Key="Param.Quantity" xml:space="preserve">Requested quantity</sys:String>
   <sys:String x:Key="Param.ChuteMode" xml:space="preserve">Chute assignment</sys:String>
   <sys:String x:Key="Param.ChuteCode" xml:space="preserve">Chute code</sys:String>

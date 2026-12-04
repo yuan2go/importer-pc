@@ -1647,7 +1647,7 @@
   <sys:String x:Key="Param.ConnectionSaveHint" xml:space="preserve">Введите и сохраните настройки подключения.</sys:String>
   <sys:String x:Key="Param.ConnectionPendingHint" xml:space="preserve">Другие сохранённые изменения ожидают применения.</sys:String>
   <sys:String x:Key="Param.CameraCodeHint" xml:space="preserve">Оставьте пустым, чтобы отключить пост.</sys:String>
-  <sys:String x:Key="Param.HeartbeatHint" xml:space="preserve">По умолчанию 1000 мс.</sys:String>
+  <sys:String x:Key="Param.HeartbeatHint" xml:space="preserve">По умолчанию 500 мс.</sys:String>
   <sys:String x:Key="Param.RequestTimeoutHint" xml:space="preserve">Общий лимит подключения, отправки и ответа.</sys:String>
   <sys:String x:Key="Param.StillHint" xml:space="preserve">0 — распознавать каждый кадр.</sys:String>
   <sys:String x:Key="Param.ReadSerialAgain" xml:space="preserve">Считать заново</sys:String>
@@ -1667,6 +1667,8 @@
   <sys:String x:Key="Param.DriverQueue" xml:space="preserve">Ёмкость очереди драйвера</sys:String>
   <sys:String x:Key="Param.DriverQueueBytes" xml:space="preserve">Лимит памяти очереди драйвера</sys:String>
   <sys:String x:Key="Param.Still" xml:space="preserve">Распознавать после остановки</sys:String>
+  <sys:String x:Key="Param.EmptyTrayRemoval" xml:space="preserve">Время подтверждения пустого лотка</sys:String>
+  <sys:String x:Key="Param.FramePayloadLimit" xml:space="preserve">Максимальный размер кадра в байтах</sys:String>
   <sys:String x:Key="Param.Quantity" xml:space="preserve">Количество в запросе</sys:String>
   <sys:String x:Key="Param.ChuteMode" xml:space="preserve">Назначение ячейки</sys:String>
   <sys:String x:Key="Param.ChuteCode" xml:space="preserve">Код ячейки</sys:String>

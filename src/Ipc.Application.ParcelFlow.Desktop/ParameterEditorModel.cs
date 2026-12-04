@@ -19,6 +19,7 @@ public sealed class ParameterEditorModel(ConfigurationPolicyDraft policy, string
     public bool HasValidStationCode => Policy.StationCode.Length <= 256 && !Policy.StationCode.Any(char.IsControl) && !string.IsNullOrWhiteSpace(Policy.StationCode);
     public ParcelConfigurationLocations? Locations { get; } = locations;
     internal Func<ParcelConfiguration>? BuildStartupCandidate { get; init; }
+    internal bool EditsStationAdvanced { get; init; }
 
     internal void ApplyStationTemplate(ParcelConfiguration current, StationTemplate template, SmParameterAudience audience)
     {
@@ -261,13 +262,24 @@ public sealed class ParameterEditorModel(ConfigurationPolicyDraft policy, string
                     Issue(fieldCategory, draft.InstanceId + "/" + key, error.Message);
                 }
             }
-            if (draft.ConfigureLater) continue;
-            foreach (var error in ExtensionSchema.Validate(draft.Provider.Parameters, values))
+            var schema = draft.Provider.Parameters;
+            if (draft.ConfigureLater)
+            {
+                if (!EditsStationAdvanced) continue;
+                var advanced = isRcs ? SmParameterOwnership.StationRcsAdvancedKeys :
+                    draft.IsSimpleCamera ? SmParameterOwnership.StationCameraAdvancedKeys : null;
+                if (advanced is null) continue;
+                // A deferred endpoint can omit its connection details, but the station still edits these values.
+                schema = schema.Where(field => advanced.Contains(field.Key)).ToArray();
+                values = values.Where(value => advanced.Contains(value.Key)).ToDictionary();
+            }
+            foreach (var error in ExtensionSchema.Validate(schema, values))
             {
                 var key = error.Split(':')[0];
                 if (isRcs && key is RcsRequestPolicy.DestinationChuteCode or RcsRequestPolicy.DestinationMode) continue;
                 Issue(ParameterOwnership.CategoryName(ParameterOwnership.Category(draft, key)), draft.InstanceId + "/" + key, draft.Role + " · " + error);
             }
+            if (draft.ConfigureLater) continue;
             // The editor checks address syntax. Saving the configuration also checks device identity.
             if (draft.Provider.Implementation is "extension:hikrobot.idmvs-reader/idmvs-reader" or "extension:hikrobot.mvs-acquisition/mvs-acquisition" or "hikrobot-mvs" or "hikrobot-idmvs" or "hikrobot-mvs-reader" or "tcp-line" && values.TryGetValue("device.ip", out var ip))
             {

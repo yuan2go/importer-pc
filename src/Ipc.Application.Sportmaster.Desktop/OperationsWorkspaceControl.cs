@@ -640,7 +640,7 @@ public sealed partial class OperationsWorkspaceControl : UserControl
     }
     SoftwareLogControl CreateLogs()
     {
-        var control = new SoftwareLogControl(authority); control.UseParentHeading();
+        var control = new SoftwareLogControl(authority, SportmasterLogPresets.KeyEventSources); control.UseParentHeading(SportmasterLogPresets.All);
         control.OperationRequested += async (_, id) => await Run(() => ShowOperation(id));
         return control;
     }

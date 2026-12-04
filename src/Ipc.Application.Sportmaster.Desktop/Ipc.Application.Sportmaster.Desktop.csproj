@@ -10,6 +10,7 @@
     <Error Condition="!$([System.Text.RegularExpressions.Regex]::IsMatch('$(DefaultWorkstationPage)', '\A(supply-station|tote-station)\z'))" Text="DefaultWorkstationPage must be supply-station or tote-station for Sportmaster."/>
   </Target>
   <ItemGroup><ProjectReference Include="../Ipc.Application.ParcelFlow.Desktop/Ipc.Application.ParcelFlow.Desktop.csproj"/></ItemGroup>
+  <ItemGroup><ProjectReference Include="../Ipc.Application.Sportmaster/Ipc.Application.Sportmaster.csproj"/></ItemGroup>
   <ItemGroup><Using Include="Ipc.Presentation.Wpf"/></ItemGroup>
   <ItemGroup>
     <EmbeddedResource Include="../../docs/operator/quick-guide.md" LogicalName="Ipc.Sportmaster.Help.quick-guide.md"/>

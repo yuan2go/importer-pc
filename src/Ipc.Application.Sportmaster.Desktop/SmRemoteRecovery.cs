@@ -15,7 +15,7 @@ public sealed partial class OperationsWorkspaceControl
         if (model.Application is not ISmRemoteRecovery service) return;
         var snapshot = await model.Application.SnapshotAsync();
         var lane = snapshot.Positions?.SingleOrDefault(p => p.Id == position);
-        if (lane?.SupplyControl is null || lane.Arrival?.TargetOperation is not { } target)
+        if (lane?.SupplyControl is null || lane.Arrival is not { TargetOperation: { } target, RecoveryToken: { } recoveryToken } originalArrival)
             throw new InvalidOperationException(UiText.Get("Maintenance.ActionUnavailable"));
         var title = UiText.Get(position == "left" ? "Ops.ReviewLeftTitle" : "Ops.ReviewRightTitle");
         var dialog = new Window
@@ -41,14 +41,16 @@ public sealed partial class OperationsWorkspaceControl
         var disable = new Button { Content = UiText.Get("Ops.DisableLaneForReview"), MinHeight = 44, HorizontalAlignment = HorizontalAlignment.Left };
         AutomationProperties.SetAutomationId(disable, "Ops.DisableLaneForReview");
         body.Children.Add(disable);
-        var positionControl = model.Application as IStationPositionControl;
+        var disableCommand = new DisableSmPositionForRemoteReview(Wire.Id(), snapshot.RuntimeId, position,
+            lane.SupplyControl.Revision, originalArrival.Generation, target, recoveryToken);
         var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
         bool processing = false;
         StationPositionState currentControl = lane.SupplyControl;
         bool original = true;
 
         bool IsOriginal(PositionSnapshot? current, ParcelSnapshot published) => published.RuntimeId == snapshot.RuntimeId &&
-            current is { SupplyControl: not null } && current.Arrival?.TargetOperation == target;
+            current is { SupplyControl: not null, Arrival: { } arrival } && arrival.TargetOperation == target &&
+            arrival.Generation == originalArrival.Generation && arrival.RecoveryToken == recoveryToken;
 
         void Update(PositionSnapshot? current, ParcelSnapshot published)
         {
@@ -63,11 +65,12 @@ public sealed partial class OperationsWorkspaceControl
             }
             currentControl = current!.SupplyControl!;
             confirm.IsEnabled = currentControl.Mode == StationPositionMode.Disabled;
-            disable.Visibility = currentControl.Mode == StationPositionMode.Enabled && positionControl is not null
+            disable.Visibility = currentControl.Mode == StationPositionMode.Enabled &&
+                currentControl.Revision == disableCommand.ExpectedControlRevision
                 ? Visibility.Visible : Visibility.Collapsed;
             feedback.Text = confirm.IsEnabled ? UiText.Get("Ops.ReviewLaneStopped") :
                 UiText.Get(currentControl.Mode == StationPositionMode.Disabling ? "Ops.ReviewLaneDraining" :
-                    positionControl is null ? "Ops.LaneStillDisabling" : "Ops.DisableLaneReviewHelp");
+                    disable.Visibility == Visibility.Visible ? "Ops.DisableLaneReviewHelp" : "Ops.RemoteReviewChanged");
             if (currentControl.Mode == StationPositionMode.Disabling) timer.Start();
             else timer.Stop();
         }
@@ -80,18 +83,19 @@ public sealed partial class OperationsWorkspaceControl
             try
             {
                 await model.RequireManagementModeAsync();
+                var receipt = requestDisable
+                    ? await service.DisablePositionForRemoteReviewAsync(disableCommand, CancellationToken.None)
+                    : null;
+                if (!dialog.IsVisible) return;
                 var published = await model.Application.SnapshotAsync();
-                if (!dialog.IsVisible) return;
-                var current = published.Positions?.SingleOrDefault(p => p.Id == position);
-                Update(current, published);
-                if (!requestDisable || !IsOriginal(current, published) ||
-                    currentControl.Mode != StationPositionMode.Enabled || positionControl is null) return;
-                var receipt = await positionControl.SetPositionEnabledAsync(new(Wire.Id(), published.RuntimeId, position,
-                    currentControl.Revision, Enabled: false), CancellationToken.None);
-                if (!dialog.IsVisible) return;
-                published = await model.Application.SnapshotAsync();
                 Update(published.Positions?.SingleOrDefault(p => p.Id == position), published);
-                if (receipt.Status != "Accepted") feedback.Text = DiagnosticText.Protect(receipt.Reason);
+                if (receipt?.Status == "Conflict")
+                {
+                    disable.Visibility = Visibility.Collapsed;
+                    feedback.Text = UiText.Get("Ops.RemoteReviewChanged");
+                }
+                else if (receipt is { Status: not "Accepted" })
+                    feedback.Text = DiagnosticText.Protect(receipt.Reason);
             }
             catch (Exception error)
             {

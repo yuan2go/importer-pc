@@ -10,8 +10,8 @@ public sealed partial class ParameterSettingsControl
 {
     void AddCameraDiscovery(ObjectPage page, ParameterEditorModel model)
     {
-        var scan = new Button { Content = UiText.Get("Discovery.Title"), MinHeight = 44, Margin = new(12, 0, 0, 0) };
-        AutomationProperties.SetAutomationId(scan, "CameraDiscovery.Open");
+        var scan = CameraDiscoveryButton(model);
+        scan.Margin = new(12, 0, 0, 0);
         var header = new DockPanel { Margin = new(0, 0, 0, 8) };
         var heading = (TextBlock)page.Body.Children[0];
         page.Body.Children.RemoveAt(0);
@@ -20,14 +20,21 @@ public sealed partial class ParameterSettingsControl
         header.Children.Add(scan);
         header.Children.Add(heading);
         page.Body.Children.Insert(0, header);
+    }
+
+    Button CameraDiscoveryButton(ParameterEditorModel model)
+    {
+        var scan = new Button { Content = UiText.Get("Discovery.Title"), MinHeight = 44 };
+        AutomationProperties.SetAutomationId(scan, "CameraDiscovery.Open");
         scan.Click += (_, _) =>
         {
-            if (Window.GetWindow(this) is not { } owner || !ReferenceEquals(Model, model)) return;
+            if (Window.GetWindow(scan) is not { } owner || !ReferenceEquals(Model, model)) return;
             scan.IsEnabled = false;
             scan.Content = UiText.Get("Discovery.Scanning");
             try { ShowCameraDiscovery(owner, model); }
             finally { scan.Content = UiText.Get("Discovery.Title"); scan.IsEnabled = true; }
         };
+        return scan;
     }
 
     void ShowCameraDiscovery(Window owner, ParameterEditorModel model)

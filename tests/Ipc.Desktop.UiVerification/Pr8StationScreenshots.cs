@@ -46,7 +46,7 @@ static partial class Program
         await AwaitUi(() => window.OwnedWindows.OfType<StationSettingsWindow>().Any(settings => settings.IsVisible));
         var station = window.OwnedWindows.OfType<StationSettingsWindow>().Single();
         await using var settingsOwner = new NativeWindowOwner(station);
-        var editor = (ContentControl)station.FindName("EditorHost");
+        var editor = (StackPanel)station.FindName("LeftCameraEditor");
         if (editor.IsVisible) throw new InvalidOperationException("The quick jump must use the existing password guard.");
 
         Press((Button)station.FindName("EditSettings"));

@@ -79,7 +79,8 @@ public sealed partial class ParcelRuntime : IWorkstationAdministration, ISoftwar
         InvalidateManagementStatus(); InvalidatePresentation(); Diagnostic("管理模式", "管理密码已修改，原授权已撤销"); return true;
     });
     public Task<SoftwareLogPage> QueryLogsAsync(SoftwareLogQuery query, string? selection, int offset, CancellationToken token)
-        => OwnedRead(t => Logs.QueryAsync(query, selection, offset, t), token);
+        => OwnedRead(t => Logs.QueryAsync(query is { KeyEvents: true, KeyEventSources.Length: 0 }
+            ? query with { KeyEventSources = [.. definition.KeySoftwareLogSources] } : query, selection, offset, t), token);
     public Task<SoftwareLogContext> LogContextAsync(string selection, SoftwareLogLocation location, int before, int after, CancellationToken token)
         => OwnedRead(t => Logs.ContextAsync(selection, location, before, after, t), token);
     public void ReleaseLogSelection(string selection) => logReader?.Release(selection);

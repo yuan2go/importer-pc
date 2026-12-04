@@ -18,20 +18,23 @@ public partial class StationSettingsWindow : Window
     readonly ManagementEditRenewal renewal;
     sealed record DisplayField(string Label, string Value, string AutomationId);
     string? session, cameraCodePosition;
-    bool authenticating, closing, closeReady;
+    bool authenticating, editReady, closing, closeReady;
     public StationSettingsWindow(SupplyStationViewModel model, MaintenancePage editor)
     {
         InitializeComponent(); UiTypography.Apply(this);
         SetResourceReference(TitleProperty, InstallationIdentity.IsTest ? "Window.SettingsTest" : "Settings.StationTitle");
-        editor.SetStationSettingsLayout(EditActions);
         this.model = model; this.editor = editor; authority = (IWorkstationAdministration)model.Application;
         renewal = new(model, authority, () => IsVisible && !closing && OwnsEditGrant);
-        renewal.Observe(EditorHost);
+        renewal.Observe(StationEditor);
+        renewal.Observe(LeftCameraEditor);
+        renewal.Observe(RightCameraEditor);
         renewal.Observe(EditActions);
         PreferenceLanguage.ItemsSource = WorkstationLocalizationManager.Languages;
         PreferenceWindowed.Tag = PresentationPreferences.WindowOpeningMode.Window;
         PreferenceFullScreen.Tag = PresentationPreferences.WindowOpeningMode.FullScreen;
         DataContext = model;
+        editor.SetStationSettingsLayout(EditActions, EffectiveSettingsCards, FieldErrors, StationEditor,
+            LeftCameraEditor, RightCameraEditor, BusinessToastHost);
         InitializeLocalPreferences();
         Width = Math.Min(Width, SystemParameters.WorkArea.Width); Height = Math.Min(Height, SystemParameters.WorkArea.Height);
         model.PropertyChanged += Changed;
@@ -41,13 +44,13 @@ public partial class StationSettingsWindow : Window
         {
             model.PropertyChanged -= Changed;
             editor.SetStationSettingsLayout(null);
-            EditorHost.Content = null;
             if (model.OwnedManagementSession == session) model.OwnedManagementSession = null;
         };
     }
     void Changed(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName is null or nameof(model.Snapshot) or nameof(model.IsManagementMode) or nameof(model.ManagementStatus) or nameof(model.Fresh)) UpdateState();
+        if (e.PropertyName is null or nameof(model.Snapshot) or nameof(model.IsManagementMode) or nameof(model.ManagementStatus) or nameof(model.Fresh))
+            UpdateState();
     }
     static string OperationsExecutable => Path.Combine(AppContext.BaseDirectory, InstallationIdentity.DesktopExecutable);
 
@@ -72,14 +75,15 @@ public partial class StationSettingsWindow : Window
         }
     }
 
-    bool OwnsEditGrant => ReferenceEquals(EditorHost.Content, editor) && session is not null && model.IsManagementMode && model.ManagementStatus.SessionId == session;
+    bool OwnsEditGrant => editReady && session is not null && model.IsManagementMode && model.ManagementStatus.SessionId == session;
 
     void UpdateState()
     {
         var granted = OwnsEditGrant;
-        EditorHost.IsEnabled = granted && model.Fresh;
-        EditorHost.Visibility = granted ? Visibility.Visible : Visibility.Collapsed;
-        ReadOnlyBody.Visibility = granted ? Visibility.Collapsed : Visibility.Visible;
+        StationEditor.Visibility = LeftCameraEditor.Visibility = RightCameraEditor.Visibility = FieldErrors.Visibility =
+            granted ? Visibility.Visible : Visibility.Collapsed;
+        StationFields.Visibility = LeftCameraFields.Visibility = RightCameraFields.Visibility =
+            granted ? Visibility.Collapsed : Visibility.Visible;
         EditSettings.Visibility = granted ? Visibility.Collapsed : Visibility.Visible;
         RenewAuthorization.Visibility = granted ? Visibility.Visible : Visibility.Collapsed;
         OpenOperations.Visibility = granted && File.Exists(OperationsExecutable) ? Visibility.Visible : Visibility.Collapsed;
@@ -186,7 +190,7 @@ public partial class StationSettingsWindow : Window
             session = id;
             await model.RunAsync(model.EnsureMaintenanceLoadedAsync, UiText.Get("Settings.LoadDraft"));
             if (!model.HasLoadedConfiguration) throw new InvalidOperationException(UiText.Get("Settings.LoadFailed"));
-            EditorHost.Content = editor; UpdateState();
+            editReady = true; UpdateState();
             FocusCameraCode();
         }
         catch (Exception error) { model.Message = ChineseInterfaceText.ParameterMessage(error.Message, UiText.Get("Settings.EditNotOpened")); }
@@ -233,7 +237,7 @@ public partial class StationSettingsWindow : Window
     void FocusCameraCode()
     {
         if (cameraCodePosition is not { } position || !IsVisible || closing || closeReady) return;
-        if (EditorHost.Visibility != Visibility.Visible || !EditorHost.IsEnabled)
+        if (!OwnsEditGrant || !model.Fresh || !model.CanEditFormConfiguration)
         {
             EditSettings.Focus();
             return;

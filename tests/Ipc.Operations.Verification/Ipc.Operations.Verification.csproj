@@ -5,5 +5,6 @@
     <Compile Include="../Ipc.Desktop.UiVerification/NativeClientSize.cs" Link="NativeClientSize.cs"/>
     <ProjectReference Include="../../src/Ipc.Operations.Desktop/Ipc.Operations.Desktop.csproj"/>
     <ProjectReference Include="../Ipc.Application.Verification/Ipc.Application.Verification.csproj" Aliases="Fixture"/>
+    <ProjectReference Include="../../src/Ipc.Application.Sportmaster/Ipc.Application.Sportmaster.csproj" />
   </ItemGroup>
 </Project>

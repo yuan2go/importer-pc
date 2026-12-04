@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Ipc.Application.Contracts;
 using Ipc.Application.ParcelFlow.Desktop;
+using Ipc.Application.Sportmaster;
 
 // The log grid is read by maintenance staff: the event name first, station names for devices
 // and sources, and a plain footer. Original JSON stays in the detail view and export.
@@ -15,10 +16,10 @@ internal static class LogReadable
         var structured = SoftwareLogText.Summary(Entry(new { Source = "RCS请求", Event = "开始请求格口", Detail = new { PositionId = "left", ParcelCode = "SYNTH-LOG", ProtocolRequestId = 12345, OperationId = "job" } }));
         Check(structured == request, "structured request metadata preserves the readable barcode and protocol number in the log list");
         Check(SoftwareLogFacts.Matches(new(new("synthetic-file", 1, "synthetic-hash", "运行/runtime.jsonl"), "设备通信", DateTimeOffset.UtcNow, "信息", "{}"),
-            new(DateTimeOffset.UtcNow.AddMinutes(-1), DateTimeOffset.UtcNow.AddMinutes(1)) { KeyEvents = true }), "device recovery stays visible in default key events rather than only the preceding failure");
+            new(DateTimeOffset.UtcNow.AddMinutes(-1), DateTimeOffset.UtcNow.AddMinutes(1)) { KeyEvents = true, KeyEventSources = SportmasterLogPresets.KeyEventSources }), "device recovery stays visible in default key events rather than only the preceding failure");
         foreach (var source in new[] { "原图留档", "作业页面", "RCS心跳" })
             Check(SoftwareLogFacts.Matches(new(new("synthetic-file", 1, "synthetic-hash", "运行/runtime.jsonl"), source, DateTimeOffset.UtcNow, "信息", "{}"),
-                new(DateTimeOffset.UtcNow.AddMinutes(-1), DateTimeOffset.UtcNow.AddMinutes(1)) { KeyEvents = true }),
+                new(DateTimeOffset.UtcNow.AddMinutes(-1), DateTimeOffset.UtcNow.AddMinutes(1)) { KeyEvents = true, KeyEventSources = SportmasterLogPresets.KeyEventSources }),
                 "picture, page and actual heartbeat evidence are included in default key logs: " + source);
         var heartbeat = SoftwareLogText.Summary(Entry(new { Source = "RCS心跳", Event = "心跳实际响应", Detail = new
         { RequestId = 24680, HttpStatus = 200, ProtocolConfirmed = true, ElapsedMs = 12.5,

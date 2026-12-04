@@ -23,15 +23,24 @@ public partial class MaintenancePage : UserControl
     public event EventHandler? DisplayPreferencesRequested;
     public event EventHandler<ParameterDiagnosticTarget>? DiagnosticsRequested;
     public Func<string, FrameworkElement>? CameraPreviewFactory { get => MainParameterEditor.CameraPreviewFactory; set => MainParameterEditor.CameraPreviewFactory = value; }
-    public void SetStationSettingsLayout(StackPanel? footer)
+    FrameworkElement? stationForms;
+
+    public void SetStationSettingsLayout(StackPanel? footer, FrameworkElement? forms = null,
+        StackPanel? summary = null, StackPanel? station = null, StackPanel? left = null, StackPanel? right = null,
+        ContentControl? toast = null)
     {
-        if (footer is not null) MainParameterEditor.SetStationSettingsLayout(true);
+        stationForms = forms;
+        MainParameterEditor.SetInlineStation(summary, station, left, right);
         ConfigurationFooter.Visibility = footer is null ? Visibility.Visible : Visibility.Collapsed;
         foreach (var action in new[] { DiscardChanges, ViewChanges, ReloadChanges, SaveChanges })
         {
             if (action.Parent is Panel current) current.Children.Remove(action);
             (footer ?? ConfigurationActions).Children.Add(action);
         }
+        if (StationTemplateToast.Parent is Panel parent) parent.Children.Remove(StationTemplateToast);
+        else if (StationTemplateToast.Parent is ContentControl previous) previous.Content = null;
+        if (toast is null) MaintenanceScope.Children.Add(StationTemplateToast);
+        else toast.Content = StationTemplateToast;
     }
     public MaintenancePage()
     {
@@ -45,7 +54,7 @@ public partial class MaintenancePage : UserControl
             else if (DataContext is ParcelViewModel vm) vm.Message = target.Label + "\n" + vm.ParameterRuntimeSummary(target);
         };
     }
-    async void SaveChanges_Click(object sender, RoutedEventArgs e) => await SaveSettingsAsync(Window.GetWindow(this));
+    async void SaveChanges_Click(object sender, RoutedEventArgs e) => await SaveSettingsAsync(Window.GetWindow((DependencyObject)sender));
 
     void DiscardChanges_Click(object sender, RoutedEventArgs e)
     {
@@ -66,7 +75,7 @@ public partial class MaintenancePage : UserControl
 
     public async Task<bool> ConfirmCloseWithEditsAsync(Window owner)
     {
-        if (DataContext is not ParcelViewModel vm || !ConfigurationCloseGuard.HasUnsaved(vm, this) && !vm.HasUnconfirmedConfigurationSubmission)
+        if (DataContext is not ParcelViewModel vm || !ConfigurationCloseGuard.HasUnsaved(vm, stationForms ?? this) && !vm.HasUnconfirmedConfigurationSubmission)
             return true;
         return ConfigurationCloseGuard.ChooseUnsavedAction(owner, vm.IsManagementMode && !vm.Busy, vm.CanDiscardConfiguration) switch
         {
@@ -87,7 +96,7 @@ public partial class MaintenancePage : UserControl
         if (DataContext is not ParcelViewModel vm || !vm.CanReviewConfiguration) return false;
         var businessChanges = vm.HasUnsavedConfiguration;
         if (businessChanges && vm.CanEditFormConfiguration &&
-            ConfigurationCloseGuard.CommitAndFindInvalid(this, enabledOnly: true) is { } invalid)
+            ConfigurationCloseGuard.CommitAndFindInvalid(stationForms ?? this, enabledOnly: true) is { } invalid)
         {
             vm.Message = UiText.Get("Param.FixHighlighted");
             FocusInvalidEditor(invalid);
@@ -105,8 +114,11 @@ public partial class MaintenancePage : UserControl
             return false;
         }
         if (businessChanges) await ShowSaveOutcomeAsync(owner, vm);
-        else if (!vm.HasUnsavedDisplayPreferences && !vm.HasPreferenceSaveFailure)
+        else if (!vm.HasUnsavedDisplayPreferences && !vm.HasPreferenceSaveFailure && !vm.HasUnconfirmedConfigurationSubmission)
+        {
+            if (stationForms is not null) vm.Message = "";
             StationTemplateToast.Show(UiText.Get("Settings.LocalPreferencesApplied"));
+        }
         return !vm.HasConfigurationEdits && !vm.HasUnconfirmedConfigurationSubmission;
     }
 
@@ -125,14 +137,14 @@ public partial class MaintenancePage : UserControl
         {
             if (parent is Expander details) details.IsExpanded = true;
         }
-        UpdateLayout(); editor.BringIntoView(); editor.Focus();
+        (stationForms ?? this).UpdateLayout(); editor.BringIntoView(); editor.Focus();
     }
     public bool NavigateToParameter(string path) => MainParameterEditor.NavigateTo(path);
 
     void ReviewChanges_Click(object sender, RoutedEventArgs e)
     {
         if (DataContext is not ParcelViewModel vm || vm.Busy || !vm.IsManagementMode) return;
-        try { ConfigurationSaveReviewWindow.ShowChanges(Window.GetWindow(this), vm.GetConfigurationChangeItems(), vm.DraftRevisionState); }
+        try { ConfigurationSaveReviewWindow.ShowChanges(Window.GetWindow((DependencyObject)sender), vm.GetConfigurationChangeItems(), vm.DraftRevisionState); }
         catch (Exception error)
         {
             System.Diagnostics.Trace.TraceError("Settings preview: {0}", DiagnosticText.Protect(error.ToString()));
@@ -183,12 +195,12 @@ public partial class MaintenancePage : UserControl
             await vm.RunAsync(vm.InspectLastSaveAsync, UiText.Get("Settings.ReloadConfiguration"));
             if (!vm.CanReloadAfterServiceRestart)
             {
-                await ShowSaveOutcomeAsync(Window.GetWindow(this), vm);
+                await ShowSaveOutcomeAsync(Window.GetWindow((DependencyObject)s), vm);
                 return;
             }
         }
         var afterRestart = vm.CanReloadAfterServiceRestart;
-        if (ConfigurationCloseGuard.HasUnsaved(vm, this) && !ConfigurationCloseGuard.ConfirmDiscard(Window.GetWindow(this), 1)) return;
+        if (ConfigurationCloseGuard.HasUnsaved(vm, stationForms ?? this) && !ConfigurationCloseGuard.ConfirmDiscard(Window.GetWindow((DependencyObject)s), 1)) return;
         await vm.RunAsync(() => vm.LoadCapabilitiesAsync(afterRestart), UiText.Get("Settings.ReloadConfiguration"));
     }
     async void Reconnect_Click(object sender, RoutedEventArgs e)

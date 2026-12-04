@@ -5,6 +5,8 @@ using System.Windows.Threading;
 using Ipc.Assembly;
 using Ipc.Application.Contracts;
 using Ipc.Application.ParcelFlow.Desktop;
+using Ipc.Application.Sportmaster;
+using Ipc.Operations;
 using Ipc.Platform;
 namespace Ipc.Desktop;
 
@@ -232,7 +234,10 @@ public partial class App : System.Windows.Application
                         return Ipc.Operations.OperationsInstallation.Load(AppContext.BaseDirectory, ApplicationId);
                     });
                     if (installation is not null)
-                        operations = new(ApplicationId, installation, (IParcelPresentationSource)application, initial, application);
+                        operations = new(ApplicationId, installation, (IParcelPresentationSource)application, initial, application,
+                            (snapshot, at) => SportmasterOperationsOverview.Project(snapshot, at).ToDictionary(lane => lane.Key,
+                                lane => lane.Value.Select(node => new OperationsChainNode(node.Key, node.State, node.Detail)).ToArray()),
+                            SportmasterOperationsOverview.DeviceName);
                 }
             }
             catch (Exception error) { crashDiagnostics.Report("Operations.ReadOnlyEndpointUnavailable", error); }

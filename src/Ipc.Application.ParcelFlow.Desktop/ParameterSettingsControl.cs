@@ -17,14 +17,7 @@ public sealed partial class ParameterSettingsControl : UserControl
     public static readonly DependencyProperty ModelProperty = DependencyProperty.Register(nameof(Model), typeof(ParameterEditorModel), typeof(ParameterSettingsControl), new PropertyMetadata(null, ModelChanged));
     public ParameterEditorModel? Model { get => (ParameterEditorModel?)GetValue(ModelProperty); set => SetValue(ModelProperty, value); }
     public bool FirstConfiguration { get; set; }
-    bool StationSettingsOnly { get; set; }
     bool SectionLayout => BusinessDesktopCatalog.For(Model?.ApplicationId).UsesWorkstationSettingsFlow;
-    public void SetStationSettingsLayout(bool value)
-    {
-        if (StationSettingsOnly == value) return;
-        StationSettingsOnly = value;
-        if (Model is not null) Render();
-    }
     readonly Grid firstStepBar = new() { Margin = new(12, 8, 12, 8), Visibility = Visibility.Collapsed };
     readonly TextBlock remainingSteps = new() { TextWrapping = TextWrapping.Wrap, Margin = new(4, 12, 4, 8), FontSize = UiTypography.Label };
     readonly ListBox directory = new() { Name = "ParameterDirectory", BorderThickness = new(0), Background = Brushes.Transparent, HorizontalContentAlignment = HorizontalAlignment.Stretch };
@@ -61,14 +54,13 @@ public sealed partial class ParameterSettingsControl : UserControl
         public int Order => TaskGroup switch { "本站与 RCS" => 0, "左右相机" => 1, "识读规则" => 2, "检查与完成" => 4, _ => Category };
         public int TaskOrder => TaskGroup switch { "本站接入" => 0, "相机" => 1, "分拣规则" => 2, "系统维护" => 3, _ => 4 };
         int issueCount;
-        public string? NavigationTitle { get; set; }
         public string PageHeading => UiText.Authored(Title);
         public void RefreshLanguage(object? sender = null, PropertyChangedEventArgs? args = null)
         {
             PropertyChanged?.Invoke(this, new(nameof(PageHeading)));
             PropertyChanged?.Invoke(this, new(nameof(DisplayTitle)));
         }
-        public string DisplayTitle => UiText.Authored(NavigationTitle ?? Title) + (issueCount == 0 ? "" : "（" + issueCount + "）");
+        public string DisplayTitle => UiText.Authored(Title) + (issueCount == 0 ? "" : "（" + issueCount + "）");
         public void SetIssueCount(int count) { if (issueCount == count) return; issueCount = count; PropertyChanged?.Invoke(this, new(nameof(DisplayTitle))); }
         public override string ToString() => Title;
     }
@@ -147,7 +139,13 @@ public sealed partial class ParameterSettingsControl : UserControl
         reviewContent = content;
         EnsureReviewPage(); reviewPage!.Body.Children.Add(content);
     }
-    public void ShowReview() { EnsureReviewPage(); SelectCategory(4); if (errors.Children.Count > 0) reviewPage!.Scroll.ScrollToTop(); }
+    public void ShowReview()
+    {
+        EnsureReviewPage();
+        if (inlineStation is not null) { errorSummaryCard?.BringIntoView(); return; }
+        SelectCategory(4);
+        if (errors.Children.Count > 0) reviewPage!.Scroll.ScrollToTop();
+    }
     void EnsureReviewPage()
     {
         if (reviewPage is not null) return;
@@ -162,7 +160,7 @@ public sealed partial class ParameterSettingsControl : UserControl
         errorSummaryCard.SetResourceReference(Border.BorderBrushProperty, "Danger");
         AutomationProperties.SetAutomationId(errorSummaryCard, "Settings.ErrorSummaryCard");
         AutomationProperties.SetLiveSetting(errorSummaryCard, AutomationLiveSetting.Polite);
-        reviewPage.Body.Children.Add(errorSummaryCard);
+        (inlineStation?.Summary ?? reviewPage.Body).Children.Add(errorSummaryCard);
         if (UsesFirstReadiness)
         {
             reviewPage.Body.Children.Add(ReadinessCard());
@@ -216,10 +214,12 @@ public sealed partial class ParameterSettingsControl : UserControl
     public bool NavigateTo(string path)
     {
         if (!locations.TryGetValue(path, out var location) || !location.Page.Available || location.Applicable?.Invoke() == false) return false;
-        ShowPage(location.Page.Category, location.Page.Title);
+        if (inlineStation is null) ShowPage(location.Page.Category, location.Page.Title);
         for (DependencyObject? parent = location.Control; parent is not null; parent = LogicalTreeHelper.GetParent(parent) ?? (parent is Visual ? VisualTreeHelper.GetParent(parent) : null))
             if (parent is Expander details) details.IsExpanded = true;
-        UpdateLayout(); location.Control.BringIntoView(); location.Control.Focus(); return true;
+        if (inlineStation is { } inline) inline.Station.UpdateLayout();
+        else UpdateLayout();
+        location.Control.BringIntoView(); location.Control.Focus(); return true;
     }
     static void ModelChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
@@ -289,9 +289,33 @@ public sealed partial class ParameterSettingsControl : UserControl
         field.ColumnDefinitions.Add(new() { Width = new(1, GridUnitType.Star) }); field.ColumnDefinitions.Add(new() { Width = GridLength.Auto });
         for (var row = 0; row < 3; row++) field.RowDefinitions.Add(new() { Height = GridLength.Auto });
         var caption = Themed(new TextBlock { Text = label, TextWrapping = TextWrapping.Wrap, FontSize = SectionLayout ? UiTypography.Label : UiTypography.Body, FontWeight = SectionLayout ? UiTypography.Emphasis : UiTypography.Regular }, TextBlock.ForegroundProperty, "Ink");
-        WorkstationLocalizationManager.BindAuthored(caption, TextBlock.TextProperty, label);
-        var describe = new StackPanel { VerticalAlignment = VerticalAlignment.Center }; describe.Children.Add(caption); field.Children.Add(describe);
         var fieldKey = path.Split('/').Last();
+        var labelKey = inlineStation is null ? null : fieldKey switch
+        {
+            "zone-id" => "Param.Warehouse",
+            "project-id" => "Param.Line",
+            "StationCode" => "Settings.StationCode",
+            "Target" => "Param.Target",
+            "device.serial" => "Param.CameraSerial",
+            "left-bcr-code" => "Param.CameraLeftCode",
+            "right-bcr-code" => "Param.CameraRightCode",
+            RcsRequestPolicy.DestinationMode => "Param.ChuteMode",
+            RcsRequestPolicy.DestinationChuteCode => "Param.ChuteCode",
+            "no-dest-to-exp" => "Param.MissingChute",
+            "request-timeout-ms" => "Param.RequestTimeout",
+            "heartbeat-interval-ms" => "Param.Heartbeat",
+            _ => null
+        };
+        void SetCaption(bool required)
+        {
+            if (labelKey is null)
+                WorkstationLocalizationManager.BindAuthored(caption, TextBlock.TextProperty, required ? label : label.TrimEnd(' ', '*'));
+            else
+                caption.SetBinding(TextBlock.TextProperty, new Binding("[" + labelKey + "]")
+                { Source = UiText.Current, StringFormat = required ? "{0} *" : null });
+        }
+        SetCaption(label.EndsWith('*'));
+        var describe = new StackPanel { VerticalAlignment = VerticalAlignment.Center }; describe.Children.Add(caption); field.Children.Add(describe);
         var draft = Model?.Readers.Concat(Model.Components).FirstOrDefault(d => path.StartsWith(d.InstanceId + "/", StringComparison.Ordinal));
         var line = new DockPanel { LastChildFill = true, VerticalAlignment = VerticalAlignment.Center };
         var unit = fieldKey switch { "ReadTimeoutMs" or "TimeoutMs" or "SessionLifetimeMs" or "request-timeout-ms" or "heartbeat-interval-ms" or "motion.still-ms" => "毫秒", "TargetEfficiencyDraft" => "件/小时", "ResidentHistory" or "QueueCapacity" => "条", "MaximumOperations" => "个", "MinimumFreeMiB" => "MiB", "DiagnosticLogDays" or "HistoryDays" => "天", "BackupIntervalMinutes" => "分钟", "BackupMaximumSets" or "CleanupMaximumBackupSets" => "份", "CleanupHour" => "时", _ => SectionLayout ? draft?.Parameters.FirstOrDefault(p => p.Field.Key == fieldKey)?.Field.Unit ?? "" : "" };
@@ -309,7 +333,9 @@ public sealed partial class ParameterSettingsControl : UserControl
         }
         field.Children.Add(entry);
         // Preserve stable automation paths used by support and native verification.
-        AutomationProperties.SetName(control, label.TrimEnd(' ', '*')); AutomationProperties.SetAutomationId(control, path);
+        if (labelKey is null) AutomationProperties.SetName(control, label.TrimEnd(' ', '*'));
+        else WorkstationLocalizationManager.Bind(control, AutomationProperties.NameProperty, labelKey);
+        AutomationProperties.SetAutomationId(control, path);
         AutomationProperties.SetLabeledBy(control, caption); AutomationProperties.SetHelpText(control, help ?? label);
         // Routine schema hints stay available as tooltip and to assistive technology
         // without adding a repeated line to every field.
@@ -330,7 +356,7 @@ public sealed partial class ParameterSettingsControl : UserControl
         form.Children.Add(card); locations[path] = new(page, control, error, label, help ?? "", Row: card);
         if (draft is not null && path != draft.InstanceId + "/ConfigureLater")
         {
-            void RefreshRequirement() => WorkstationLocalizationManager.BindAuthored(caption, TextBlock.TextProperty, draft.ConfigureLater ? label.TrimEnd(' ', '*') : label);
+            void RefreshRequirement() => SetCaption(!draft.ConfigureLater && label.EndsWith('*'));
             PropertyChangedEventHandler changed = (_, e) => { if (e.PropertyName is nameof(CapabilityDraft.ConfigureLater) or nameof(CapabilityDraft.Bound)) RefreshRequirement(); };
             draft.PropertyChanged += changed; unsubscribe.Add(() => draft.PropertyChanged -= changed); RefreshRequirement();
         }
@@ -440,6 +466,11 @@ public sealed partial class ParameterSettingsControl : UserControl
         reviewPage = null;
         checkedPages.Clear();
         if (reviewContent?.Parent is Panel reviewParent) reviewParent.Children.Remove(reviewContent);
+        if (inlineStation is { } inline)
+        {
+            RenderInlineStation(inline);
+            return;
+        }
         if (Model is not { } m) { pageHost.Content = Text("正在读取设置…"); return; }
         firstStepBar.Visibility = FirstConfiguration ? Visibility.Visible : Visibility.Collapsed;
         for (var column = 0; column < firstStepBar.ColumnDefinitions.Count; column++)
@@ -503,10 +534,8 @@ public sealed partial class ParameterSettingsControl : UserControl
         directoryView = new ListCollectionView(pages);
         if (FirstConfiguration) directoryView.SortDescriptions.Add(new SortDescription(nameof(ObjectPage.Order), ListSortDirection.Ascending));
         else if (m.DesktopProfile.UsesWorkstationSettingsFlow) directoryView.SortDescriptions.Add(new SortDescription(nameof(ObjectPage.TaskOrder), ListSortDirection.Ascending));
-        searchBar.Visibility = StationSettingsOnly ? Visibility.Collapsed : Visibility.Visible;
-        if (StationSettingsOnly) search.Clear();
-        else directoryView.GroupDescriptions.Add(new PropertyGroupDescription(nameof(ObjectPage.GroupTitle)));
-        directoryView.Filter = value => value is ObjectPage p && p.Available && (!StationSettingsOnly || p.NavigationTitle is not null) && (categoryScope is null || p.Category == categoryScope);
+        directoryView.GroupDescriptions.Add(new PropertyGroupDescription(nameof(ObjectPage.GroupTitle)));
+        directoryView.Filter = value => value is ObjectPage p && p.Available && (categoryScope is null || p.Category == categoryScope);
         var priorSelecting = selectingPage; selectingPage = true;
         try
         {
@@ -527,7 +556,7 @@ public sealed partial class ParameterSettingsControl : UserControl
             locations.TryGetValue(issue.Path, out var location);
             var found = location is not null && location.Page.Available && location.Applicable?.Invoke() != false;
             var message = IssueMessage(issue, location);
-            var group = pages.FirstOrDefault(p => p.Available && p.Category < 4 && ParameterOwnership.CategoryName(p.Category) == issue.Category);
+            var group = inlineStation is null ? pages.FirstOrDefault(p => p.Available && p.Category < 4 && ParameterOwnership.CategoryName(p.Category) == issue.Category) : null;
             var context = found ? location!.Page.PageHeading + " / " + UiText.Authored(location.Label.TrimEnd(' ', '*')) : group?.PageHeading ?? UiText.Get("Settings.ConfigurationCheck");
             var row = new DockPanel { Margin = new(0, 2, 0, 2), LastChildFill = true };
             if (found || group is not null)

@@ -7,7 +7,7 @@ INTERFACES = ['IBusinessApplication', 'IParcelApplication', 'IWorkstationAdminis
               'ICameraDiagnostics', 'ICameraAcquisitionDiagnostics', 'ICameraInspection',
               'ICameraReadRounds', 'IRuntimeDiagnosticsControl',
               'IStationOperations', 'IDiagnosticPackageApplication', 'IStationDiagnostics',
-              'ISmRemoteRecovery', 'IStationPositionControl', 'IManagementWorkspace', 'IParcelHistoryApplication',
+              'ISmRemoteRecovery', 'IManagementWorkspace', 'IParcelHistoryApplication',
               'IParcelHistorySessionApplication', 'IParcelHistoryBatchApplication']
 REFUSED = {'LoginAsync', 'LogoutAsync', 'AuthorizeMaintenanceAsync',
            'ReconnectAsync', 'QueryAsync', 'EmitReference',

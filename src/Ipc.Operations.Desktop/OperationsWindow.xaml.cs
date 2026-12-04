@@ -7,6 +7,7 @@ using Ipc.Application.Contracts;
 using Ipc.Diagnostics;
 using Ipc.Platform;
 using Ipc.Presentation.Wpf;
+using Ipc.Application.Sportmaster;
 using Ipc.Application.Sportmaster.Desktop;
 using Ipc.Application.ParcelFlow.Desktop;
 
@@ -27,7 +28,7 @@ public partial class OperationsWindow : Window
     CancellationTokenSource? queryStop;
     SoftwareLogReader? logs;
     SoftwareLogQuery? applied;
-    LogTroubleshootingPreset? preset;
+    SoftwareLogPreset? preset;
     string? selection, logDirectory;
     int offset;
     bool canClose, closing;
@@ -70,7 +71,7 @@ public partial class OperationsWindow : Window
         };
         ConnectionDetails.Text = UiText.Get("Ops.CheckConnection");
         ShowDeviceCards(null, DateTimeOffset.UtcNow);
-        LogPresets.Content = LogTroubleshootingPresets.Create(ApplyLogPreset);
+        LogPresets.Content = LogTroubleshootingPresets.Create(SportmasterLogPresets.All, ApplyLogPreset);
         LogAreas.SelectionChanged += FiltersChanged; TimeRange.SelectionChanged += FiltersChanged; Level.SelectionChanged += FiltersChanged;
         SourceFilter.TextChanged += FiltersChanged; Keyword.TextChanged += FiltersChanged;
         KeyEvents.Checked += FiltersChanged; KeyEvents.Unchecked += FiltersChanged;
@@ -306,11 +307,17 @@ public partial class OperationsWindow : Window
             position.RoundId ?? UiText.Get("Ops.NoCurrent"), position.OperationId ?? UiText.Get("Ops.NoCurrent"), position.Manual ? UiText.Get("Ops.ManualAllowed") : UiText.Get("Ops.ManualLimited"), PositionNotice(position, overview.Devices.Any(device =>
                 device.Name == (id == "left" ? "左相机" : "右相机") && HasCurrentConfirmation(device, overview.CapturedAt))))
         {
-            Chain = (position.Chain ?? []).Select(node =>
+            Chain = (position.Chain ?? []).Where(node =>
+                node.Key is "Camera" or "EmptyTray" or "ReadRule" or "Vehicle" or "Fence" or "Rcs" &&
+                node.State is "Ok" or "Warning" or "Fault" or "Muted").Select(node =>
             {
                 var label = UiText.Get("Ops.Chain." + node.Key);
+                var detail = node.Detail is "Ready" or "Disabled" or "CameraOffline" or "Simulation" or "Calibrating" or
+                    "NeedsCalibration" or "InvalidRule" or "Overload" or "MultipleCodes" or "ReadWaiting" or "VehicleBusy" or
+                    "VehicleWaiting" or "ReviewRequired" or "Disabling" or "RemoveParcel" or "RequestPending" or "Paused" or
+                    "NotConfigured" or "RcsOffline" or "RcsWaiting" ? UiText.Get("Ops.Chain.Detail." + node.Detail) : UiText.Get("Common.Pending");
                 return new ChainCard("Operations.Chain." + id + "." + node.Key, label, node.State,
-                    UiText.Format("Ops.Chain.Help", label, UiText.Get("Ops.Chain.State." + node.State), UiText.Get("Ops.Chain.Detail." + node.Detail)));
+                    UiText.Format("Ops.Chain.Help", label, UiText.Get("Ops.Chain.State." + node.State), detail));
             }).ToArray()
         };
     }
@@ -346,7 +353,7 @@ public partial class OperationsWindow : Window
         return notices.Length > 0 ? string.Join("\n", notices) : UiText.Get("Ops.CheckLane");
     }
 
-    async Task ApplyLogPreset(LogTroubleshootingPreset? value)
+    async Task ApplyLogPreset(SoftwareLogPreset? value)
     {
         if (!queryTask.IsCompleted || closing) return;
         preset = value;
@@ -393,8 +400,9 @@ public partial class OperationsWindow : Window
                     now, Keyword.Text, Level: (Level.SelectedItem as ComboBoxItem)?.Tag as string ?? "", Source: SourceFilter.Text)
                 {
                     KeyEvents = KeyEvents.IsChecked == true,
+                    KeyEventSources = SportmasterLogPresets.KeyEventSources,
                     Levels = Level.SelectedIndex == 0 ? preset?.Levels ?? [] : [],
-                    Topic = preset?.Topic ?? SoftwareLogTopic.All
+                    AnyOf = preset?.Filters ?? []
                 };
                 logs = SoftwareLogReader.OperationalReadOnly(logDirectory, installation.RequireRead);
             }
@@ -409,7 +417,7 @@ public partial class OperationsWindow : Window
             PageText.Text = UiText.Format("Ops.LogPage", offset / 200 + 1);
             PreviousButton.IsEnabled = offset > 0; NextButton.IsEnabled = page.HasMore;
             LogStatus.Text = UiText.Format("Ops.LogPageStatus", page.Entries.Length, applied.ToExclusive.ToLocalTime());
-            if (applied.Topic != SoftwareLogTopic.All) LogStatus.Text += " · " + UiText.Get("Ops.LogPreset." + applied.Topic);
+            if (preset is not null) LogStatus.Text += " · " + UiText.Get("Ops.LogPreset." + preset.Key);
             LogNotices.Text = UiText.Format("Ops.LogScope", logDirectory) + "\n" + string.Join("\n", page.Notices);
         }
         catch (OperationCanceledException) { LogStatus.Text = UiText.Get("Ops.LogCancelled"); }

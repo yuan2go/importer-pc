@@ -11,7 +11,7 @@ internal sealed record ControlReply(int Protocol, string Installation, Guid Runt
 
 internal static class OperationsControlProtocol
 {
-    internal const int Version = 2;
+    internal const int Version = 3;
     internal const int RequestBudget = 2 * 1024 * 1024;
     // Existing original-image contract caps Mono8 at 32 MiB. This allows its
     // base64 JSON plus metadata; keep the passive overview at 128 KiB.

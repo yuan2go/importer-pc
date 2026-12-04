@@ -42,7 +42,9 @@ static partial class Program
         if (model.IsManagementMode || !lang.IsEnabled || !palette.IsEnabled || !volume.IsEnabled ||
             !opening.IsEnabled || !pace.IsEnabled || !ById<Button>(station, "StationSettings.EditSettings").IsVisible)
             throw new InvalidOperationException("Local controls must be available independently of business authorization.");
+        var settingsScroll = (ScrollViewer)station.FindName("SettingsScroll");
         await Capture(station, 1220, 760, evidence, "pr10-settings-readonly-prefs-zh", lines);
+        await Capture(station, 1220, 760, evidence, "settings-readonly-zh", lines);
         lang.SelectedValue = "ru-RU";
         palette.SelectedValue = WorkstationThemeManager.IndustrialDarkId;
         opening.SelectedValue = PresentationPreferences.WindowOpeningMode.FullScreen;
@@ -88,7 +90,7 @@ static partial class Program
         {
             clock.SetValue(authority, (Func<DateTimeOffset>)(() => DateTimeOffset.UtcNow.AddMinutes(-11)));
             Press(enter);
-            await AwaitUi(() => !login.IsVisible && model.HasLoadedConfiguration && ((ContentControl)station.FindName("EditorHost")).IsVisible);
+            await AwaitUi(() => !login.IsVisible && model.HasLoadedConfiguration && ((StackPanel)station.FindName("StationEditor")).IsVisible);
         }
         finally { clock.SetValue(authority, originalClock); }
         var firstGrant = model.ManagementStatus;
@@ -96,20 +98,35 @@ static partial class Program
         if (model.ManagementStatus.ExpiresAt != firstGrant.ExpiresAt ||
             !(firstGrant.ExpiresAt - DateTimeOffset.UtcNow < TimeSpan.FromMinutes(50)))
             throw new InvalidOperationException("The editor must leave the eligible grant untouched while idle.");
-        var editor = Visuals<MaintenancePage>(station).Single();
-        if (!editor.NavigateToParameter("StationCode"))
-            throw new InvalidOperationException("Station code is not accessible after authentication.");
+        var stationCode = ById<TextBox>(station, "StationCode");
+        var left = (StackPanel)station.FindName("LeftCameraEditor");
+        var right = (StackPanel)station.FindName("RightCameraEditor");
+        if (!ReferenceEquals(settingsScroll, station.FindName("SettingsScroll")) ||
+            !ReferenceEquals(lang, ById<ComboBox>(station, "StationSettings.Language")) || !lang.IsVisible || !lang.IsEnabled ||
+            !stationCode.IsVisible || stationCode.IsReadOnly || !stationCode.IsEnabled || !left.IsVisible || !right.IsVisible ||
+            Visuals<ListBox>(station).Any(list => list.Name == "ParameterDirectory" && list.IsVisible))
+            throw new InvalidOperationException("Authorization must edit the existing station and camera cards in the same scroll view.");
+        settingsScroll.ScrollToTop();
+        await Capture(station, 1220, 760, evidence, "settings-inplace-edit-zh", lines);
+        lang.SelectedValue = "ru-RU";
+        Press(apply);
+        await AwaitUi(() => !model.Busy && !model.HasUnsavedDisplayPreferences && UiText.Language == "ru-RU");
+        await AwaitUi(() => !((WorkstationToastHost)station.FindName("ToastHost")).IsVisible);
+        await Capture(station, 1220, 760, evidence, "settings-inplace-edit-ru", lines);
+        lang.SelectedValue = "zh-CN";
+        Press(apply);
+        await AwaitUi(() => !model.Busy && !model.HasUnsavedDisplayPreferences && UiText.Language == "zh-CN");
         var save = ById<Button>(station, "Parameters.Save");
         var policy = model.StructuredPolicy!;
         var originalCode = policy.StationCode;
         policy.StationCode = "";
         await AwaitUi(() => save.IsEnabled && save.IsVisible);
         Press(save);
-        await AwaitUi(() => !model.Busy && Visuals<Border>(editor).Any(card => card.IsVisible &&
+        await AwaitUi(() => !model.Busy && Visuals<Border>(station).Any(card => card.IsVisible &&
             AutomationProperties.GetAutomationId(card) == "Settings.ErrorSummaryCard"));
-        var fieldLink = ById<Button>(editor, "Settings.Fix.StationCode");
+        var fieldLink = ById<Button>(station, "Settings.Fix.StationCode");
         Press(fieldLink);
-        await AwaitUi(() => System.Windows.Input.Keyboard.FocusedElement is TextBox box && box.Text == "");
+        await AwaitUi(() => stationCode.IsKeyboardFocused && stationCode.Text == "");
         if ((await fixture.App.SnapshotAsync()).Configuration.Revision != initial.Configuration.Revision)
             throw new InvalidOperationException("The visible, correctable rule error must leave the revision alone.");
         lines.Add("PASS PR10 invalid save pins a field error and its action focuses the invalid input");
@@ -117,8 +134,8 @@ static partial class Program
         policy.StationCode = originalCode;
         var rcs = model.ParameterEditor!.Components.Single(ParameterOwnership.IsRcs);
         var rule = rcs.Parameters.Single(parameter => parameter.Field.Key == "no-dest-to-exp");
-        if (!editor.NavigateToParameter(rcs.InstanceId + "/no-dest-to-exp"))
-            throw new InvalidOperationException("The no-destination rule is not accessible after authentication.");
+        if (!ById<ComboBox>(station, rcs.InstanceId + "/no-dest-to-exp").IsVisible)
+            throw new InvalidOperationException("The no-destination rule is not part of the authorized station card.");
         fixture.Factory.ExpectedLiveCandidate = fixture.Config with
         {
             Wcs = fixture.Config.Wcs! with { Parameters = new(fixture.Config.Wcs!.Parameters) { ["no-dest-to-exp"] = "false" } }
@@ -126,7 +143,7 @@ static partial class Program
         rule.Value = "false";
         await AwaitUi(() => save.IsEnabled && save.IsVisible);
         Press(save);
-        var saveToast = ById<WorkstationToastHost>(editor, "Technical.TemplateToast");
+        var saveToast = ById<WorkstationToastHost>(station, "Technical.TemplateToast");
         try
         {
             await AwaitUi(() => !model.Busy && saveToast.IsVisible &&
@@ -148,7 +165,8 @@ static partial class Program
         lines.Add("PASS PR10 editing and saving renew the original grant after activity without renewing while idle");
         lines.Add("PASS PR10 direct business save applies a rule with no review window and displays the success toast");
 
-        if (!editor.NavigateToParameter("StationCode")) throw new InvalidOperationException("Station code is not reachable.");
+        stationCode.BringIntoView();
+        stationCode.Focus();
         var priorCode = applied.Configuration.Effective.StationCode;
         policy.StationCode = "SYNTH-PR10-RESTART";
         rcs.Target = "";

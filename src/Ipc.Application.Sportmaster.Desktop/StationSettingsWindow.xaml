@@ -38,8 +38,7 @@
     </Border>
    </DockPanel>
   </Border>
-  <Grid Grid.Row="1">
-   <ScrollViewer x:Name="ReadOnlyBody" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+  <ScrollViewer Grid.Row="1" x:Name="SettingsScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
     <StackPanel Margin="24">
      <TextBox AutomationProperties.AutomationId="StationSettings.ReadOnlySettings" x:Name="ReadOnlySettings" Style="{DynamicResource ReadonlyValue}" IsTabStop="True" Margin="0,0,0,12" AutomationProperties.Name="{DynamicResource Settings.VersionStatus}"/>
      <Border Style="{StaticResource SettingsCard}">
@@ -107,10 +106,12 @@
       </StackPanel>
      </Border>
      <StackPanel x:Name="EffectiveSettingsCards">
+      <StackPanel x:Name="FieldErrors" Visibility="Collapsed"/>
       <Border Style="{StaticResource SettingsCard}">
        <StackPanel>
         <TextBlock Text="{DynamicResource Common.StationRcs}" Style="{StaticResource SettingsCardHeading}"/>
         <ItemsControl x:Name="StationFields" ItemsPanel="{StaticResource SettingsThreeColumns}" ItemTemplate="{StaticResource ReadOnlySettingsField}"/>
+        <StackPanel x:Name="StationEditor" Visibility="Collapsed" IsEnabled="{Binding CanEditFormConfiguration}"/>
        </StackPanel>
       </Border>
       <Grid>
@@ -125,6 +126,7 @@
           <TextBlock Text="{DynamicResource Common.CamerasLeft}" Style="{StaticResource SettingsCardHeading}" Margin="0"/>
          </DockPanel>
          <ItemsControl x:Name="LeftCameraFields" ItemTemplate="{StaticResource ReadOnlySettingsField}"/>
+         <StackPanel x:Name="LeftCameraEditor" Visibility="Collapsed" IsEnabled="{Binding CanEditFormConfiguration}"/>
         </StackPanel>
        </Border>
        <Border Grid.Column="2" Style="{StaticResource SettingsCard}">
@@ -137,14 +139,13 @@
           <TextBlock Text="{DynamicResource Common.CamerasRight}" Style="{StaticResource SettingsCardHeading}" Margin="0"/>
          </DockPanel>
          <ItemsControl x:Name="RightCameraFields" ItemTemplate="{StaticResource ReadOnlySettingsField}"/>
+         <StackPanel x:Name="RightCameraEditor" Visibility="Collapsed" IsEnabled="{Binding CanEditFormConfiguration}"/>
         </StackPanel>
        </Border>
       </Grid>
      </StackPanel>
     </StackPanel>
-   </ScrollViewer>
-   <ContentControl x:Name="EditorHost" Visibility="Collapsed"/>
-  </Grid>
+  </ScrollViewer>
   <Border Grid.Row="2" Style="{StaticResource OperatorActionFooter}" Padding="16,4" MinHeight="56">
    <DockPanel>
     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
@@ -174,6 +175,8 @@
     </StackPanel>
    </DockPanel>
   </Border>
+  <ContentControl x:Name="BusinessToastHost" Grid.RowSpan="3" Panel.ZIndex="6" IsHitTestVisible="False"
+                  HorizontalAlignment="Right" VerticalAlignment="Top" Margin="12,58,18,0" MaxWidth="470"/>
   <type:WorkstationToastHost x:Name="ToastHost" Grid.RowSpan="3" Panel.ZIndex="5"
                              HorizontalAlignment="Right" VerticalAlignment="Top" Margin="12,58,18,0" MaxWidth="470"/>
  </Grid>

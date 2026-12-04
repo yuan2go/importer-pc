@@ -107,9 +107,19 @@ public sealed partial class SoftwareLogReader : IDisposable
     {
         var authority = authorize();
         q = Ipc.Platform.Wire.Decode<SoftwareLogQuery>(Ipc.Platform.Wire.Encode(q));
-        if (q.Levels is null || q.Sources is null || q.Levels.Length > 6 || q.Sources.Length > 32 || q.Levels.Any(x => x is null || x.Length > 32) || q.Sources.Any(x => x is null || x.Length > 128) || q.OperationId is not null && !Guid.TryParseExact(q.OperationId, "N", out _)) throw new InvalidDataException("日志筛选超出预算或作业身份无效");
-        if (q.From >= q.ToExclusive || q.ToExclusive - q.From > TimeSpan.FromDays(3660) || q.Keyword.Length > 2048 || q.Level.Length > 32 || q.Source.Length > 128) throw new InvalidDataException("请检查时间范围和检索条件长度。");
-        if (!Enum.IsDefined(q.Topic)) throw new InvalidDataException("Unsupported log query topic.");
+        static bool Within(string[]? terms, int count, int length) =>
+            terms is not null && terms.Length <= count && terms.All(term => term is not null && term.Length <= length);
+        if (!Within(q.Levels, 6, 32) || !Within(q.Sources, 32, 128) ||
+            !Within(q.EventCodes, 32, 128) || !Within(q.Keywords, 32, 128) ||
+            !Within(q.KeyEventSources, 32, 128) || q.AnyOf is null || q.AnyOf.Length > 8 ||
+            q.AnyOf.Any(match => match is null || !Within(match.Sources, 32, 128) ||
+                !Within(match.EventCodes, 32, 128) || match.KeywordGroups is null || match.KeywordGroups.Length > 4 ||
+                match.KeywordGroups.Any(group => !Within(group, 32, 128) || group.Length == 0)) ||
+            q.OperationId is not null && !Guid.TryParseExact(q.OperationId, "N", out _))
+            throw new InvalidDataException("日志筛选超出预算或作业身份无效");
+        if (q.From >= q.ToExclusive || q.ToExclusive - q.From > TimeSpan.FromDays(3660) ||
+            q.Keyword is null or { Length: > 2048 } || q.Level is null or { Length: > 32 } || q.Source is null or { Length: > 128 })
+            throw new InvalidDataException("请检查时间范围和检索条件长度。");
         _ = Matcher(q);
         List<Source> sources = []; Selection? created = null;
         try

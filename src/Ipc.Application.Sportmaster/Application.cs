@@ -6,6 +6,7 @@ namespace Ipc.Application.Sportmaster;
 public sealed partial class SportmasterFlow : FlowDefinition
 {
     public override string Id => "sportmaster";
+    public override IReadOnlyList<string> KeySoftwareLogSources => SportmasterLogPresets.KeyEventSources;
     public override bool AutomaticConfigurationQuiescence => true;
     public override bool ArchiveOriginalFrames => true;
     public override ParcelConfiguration InitialConfiguration()

@@ -9,9 +9,9 @@ static partial class Program
     [STAThread]
     static int Main(string[] args)
     {
-        if (args is not ["--typography" or "--smoke-screenshots" or "--pr9-screenshots"])
+        if (args is not ["--typography" or "--smoke-screenshots" or "--pr9-screenshots" or "--pr309-screenshots"])
         {
-            Console.Error.WriteLine("Usage: Ipc.Desktop.UiVerification --typography | --smoke-screenshots | --pr9-screenshots");
+            Console.Error.WriteLine("Usage: Ipc.Desktop.UiVerification --typography | --smoke-screenshots | --pr9-screenshots | --pr309-screenshots");
             return 2;
         }
 
@@ -39,6 +39,11 @@ static partial class Program
                 {
                     await VerifyFirstConfigErrorVisibility(evidence, lines);
                     await CaptureRcsLeaseConflict(root.FullName, evidence, lines);
+                }
+                else if (args[0] == "--pr309-screenshots")
+                {
+                    await VerifyPr10Settings(root.FullName, evidence, lines);
+                    await CaptureClassicCopyEvidence(root.FullName, evidence, lines);
                 }
                 else await SmokeScreenshots(root.FullName, evidence, lines);
             }

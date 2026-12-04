@@ -217,7 +217,22 @@ public sealed partial class ParameterSettingsControl
         "motion.still-ms" => UiText.Get("Param.StillHint"),
         _ => null
     };
-    sealed record BooleanChoice(string Value, string Label);
+    sealed class BooleanChoice : INotifyPropertyChanged
+    {
+        readonly string labelKey;
+
+        public BooleanChoice(string value, string labelKey)
+        {
+            Value = value;
+            this.labelKey = labelKey;
+            PropertyChangedEventManager.AddHandler(UiText.Current, LanguageChanged, "Item[]");
+        }
+
+        public string Value { get; }
+        public string Label => UiText.Get(labelKey);
+        public event PropertyChangedEventHandler? PropertyChanged;
+        void LanguageChanged(object? sender, PropertyChangedEventArgs args) => PropertyChanged?.Invoke(this, new(nameof(Label)));
+    }
     void Parameter(Panel form, ObjectPage page, CapabilityDraft draft, CapabilityParameter p)
     {
         if (ParameterOwnership.IsRcs(draft) && p.Field.Key == "quantity") return;
@@ -258,9 +273,9 @@ public sealed partial class ParameterSettingsControl
         {
             BooleanChoice[] values = (ParameterOwnership.IsRcs(draft), p.Field.Key) switch
             {
-                (true, "no-dest-to-exp") => [new("true", UiText.Get("Param.SendToException")), new("false", UiText.Get("Param.KeepAtPosition"))],
-                (true, RcsRequestPolicy.DestinationMode) => [new("false", UiText.Get("Param.RcsAssignsChute")), new("true", UiText.Get("Param.SpecifyChute"))],
-                _ => [new("false", UiText.Get("Common.DisabledSetting")), new("true", UiText.Get("Work.Enable"))]
+                (true, "no-dest-to-exp") => [new("true", "Param.SendToException"), new("false", "Param.KeepAtPosition")],
+                (true, RcsRequestPolicy.DestinationMode) => [new("false", "Param.RcsAssignsChute"), new("true", "Param.SpecifyChute")],
+                _ => [new("false", "Common.DisabledSetting"), new("true", "Work.Enable")]
             };
             var choice = new ComboBox { ItemsSource = values, DisplayMemberPath = "Label", SelectedValuePath = "Value", MinHeight = 44 };
             choice.SetBinding(ComboBox.SelectedValueProperty, new Binding("Value") { Source = p, Mode = BindingMode.TwoWay, UpdateSourceTrigger = UpdateSourceTrigger.PropertyChanged });

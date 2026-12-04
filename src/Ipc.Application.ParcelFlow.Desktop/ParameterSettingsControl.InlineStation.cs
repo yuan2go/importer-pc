@@ -1,7 +1,6 @@
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Data;
 using Ipc.Application.Contracts;
 using Ipc.Platform;
 
@@ -43,7 +42,7 @@ public sealed partial class ParameterSettingsControl
                 if (rcs.Parameters.FirstOrDefault(p => p.Field.Key == key) is { } parameter)
                     Parameter(stationFields, station, rcs, parameter);
             AddStationDetails(station, hosts.Station, rcs, "Param.RcsProtocol",
-                ["request-timeout-ms", "heartbeat-interval-ms"]);
+                SmParameterOwnership.StationRcsAdvancedKeys);
         }
 
         foreach (var reader in model.Readers.Where(r => r.Role is "left" or "right"))
@@ -65,7 +64,7 @@ public sealed partial class ParameterSettingsControl
             }
             CameraCode(page, reader, fields);
             AddStationDetails(page, host, reader, "Settings.CameraAcquisition",
-                ["motion.still-ms", "presence.empty-ms", "image.maximum-payload-bytes"]);
+                SmParameterOwnership.StationCameraAdvancedKeys);
         }
 
         foreach (var draft in model.Readers.Concat(model.Components))
@@ -77,15 +76,13 @@ public sealed partial class ParameterSettingsControl
         ShowIssues(this, EventArgs.Empty);
     }
 
-    void AddStationDetails(ObjectPage page, Panel host, CapabilityDraft draft, string label, string[] keys)
+    void AddStationDetails(ObjectPage page, Panel host, CapabilityDraft draft, string label, IReadOnlyList<string> keys)
     {
         var fields = new ParameterFormPanel { TwoColumns = page.Category != 2 };
         foreach (var key in keys)
         {
-            if (draft.Parameters.FirstOrDefault(p => p.Field.Key == key) is not { } parameter) continue;
-            var value = new TextBox { IsReadOnly = true };
-            value.SetBinding(TextBox.TextProperty, new Binding(nameof(parameter.Value)) { Source = parameter, Mode = BindingMode.OneWay });
-            Field(fields, ParameterLabel(parameter), value, ParameterHint(parameter), draft.InstanceId + "/" + key, page);
+            if (draft.Parameters.FirstOrDefault(p => p.Field.Key == key) is { } parameter)
+                Parameter(fields, page, draft, parameter);
         }
         if (fields.Children.Count == 0) return;
         var expander = new Expander { Content = fields, Margin = new(0, 4, 0, 0) };

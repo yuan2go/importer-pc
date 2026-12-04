@@ -203,8 +203,23 @@ public partial class ParcelViewModel
 {
     ParcelConfiguration? structuredBase;
     public SmParameterAudience ParameterAudience { get; set; }
+    bool EditsStationAdvanced => ParameterAudience == SmParameterAudience.Field;
     public ParameterEditorModel? ParameterEditor { get; private set; }
-    void RebuildParameterEditor() { ParameterEditor = StructuredPolicy is null ? null : new(StructuredPolicy, structuredBase!.ApplicationId, ReaderDrafts.Select(r => r.Capability).ToArray(), CapabilityDrafts.ToArray(), (p, samples) => ServiceAsync(() => application.TestBarcodeFilterAsync(p, samples)), structuredBase.StationId, (application as IParcelConfigurationLocationApplication)?.ConfigurationLocations, ConfigurationRoles.Single(r => r.Role == "登录"), ConfigurationRoles.ToArray()) { CameraSerialReader = (ip, engine) => ServiceAsync(() => application.ReadCameraSerialAsync(ip, engine)), CameraDiscoverer = engine => ServiceAsync(() => application.DiscoverCamerasAsync(engine)), DisplayPreferences = BusinessDesktopCatalog.For(structuredBase.ApplicationId).UsesStationDisplayPreferences ? SmPreferences : null }; Changed(nameof(ParameterEditor)); }
+    void RebuildParameterEditor()
+    {
+        ParameterEditor = StructuredPolicy is null ? null : new(StructuredPolicy, structuredBase!.ApplicationId,
+            ReaderDrafts.Select(r => r.Capability).ToArray(), CapabilityDrafts.ToArray(),
+            (p, samples) => ServiceAsync(() => application.TestBarcodeFilterAsync(p, samples)), structuredBase.StationId,
+            (application as IParcelConfigurationLocationApplication)?.ConfigurationLocations,
+            ConfigurationRoles.Single(r => r.Role == "登录"), ConfigurationRoles.ToArray())
+        {
+            CameraSerialReader = (ip, engine) => ServiceAsync(() => application.ReadCameraSerialAsync(ip, engine)),
+            CameraDiscoverer = engine => ServiceAsync(() => application.DiscoverCamerasAsync(engine)),
+            DisplayPreferences = BusinessDesktopCatalog.For(structuredBase.ApplicationId).UsesStationDisplayPreferences ? SmPreferences : null,
+            EditsStationAdvanced = EditsStationAdvanced
+        };
+        Changed(nameof(ParameterEditor));
+    }
     CapabilityCatalog? installedCatalog;
     string configurationAuthority = "未加载", savedCandidate = "", validationState = "尚未校验";
     public bool HasLoadedConfiguration => configurationAuthority != "未加载";
@@ -341,7 +356,8 @@ public partial class ParcelViewModel
             WeightValidity = !BusinessDesktopCatalog.For(c.ApplicationId).UsesLegacyWeightAndQueueFields ? c.WeightValidity : policy.Validity,
             Images = image,
         };
-        return SmParameterOwnership.ProjectCandidate(configurationReviewBaseline ?? c, edited, ParameterAudience);
+        return SmParameterOwnership.ProjectCandidate(configurationReviewBaseline ?? c, edited, ParameterAudience,
+            includeStationAdvanced: EditsStationAdvanced);
     }
     public Task AddCapabilityInstanceAsync()
     {

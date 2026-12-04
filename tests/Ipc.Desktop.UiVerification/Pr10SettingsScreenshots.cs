@@ -40,7 +40,9 @@ static partial class Program
         var pace = ById<CheckBox>(station, "StationSettings.Pace");
         var apply = ById<Button>(station, "StationSettings.ApplyPreferences");
         if (model.IsManagementMode || !lang.IsEnabled || !palette.IsEnabled || !volume.IsEnabled ||
-            !opening.IsEnabled || !pace.IsEnabled || !ById<Button>(station, "StationSettings.EditSettings").IsVisible)
+            !opening.IsEnabled || !pace.IsEnabled || !ById<Button>(station, "StationSettings.EditSettings").IsVisible ||
+            ((StackPanel)station.FindName("StationEditor")).IsVisible || ((StackPanel)station.FindName("LeftCameraEditor")).IsVisible ||
+            ((StackPanel)station.FindName("RightCameraEditor")).IsVisible)
             throw new InvalidOperationException("Local controls must be available independently of business authorization.");
         var settingsScroll = (ScrollViewer)station.FindName("SettingsScroll");
         await Capture(station, 1220, 760, evidence, "pr10-settings-readonly-prefs-zh", lines);
@@ -136,11 +138,84 @@ static partial class Program
         var rule = rcs.Parameters.Single(parameter => parameter.Field.Key == "no-dest-to-exp");
         if (!ById<ComboBox>(station, rcs.InstanceId + "/no-dest-to-exp").IsVisible)
             throw new InvalidOperationException("The no-destination rule is not part of the authorized station card.");
+
+        Expander Advanced(DependencyObject host, string title) =>
+            Visuals<Expander>(host).Single(expander => Equals(expander.Header, UiText.Get(title)));
+        var protocol = Advanced((StackPanel)station.FindName("StationEditor"), "Param.RcsProtocol");
+        var leftAcquisition = Advanced(left, "Settings.CameraAcquisition");
+        var rightAcquisition = Advanced(right, "Settings.CameraAcquisition");
+        var groups = new[] { protocol, leftAcquisition, rightAcquisition };
+        if (groups.Any(group => !group.IsVisible || group.IsExpanded))
+            throw new InvalidOperationException("All three advanced sections must be present and initially collapsed in the unlocked station settings.");
+        foreach (var group in groups) group.IsExpanded = true;
+        await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+
+        TextBox AdvancedInput(Expander group, CapabilityDraft draft, string key)
+        {
+            var input = ById<TextBox>((Panel)group.Content, draft.InstanceId + "/" + key);
+            if (!input.IsVisible || input.IsReadOnly || !input.IsEnabled || input.MinHeight < 44)
+                throw new InvalidOperationException("Advanced input must be directly editable in its own station card: " + key);
+            return input;
+        }
+        var heartbeat = AdvancedInput(protocol, rcs, "heartbeat-interval-ms");
+        var timeout = AdvancedInput(protocol, rcs, "request-timeout-ms");
+        heartbeat.Text = "1500";
+        timeout.Text = "1600";
+
+        DeviceBinding EditCamera(Expander group, string role, DeviceBinding camera, string still, string empty, string payload)
+        {
+            var draft = model.ParameterEditor.Readers.Single(reader => reader.Role == role);
+            AdvancedInput(group, draft, "motion.still-ms").Text = still;
+            AdvancedInput(group, draft, "presence.empty-ms").Text = empty;
+            AdvancedInput(group, draft, "image.maximum-payload-bytes").Text = payload;
+            return camera with
+            {
+                Parameters = new(camera.Parameters!)
+                {
+                    ["image.maximum-payload-bytes"] = payload, ["motion.still-ms"] = still, ["presence.empty-ms"] = empty
+                }
+            };
+        }
+        var topology = fixture.Config.Topology!;
+        var readers = new[]
+        {
+            EditCamera(leftAcquisition, "left", topology.Readers.Single(camera => camera.DeviceId == fixture.Left), "225", "850", "4194304"),
+            EditCamera(rightAcquisition, "right", topology.Readers.Single(camera => camera.DeviceId == fixture.Right), "350", "950", "6291456")
+        };
         fixture.Factory.ExpectedLiveCandidate = fixture.Config with
         {
-            Wcs = fixture.Config.Wcs! with { Parameters = new(fixture.Config.Wcs!.Parameters) { ["no-dest-to-exp"] = "false" } }
+            Reader = readers.Single(camera => camera.DeviceId == fixture.Config.Reader.DeviceId),
+            Topology = topology with { Readers = readers },
+            Wcs = fixture.Config.Wcs! with
+            {
+                Parameters = new(fixture.Config.Wcs!.Parameters)
+                {
+                    ["no-dest-to-exp"] = "false", ["heartbeat-interval-ms"] = "1500", ["request-timeout-ms"] = "1600"
+                }
+            }
         };
         rule.Value = "false";
+        await AwaitUi(() => !((WorkstationToastHost)station.FindName("ToastHost")).IsVisible);
+        protocol.BringIntoView();
+        await Capture(station, 1220, 760, evidence, "settings-advanced-protocol-zh", lines);
+        settingsScroll.ScrollToEnd();
+        await Capture(station, 1220, 760, evidence, "settings-advanced-cameras-zh", lines);
+
+        var target = rcs.Target;
+        rcs.Target = "";
+        heartbeat.Text = "99";
+        protocol.IsExpanded = false;
+        await AwaitUi(() => save.IsEnabled);
+        Press(save);
+        var heartbeatFix = "Settings.Fix." + rcs.InstanceId + "/heartbeat-interval-ms";
+        await AwaitUi(() => !model.Busy && Visuals<Button>(station).Any(button =>
+            button.IsVisible && AutomationProperties.GetAutomationId(button) == heartbeatFix));
+        Press(ById<Button>(station, heartbeatFix));
+        await AwaitUi(() => protocol.IsExpanded && heartbeat.IsKeyboardFocused);
+        if ((await fixture.App.SnapshotAsync()).Configuration.Revision != initial.Configuration.Revision)
+            throw new InvalidOperationException("An invalid heartbeat interval must leave the revision unchanged even without an RCS address.");
+        heartbeat.Text = "1500";
+        rcs.Target = target;
         await AwaitUi(() => save.IsEnabled && save.IsVisible);
         Press(save);
         var saveToast = ById<WorkstationToastHost>(station, "Technical.TemplateToast");
@@ -151,7 +226,7 @@ static partial class Program
         }
         catch (TimeoutException)
         {
-            Console.Error.WriteLine($"PR10 live save outcome: {model.ConfigurationSubmissionOutcome} / {model.Message}");
+            Console.Error.WriteLine($"PR10 live save outcome: {model.ConfigurationSubmissionOutcome} / {model.ConfigurationSubmissionDetail} / {model.Message}");
             throw;
         }
         var applied = await fixture.App.SnapshotAsync();
@@ -159,6 +234,12 @@ static partial class Program
             applied.Configuration.Revision != initial.Configuration.Revision + 1 || RcsRequestPolicy.NoDestToExp(applied.Configuration.Effective.Wcs!) ||
             applied.Configuration.Pending is not null || applied.Paused != initial.Paused)
             throw new InvalidOperationException("The rule must take effect directly, with one revision and the original pause state.");
+        var effective = applied.Configuration.Effective;
+        if (RcsRequestPolicy.HeartbeatMs(effective.Wcs!) != 1500 || RcsRequestPolicy.TimeoutMs(effective.Wcs!) != 1600 ||
+            readers.Any(expected => SmParameterOwnership.StationCameraAdvancedKeys.Any(key =>
+                effective.Topology!.Readers.Single(camera => camera.DeviceId == expected.DeviceId).Parameters!.GetValueOrDefault(key) != expected.Parameters![key])))
+            throw new InvalidOperationException("The same authorized save must apply the edited protocol and both cameras' independent advanced parameters.");
+        lines.Add("PASS station advanced sections expand in place, focus invalid deferred heartbeat from the error summary, and apply both cameras and RCS in one save");
         await Capture(station, 1220, 760, evidence, "pr10-settings-direct-save-toast-zh", lines);
         await AwaitUi(() => model.ManagementStatus.SessionId == firstGrant.SessionId &&
             model.ManagementStatus.ExpiresAt > firstGrant.ExpiresAt + TimeSpan.FromMinutes(10));

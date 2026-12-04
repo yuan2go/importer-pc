@@ -69,6 +69,38 @@ public sealed class FieldOperabilityTests : CoreRegression
     }
 
     [TestMethod]
+    public void StationFormKeepsAdvancedEditsAndNormalizesTheHeartbeatUnit()
+    {
+        var original = Site("other");
+        var legacyRcs = original.Wcs! with { Parameters = new(original.Wcs!.Parameters) };
+        legacyRcs.Parameters.Remove("heartbeat-interval-ms");
+        legacyRcs.Parameters["heartbeat-interval-seconds"] = "2";
+        original = original with { Wcs = legacyRcs, CapabilityInstances = [legacyRcs] };
+
+        var rcs = legacyRcs with { Parameters = new(legacyRcs.Parameters) { ["heartbeat-interval-ms"] = "1500" } };
+        rcs.Parameters.Remove("heartbeat-interval-seconds");
+        var readers = original.Topology!.Readers.Select((reader, index) => reader with
+        {
+            Parameters = new(reader.Parameters!) { ["motion.still-ms"] = index == 0 ? "300" : "450", ["code.encoding"] = "ascii" }
+        }).ToArray();
+        var edited = original with
+        {
+            Wcs = rcs, CapabilityInstances = [rcs], Reader = readers[0], Topology = original.Topology with { Readers = readers }
+        };
+
+        var candidate = SmParameterOwnership.ProjectCandidate(original, edited, SmParameterAudience.Field, includeStationAdvanced: true);
+        Assert.AreEqual(1500, RcsRequestPolicy.HeartbeatMs(candidate.Wcs!));
+        Assert.AreEqual(1500, RcsRequestPolicy.HeartbeatMs(candidate.CapabilityInstances!.Single()));
+        Assert.AreEqual(2000, RcsRequestPolicy.HeartbeatMs(legacyRcs));
+        Assert.AreEqual("300", candidate.Reader.Parameters!["motion.still-ms"]);
+        Assert.AreEqual("450", candidate.Topology!.Readers[1].Parameters!["motion.still-ms"]);
+        Assert.IsFalse(candidate.Reader.Parameters.ContainsKey("code.encoding"));
+        var stationTemplateCandidate = SmParameterOwnership.ProjectCandidate(original, edited, SmParameterAudience.Field);
+        Assert.AreEqual(2000, RcsRequestPolicy.HeartbeatMs(stationTemplateCandidate.Wcs!));
+        Assert.AreEqual("250", stationTemplateCandidate.Reader.Parameters!["motion.still-ms"]);
+    }
+
+    [TestMethod]
     public void StationTemplateRejectsUnknownDuplicateForeignAndOverLimitInput()
     {
         var current = Site("original");

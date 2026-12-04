@@ -1647,7 +1647,7 @@
   <sys:String x:Key="Param.ConnectionSaveHint" xml:space="preserve">填写并保存连接设置。</sys:String>
   <sys:String x:Key="Param.ConnectionPendingHint" xml:space="preserve">另有已保存更改等待生效。</sys:String>
   <sys:String x:Key="Param.CameraCodeHint" xml:space="preserve">留空时停用本工位。</sys:String>
-  <sys:String x:Key="Param.HeartbeatHint" xml:space="preserve">默认 1000 ms。</sys:String>
+  <sys:String x:Key="Param.HeartbeatHint" xml:space="preserve">默认 500 ms。</sys:String>
   <sys:String x:Key="Param.RequestTimeoutHint" xml:space="preserve">连接、发送和接收共用时限。</sys:String>
   <sys:String x:Key="Param.StillHint" xml:space="preserve">0 表示识别每帧。</sys:String>
   <sys:String x:Key="Param.ReadSerialAgain" xml:space="preserve">重新读取</sys:String>
@@ -1667,6 +1667,8 @@
   <sys:String x:Key="Param.DriverQueue" xml:space="preserve">驱动队列容量</sys:String>
   <sys:String x:Key="Param.DriverQueueBytes" xml:space="preserve">驱动队列内存上限</sys:String>
   <sys:String x:Key="Param.Still" xml:space="preserve">放稳后再识别</sys:String>
+  <sys:String x:Key="Param.EmptyTrayRemoval" xml:space="preserve">空托盘移除确认</sys:String>
+  <sys:String x:Key="Param.FramePayloadLimit" xml:space="preserve">单帧负载字节上限</sys:String>
   <sys:String x:Key="Param.Quantity" xml:space="preserve">请求数量</sys:String>
   <sys:String x:Key="Param.ChuteMode" xml:space="preserve">格口分配方式</sys:String>
   <sys:String x:Key="Param.ChuteCode" xml:space="preserve">格口编码</sys:String>

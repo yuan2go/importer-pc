@@ -1597,22 +1597,22 @@
   <sys:String x:Key="Field.FaultSearch" xml:space="preserve">Поиск по коду или признаку</sys:String>
   <sys:String x:Key="Field.FaultNoResults" xml:space="preserve">Ничего не найдено. Уточните код или признак.</sys:String>
   <sys:String x:Key="Field.FaultEscalate" xml:space="preserve">Когда обратиться к специалисту · {0}</sys:String>
-  <sys:String x:Key="Field.Fault.UNKNOWN.Title" xml:space="preserve">Ячейка уточняется</sys:String>
-  <sys:String x:Key="Field.Fault.UNKNOWN.Symptom" xml:space="preserve">Ячейка для этой посылки ещё не подтверждена.</sys:String>
+  <sys:String x:Key="Field.Fault.UNKNOWN.Title" xml:space="preserve">Ячейка не подтверждена</sys:String>
+  <sys:String x:Key="Field.Fault.UNKNOWN.Symptom" xml:space="preserve">RCS ещё не подтвердила ячейку для посылки.</sys:String>
   <sys:String x:Key="Field.Fault.UNKNOWN.Actions" xml:space="preserve">1 Отложите посылку.  2 Подтвердите снятие по подсказке.  3 Найдите задание в записях.</sys:String>
-  <sys:String x:Key="Field.Fault.UNKNOWN.Escalate" xml:space="preserve">Попросите специалиста проверить результат назначения ячейки перед повторной отправкой.</sys:String>
-  <sys:String x:Key="Field.Fault.CONFIG.Title" xml:space="preserve">Настройки требуют подтверждения</sys:String>
+  <sys:String x:Key="Field.Fault.UNKNOWN.Escalate" xml:space="preserve">До повторной отправки попросите техника проверить назначение ячейки.</sys:String>
+  <sys:String x:Key="Field.Fault.CONFIG.Title" xml:space="preserve">Настройки в ожидании</sys:String>
   <sys:String x:Key="Field.Fault.CONFIG.Symptom" xml:space="preserve">Сохранённые настройки ожидают применения или подтверждения.</sys:String>
   <sys:String x:Key="Field.Fault.CONFIG.Actions" xml:space="preserve">1 Откройте настройки.  2 Проверьте сохранённые изменения.  3 При сбое запуска откройте восстановление запуска.</sys:String>
-  <sys:String x:Key="Field.Fault.CONFIG.Escalate" xml:space="preserve">При сбое применения, повреждении или неизвестном результате сохраните файлы и обратитесь к технику.</sys:String>
+  <sys:String x:Key="Field.Fault.CONFIG.Escalate" xml:space="preserve">При сбое или неясном результате сохраните файлы и обратитесь к технику.</sys:String>
   <sys:String x:Key="Field.Fault.STORAGE.Title" xml:space="preserve">Проблема хранения или записи</sys:String>
   <sys:String x:Key="Field.Fault.STORAGE.Symptom" xml:space="preserve">Мало места, произошёл сбой записи или недоступен ресурс выполнения.</sys:String>
-  <sys:String x:Key="Field.Fault.STORAGE.Actions" xml:space="preserve">1 Откройте диагностику подключения.  2 Проверьте диск D.  3 Проверьте активные вызовы и сохраните записи.</sys:String>
+  <sys:String x:Key="Field.Fault.STORAGE.Actions" xml:space="preserve">1 Откройте диагностику связи.  2 Проверьте диск D.  3 Проверьте активные вызовы и сохраните записи.</sys:String>
   <sys:String x:Key="Field.Fault.STORAGE.Escalate" xml:space="preserve">Если сбой продолжается, сохраните файлы и журналы и обратитесь к технику.</sys:String>
   <sys:String x:Key="Field.Fault.HEALTH.Title" xml:space="preserve">Устройство или служба недоступны</sys:String>
   <sys:String x:Key="Field.Fault.HEALTH.Symptom" xml:space="preserve">Устройство или служба RCS не готовы либо связь прервана.</sys:String>
   <sys:String x:Key="Field.Fault.HEALTH.Actions" xml:space="preserve">1 Определите источник сбоя.  2 Проверьте питание и кабели.  3 Проверьте сетевой адаптер и адрес.</sys:String>
-  <sys:String x:Key="Field.Fault.HEALTH.Escalate" xml:space="preserve">При расхождении номера или SDK, повторных отключениях либо проблемах RCS обратитесь к специалисту внедрения.</sys:String>
+  <sys:String x:Key="Field.Fault.HEALTH.Escalate" xml:space="preserve">При ошибке номера или SDK, повторных отключениях или сбое RCS обратитесь в техслужбу.</sys:String>
   <sys:String x:Key="Field.StorageOn" xml:space="preserve">Включено</sys:String>
   <sys:String x:Key="Field.StorageOff" xml:space="preserve">Выключено</sys:String>
   <sys:String x:Key="Debug.CalibratingStatus" xml:space="preserve">Калибровка…</sys:String>
@@ -2073,10 +2073,10 @@
   <sys:String x:Key="Param.RetentionDaysHelp" xml:space="preserve">Храните закрытые записи и снимки от 7 до 30 дней.</sys:String>
   <sys:String x:Key="Param.RetentionScheduleHelp" xml:space="preserve">Перезапустите станцию, чтобы применить срок хранения. Закрытые записи проверяются ежедневно.</sys:String>
   <sys:String x:Key="Param.RetentionEnabledHelp" xml:space="preserve">Автоматически удалять просроченные закрытые записи и связанные снимки.</sys:String>
-  <sys:String x:Key="Field.Fault.RESTORE.Title" xml:space="preserve">Требуется проверка восстановления</sys:String>
-  <sys:String x:Key="Field.Fault.RESTORE.Symptom" xml:space="preserve">На станции осталась запись о восстановлении, которую нужно проверить.</sys:String>
-  <sys:String x:Key="Field.Fault.RESTORE.Actions" xml:space="preserve">Оставьте станцию выключенной. Попросите техническую службу проверить данные и запись установки.</sys:String>
-  <sys:String x:Key="Field.Fault.RESTORE.Escalate" xml:space="preserve">Передайте технической службе пакет диагностики и запись о восстановлении.</sys:String>
+  <sys:String x:Key="Field.Fault.RESTORE.Title" xml:space="preserve">Проверка восстановления</sys:String>
+  <sys:String x:Key="Field.Fault.RESTORE.Symptom" xml:space="preserve">Есть запись о восстановлении, требующая проверки.</sys:String>
+  <sys:String x:Key="Field.Fault.RESTORE.Actions" xml:space="preserve">1 Оставьте станцию выключенной.  2 Попросите техслужбу проверить данные и запись установки.</sys:String>
+  <sys:String x:Key="Field.Fault.RESTORE.Escalate" xml:space="preserve">Передайте пакет диагностики и запись о восстановлении.</sys:String>
   <sys:String x:Key="Param.StorageLocations" xml:space="preserve">Расположение файлов</sys:String>
   <sys:String x:Key="Param.StorageConfigFolder" xml:space="preserve">Папка конфигурации</sys:String>
   <sys:String x:Key="Param.StorageDataFolder" xml:space="preserve">Папка данных</sys:String>
@@ -2217,4 +2217,8 @@
   <sys:String x:Key="Debug.NativeTimingPending" xml:space="preserve">Время распознавания: ожидание данных</sys:String>
   <sys:String x:Key="Debug.NativeTiming" xml:space="preserve">Захват и распознавание кадра: около {0:F0} мс (медиана последних измерений)</sys:String>
   <sys:String x:Key="Debug.NativeTimingSlow" xml:space="preserve">Захват и распознавание кадра: около {0:F0} мс (медиана последних измерений). Проверьте экспозицию, частоту кадров и сеть.</sys:String>
+  <sys:String x:Key="Settings.CameraAcquisition" xml:space="preserve">Параметры съёмки и чтения</sys:String>
+  <sys:String x:Key="Field.FaultSymptomLabel" xml:space="preserve">Признак</sys:String>
+  <sys:String x:Key="Field.FaultActionsLabel" xml:space="preserve">Действия на месте</sys:String>
+  <sys:String x:Key="Field.FaultEscalateLabel" xml:space="preserve">Когда обратиться в поддержку</sys:String>
 </ResourceDictionary>

@@ -1597,22 +1597,22 @@ Startup configuration · {3}</sys:String>
   <sys:String x:Key="Field.FaultSearch" xml:space="preserve">Search by code or symptom</sys:String>
   <sys:String x:Key="Field.FaultNoResults" xml:space="preserve">No matches. Try another code or symptom.</sys:String>
   <sys:String x:Key="Field.FaultEscalate" xml:space="preserve">When to escalate · {0}</sys:String>
-  <sys:String x:Key="Field.Fault.UNKNOWN.Title" xml:space="preserve">Awaiting chute confirmation</sys:String>
-  <sys:String x:Key="Field.Fault.UNKNOWN.Symptom" xml:space="preserve">The chute assignment for this parcel is unconfirmed.</sys:String>
+  <sys:String x:Key="Field.Fault.UNKNOWN.Title" xml:space="preserve">Chute unconfirmed</sys:String>
+  <sys:String x:Key="Field.Fault.UNKNOWN.Symptom" xml:space="preserve">RCS has yet to confirm a chute for this parcel.</sys:String>
   <sys:String x:Key="Field.Fault.UNKNOWN.Actions" xml:space="preserve">1 Set the parcel aside.  2 Confirm removal as prompted.  3 Find this job in Records.</sys:String>
-  <sys:String x:Key="Field.Fault.UNKNOWN.Escalate" xml:space="preserve">Ask maintenance to verify the parcel's chute result before submitting again.</sys:String>
-  <sys:String x:Key="Field.Fault.CONFIG.Title" xml:space="preserve">Settings need confirmation</sys:String>
-  <sys:String x:Key="Field.Fault.CONFIG.Symptom" xml:space="preserve">Saved settings are waiting to be applied or confirmed.</sys:String>
+  <sys:String x:Key="Field.Fault.UNKNOWN.Escalate" xml:space="preserve">Ask maintenance to verify the chute before resubmitting.</sys:String>
+  <sys:String x:Key="Field.Fault.CONFIG.Title" xml:space="preserve">Settings pending</sys:String>
+  <sys:String x:Key="Field.Fault.CONFIG.Symptom" xml:space="preserve">Saved settings await application or confirmation.</sys:String>
   <sys:String x:Key="Field.Fault.CONFIG.Actions" xml:space="preserve">1 Open Settings.  2 Review the saved changes.  3 Use Startup Repair if launch fails.</sys:String>
-  <sys:String x:Key="Field.Fault.CONFIG.Escalate" xml:space="preserve">Keep the original files and contact maintenance if settings fail to apply, appear damaged, or remain unconfirmed.</sys:String>
+  <sys:String x:Key="Field.Fault.CONFIG.Escalate" xml:space="preserve">Keep the files and contact maintenance if settings fail or their outcome is unclear.</sys:String>
   <sys:String x:Key="Field.Fault.STORAGE.Title" xml:space="preserve">Storage or write issue</sys:String>
   <sys:String x:Key="Field.Fault.STORAGE.Symptom" xml:space="preserve">Storage is low, a write failed, or an execution resource is unavailable.</sys:String>
-  <sys:String x:Key="Field.Fault.STORAGE.Actions" xml:space="preserve">1 Open connection diagnostics.  2 Check drive D.  3 Review in-flight calls and keep the records.</sys:String>
+  <sys:String x:Key="Field.Fault.STORAGE.Actions" xml:space="preserve">1 Open connection diagnostics.  2 Check drive D.  3 Check active calls. Keep records.</sys:String>
   <sys:String x:Key="Field.Fault.STORAGE.Escalate" xml:space="preserve">If the issue persists, retain the files and logs and contact maintenance.</sys:String>
-  <sys:String x:Key="Field.Fault.HEALTH.Title" xml:space="preserve">Device or service unavailable</sys:String>
+  <sys:String x:Key="Field.Fault.HEALTH.Title" xml:space="preserve">Device or RCS issue</sys:String>
   <sys:String x:Key="Field.Fault.HEALTH.Symptom" xml:space="preserve">A device or the RCS service is not ready, or the connection was interrupted.</sys:String>
-  <sys:String x:Key="Field.Fault.HEALTH.Actions" xml:space="preserve">1 Identify the source.  2 Check power and cables.  3 Verify the network adapter and address.</sys:String>
-  <sys:String x:Key="Field.Fault.HEALTH.Escalate" xml:space="preserve">Contact the implementation team for serial or SDK mismatches, repeated disconnects, or RCS setup and protocol issues.</sys:String>
+  <sys:String x:Key="Field.Fault.HEALTH.Actions" xml:space="preserve">1 Identify the source.  2 Check power and cables.  3 Check the network adapter and address.</sys:String>
+  <sys:String x:Key="Field.Fault.HEALTH.Escalate" xml:space="preserve">Contact support for serial or SDK mismatches, repeated drops, or RCS faults.</sys:String>
   <sys:String x:Key="Field.StorageOn" xml:space="preserve">On</sys:String>
   <sys:String x:Key="Field.StorageOff" xml:space="preserve">Off</sys:String>
   <sys:String x:Key="Debug.CalibratingStatus" xml:space="preserve">Calibrating…</sys:String>
@@ -2073,10 +2073,10 @@ Current check:
   <sys:String x:Key="Param.RetentionDaysHelp" xml:space="preserve">Keep completed records and images for 7–30 days.</sys:String>
   <sys:String x:Key="Param.RetentionScheduleHelp" xml:space="preserve">Restart to apply retention settings. Cleanup checks completed records daily.</sys:String>
   <sys:String x:Key="Param.RetentionEnabledHelp" xml:space="preserve">Automatically remove expired completed records and their images.</sys:String>
-  <sys:String x:Key="Field.Fault.RESTORE.Title" xml:space="preserve">Recovery record needs review</sys:String>
-  <sys:String x:Key="Field.Fault.RESTORE.Symptom" xml:space="preserve">This station has a historical recovery record that needs review.</sys:String>
-  <sys:String x:Key="Field.Fault.RESTORE.Actions" xml:space="preserve">Keep the station stopped. Ask support to check its data and installation registration.</sys:String>
-  <sys:String x:Key="Field.Fault.RESTORE.Escalate" xml:space="preserve">Send support the diagnostic package and the original recovery record.</sys:String>
+  <sys:String x:Key="Field.Fault.RESTORE.Title" xml:space="preserve">Review recovery</sys:String>
+  <sys:String x:Key="Field.Fault.RESTORE.Symptom" xml:space="preserve">This station has a recovery record to review.</sys:String>
+  <sys:String x:Key="Field.Fault.RESTORE.Actions" xml:space="preserve">1 Keep the station stopped.  2 Ask support to verify the data and installation record.</sys:String>
+  <sys:String x:Key="Field.Fault.RESTORE.Escalate" xml:space="preserve">Send support the diagnostic package and recovery record.</sys:String>
   <sys:String x:Key="Param.StorageLocations" xml:space="preserve">Storage locations</sys:String>
   <sys:String x:Key="Param.StorageConfigFolder" xml:space="preserve">Configuration folder</sys:String>
   <sys:String x:Key="Param.StorageDataFolder" xml:space="preserve">Data folder</sys:String>
@@ -2217,4 +2217,8 @@ Current check:
   <sys:String x:Key="Debug.NativeTimingPending" xml:space="preserve">Native read timing: awaiting samples</sys:String>
   <sys:String x:Key="Debug.NativeTiming" xml:space="preserve">Native capture and recognition: about {0:F0} ms per frame (recent median)</sys:String>
   <sys:String x:Key="Debug.NativeTimingSlow" xml:space="preserve">Native capture and recognition: about {0:F0} ms per frame (recent median). Check exposure, frame rate and network.</sys:String>
+  <sys:String x:Key="Settings.CameraAcquisition" xml:space="preserve">Acquisition and reading details</sys:String>
+  <sys:String x:Key="Field.FaultSymptomLabel" xml:space="preserve">Symptom</sys:String>
+  <sys:String x:Key="Field.FaultActionsLabel" xml:space="preserve">First actions</sys:String>
+  <sys:String x:Key="Field.FaultEscalateLabel" xml:space="preserve">When to escalate</sys:String>
 </ResourceDictionary>

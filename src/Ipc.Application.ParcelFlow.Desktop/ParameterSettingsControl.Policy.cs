@@ -16,14 +16,20 @@ public sealed partial class ParameterSettingsControl
         set { openingModeDraft = value; if (value is { } mode && Model?.DesktopProfile.UsesStationDisplayPreferences == true && Model.DisplayPreferences is { } preferences) preferences.OpeningMode = mode; }
     }
     public PreferenceSaveItem[] SaveDisplayPreferences() => Model?.DisplayPreferences?.Save() ?? [];
-    void BuildSystem(ParameterEditorModel m)
+    ObjectPage BuildStationIdentity(ParameterEditorModel m)
     {
         var station = Page(0, "供包台标识", "填写 RCS 分配的仓、生产线和供包台编号。");
         var form = Form(station);
         foreach (var rcs in m.Components.Where(ParameterOwnership.IsRcs))
             foreach (var p in rcs.Parameters.Where(p => p.Field.Key is "zone-id" or "project-id")) Parameter(form, station, rcs, p);
         Input(form, "供包台编码 *", m.Policy, "StationCode", "StationCode", station, UiText.Get("Param.StationCodeHint"));
-        var data = Page(0, "数据与记录", ""); form = Form(data);
+        return station;
+    }
+
+    void BuildSystem(ParameterEditorModel m)
+    {
+        BuildStationIdentity(m);
+        var data = Page(0, "数据与记录", ""); var form = Form(data);
         Input(form, "运行记录归档阈值", m.Policy, "ResidentHistory", "ResidentHistory", data, "默认 200 条，范围 1～10000。超过阈值时归档已处理记录，归档后仍可查询。");
         Input(form, "磁盘预留", m.Policy, "MinimumFreeMiB", "MinimumFreeMiB", data, m.DesktopProfile.ShowsCompactDiskReserveHint ? "新站默认 512 MiB，范围 1～1048576 MiB。空间低于预留时暂停接收新包裹。" : "剩余空间低于此值时暂停接收新包裹，1～1048576 MiB。");
         Input(form, "日志最长保留时间", m.Policy, "DiagnosticLogDays", "DiagnosticLogDays", data, "默认 7 天，范围 1～3650 天。留空时按日志容量轮替。");

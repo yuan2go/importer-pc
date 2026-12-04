@@ -2075,7 +2075,7 @@
   <sys:String x:Key="Param.RetentionEnabledHelp" xml:space="preserve">启用后自动清理过期的已结记录和对应图片。</sys:String>
   <sys:String x:Key="Field.Fault.RESTORE.Title" xml:space="preserve">恢复记录待核对</sys:String>
   <sys:String x:Key="Field.Fault.RESTORE.Symptom" xml:space="preserve">本站仍有关联的历史恢复记录。</sys:String>
-  <sys:String x:Key="Field.Fault.RESTORE.Actions" xml:space="preserve">保持停机，请实施人员检查本站数据和安装登记。</sys:String>
+  <sys:String x:Key="Field.Fault.RESTORE.Actions" xml:space="preserve">1 保持停机。  2 请实施人员检查本站数据和安装登记。</sys:String>
   <sys:String x:Key="Field.Fault.RESTORE.Escalate" xml:space="preserve">请向实施人员提供诊断包和原恢复记录。</sys:String>
   <sys:String x:Key="Param.StorageLocations" xml:space="preserve">存储位置</sys:String>
   <sys:String x:Key="Param.StorageConfigFolder" xml:space="preserve">配置目录</sys:String>
@@ -2217,4 +2217,8 @@
   <sys:String x:Key="Debug.NativeTimingPending" xml:space="preserve">原生识码耗时：尚无样本</sys:String>
   <sys:String x:Key="Debug.NativeTiming" xml:space="preserve">原生单帧采集与识码约 {0:F0} ms（最近中位数）</sys:String>
   <sys:String x:Key="Debug.NativeTimingSlow" xml:space="preserve">原生单帧采集与识码约 {0:F0} ms（最近中位数）。请检查曝光、帧率和网络。</sys:String>
+  <sys:String x:Key="Settings.CameraAcquisition" xml:space="preserve">采集与识读高级参数</sys:String>
+  <sys:String x:Key="Field.FaultSymptomLabel" xml:space="preserve">现象</sys:String>
+  <sys:String x:Key="Field.FaultActionsLabel" xml:space="preserve">现场处置</sys:String>
+  <sys:String x:Key="Field.FaultEscalateLabel" xml:space="preserve">何时联系维护</sys:String>
 </ResourceDictionary>

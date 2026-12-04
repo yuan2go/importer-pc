@@ -32,15 +32,26 @@ public interface ISoftwareLogSelectionLifetime
 {
     void ReleaseLogSelection(string selection);
 }
-public enum SoftwareLogTopic { All, RcsFaults, CameraDrops }
+// Alternatives are ORed. Within an alternative, each populated field and each
+// keyword group must match. Terms in one group are literal, case-insensitive alternatives.
+public sealed record SoftwareLogMatch
+{
+    public string[] Sources { get; init; } = [];
+    public string[] EventCodes { get; init; } = [];
+    public string[][] KeywordGroups { get; init; } = [];
+}
+
+public sealed record SoftwareLogPreset(string Key, int Minutes, string[] Levels, SoftwareLogMatch[] Filters);
 
 public sealed record SoftwareLogQuery(DateTimeOffset From, DateTimeOffset ToExclusive, string Keyword = "", bool Regex = false, string Level = "", string Source = "")
 {
     public string[] Levels { get; init; } = [];
     public string[] Sources { get; init; } = [];
-    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
-    public SoftwareLogTopic Topic { get; init; }
+    public string[] EventCodes { get; init; } = [];
+    public string[] Keywords { get; init; } = [];
+    public SoftwareLogMatch[] AnyOf { get; init; } = [];
     public bool KeyEvents { get; init; }
+    public string[] KeyEventSources { get; init; } = [];
     public string? OperationId { get; init; }
 }
 public sealed record SoftwareLogLocation(string FileId, long Line, string Hash, string File = "");

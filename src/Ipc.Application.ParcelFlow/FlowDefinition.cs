@@ -48,6 +48,7 @@ public abstract class FlowDefinition
     public virtual bool ClassifyIncompatibleOriginal(ParcelOperation operation) => false;
     public virtual bool SupportsStationStatistics => false;
     public virtual bool SupportsStationDiagnostics => false;
+    public virtual IReadOnlyList<string> KeySoftwareLogSources => [];
     public virtual bool SupportsCameraDiscovery => false;
     public virtual bool SupportsStationExceptions => false;
     public virtual bool ValidatesWeightRange => true;

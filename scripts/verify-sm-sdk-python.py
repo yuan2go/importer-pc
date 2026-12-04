@@ -1,4 +1,4 @@
-"""Synthetic SDK frames -> actual ZXingCpp/Application/SQLite -> loopback Python RCS.
+"""Synthetic SDK frames -> native acquisition/Application/SQLite -> loopback Python RCS.
 
 Build tests/Ipc.Application.Verification first. Uses a NEW absolute evidence root,
 preserves failures, and terminates only its own simulator process. No camera or
@@ -32,7 +32,7 @@ def main():
     source = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=workspace, text=True).strip()
     dirty = bool(subprocess.check_output(["git", "status", "--porcelain=v1"], cwd=workspace, text=True).strip())
     result = {"SourceCommit": source, "WorkingTreeDirty": dirty, "Status": "FAIL",
-              "Tier": "Synthetic SDK port; actual software decoder, SM Application/SQLite, HTTP and Python; no real camera/Production qualification",
+              "Tier": "Synthetic SDK port; actual native acquisition path, SM Application/SQLite, HTTP and Python; no real camera/Production qualification",
               "VerifierSha256": hashlib.sha256(dll.read_bytes()).hexdigest()}
     server = None
     server_log = (root / "python.log").open("wb")
@@ -62,7 +62,7 @@ def main():
         environment["IPC_VERIFICATION_WITHOUT_VENDOR_RUNTIME"] = "1"
         client_log = root / "client.log"
         with client_log.open("wb") as output:
-            child = subprocess.run(["dotnet", str(dll), str(workspace), "--mvs-software-flow",
+            child = subprocess.run(["dotnet", str(dll), str(workspace), "--mvid-python-flow",
                                     "--rcs-endpoint", endpoint, "--rcs-ledger", str(server_root / "simulator.sqlite")],
                                    cwd=workspace, env=environment, stdout=output, stderr=subprocess.STDOUT, timeout=120)
         result["ClientExitCode"] = child.returncode

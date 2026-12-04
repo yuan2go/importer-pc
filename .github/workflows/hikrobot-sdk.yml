@@ -40,13 +40,13 @@ jobs:
           . ./scripts/project-environment.ps1
           dotnet tests/Ipc.Drivers.Hikrobot.Probe/bin/Release/net10.0/Ipc.Drivers.Hikrobot.Probe.dll --mvs-self-test
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          dotnet tests/Ipc.Application.Verification/bin/Release/net10.0/Ipc.Application.Verification.dll . --mvs-software-flow
+          dotnet tests/Ipc.Application.Verification/bin/Release/net10.0/Ipc.Application.Verification.dll . --mvid-reader
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           dotnet tests/Ipc.Application.Verification/bin/Release/net10.0/Ipc.Application.Verification.dll . --ordinary-runtime-startup
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           dotnet tests/Ipc.Application.Verification/bin/Release/net10.0/Ipc.Application.Verification.dll . --hikrobot-sdk-contracts
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          python -m unittest discover -s scripts -p test_mvs_runtime.py -v
+          python -m unittest discover -s scripts -p test_mvid_runtime.py -v
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           python -m unittest discover -s scripts -p test_application_compatibility.py
           exit $LASTEXITCODE

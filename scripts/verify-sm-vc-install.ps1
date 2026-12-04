@@ -127,22 +127,25 @@ var seedHash = Wire.FileHash(seed);
 var marker = Path.Combine(location.DataRoot, "dependency-repair-synthetic-marker");
 File.WriteAllText(marker, "original synthetic data retained");
 var markerHash = Wire.FileHash(marker);
+const string driverFile = "desktop/Ipc.Drivers.Hikrobot.Mvs.dll";
+var expectedDriverHash = Wire.FileHash(Path.Combine(location.MaintenanceRoot!, driverFile));
 var before = WindowsDeploymentSetup.InspectCameraDependencies(desktop);
-if (!before.Files.Contains("desktop/vendor/zxing-cpp/ZXing.dll") || !before.Runtimes.Contains("Visual C++ 2010 SP1 x64"))
+if (!before.Files.Contains(driverFile) || !before.Runtimes.Contains("Visual C++ 2010 SP1 x64"))
     throw new Exception("Startup inspection failed to find the missing DLL and real VC++ runtime");
 WindowsDeploymentSetup.RepairCameraDependencies(original);
 if (WindowsDeploymentSetup.InspectCameraDependencies(desktop).NeedsRepair || Wire.FileHash(registration) != original ||
-    Wire.FileHash(seed) != seedHash || Wire.FileHash(marker) != markerHash)
+    Wire.FileHash(seed) != seedHash || Wire.FileHash(marker) != markerHash ||
+    Wire.FileHash(Path.Combine(location.ReleaseRoot, driverFile)) != expectedDriverHash)
     throw new Exception("Startup dependency repair did not preserve the installation/configuration/data identity");
 Console.WriteLine("PASS STARTUP-DEPENDENCIES missing DLL and real VC++ runtime recovered; original registration, configuration and data retained; no business startup");
 '@ | Set-Content -LiteralPath "$probeRoot/Program.cs"
 dotnet build "$probeRoot/Probe.csproj" -c Release -v quiet > "$evidence/build-dependency-probe.log" 2>&1
 if ($LASTEXITCODE) { Get-Content "$evidence/build-dependency-probe.log" -Tail 20; throw 'Dependency probe build failed' }
-$decoder = Join-Path $deployment.ReleaseRoot 'desktop/vendor/zxing-cpp/ZXing.dll'
-if (![IO.Path]::GetFullPath($decoder).StartsWith([IO.Path]::GetFullPath($deployment.ReleaseRoot) + [IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase)) {
+$cameraDriver = Join-Path $deployment.ReleaseRoot 'desktop/Ipc.Drivers.Hikrobot.Mvs.dll'
+if (![IO.Path]::GetFullPath($cameraDriver).StartsWith([IO.Path]::GetFullPath($deployment.ReleaseRoot) + [IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase)) {
     throw 'Synthetic missing-file target escaped the installed release'
 }
-Remove-Item -LiteralPath $decoder
+Remove-Item -LiteralPath $cameraDriver
 $vc100Products = Get-ItemProperty -Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*' -ErrorAction SilentlyContinue |
     Where-Object { $_.DisplayName -match '^Microsoft Visual C\+\+ 2010\b.*x64' -and $_.PSChildName -match '^\{[0-9a-fA-F-]{36}\}$' }
 foreach ($product in $vc100Products) {
@@ -156,7 +159,7 @@ Get-Content "$evidence/startup-dependency-repair.log"
 # A registered product with one missing C++ DLL must also be repaired, rather
 # than treating the still-loadable C runtime or product registration as healthy.
 Remove-Item -LiteralPath (Join-Path $env:WINDIR 'System32/msvcp100.dll')
-Remove-Item -LiteralPath $decoder
+Remove-Item -LiteralPath $cameraDriver
 dotnet "$probeRoot/bin/Release/net10.0-windows/Probe.dll" > "$evidence/startup-partial-runtime-repair.log" 2>&1
 if ($LASTEXITCODE) { Get-Content "$evidence/startup-partial-runtime-repair.log" -Tail 25; throw 'Partial runtime repair failed' }
 Get-Content "$evidence/startup-partial-runtime-repair.log"

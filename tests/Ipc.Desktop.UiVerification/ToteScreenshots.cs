@@ -171,7 +171,8 @@ static partial class Program
             throw new InvalidOperationException("A repeat scan of the active box must be rejected locally and selected for replacement.");
 
         var keyAt = Environment.TickCount;
-        var laneDraft = leftEntry.Text;
+        const string laneDraft = "6950123456802";
+        leftEntry.Text = laneDraft;
         var hwnd = new WindowInteropHelper(window).Handle;
         var captureNativeKey = typeof(SupplyStationWindow).GetMethod("CaptureBarcodeKey", BindingFlags.Instance | BindingFlags.NonPublic)!;
         void StartPlanEdit()
@@ -197,7 +198,7 @@ static partial class Program
         void FinishPlanBurst(Key terminator, int gap = 12)
         {
             var handled = KeyAt((FrameworkElement)Keyboard.FocusedElement, terminator, gap);
-            if (!handled || !leftEntry.IsKeyboardFocused ||
+            if (!handled || !leftEntry.IsKeyboardFocused || leftEntry.IsReadOnly ||
                 plan.Text != "3" || leftEntry.Text != laneDraft || feedback.Text != UiText.Get("Tote.PlanScanDiscarded") ||
                 fixture.Peer.Requests.Count != requestsBeforeGuard)
                 throw new InvalidOperationException($"Plan scan rollback failed after {terminator}. Handled: {handled}, lane focused: {leftEntry.IsKeyboardFocused}, plan: '{plan.Text}', lane draft restored: {leftEntry.Text == laneDraft}, feedback: '{feedback.Text}'.");
@@ -297,8 +298,8 @@ static partial class Program
             var recordsEntry = ById<Button>(window, "Workstation.Records");
             var clock = ById<TextBlock>(window, "Workstation.StationClock");
             var footer = (Border)window.FindName("WorkstationFooter");
-            var chrome = new FrameworkElement[] { rcsStatus, settingsEntry, recordsEntry, clock, footer,
-                ById<Button>(window, "Workstation.NavigationToggle") };
+            var navigationToggle = ById<Button>(window, "Workstation.NavigationToggle");
+            var chrome = new FrameworkElement[] { rcsStatus, settingsEntry, recordsEntry, clock, footer, navigationToggle };
             if (chrome.Any(control => !control.IsVisible) || clock.Text.Length == 0 ||
                 Visuals<TextBlock>(page).Any(text => AutomationProperties.GetAutomationId(text) == "Tote.ClockText"))
                 throw new InvalidOperationException("Tote must show the shared status, clock, navigation and footer without duplicate chrome.");
@@ -352,6 +353,8 @@ static partial class Program
             var scale = VisualTreeHelper.GetDpi(window);
             Apply("zh-CN", light);
             await Capture(window, 1366 / scale.DpiScaleX, 768 / scale.DpiScaleY, evidence, "pr18-tote-unpack-zh", lines);
+            // Enter the lane from outside so its focus handler resets scrolling after the preview and theme changes.
+            if (!navigationToggle.Focus()) throw new InvalidOperationException("Could not move focus outside the lane before testing its scroll reset.");
             leftBarcodeEntry.Focus();
             await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
             window.UpdateLayout();

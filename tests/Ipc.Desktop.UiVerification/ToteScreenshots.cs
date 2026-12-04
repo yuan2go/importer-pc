@@ -4,6 +4,7 @@ using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Threading;
 using Ipc.Application.Contracts;
@@ -169,29 +170,71 @@ static partial class Program
             fixture.Peer.Requests.Count != requestsBeforeGuard)
             throw new InvalidOperationException("A repeat scan of the active box must be rejected locally and selected for replacement.");
 
-        plan.Focus();
-        plan.SelectAll();
-        var accept = typeof(ToteSupplyStationWindow).GetMethod("AcceptPlanInput", BindingFlags.Instance | BindingFlags.NonPublic)!;
-        const string accidentalScan = "6950123456789";
-        for (var i = 0; i < accidentalScan.Length; i++)
+        var keyAt = Environment.TickCount;
+        var laneDraft = leftEntry.Text;
+        var hwnd = new WindowInteropHelper(window).Handle;
+        var captureNativeKey = typeof(SupplyStationWindow).GetMethod("CaptureBarcodeKey", BindingFlags.Instance | BindingFlags.NonPublic)!;
+        void StartPlanEdit()
         {
-            var character = accidentalScan[i].ToString();
-            if (plan.IsKeyboardFocused)
-            {
-                if ((bool)accept.Invoke(page, [character, 1000 + i * 12])!) plan.SelectedText = character;
-            }
-            else
-            {
-                var composition = new TextComposition(InputManager.Current, leftEntry, character);
-                var input = new TextCompositionEventArgs(Keyboard.PrimaryDevice, composition)
-                { RoutedEvent = TextCompositionManager.PreviewTextInputEvent };
-                leftEntry.RaiseEvent(input);
-                if (!input.Handled) throw new InvalidOperationException("Scanner suffix escaped the plan rejection.");
-            }
+            plan.Focus();
+            plan.SelectAll();
+            keyAt += 500;
         }
-        if (!PreviewKey(leftEntry, Key.Enter) || !leftEntry.IsKeyboardFocused || plan.Text != "3" ||
-            feedback.Text != UiText.Get("Tote.PlanScanDiscarded") || fixture.Peer.Requests.Count != requestsBeforeGuard)
-            throw new InvalidOperationException("An accidental 13-digit plan scan must roll back and discard the full burst and its Enter.");
+        bool KeyAt(FrameworkElement focused, Key key, int gap)
+        {
+            var message = new MSG { hwnd = hwnd, message = 0x100, wParam = KeyInterop.VirtualKeyFromKey(key), time = keyAt += gap };
+            // Supply the hardware timestamp without dispatching a second key to the editor.
+            captureNativeKey.Invoke(window, [message, false]);
+            return PreviewKey(focused, key);
+        }
+        void Type(char character, int gap = 12)
+        {
+            var focused = (TextBox)Keyboard.FocusedElement;
+            var key = char.IsAsciiDigit(character) ? Key.D0 + (character - '0') : Key.A;
+            KeyAt(focused, key, gap);
+            TextCompositionManager.StartComposition(new TextComposition(InputManager.Current, focused, character.ToString()));
+        }
+        void FinishPlanBurst(Key terminator, int gap = 12)
+        {
+            var handled = KeyAt((FrameworkElement)Keyboard.FocusedElement, terminator, gap);
+            if (!handled || !leftEntry.IsKeyboardFocused ||
+                plan.Text != "3" || leftEntry.Text != laneDraft || feedback.Text != UiText.Get("Tote.PlanScanDiscarded") ||
+                fixture.Peer.Requests.Count != requestsBeforeGuard)
+                throw new InvalidOperationException($"Plan scan rollback failed after {terminator}. Handled: {handled}, lane focused: {leftEntry.IsKeyboardFocused}, plan: '{plan.Text}', lane draft restored: {leftEntry.Text == laneDraft}, feedback: '{feedback.Text}'.");
+        }
+
+        StartPlanEdit();
+        foreach (var character in "6950123456789") Type(character, gap: character == '0' ? 80 : 12);
+        FinishPlanBurst(Key.Enter);
+        StartPlanEdit();
+        foreach (var character in "A123") Type(character);
+        FinishPlanBurst(Key.Tab);
+        StartPlanEdit();
+        foreach (var character in "1234") Type(character);
+        FinishPlanBurst(Key.Enter);
+        StartPlanEdit();
+        Type('8');
+        if (plan.Text != "8") throw new InvalidOperationException("The first digit must reach the plan editor before its terminator.");
+        FinishPlanBurst(Key.Enter, gap: 65);
+
+        StartPlanEdit();
+        foreach (var character in "A19") Type(character);
+        if (!leftEntry.IsKeyboardFocused || leftEntry.Text != laneDraft || plan.Text != "3")
+            throw new InvalidOperationException("The unterminated plan burst leaked into a draft.");
+        leftEntry.SelectAll();
+        Type('7', gap: 251);
+        if (leftEntry.Text != "7") throw new InvalidOperationException("A new lane input was lost after the scan went quiet.");
+
+        StartPlanEdit();
+        Type('1');
+        Type('2', gap: 100);
+        KeyAt(plan, Key.Enter, 150);
+        if (!leftEntry.IsKeyboardFocused || plan.Text != "12") throw new InvalidOperationException("Manual plan input did not commit.");
+        StartPlanEdit();
+        Clipboard.SetText("3");
+        plan.Paste();
+        KeyAt(plan, Key.Enter, 100);
+        if (!leftEntry.IsKeyboardFocused || plan.Text != "3") throw new InvalidOperationException("Pasting a valid plan did not commit.");
 
         plan.Focus();
         container.Text = "dirty-code";
@@ -200,7 +243,7 @@ static partial class Program
         if (container.Text != "TC-2024-0091" || plan.Text != "3" || feedback.Text != UiText.Get("Tote.InvalidPlan"))
             throw new InvalidOperationException("Invalid input must restore both authoritative values.");
         leftEntry.Focus();
-        lines.Add("PASS PR18 lock, F4, Esc, plan burst including suffix and Enter, duplicate active box and validation rollback guard the inputs");
+        lines.Add("PASS TOTE short, mixed and jittered plan scans discard the full burst through Enter/Tab, recover after silence and preserve typing, paste and the lane draft");
         leftEntry.Text = historyBarcode;
         PreviewKey(leftEntry, Key.Enter);
         await AwaitUi(() => model.Left.ShowConfirmedTask &&
@@ -383,7 +426,7 @@ static partial class Program
 
     static bool PreviewKey(FrameworkElement control, Key key)
     {
-        var input = new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(control)!, 0, key)
+        var input = new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(control)!, Environment.TickCount, key)
         { RoutedEvent = Keyboard.PreviewKeyDownEvent };
         control.RaiseEvent(input);
         return input.Handled;

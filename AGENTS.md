@@ -75,6 +75,7 @@ Windows 开发先在当前 PowerShell 会话执行 `. ./scripts/project-environm
 - 变更在开发分支提交，经 PR 合入 main，不强推。日常维护直接更新现行专题，无需新建工作包。仅正式出发布包时按仓库脚本刷新 `docs/manifest.json` 和 `docs/manifest.sha256`，小改不刷新。
 
 - SM 的两套作业页为 `supply-station` 和 `tote-station`。独立运维的专业参数保存作业界面，工作台现场设置保留该字段。空闲且无设置或确认窗口时，工作站替换作业区，继续使用同一业务实例和设备连接。主题与语言保存在当前 Windows 用户的工作台显示偏好。料箱计数和结束操作属于本地会话，按原作业事实计数。
+- 周转箱计划数允许手输、粘贴 1～9999 或留空。识别到连续误扫时恢复原计划数，整段输入及回车、Tab 截止键均不得写入计划数或投递位。没有截止键时，下一次超过 250 毫秒间隔的文本开始新的输入。
 - 使用 `python scripts/build-sm-installer.py --channel test --default-page tote-station --output <D盘新目录>` 生成测试介质及安装器。正式发布使用 `formal`。封装时核对介质来源、通道、默认页与共享 DLL 哈希。
 
 ## 5. 交付与汇报规范

@@ -72,7 +72,7 @@ public partial class SupplyStationWindow
             barcodeEnterTimestamp = eligible && args.Key == Key.Enter ? at : null;
             if (ShowingTote && toteWorkstation is { } tote)
             {
-                if (tote.ConsumePlanEnd(args.Key)) { args.Handled = true; return; }
+                if (tote.FilterPlanKey(args.Key, at ?? args.Timestamp)) { args.Handled = true; return; }
                 if (args.Key == Key.Escape && tote.EditorHasFocus) return;
                 if (args.Key == Key.F4 && !args.IsRepeat && Keyboard.Modifiers == ModifierKeys.None &&
                     CanRestoreBarcodeFocus && tote.EditActiveContainer())
@@ -119,16 +119,16 @@ public partial class SupplyStationWindow
         };
         PreviewTextInput += (_, args) =>
         {
-            // Route scanner text away from workspace actions before its Enter.
-            // Explicit Tab/Enter navigation and other editors remain native.
-            if (!CanRestoreBarcodeFocus || Keyboard.Modifiers.HasFlag(ModifierKeys.Control) || Keyboard.Modifiers.HasFlag(ModifierKeys.Alt) ||
-                args.Text.Length == 0 || args.Text.Any(char.IsControl)) return;
-            if (ShowingTote && toteWorkstation?.DiscardPlanText == true)
+            if (ShowingTote && toteWorkstation?.FilterPlanText(args.Text, barcodeKeyTimestamp ?? args.Timestamp) == true)
             {
                 args.Handled = true;
                 TakeBarcodeKeyTimestamp();
                 return;
             }
+            // Route scanner text away from workspace actions before its Enter.
+            // Explicit Tab/Enter navigation and other editors remain native.
+            if (!CanRestoreBarcodeFocus || Keyboard.Modifiers.HasFlag(ModifierKeys.Control) || Keyboard.Modifiers.HasFlag(ModifierKeys.Alt) ||
+                args.Text.Length == 0 || args.Text.Any(char.IsControl)) return;
             if (Keyboard.FocusedElement is TextBoxBase { IsReadOnly: false }) return;
             var routeClassic = ViewModel.InputTargetPosition is "left" or "right" && WorkInputHasFocus;
             var routeLockedTote = ShowingTote && toteWorkstation?.ContainerLocked == true;

@@ -15,10 +15,9 @@ internal sealed class BuiltInHikrobotReaderProvider(CameraIdentityLookup? lookup
 
     public void ValidateBinding(ParcelConfiguration config, DeviceBinding binding)
     {
-        var parameters = binding.Parameters ?? [];
-        var issues = ExtensionSchema.Validate(Descriptor.Parameters, parameters);
-        if (issues.Length != 0) throw new InvalidDataException("驱动/" + binding.DeviceId + ": " + string.Join("; ", issues));
-        BundledMvs.ValidateReaderParameters(parameters);
+        try { BundledMvs.ValidateReaderParameters(binding.Parameters ?? []); }
+        catch (InvalidDataException error)
+        { throw new InvalidDataException("驱动/" + binding.DeviceId + ": " + error.Message, error); }
     }
 
     public void ValidateGroup(ParcelConfiguration config, IReadOnlyList<DeviceBinding> activeBindings) => HikrobotReaderBindings.Validate(config);
@@ -27,7 +26,7 @@ internal sealed class BuiltInHikrobotReaderProvider(CameraIdentityLookup? lookup
     sealed class DiscoveryProvider(CameraIdentityLookup lookup) : ICameraDiscoveryProvider
     {
         public string DriverId => BundledMvs.ReaderImplementation;
-        public bool SupportsEngine(string readerEngine) => readerEngine is "mvid-native" or "zxing-cpp";
+        public bool SupportsEngine(string readerEngine) => BundledMvs.SupportsReaderEngine(readerEngine);
         public DiscoveredCamera[] Discover(string readerEngine) => lookup.Discover(readerEngine)
             .Select(d => new DiscoveredCamera(d.Ip, d.Serial, d.Model, d.Firmware, d.HasIpConflict)).ToArray();
         public string ReadSerial(string ip, string readerEngine) => lookup.Read(ip, readerEngine);

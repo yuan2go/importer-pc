@@ -31,7 +31,7 @@ internal static class MvsStopReconnect
         public void Create(MvsDevice device) => Calls.Enqueue("create");
         public void Open() { Calls.Enqueue("open"); if (!Online) throw new IOException("MVS OpenDevice exclusive failed: 0x80000206"); }
         public void SetEnumValue(string key, uint value) { }
-        public uint EnumValue(string key) => key == "PixelFormat" ? MvsNative.Mono8 : 0;
+        public uint EnumValue(string key) => key == "PixelFormat" ? MvidNative.Mono8 : key == "AcquisitionMode" ? 2u : 0u;
         public long PayloadSize() => 1048576;
         public void ConfigureBuffers(uint count, uint strategy = 0) { }
         public void Start() => Calls.Enqueue("start");
@@ -43,8 +43,8 @@ internal static class MvsStopReconnect
         public void Release() { }
         public void ClearBuffers() { }
         public bool Connected() => Online;
-        public void Stop() { Calls.Enqueue("stop"); MvsNative.Check(StopResult, "StopGrabbing"); }
-        public void Close() { Calls.Enqueue("close"); MvsNative.Check(CloseResult, "CloseDevice"); }
+        public void Stop() { Calls.Enqueue("stop"); MvidNative.Check(StopResult, "StopGrabbing"); }
+        public void Close() { Calls.Enqueue("close"); MvidNative.Check(CloseResult, "CloseDevice"); }
         public void Destroy() { Calls.Enqueue("destroy"); if (FailDestroy) throw new IOException("MVS DestroyHandle failed: synthetic"); }
         public void Shutdown() { Calls.Enqueue("finalize"); if (FailShutdown) throw new IOException("Synthetic SDK release failure"); }
     }
@@ -112,25 +112,25 @@ internal static class MvsStopReconnect
     {
         var api = new Api();
         await using var lookup = new CameraIdentityLookup(_ => api);
-        Check(lookup.Read(Api.Ip, "zxing-cpp") == Api.Serial && api.Calls.SequenceEqual(new[] { "initialize", "enumerate", "finalize" }),
+        Check(lookup.Read(Api.Ip, "mvid-native") == Api.Serial && api.Calls.SequenceEqual(new[] { "initialize", "enumerate", "finalize" }),
             "IP lookup returns the actual serial without creating, opening or acquiring a camera handle");
         foreach (var devices in new MvsDevice[][] { [], [new(Api.Ip, "ONE", "", "", []), new(Api.Ip, "TWO", "", "", [])], [new(Api.Ip, "", "", "", [])] })
         {
             var rejected = new Api { Discovered = devices }; var failed = false;
             await using var rejectedLookup = new CameraIdentityLookup(_ => rejected);
-            try { rejectedLookup.Read(Api.Ip, "zxing-cpp"); } catch (InvalidDataException) { failed = true; }
+            try { rejectedLookup.Read(Api.Ip, "mvid-native"); } catch (InvalidDataException) { failed = true; }
             Check(failed && rejected.Calls.Last() == "finalize", "missing, ambiguous or invalid camera identity is rejected and SDK ownership is released");
         }
         foreach (var failedApi in new[] { new Api { FailInitialize = true }, new Api { FailEnumeration = true }, new Api { FailShutdown = true } })
         {
             var failed = false;
             await using var failedLookup = new CameraIdentityLookup(_ => failedApi);
-            try { failedLookup.Read(Api.Ip, "zxing-cpp"); } catch (IOException) { failed = true; }
+            try { failedLookup.Read(Api.Ip, "mvid-native"); } catch (IOException) { failed = true; }
             Check(failed && failedApi.Calls.Last() == "finalize", "initialization, enumeration and release failures remain real failures with cleanup attempted");
             if (failedApi.FailShutdown)
             {
                 failedApi.FailShutdown = false;
-                Check(failedLookup.Read(Api.Ip, "zxing-cpp") == Api.Serial &&
+                Check(failedLookup.Read(Api.Ip, "mvid-native") == Api.Serial &&
                     failedApi.Calls.SequenceEqual(new[] { "initialize", "enumerate", "finalize", "finalize", "initialize", "enumerate", "finalize" }),
                     "a successful retry releases the original SDK reference before initializing the next lookup");
             }
@@ -143,10 +143,10 @@ internal static class MvsStopReconnect
             ParcelAssembly.CreateCapabilityPolicy());
         var factoryCalls = 0;
         var maintenance = new ParcelStartupMaintenance(launch, new SportmasterFlow(), () => { factoryCalls++; return factory; }, () => { });
-        try { await maintenance.ReadCameraSerialAsync(Api.Ip, "zxing-cpp"); throw new Exception("lookup failure was hidden"); }
+        try { await maintenance.ReadCameraSerialAsync(Api.Ip, "mvid-native"); throw new Exception("lookup failure was hidden"); }
         catch (AggregateException error) { Check(error.InnerExceptions.Count == 2, "enumeration and finalization failures are both retained"); }
         retained.FailEnumeration = false;
-        try { await maintenance.ReadCameraSerialAsync(Api.Ip, "zxing-cpp"); throw new Exception("failed owner was replaced"); }
+        try { await maintenance.ReadCameraSerialAsync(Api.Ip, "mvid-native"); throw new Exception("failed owner was replaced"); }
         catch (IOException) { }
         Check(builds == 1 && factoryCalls == 1 && retained.Calls.Count(c => c == "initialize") == 1 && retained.Calls.Count(c => c == "enumerate") == 1,
             "offline retry retains the original factory and retries its failed SDK owner before any new initialization or enumeration");
@@ -157,13 +157,13 @@ internal static class MvsStopReconnect
         await maintenance.DisposeAsync(); await maintenance.DisposeAsync();
         Check(retained.Calls.Count(c => c == "finalize") == releases + 1 && builds == 1,
             "exit cleanup retries the exact retained SDK owner and releases it once; repeated disposal is harmless");
-        try { owned.Read(Api.Ip, "zxing-cpp"); throw new Exception("disposed lookup was reopened"); }
+        try { owned.Read(Api.Ip, "mvid-native"); throw new Exception("disposed lookup was reopened"); }
         catch (ObjectDisposedException) { }
 
         using var entered = new ManualResetEventSlim(); using var release = new ManualResetEventSlim();
         var blockedApi = new Api { EnumerationEntered = entered, EnumerationRelease = release };
         var blockedLookup = new CameraIdentityLookup(_ => blockedApi);
-        var reading = Task.Run(() => blockedLookup.Read(Api.Ip, "zxing-cpp"));
+        var reading = Task.Run(() => blockedLookup.Read(Api.Ip, "mvid-native"));
         Task? closing = null;
         try
         {

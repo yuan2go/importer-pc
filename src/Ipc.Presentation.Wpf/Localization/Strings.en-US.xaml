@@ -936,7 +936,6 @@ Select Scan to start.</sys:String>
   <sys:String x:Key="Param.CameraIpHelp" xml:space="preserve">IP address of the camera. This does not change the camera's settings.</sys:String>
   <sys:String x:Key="Param.CameraSerial" xml:space="preserve">Camera serial number</sys:String>
   <sys:String x:Key="Param.CameraSerialHelp" xml:space="preserve">Read automatically from the IP address.</sys:String>
-  <sys:String x:Key="Param.CameraChoice" xml:space="preserve">Reading method</sys:String>
   <sys:String x:Key="Param.CameraIpLabel" xml:space="preserve">IP address</sys:String>
   <sys:String x:Key="Param.CameraConnection" xml:space="preserve">Camera connection</sys:String>
   <sys:String x:Key="Param.CameraPrompt" xml:space="preserve">Enter the camera IP</sys:String>
@@ -1564,16 +1563,13 @@ Startup configuration · {3}</sys:String>
   <sys:String x:Key="Work.AgvNumbered" xml:space="preserve">{0} · {1}</sys:String>
   <sys:String x:Key="Discovery.Scanning" xml:space="preserve">Scanning…</sys:String>
   <sys:String x:Key="Discovery.Rescan" xml:space="preserve">Scan Again</sys:String>
-  <sys:String x:Key="Discovery.Engine" xml:space="preserve">Search by scan engine</sys:String>
   <sys:String x:Key="Discovery.Unassigned" xml:space="preserve">Unassigned</sys:String>
   <sys:String x:Key="Discovery.Assigned" xml:space="preserve">Assigned · {0}</sys:String>
-  <sys:String x:Key="Discovery.NoEngine" xml:space="preserve">No Hikvision cameras are configured for discovery.</sys:String>
   <sys:String x:Key="Discovery.NoCamera" xml:space="preserve">No cameras found. Check the cables, power, and network settings.</sys:String>
   <sys:String x:Key="Discovery.CamerasFound" xml:space="preserve">Found {0} Hikvision cameras.</sys:String>
   <sys:String x:Key="Discovery.Model" xml:space="preserve">Camera Model</sys:String>
   <sys:String x:Key="Discovery.Serial" xml:space="preserve">Serial Number</sys:String>
   <sys:String x:Key="Discovery.Status" xml:space="preserve">Current Status</sys:String>
-  <sys:String x:Key="Discovery.RescanEngine" xml:space="preserve">Select the scan engine for this station and search again.</sys:String>
   <sys:String x:Key="Discovery.AssignedElsewhere" xml:space="preserve">The other station uses this camera. Clear that station’s IP address first.</sys:String>
   <sys:String x:Key="Discovery.BindLeft" xml:space="preserve">Use as Left Camera</sys:String>
   <sys:String x:Key="Discovery.BindRight" xml:space="preserve">Use as Right Camera</sys:String>
@@ -1654,8 +1650,6 @@ Startup configuration · {3}</sys:String>
   <sys:String x:Key="Param.HeartbeatHint" xml:space="preserve">Default 1000 ms.</sys:String>
   <sys:String x:Key="Param.RequestTimeoutHint" xml:space="preserve">One limit for connecting, sending and receiving.</sys:String>
   <sys:String x:Key="Param.StillHint" xml:space="preserve">Use 0 to scan every frame.</sys:String>
-  <sys:String x:Key="Param.CodeFormatsHint" xml:space="preserve">Select the formats used on your labels.</sys:String>
-  <sys:String x:Key="Param.InvertHint" xml:space="preserve">Read light barcodes on dark backgrounds.</sys:String>
   <sys:String x:Key="Param.ReadSerialAgain" xml:space="preserve">Read again</sys:String>
   <sys:String x:Key="Param.SendToException" xml:space="preserve">Send to exception chute (default)</sys:String>
   <sys:String x:Key="Param.KeepAtPosition" xml:space="preserve">Keep at position for manual handling</sys:String>
@@ -1668,8 +1662,6 @@ Startup configuration · {3}</sys:String>
   <sys:String x:Key="Param.MockDecision" xml:space="preserve">Simulated outcome</sys:String>
   <sys:String x:Key="Param.MockDone" xml:space="preserve">Report completion on query</sys:String>
   <sys:String x:Key="Param.CodeEncoding" xml:space="preserve">Barcode character encoding</sys:String>
-  <sys:String x:Key="Param.CodeFormats" xml:space="preserve">Barcode formats</sys:String>
-  <sys:String x:Key="Param.InvertCodes" xml:space="preserve">Read inverted barcodes</sys:String>
   <sys:String x:Key="Param.EntityMode" xml:space="preserve">Parcel association</sys:String>
   <sys:String x:Key="Param.ReadoutMode" xml:space="preserve">Barcode result handling</sys:String>
   <sys:String x:Key="Param.DriverQueue" xml:space="preserve">Driver queue capacity</sys:String>
@@ -2217,4 +2209,12 @@ Current check:
   <sys:String x:Key="Work.Global.CheckGuards" xml:space="preserve">The action is unavailable. Check the workstation supply conditions.</sys:String>
   <sys:String x:Key="Work.Global.AppStopped" xml:space="preserve">The workstation has stopped.</sys:String>
   <sys:String x:Key="Work.Global.Uncertain" xml:space="preserve">Refresh to verify the current status. Details: {0}</sys:String>
+  <sys:String x:Key="Param.NativeReader" xml:space="preserve">Hikrobot native barcode reader</sys:String>
+  <sys:String x:Key="Param.NativeReaderLegacyBinding" xml:space="preserve">Update this camera to use the Hikrobot native reader.</sys:String>
+  <sys:String x:Key="Param.ConfigureNativeReader" xml:space="preserve">Reconfigure this camera</sys:String>
+  <sys:String x:Key="Param.NativeReaderHelp" xml:space="preserve">The camera reads continuously and requests one chute per parcel placement. Close other software using the camera before enabling it.</sys:String>
+  <sys:String x:Key="Discovery.NoReader" xml:space="preserve">Configure the Hikrobot camera for this lane first.</sys:String>
+  <sys:String x:Key="Debug.NativeTimingPending" xml:space="preserve">Native read timing: awaiting samples</sys:String>
+  <sys:String x:Key="Debug.NativeTiming" xml:space="preserve">Native capture and recognition: about {0:F0} ms per frame (recent median)</sys:String>
+  <sys:String x:Key="Debug.NativeTimingSlow" xml:space="preserve">Native capture and recognition: about {0:F0} ms per frame (recent median). Check exposure, frame rate and network.</sys:String>
 </ResourceDictionary>

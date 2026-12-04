@@ -55,12 +55,11 @@ static class SmParameters
             var reader = startup.Readers[0]; reader.ConfigureLater = false;
             reader.Parameters.Single(p => p.Field.Key == "device.ip").Value = "192.0.2.10";
             reader.Parameters.Single(p => p.Field.Key == "device.serial").Value = "SYNTHETIC-PARAMETER-CAMERA";
-            reader.Parameters.Single(p => p.Field.Key == "code.formats").Value = "not a software format list";
-            reader.Parameters.Single(p => p.Field.Key == "code.try-invert").Value = "not a boolean";
-            Check(editor.ValidateFields() && reader.BuildReader("sportmaster").Parameters["reader.engine"] == "mvid-native", "native schema and real candidate building ignore inactive software settings without overwriting them");
-            reader.Parameters.Single(p => p.Field.Key == "reader.engine").Value = "zxing-cpp";
-            Check(!editor.ValidateFields() && editor.Issues.Any(i => i.Path == reader.InstanceId + "/code.formats") && editor.Issues.Any(i => i.Path == reader.InstanceId + "/code.try-invert"), "explicit software selection exposes its own invalid parameters");
-            reader.Parameters.Single(p => p.Field.Key == "reader.engine").Value = "mvid-native";
+            Check(editor.ValidateFields() && reader.BuildReader("sportmaster").Parameters["reader.engine"] == "mvid-native" &&
+                reader.Parameters.All(p => p.Field.Key is not ("code.formats" or "code.try-invert")) &&
+                reader.Parameters.Single(p => p.Field.Key == "reader.engine").Field.ReadOnly,
+                "the editor fixes MVID as the read-only engine and omits retired software fields");
+            await RetiredReaderDraft(initial, catalog);
             var prefs = editor.DisplayPreferences!;
             prefs.ShowPace = false; prefs.CueVolume = 35; prefs.OpeningMode = PresentationPreferences.WindowOpeningMode.FullScreen;
             var capture = startup.Capture(); var restored = new StartupConfigurationDraft(initial, catalog, true).WithRestored(capture);
@@ -89,6 +88,40 @@ static class SmParameters
         }
         finally { PresentationPreferences.UserRootForVerification = previous; }
     }
+    static async Task RetiredReaderDraft(ParcelConfiguration initial, CapabilityCatalog catalog)
+    {
+        var topology = initial.Topology!;
+        var left = topology.Readers[0];
+        var retired = left with
+        {
+            Parameters = new(left.Parameters!)
+            {
+                ["device.ip"] = "192.0.2.51", ["device.serial"] = "SYNTH-RETIRED",
+                ["reader.engine"] = "zxing-cpp", ["code.formats"] = "[\"All\"]", ["code.try-invert"] = "true"
+            }
+        };
+        var previous = initial with { Reader = retired, Topology = topology with { Readers = [retired, .. topology.Readers.Skip(1)] } };
+        var before = Wire.Encode(previous);
+        var startup = new StartupConfigurationDraft(previous, catalog, true);
+        var editor = startup.CreateParameterEditor((policy, values) => Task.FromResult(BarcodeFiltering.Select(policy, values)));
+        var reader = startup.Readers.Single(draft => draft.Target == left.DeviceId);
+        Check(reader.Parameters.Single(field => field.Field.Key == "reader.engine").Value == "mvid-native" &&
+            reader.Parameters.Single(field => field.Field.Key == "device.serial").Value.Length == 0,
+            "a retired camera is edited as native and requires a fresh serial before saving");
+        var lookups = 0;
+        editor.CameraSerialReader = (ip, engine) =>
+        {
+            Check(ip == "192.0.2.51" && engine == "mvid-native", "camera identity is reacquired at the original IP through MVID");
+            lookups++;
+            return Task.FromResult("SYNTH-CONFIRMED-NATIVE");
+        };
+        Check(await editor.PrepareCameraIdentitiesAsync() && lookups == 1, "only the retired camera requires a native identity lookup");
+        var candidate = reader.BuildReader("sportmaster").Parameters;
+        Check(candidate["device.serial"] == "SYNTH-CONFIRMED-NATIVE" && candidate["reader.engine"] == "mvid-native" &&
+            !candidate.ContainsKey("code.formats") && !candidate.ContainsKey("code.try-invert") && before == Wire.Encode(previous),
+            "the candidate uses verified native identity while the original configuration bytes stay unchanged");
+    }
+
     static (PresentationPreferences.WindowOpeningMode, bool, int, bool, string, string) PreferenceValues(SmDisplayPreferenceDraft draft) =>
         (draft.OpeningMode, draft.ShowPace, draft.CueVolume, draft.AutoStart, draft.ThemeId, draft.Language);
 

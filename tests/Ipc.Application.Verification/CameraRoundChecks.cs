@@ -22,10 +22,9 @@ internal static partial class CameraRoundChecks
     }
     public static async Task Run(string workspace, string root)
     {
-        await VerifySelectedSample(workspace, root, false);
-        await VerifySelectedSample(workspace, root, true);
+        await VerifySelectedSample(workspace, root);
         await VerifyNoReadRecovery(workspace, root);
-        Console.WriteLine("Real MVS driver/ZXing/SQLite/built-in RCS, synthetic native APIs and loopback HTTP; real hardware/customer RCS NOT_RUN");
+        Console.WriteLine("Real acquisition driver/SQLite/built-in RCS, synthetic native APIs and loopback HTTP; real hardware/customer RCS NOT_RUN");
         await using (var h = new CameraRoundHarness(workspace, Path.Combine(root, "frozen-offline")))
         {
             await h.StartAsync(); await PauseForDirectDebug(h.App); var snapshot = await h.App.SnapshotAsync();
@@ -68,15 +67,15 @@ internal static partial class CameraRoundChecks
             await h.AuthorizeAsync(); var scope = await h.BeginAsync();
             Check(!scope.BusinessFenced && scope.SingleReadRounds && scope.State == "Active", "passive one-shot scope is authoritative before scanning");
             var pixels = CameraRoundHarness.Barcode("ROUND-0001"); h.Api(h.Left).Enqueue(pixels, 1);
-            await CameraRoundHarness.Until(() => Task.FromResult(h.Factory.Decoders[h.Left].Count >= 1));
-            Check(h.Factory.Decoders[h.Left].Count >= 1 && h.Peer.Requests.IsEmpty, "passive scope keeps recognition running while this test explicitly pauses production");
+            await CameraRoundHarness.Until(() => Task.FromResult(h.Factory.Apis[h.Left].DecodedCount >= 1));
+            Check(h.Factory.Apis[h.Left].DecodedCount >= 1 && h.Peer.Requests.IsEmpty, "passive scope keeps recognition running while this test explicitly pauses production");
             var first = await h.ArmAsync(h.Left); Check(first.State == "Reading" && first.Frame is null && first.Barcode is null && first.RequestBody is null, "arm opens a clean round without a request or old photo");
             h.Api(h.Left).Enqueue(new(new byte[100 * 80], 100, 80), 2);
-            await CameraRoundHarness.Until(() => Task.FromResult(h.Factory.Decoders[h.Left].Count >= 2));
+            await CameraRoundHarness.Until(() => Task.FromResult(h.Factory.Apis[h.Left].DecodedCount >= 2));
             Check((await h.App.ReadCameraReadRoundAsync(default)).State == "Reading", "NoRead continues the same round without a fabricated result");
             h.Api(h.Left).Enqueue(CameraRoundHarness.Multiple("MULTI-A", "MULTI-B"), 3);
-            await CameraRoundHarness.Until(() => Task.FromResult(h.Factory.Decoders[h.Left].Count >= 3));
-            Check(h.Factory.Decoders[h.Left].Last.Length == 2 && (await h.App.ReadCameraReadRoundAsync(default)).State == "Reading", "real ZXing multi-candidate frame is not silently reduced to the first code");
+            await CameraRoundHarness.Until(() => Task.FromResult(h.Factory.Apis[h.Left].DecodedCount >= 3));
+            Check(h.Factory.Apis[h.Left].LastSymbols.Length == 2 && (await h.App.ReadCameraReadRoundAsync(default)).State == "Reading", "native multi-candidate frame is not silently reduced to the first code");
             h.Api(h.Right).Enqueue(CameraRoundHarness.Barcode("WRONG-CAMERA"), 1);
             h.Api(h.Left).Enqueue(pixels, 4);
             var locked = await h.LockedAsync();
@@ -86,14 +85,14 @@ internal static partial class CameraRoundChecks
             var original = await h.App.ReadCameraOriginalAsync(locked.Frame!.Id, default) ?? throw new InvalidDataException("Locked image missing");
             Check(original.Gray8.SequenceEqual(pixels.Data) && original.Metadata.OriginalSha256 == Convert.ToHexString(SHA256.HashData(pixels.Data)), "persisted original equals pre-contrast bytes for the selected frame");
             Check(original.Metadata.Symbols.Length == 1 && original.Metadata.Symbols[0].Corners.Length == 4 &&
-                Wire.Encode(original.Metadata.Symbols) == Wire.Encode(h.Factory.Decoders[h.Left].Last), "image geometry equals actual ZXing coordinates from that one frame");
+                Wire.Encode(original.Metadata.Symbols) == Wire.Encode(h.Factory.Apis[h.Left].LastSymbols), "image geometry equals SDK-supplied coordinates from that one frame");
             CameraBusinessRow? blockedRow = null;
             await CameraRoundHarness.Until(async () => (blockedRow = (await h.App.ReadCameraBusinessAsync(h.Left, 0, null, 100, default)).Rows.LastOrDefault(i => i.Outcome == "Blocked")) is not null);
             var blocked = (await h.App.ReadCameraBusinessDetailAsync(blockedRow!.Sequence, default))!;
             h.Api(h.Left).Enqueue(CameraRoundHarness.Barcode("NEXT-PARCEL"), 5);
-            await CameraRoundHarness.Until(() => Task.FromResult(h.Factory.Decoders[h.Left].Count >= 5 && h.Factory.Decoders[h.Right].Count >= 1));
+            await CameraRoundHarness.Until(() => Task.FromResult(h.Factory.Apis[h.Left].DecodedCount >= 5 && h.Factory.Apis[h.Right].DecodedCount >= 1));
             var frozen = await h.App.ReadCameraReadRoundAsync(default);
-            Check(frozen.Frame?.Id == locked.Frame.Id && frozen.Barcode == locked.Barcode && h.Factory.Decoders[h.Left].Count >= 5 && h.Factory.Decoders[h.Right].Count >= 1,
+            Check(frozen.Frame?.Id == locked.Frame.Id && frozen.Barcode == locked.Barcode && h.Factory.Apis[h.Left].DecodedCount >= 5 && h.Factory.Apis[h.Right].DecodedCount >= 1,
                 "later parcels and the other camera continue decoding without overwriting the debug winner");
             var op = (await h.App.SnapshotAsync()).Operations.Single(o => o.Id == locked.OperationId);
             Check(blocked.Outcome == ParcelInputOutcome.Blocked && op.Acquisition is { } capture && capture.DeviceId == blocked.Observation.DeviceId &&
@@ -136,8 +135,8 @@ internal static partial class CameraRoundChecks
             var recovered = (await h.App.OperationAsync(unknown.Id))!;
             Check(recovered.Wcs is { State: StageState.Unknown, Attempts: 1 } && Wire.Encode(recovered.Wcs.Request) == unknownRequest &&
                 (await h.App.SnapshotAsync()).Capacity?.HistoricalUnknown == 1 && !(await h.App.CameraInspectionStatusAsync(default)).BusinessFenced, "restart preserves original Unknown in history without restoring a debug isolation fence");
-            h.Api(h.Left).Enqueue(pixels, 100); await CameraRoundHarness.Until(() => Task.FromResult(h.Factory.Decoders[h.Left].Count >= 1));
-            Check(h.Factory.Decoders[h.Left].Count >= 1 && h.Peer.Requests.Count == 2, "recognition resumes normally while explicit pause and original Unknown prevent unintended sends");
+            h.Api(h.Left).Enqueue(pixels, 100); await CameraRoundHarness.Until(() => Task.FromResult(h.Factory.Apis[h.Left].DecodedCount >= 1));
+            Check(h.Factory.Apis[h.Left].DecodedCount >= 1 && h.Peer.Requests.Count == 2, "recognition resumes normally while explicit pause and original Unknown prevent unintended sends");
             Check((await h.App.SnapshotAsync()).Operations.All(o => o.Id != unknown.Id) && h.Peer.Requests.Count == 2, "the historical original does not rejoin execution when recognition resumes");
         }
         await using (var h = new CameraRoundHarness(workspace, Path.Combine(root, "clear-cancel")))

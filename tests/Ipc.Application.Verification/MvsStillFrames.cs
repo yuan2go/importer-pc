@@ -14,15 +14,7 @@ internal static class MvsStillFrames
     const byte MovingMarker = 1, StillMarker = 2;
 
     sealed class Lease : IDisposable { public void Dispose() { } }
-    sealed class Decoder : IMonoBarcodeDecoder
-    {
-        public readonly ConcurrentQueue<(byte Marker, long At)> Seen = new();
-        public void Prepare() { }
-        // Pixel 0 carries the scene phase; the stillness grid never samples it.
-        public string[] Decode(byte[] pixels, int length, int width, int height) { Seen.Enqueue((pixels[0], Environment.TickCount64)); return ["SYNTH-STILL"]; }
-        public void Release() { }
-    }
-    sealed class Camera(bool native = false) : IMvsApi
+    sealed class Camera : IMvsApi
     {
         public volatile bool Moving = true;
         public Func<string, float?>? ReadCameraMetric { get; set; }
@@ -31,20 +23,20 @@ internal static class MvsStillFrames
         public readonly ConcurrentQueue<(bool Decode, long At)> NativeCalls = new();
         int offset; uint number; nint buffer;
         public bool HasFrame { get; private set; }
-        public bool ReturnsDecodedFrames => native;
         public void Initialize() { }
         public MvsDevice[] Enumerate() => [new("192.0.2.30", "SYNTH-STILL", "SYNTHETIC", "SYNTHETIC", [])];
         public void Create(MvsDevice device) { }
         public void Open() { }
-        public uint EnumValue(string key) => key switch { "PixelFormat" => MvsNative.Mono8, "AcquisitionMode" => 2u, _ => 0u };
+        public uint EnumValue(string key) => key switch { "PixelFormat" => MvidNative.Mono8, "AcquisitionMode" => 2u, _ => 0u };
         public long PayloadSize() => W * H;
         public void ConfigureBuffers(uint nodes, uint strategy = 0) { }
+        public void ClearBuffers() { }
         public void Start() { }
-        public MvsFrame? Acquire() => AcquireFrame(native);
+        public MvsFrame? Acquire() => AcquireFrame(true);
         public MvsFrame? AcquirePreview() => AcquireFrame(false);
         MvsFrame AcquireFrame(bool decode)
         {
-            if (native) NativeCalls.Enqueue((decode, Stopwatch.GetTimestamp()));
+            NativeCalls.Enqueue((decode, Stopwatch.GetTimestamp()));
             Thread.Sleep(20);
             var lateMotion = decode && MoveOnNextDecode;
             if (lateMotion) MoveOnNextDecode = false;
@@ -53,7 +45,7 @@ internal static class MvsStillFrames
             for (var y = 150; y < 270; y++) for (var x = offset; x < offset + 120; x++) pixels[y * W + x] = 240;
             pixels[0] = Moving ? MovingMarker : StillMarker;
             buffer = Marshal.AllocHGlobal(pixels.Length); Marshal.Copy(pixels, 0, buffer, pixels.Length); HasFrame = true;
-            return new(buffer, W, H, MvsNative.Mono8, (ulong)pixels.Length, ++number, 0, 0)
+            return new(buffer, W, H, MvidNative.Mono8, (ulong)pixels.Length, ++number, 0, 0)
             { NativeSymbols = decode && !Moving ? [new(lateMotion ? "SYNTH-UNSETTLED" : "SYNTH-STILL", "Code128", [], 0)] : [] };
         }
         public void Release() { if (HasFrame) { Marshal.FreeHGlobal(buffer); HasFrame = false; } }
@@ -64,11 +56,11 @@ internal static class MvsStillFrames
         public void Shutdown() { }
     }
 
-    static MvsAcquisition Source(Camera camera, Decoder? decoder, string? stillMs = null)
+    static MvsAcquisition Source(Camera camera, string? stillMs = null)
     {
         var parameters = new Dictionary<string, string> { ["device.ip"] = "192.0.2.30", ["device.serial"] = "SYNTH-STILL" };
         if (stillMs is not null) parameters["motion.still-ms"] = stillMs;
-        return new(new("still-camera", "still-camera", parameters), camera, _ => new Lease(), decoder: decoder);
+        return new(new("still-camera", "still-camera", parameters), camera, _ => new Lease());
     }
 
     internal static async Task VerifyTelemetry()
@@ -77,9 +69,9 @@ internal static class MvsStillFrames
         IMvsApi nativePort = new MvidApi("utf-8");
         Check(opticalKeys.All(key => nativePort.TryFloatValue(key) is null),
             "the MVID adapter reports unsupported optical readbacks without opening its SDK");
-        foreach (var (native, supported) in new[] { (false, true), (false, false), (true, false) })
+        foreach (var supported in new[] { true, false })
         {
-            var camera = new Camera(native) { Moving = false };
+            var camera = new Camera() { Moving = false };
             var readbacks = new ConcurrentQueue<(string Key, int ThreadId)>();
             camera.ReadCameraMetric = key =>
             {
@@ -88,7 +80,7 @@ internal static class MvsStillFrames
                 if (!supported) return null;
                 return key switch { "ExposureTime" => 4500, "Gain" => 6, "ResultingFrameRate" => 20, _ => null };
             };
-            await using var source = Source(camera, native ? null : new Decoder());
+            await using var source = Source(camera);
             await source.StartControlledAsync(Wire.Id(), _ => true, _ => { }, default);
             using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(8));
             ObservationDiagnostics sample;
@@ -97,11 +89,11 @@ internal static class MvsStillFrames
                 await Task.Delay(20, timeout.Token);
                 sample = source.ReadDiagnostics();
             }
-            while (sample.Frames < 8 || (!native && readbacks.Count < 6));
-            Check(sample.MeasuredFrameRateFps is > 0, "host measures received frames for either camera route");
+            while (sample.Frames < 8 || readbacks.Count < 6);
+            Check(sample.MeasuredFrameRateFps is > 0, "host measures received frames for the native camera route");
             Check(supported ? sample.ExposureTimeUs == 4500 && sample.GainDb == 6 && sample.DeviceFrameRateFps == 20 :
                 sample.ExposureTimeUs is null && sample.GainDb is null && sample.DeviceFrameRateFps is null,
-                "cached optics use MVS readback or remain absent on an unsupported API");
+                "cached optics use optional readback when available");
             Check(readbacks.Take(opticalKeys.Length).Select(readback => readback.Key).SequenceEqual(opticalKeys),
                 "the capture worker requests only the permitted optional optical keys");
             var observerThread = Environment.CurrentManagedThreadId;
@@ -142,60 +134,31 @@ internal static class MvsStillFrames
         }
         finally { Marshal.FreeHGlobal(memory); }
 
-        // Placement settles before the independent fallback can become due.
-        var camera = new Camera(); var decoder = new Decoder();
-        await using (var source = Source(camera, decoder, "200"))
-        {
-            await source.StartControlledAsync(Wire.Id(), _ => true, _ => { }, default);
-            await Task.Delay(450);
-            Check(decoder.Seen.IsEmpty && source.ConfirmationSource.Contains("movingFrames="), "no frame is decoded while the parcel is being placed");
-            camera.Moving = false; var settledAt = Environment.TickCount64;
-            var deadline = DateTime.UtcNow.AddSeconds(5);
-            while (decoder.Seen.Count < 3 && DateTime.UtcNow < deadline) await Task.Delay(20);
-            var seen = decoder.Seen.ToArray();
-            Check(seen.Length >= 3 && seen.All(s => s.Marker == StillMarker), "once the parcel rests, only resting frames are decoded, and decoding continues");
-            Check(seen[0].At - settledAt >= 150 && seen[0].At - settledAt < 1200, "the first decode waits for the still time (about 200 ms), not a whole decode cycle");
-            Check(source.ReadDiagnostics().DecodeMedianMs is >= 0 and < 1000, "diagnostics report the recent median decode time that sets the scan pace");
-            await source.StopAsync(default);
-        }
-
-        // Never settles: the native path must still decode once the fallback is due.
         await NativePreviewChecks();
-        var shaking = new Camera(); var fallback = new Decoder();
-        await using (var source = Source(shaking, fallback, "200"))
+        var continuous = new Camera();
+        await using (var source = Source(continuous, "0"))
         {
             await source.StartControlledAsync(Wire.Id(), _ => true, _ => { }, default);
-            await CameraRoundHarness.Until(() => Task.FromResult(fallback.Seen.Count >= 2));
-            var seen = fallback.Seen.ToArray();
-            Check(seen[1].At - seen[0].At is >= 780 and < 1100 && !source.ConfirmationSource.Contains("fallbackDecodes=0"),
-                "software recognition continues during large movement with an approximately 800ms fallback");
-            await source.StopAsync(default);
-        }
-
-        // 0 turns the gate off: every frame may be decoded, as before.
-        var off = new Camera(); var every = new Decoder();
-        await using (var source = Source(off, every, "0"))
-        {
-            await source.StartControlledAsync(Wire.Id(), _ => true, _ => { }, default);
-            await Task.Delay(500);
-            Check(every.Seen.Any(s => s.Marker == MovingMarker), "with the still time set to 0, moving frames are decoded as before");
-            await source.StopAsync(default);
+            await CameraRoundHarness.Until(() => Task.FromResult(continuous.NativeCalls.Count >= 8));
+            Check(continuous.NativeCalls.All(call => call.Decode),
+                "with the still time set to zero, native recognition can run on every frame");
         }
         // The pace line maintenance reads on 设备与诊断.
         var fast = Ipc.Application.Sportmaster.Desktop.CameraAcquisitionPresentation.Pace(150);
         var slow = Ipc.Application.Sportmaster.Desktop.CameraAcquisitionPresentation.Pace(1700);
-        Check(fast == "单帧识别耗时约 150 ms（最近中位数）" && slow.Contains("识别较慢") && slow.Contains("需要识别的条码种类") &&
-            Ipc.Application.Sportmaster.Desktop.CameraAcquisitionPresentation.Pace(null).Contains("尚无样本"), "a slow decode names the setting that speeds it up; a fast one stays a plain number");
-        try { _ = Source(new(), new(), "2500"); throw new Exception("out-of-range still time accepted"); }
+        Check(fast == UiText.Format("Debug.NativeTiming", 150d) && slow == UiText.Format("Debug.NativeTimingSlow", 1700d) &&
+            Ipc.Application.Sportmaster.Desktop.CameraAcquisitionPresentation.Pace(null) == UiText.Get("Debug.NativeTimingPending"),
+            "the timing caption describes native capture and suggests inspecting real capture settings");
+        try { _ = Source(new(), "2500"); throw new Exception("out-of-range still time accepted"); }
         catch (InvalidDataException) { Check(true, "a still time outside 0-2000 ms is refused"); }
     }
 
     static async Task NativePreviewChecks()
     {
-        var moving = new Camera(native: true);
+        var moving = new Camera();
         var observations = new ConcurrentQueue<Observation>();
         var feedback = new ConcurrentQueue<ObservationReadFeedback>();
-        await using (var source = Source(moving, null, "300"))
+        await using (var source = Source(moving, "300"))
         {
             source.ReadFeedback += feedback.Enqueue;
             await source.StartControlledAsync(Wire.Id(), o => { observations.Enqueue(o); return true; }, _ => { }, default);
@@ -210,8 +173,8 @@ internal static class MvsStillFrames
             await source.StopAsync(default);
         }
 
-        var settling = new Camera(native: true);
-        await using (var source = Source(settling, null))
+        var settling = new Camera();
+        await using (var source = Source(settling))
         {
             var inspected = new TaskCompletionSource<InspectedFrame>(TaskCreationOptions.RunContinuationsAsynchronously);
             await source.SetInspectionAsync(new("synthetic-debug", true, frame => { inspected.TrySetResult(frame); return true; })
@@ -227,8 +190,8 @@ internal static class MvsStillFrames
                 $"isolated cutover uses native decode once motion settles (default 150ms, delay {delay:F0}ms), without charging preview to the 1000ms decode interval");
         }
 
-        var shaking = new Camera(native: true);
-        await using (var source = Source(shaking, null))
+        var shaking = new Camera();
+        await using (var source = Source(shaking))
         {
             await source.StartControlledAsync(Wire.Id(), _ => true, _ => { }, default);
             await CameraRoundHarness.Until(() => Task.FromResult(shaking.NativeCalls.Any(c => c.Decode) &&
@@ -241,8 +204,8 @@ internal static class MvsStillFrames
                 $"default settings, first 1000ms of continuous motion: native Acquire=1 at {elapsed:F0}ms (800ms fallback), preview={firstSecond.Count(c => !c.Decode)}");
         }
 
-        var late = new Camera(native: true) { Moving = false, MoveOnNextDecode = true };
-        await using (var source = Source(late, null))
+        var late = new Camera() { Moving = false, MoveOnNextDecode = true };
+        await using (var source = Source(late))
         {
             var result = new TaskCompletionSource<Observation>(TaskCreationOptions.RunContinuationsAsynchronously);
             await source.StartControlledAsync(Wire.Id(), o => { result.TrySetResult(o); return true; }, _ => { }, default);

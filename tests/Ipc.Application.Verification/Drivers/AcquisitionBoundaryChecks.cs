@@ -15,14 +15,14 @@ internal static class AcquisitionBoundaryChecks
         await SyntheticLifecycle();
         await using var h = new CameraRoundHarness(workspace, root);
         var binding = h.Config.Reader with { Parameters = new(h.Config.Reader.Parameters!) { ["acquisition.trigger"] = "on" } };
-        var api = new CameraRoundHarness.RoundApi(binding); var decoder = new CameraRoundHarness.RoundDecoder(api, binding.Parameters!);
-        await using (var source = new MvsAcquisition(new(binding.DeviceId, binding.DeviceId, binding.Parameters!), api, _ => new Lease(), decoder: decoder))
+        var api = new CameraRoundHarness.RoundApi(binding);
+        await using (var source = new MvsAcquisition(new(binding.DeviceId, binding.DeviceId, binding.Parameters!), api, _ => new Lease()))
         {
             source.FrameCopiedForVerification = api.RegisterCopiedFrame;
             var ready = 0; var received = new TaskCompletionSource<Observation>(TaskCreationOptions.RunContinuationsAsynchronously);
             await source.StartControlledAsync(Wire.Id(), observation => { received.TrySetResult(observation); return true; }, health => { if (health.Health == DeviceHealth.Ready) Interlocked.Increment(ref ready); }, default);
             await CameraRoundHarness.Until(() => Task.FromResult(Volatile.Read(ref ready) >= 2));
-            Check(source.Failure.Length == 0 && api.EnumValue("TriggerMode") == 0, "software recognition startup and periodic health use the same continuous-trigger requirement");
+            Check(source.Failure.Length == 0 && api.EnumValue("TriggerMode") == 0, "native recognition startup and periodic health use the same continuous-trigger requirement");
             Action<ObservationReadFeedback> broken = _ => throw new InvalidOperationException("Synthetic read-feedback observer failure");
             source.ReadFeedback += broken;
             try
@@ -39,9 +39,9 @@ internal static class AcquisitionBoundaryChecks
         foreach (var phase in new[] { "free-image-buffer", "stop-requested", "destroy" })
         {
             binding = binding with { Parameters = new(binding.Parameters!) { ["acquisition.trigger"] = "off" } };
-            api = new(binding); decoder = new(api, binding.Parameters!); var inject = false;
+            api = new(binding); var inject = false;
             await using var source = new MvsAcquisition(new(binding.DeviceId, binding.DeviceId, binding.Parameters!), api, _ => new Lease(),
-                name => { if (inject && name == phase) throw new InvalidOperationException("Synthetic phase observer " + phase); }, decoder);
+                name => { if (inject && name == phase) throw new InvalidOperationException("Synthetic phase observer " + phase); });
             source.FrameCopiedForVerification = api.RegisterCopiedFrame;
             await source.StartControlledAsync(Wire.Id(), _ => true, _ => { }, default);
             inject = true;

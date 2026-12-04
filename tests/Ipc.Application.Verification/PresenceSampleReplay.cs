@@ -24,7 +24,7 @@ internal static class PresenceSampleReplay
         var plan = Wire.Decode<Plan>(System.Text.Encoding.UTF8.GetString(manifestBytes));
         if (plan.Schema != 1 || !Regex.IsMatch(plan.SourceCommit, "^[a-f0-9]{40}$", RegexOptions.CultureInvariant, TimeSpan.FromMilliseconds(100)) ||
             plan.SourceKind is not ("FieldCaptured" or "Synthetic") || !ExtensionSchema.IsId(plan.DeviceId) ||
-            plan.ReaderEngine is not ("mvid-native" or "zxing-cpp") || plan.Frames is null || plan.Frames.Length is < 1 or > 10000)
+            plan.ReaderEngine != "mvid-native" || plan.Frames is null || plan.Frames.Length is < 1 or > 10000)
             throw new InvalidDataException("Explicit sample source, device, route and bounded frames are required");
         if (plan.ClockBasis is not ("HostMonotonicVerified" or "CaptureWallClockOnly" or "Synthetic"))
             throw new InvalidDataException("Declare the actual capture clock evidence; SDK timestamp units are not inferred");

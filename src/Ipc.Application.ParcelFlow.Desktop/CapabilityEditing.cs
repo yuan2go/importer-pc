@@ -106,8 +106,14 @@ public sealed class CapabilityDraft : INotifyPropertyChanged
         if (!simpleCamera)
         {
             TrackCameraAddress();
-            if (!preserveOmittedDefaults && Parameters.FirstOrDefault(p => p.Field.Key == "reader.engine") is { } engine)
+            if (Parameters.FirstOrDefault(p => p.Field.Key == "reader.engine") is { Value: "zxing-cpp" or "" } engine)
+            {
+                // Confirm the device through the native SDK before saving the replacement binding.
+                if (engine.Value == "zxing-cpp" &&
+                    Parameters.FirstOrDefault(p => p.Field.Key == "device.serial") is { } serial)
+                    serial.Value = "";
                 engine.Value = "mvid-native";
+            }
         }
         simpleCamera = true; CameraDefaults();
     }
@@ -157,7 +163,6 @@ public sealed class CapabilityDraft : INotifyPropertyChanged
             if (simpleCamera)
             {
                 TrackCameraAddress();
-                if (IsSimpleCamera && Parameters.FirstOrDefault(p => p.Field.Key == "reader.engine") is { } engine) engine.Value = "mvid-native";
             }
             CameraDefaults();
             Contract = value?.Contract ?? "";
@@ -186,15 +191,15 @@ public sealed class CapabilityDraft : INotifyPropertyChanged
         if (ParameterOwnership.IsRcs(this))
             foreach (var key in new[] { "request-id-base", "request-id-count", "specified-chute", "chute-code" }) parameters.Remove(key);
         var rcsAutomatic = ParameterOwnership.IsRcs(this) && Parameters.FirstOrDefault(x => x.Field.Key == RcsRequestPolicy.DestinationMode)?.Value != "true";
-        var nativeCamera = IsSimpleCamera && Parameters.Any(x => x.Field.Key == "reader.engine" && x.Value == "mvid-native");
+        if (IsSimpleCamera)
+        {
+            parameters.Remove("code.formats");
+            parameters.Remove("code.try-invert");
+        }
         foreach (var item in Parameters)
         {
             if (rcsAutomatic && item.Field.Key == RcsRequestPolicy.DestinationChuteCode) { parameters.Remove(item.Field.Key); continue; }
             if (item.Value.Length == 0 && originalParameters.GetValueOrDefault(item.Field.Key) != "") { parameters.Remove(item.Field.Key); continue; }
-            // Native recognition ignores this hidden software setting. Do not add
-            // its default to an existing reader when editing the other camera.
-            if (nativeCamera && preserveOmittedDefaults && item.Field.Key == "code.formats" &&
-                item.Value == item.Field.Default && !originalParameters.ContainsKey(item.Field.Key)) continue;
             // A required default must become part of the candidate when an
             // incomplete/deferred connection is configured. Optional omitted
             // defaults still retain the original effective meaning and bytes.

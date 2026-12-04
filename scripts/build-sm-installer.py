@@ -18,7 +18,6 @@ def main():
     parser.add_argument('--output', type=Path, required=True, help='New output directory')
     parser.add_argument('--dotnet', default='dotnet')
     parser.add_argument('--source-branch')
-    parser.add_argument('--mvs-runtime', type=Path)
     parser.add_argument('--mvid-runtime', type=Path)
     parser.add_argument('--vc-redist', type=Path)
     parser.add_argument('--verification-without-vendor-runtime', action='store_true')
@@ -30,7 +29,7 @@ def main():
     medium = output / 'medium'
     common = ['--channel', args.channel, '--default-page', args.default_page, '--dotnet', args.dotnet]
     build_inputs = []
-    for option in ('source_branch', 'mvs_runtime', 'mvid_runtime', 'vc_redist'):
+    for option in ('source_branch', 'mvid_runtime', 'vc_redist'):
         value = getattr(args, option)
         if value is not None:
             build_inputs.extend(['--' + option.replace('_', '-'), str(value)])

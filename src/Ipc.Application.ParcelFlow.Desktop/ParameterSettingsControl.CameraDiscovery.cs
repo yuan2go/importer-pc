@@ -30,14 +30,9 @@ public sealed partial class ParameterSettingsControl
         };
     }
 
-    sealed record DiscoveryEngine(string Id, string Label);
-
     void ShowCameraDiscovery(Window owner, ParameterEditorModel model)
     {
         var readers = model.Readers.Where(reader => reader.IsSimpleCamera && reader.Provider?.Implementation == "hikrobot-mvs-reader").ToArray();
-        string Engine(CapabilityDraft reader) => ParameterEditorModel.CameraField(reader, "reader.engine");
-        var engines = readers.Select(Engine).Distinct().Select(engine => new DiscoveryEngine(engine,
-            UiText.Authored(engine == "mvid-native" ? "海康原生识码" : "软件识码"))).ToArray();
         var window = new Window
         {
             Owner = owner, Title = UiText.Get("Discovery.Title"), WindowStartupLocation = WindowStartupLocation.CenterOwner,
@@ -53,11 +48,6 @@ public sealed partial class ParameterSettingsControl
         AutomationProperties.SetAutomationId(again, "CameraDiscovery.Rescan");
         DockPanel.SetDock(again, Dock.Right);
         top.Children.Add(again);
-        var choice = new ComboBox { ItemsSource = engines, DisplayMemberPath = "Label", SelectedIndex = 0, MinHeight = 44,
-            Visibility = engines.Length > 1 ? Visibility.Visible : Visibility.Collapsed };
-        AutomationProperties.SetName(choice, UiText.Get("Discovery.Engine"));
-        DockPanel.SetDock(choice, Dock.Right);
-        top.Children.Add(choice);
         var status = Text("");
         AutomationProperties.SetLiveSetting(status, AutomationLiveSetting.Polite);
         top.Children.Add(status);
@@ -90,13 +80,11 @@ public sealed partial class ParameterSettingsControl
         {
             if (scanning) return;
             rows.Children.Clear();
-            if (choice.SelectedItem is not DiscoveryEngine target)
-            { status.Text = UiText.Get("Discovery.NoEngine"); again.IsEnabled = false; return; }
-            scanning = true; again.IsEnabled = choice.IsEnabled = false;
+            scanning = true; again.IsEnabled = false;
             status.Text = UiText.Get("Discovery.Scanning");
             try
             {
-                var cameras = await model.CameraDiscoverer!(target.Id);
+                var cameras = await model.CameraDiscoverer!("mvid-native");
                 if (!window.IsVisible) return;
                 status.Text = cameras.Length == 0 ? UiText.Get("Discovery.NoCamera") :
                     UiText.Format("Discovery.CamerasFound", cameras.Length);
@@ -124,7 +112,7 @@ public sealed partial class ParameterSettingsControl
                     {
                         var reader = readers.SingleOrDefault(reader => reader.Role == side);
                         var blocked = camera.HasIpConflict ? UiText.Get("Discovery.IpConflict") :
-                            reader is null || Engine(reader) != target.Id ? UiText.Get("Discovery.RescanEngine") :
+                            reader is null ? UiText.Get("Discovery.NoReader") :
                             model.OtherCameraOwns(reader, camera) ? UiText.Get("Discovery.AssignedElsewhere") : "";
                         var bind = new Button { Content = side == "left" ? UiText.Get("Discovery.BindLeft") : UiText.Get("Discovery.BindRight"), MinHeight = 44,
                             IsEnabled = blocked.Length == 0, Margin = new(0, 2, 4, 2), ToolTip = blocked.Length == 0 ? null : blocked };
@@ -135,7 +123,7 @@ public sealed partial class ParameterSettingsControl
                             try
                             {
                                 if (!IsEnabled || !ReferenceEquals(Model, model)) throw new InvalidOperationException(UiText.Get("Discovery.UnlockAgain"));
-                                model.BindDiscoveredCamera(reader!, camera, target.Id); window.Close();
+                                model.BindDiscoveredCamera(reader!, camera, "mvid-native"); window.Close();
                             }
                             catch (InvalidOperationException error) { status.Text = error.Message; }
                         };
@@ -149,10 +137,9 @@ public sealed partial class ParameterSettingsControl
             {
                 status.Text = ChineseInterfaceText.ParameterMessage(error.Message, UiText.Get("Discovery.ScanFailed"));
             }
-            finally { scanning = false; again.IsEnabled = choice.IsEnabled = true; }
+            finally { scanning = false; again.IsEnabled = true; }
         }
         again.Click += async (_, _) => await Scan();
-        choice.SelectionChanged += async (_, _) => { if (window.IsVisible) await Scan(); };
         window.Loaded += async (_, _) => { close.Focus(); await Scan(); };
         window.ShowDialog();
     }

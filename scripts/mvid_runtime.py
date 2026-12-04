@@ -1,4 +1,4 @@
-"""Optional, pinned MVIDCodeReader runtime for local offline SM delivery.
+"""Pinned MVIDCodeReader runtime for local offline SM delivery.
 
 Vendor bytes and notices are build inputs, never Git assets or runtime downloads.
 """
@@ -11,6 +11,8 @@ import struct
 
 def publish(source, output, runtime, verification_only=False):
     if runtime is None:
+        if not verification_only:
+            raise ValueError('SM Windows delivery requires --mvid-runtime')
         return dict(Status='MVID_NOT_INCLUDED', BusinessReady=False)
     if verification_only:
         raise ValueError('Do not mix native MVID delivery with vendor-free verification')

@@ -1,5 +1,8 @@
 import hashlib
 import json
+import os
+import subprocess
+import sys
 import struct
 import tempfile
 import unittest
@@ -47,9 +50,33 @@ class MvidRuntimeDelivery(unittest.TestCase):
             publish(self.source, self.output, self.runtime)
         self.assertFalse(self.output.exists())
 
-    def test_optional_absence_does_not_claim_capability(self):
-        self.assertEqual(publish(self.source, self.output, None)['Status'], 'MVID_NOT_INCLUDED')
+    def test_verification_absence_does_not_claim_capability(self):
+        self.assertEqual(publish(self.source, self.output, None, True)['Status'], 'MVID_NOT_INCLUDED')
         self.assertFalse(self.output.exists())
+
+    def test_publishing_requires_mvid(self):
+        with self.assertRaisesRegex(ValueError, 'requires --mvid-runtime'):
+            publish(self.source, self.output, None)
+        self.assertFalse(self.output.exists())
+
+    def test_windows_cli_rejects_missing_delivery_dependencies_and_mixed_verification(self):
+        entry = Path(__file__).with_name('package-application.py')
+        command = [sys.executable, str(entry), '--application', 'sportmaster', '--target', 'win-x64',
+                   '--output', str(self.output)]
+        environment = dict(os.environ)
+        for key in ('IPC_MVID_RUNTIME', 'IPC_SM_VC_REDIST', 'IPC_VERIFICATION_WITHOUT_VENDOR_RUNTIME'):
+            environment.pop(key, None)
+        for options, message in (
+            ([], 'requires both --mvid-runtime and --vc-redist'),
+            (['--mvid-runtime', str(self.runtime)], 'requires both --mvid-runtime and --vc-redist'),
+            (['--vc-redist', str(self.runtime)], 'requires both --mvid-runtime and --vc-redist'),
+            (['--verification-without-vendor-runtime', '--mvid-runtime', str(self.runtime)], 'cannot be used with --mvid-runtime'),
+        ):
+            with self.subTest(options=options):
+                result = subprocess.run(command + options, env=environment, capture_output=True, text=True, timeout=10)
+                self.assertEqual(result.returncode, 2, result.stderr)
+                self.assertIn(message, result.stderr)
+                self.assertFalse(self.output.exists())
 
     def test_exact_closure_and_disabled_native_logs(self):
         result = publish(self.source, self.output, self.runtime)

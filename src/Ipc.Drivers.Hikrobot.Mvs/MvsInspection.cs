@@ -6,8 +6,6 @@ internal sealed partial class MvsAcquisition : IObservationInspectionSource
     readonly object inspectionGate = new();
     InspectionRegistration? inspection;
     string? inspectionFailure;
-    long inspectionGeneration, activeInspectionGeneration;
-    readonly List<(long Generation, TaskCompletionSource Completion)> inspectionBarriers = [];
     TaskCompletionSource? cacheCutover;
     InspectionRegistration? afterCacheCutover;
     public string? InspectionFailure => Volatile.Read(ref inspectionFailure);
@@ -21,33 +19,13 @@ internal sealed partial class MvsAcquisition : IObservationInspectionSource
             var applyWithoutWorker = false;
             lock (inspectionGate)
             {
-                var clearCache = inspection?.Isolated == true && registration is null || inspection?.Isolated != true && registration?.Isolated == true ||
-                    registration?.CutoverKey is not null && inspection?.CutoverKey != registration.CutoverKey;
-                if (clearCache || cacheCutover is not null || Recognizes)
-                {
-                    cacheCutover ??= new(TaskCreationOptions.RunContinuationsAsynchronously); afterCacheCutover = registration;
-                    // Retain the isolation tag while the old cycle and SDK cache drain.
-                    // No diagnostic original is allocated during this transient fence.
-                    var transient = inspection?.Isolated == true ? inspection : registration;
-                    inspection = transient is null ? null : transient with { CaptureImages = false, DecodeAllowed = _ => false };
-                    barrier = cacheCutover.Task; applyWithoutWorker = worker is null || worker.IsCompleted;
-                }
-                else
-                {
-                    var retired = inspectionGeneration++;
-                    inspection = registration; inspectionFailure = null;
-                    if (activeInspectionGeneration != 0 && activeInspectionGeneration <= retired + 1)
-                    {
-                        var existing = inspectionBarriers.FirstOrDefault(x => x.Generation == activeInspectionGeneration).Completion;
-                        if (existing is not null) barrier = existing.Task;
-                        else
-                        {
-                            var completion = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-                            inspectionBarriers.Add((activeInspectionGeneration, completion)); barrier = completion.Task;
-                        }
-                    }
-                    else barrier = Task.CompletedTask;
-                }
+                cacheCutover ??= new(TaskCreationOptions.RunContinuationsAsynchronously);
+                afterCacheCutover = registration;
+                // Retain isolation until the capture worker drains the native queue.
+                var transient = inspection?.Isolated == true ? inspection : registration;
+                inspection = transient is null ? null : transient with { CaptureImages = false, DecodeAllowed = _ => false };
+                barrier = cacheCutover.Task;
+                applyWithoutWorker = worker is null || worker.IsCompleted;
             }
             if (applyWithoutWorker)
             {
@@ -79,8 +57,6 @@ internal sealed partial class MvsAcquisition : IObservationInspectionSource
                 var completion = cacheCutover; cacheCutover = null; afterCacheCutover = null;
                 completion.TrySetException(error);
             }
-            foreach (var item in inspectionBarriers.Where(x => x.Completion.Task == barrier).ToArray())
-            { inspectionBarriers.Remove(item); item.Completion.TrySetException(error); }
         }
     }
     void ApplyInspectionCacheCutover()
@@ -90,7 +66,6 @@ internal sealed partial class MvsAcquisition : IObservationInspectionSource
         if (completion is null) return;
         try
         {
-            DrainDecodeBoundary();
             if (grabbing) { PhaseTo("inspection-sdk-buffer-cutover"); api.ClearBuffers(); }
             lock (inspectionGate)
             {
@@ -99,7 +74,7 @@ internal sealed partial class MvsAcquisition : IObservationInspectionSource
                     productionArrival = arrival; pendingArrival = null;
                     stillness.Reset(); trayPresence.BreakContinuity();
                 }
-                inspection = afterCacheCutover; afterCacheCutover = null; cacheCutover = null; inspectionGeneration++; inspectionFailure = null;
+                inspection = afterCacheCutover; afterCacheCutover = null; cacheCutover = null; inspectionFailure = null;
             }
             completion.TrySetResult();
         }
@@ -111,18 +86,9 @@ internal sealed partial class MvsAcquisition : IObservationInspectionSource
             if (!production) throw;
         }
     }
-    (InspectionRegistration? Registration, long Generation) BeginInspectedCycle()
+    InspectionRegistration? CurrentInspection()
     {
-        lock (inspectionGate) { activeInspectionGeneration = inspectionGeneration + 1; return (inspection, activeInspectionGeneration); }
-    }
-    void EndInspectedCycle(long generation)
-    {
-        lock (inspectionGate)
-        {
-            if (activeInspectionGeneration == generation) activeInspectionGeneration = 0;
-            foreach (var item in inspectionBarriers.Where(x => x.Generation == generation).ToArray())
-            { inspectionBarriers.Remove(item); item.Completion.TrySetResult(); }
-        }
+        lock (inspectionGate) return inspection;
     }
     void PublishInspection(InspectionRegistration registration, InspectedFrame frame)
     {

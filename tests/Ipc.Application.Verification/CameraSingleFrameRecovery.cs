@@ -17,6 +17,6 @@ internal static class CameraSingleFrameRecovery
         await CameraRoundHarness.Until(async () => (await h.App.SnapshotAsync()).Operations.Any(o => o.ParcelCode == "SYNTH-AFTER-INCOMPLETE" && o.State == ParcelState.SlotResolved));
         if (source.Failure.Length != 0 || h.Api(h.Left).Opens != opens || h.Api(h.Left).Stops != stops || h.Peer.Requests.Count != requests + 1)
             throw new InvalidOperationException($"Following valid frame must resolve on the original owner without reconnect or duplicate request: failure={source.Failure}, opens={opens}->{h.Api(h.Left).Opens}, stops={stops}->{h.Api(h.Left).Stops}, requests={requests}->{h.Peer.Requests.Count}; bodies=" + string.Join(";", h.Peer.Requests));
-        Console.WriteLine("PASS FRAME-RECOVERY next valid frame resolves through real ZXing/Application/SQLite/RCS on original camera owner");
+        Console.WriteLine("PASS FRAME-RECOVERY next valid frame resolves through native acquisition/Application/SQLite/RCS on original camera owner");
     }
 }

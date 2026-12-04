@@ -64,7 +64,7 @@ public sealed partial class ParameterSettingsControl
         if (BusinessDesktopCatalog.For(Model?.ApplicationId).UsesStationCameraConfiguration && draft.Kind == "observation")
         {
             var sdkSelected = draft.Provider?.Implementation == "hikrobot-mvs-reader";
-            var identity = new TextBox { Text = sdkSelected ? "海康相机（随软件安装）" : "原相机设置不适用于当前 MVS SDK", IsReadOnly = true, MinHeight = 40 };
+            var identity = new TextBox { Text = UiText.Get(sdkSelected ? "Param.NativeReader" : "Param.NativeReaderLegacyBinding"), IsReadOnly = true, MinHeight = 40 };
             Field(Form(page), "相机驱动", identity, null, draft.InstanceId + "/Provider", page);
             locations[draft.InstanceId] = locations[draft.InstanceId + "/Provider"];
             if (!sdkSelected)
@@ -77,7 +77,7 @@ public sealed partial class ParameterSettingsControl
                 }
                 page.Body.Children.Add(Text("这台相机的设置来自旧版本。请点击下方按钮重新配置，再填写 IP；序列号将在保存时自动读取，相机编码和另一台相机不受影响。"));
                 var sdk = draft.Providers.SingleOrDefault(p => p.Implementation == "hikrobot-mvs-reader");
-                var useSdk = new Button { Content = "按 MVS SDK 重新配置本相机", MinHeight = 44, IsEnabled = sdk is not null, HorizontalAlignment = HorizontalAlignment.Left, Margin = new(0, 12, 0, 0) };
+                var useSdk = new Button { Content = UiText.Get("Param.ConfigureNativeReader"), MinHeight = 44, IsEnabled = sdk is not null, HorizontalAlignment = HorizontalAlignment.Left, Margin = new(0, 12, 0, 0) };
                 AutomationProperties.SetAutomationId(useSdk, draft.InstanceId + "/ApplyProviderChange");
                 useSdk.Click += (_, _) => { draft.ProposeProvider(sdk!); draft.ApplyProviderChange(); };
                 page.Body.Children.Add(useSdk);
@@ -102,7 +102,7 @@ public sealed partial class ParameterSettingsControl
             page.Body.Children.Add(configure);
             return;
         }
-        var choices = draft.Providers.Where(p => !Model!.DesktopProfile.UsesStationCameraConfiguration || draft.Kind != "observation" || p.Implementation == "hikrobot-mvs-reader").Where(p => !FirstConfiguration || p == draft.Provider || p.Implementation != "manual" && !p.Implementation.StartsWith("reference-", StringComparison.Ordinal)).Select(p => new ProviderChoice(p.Implementation == "tcp-line" ? "TCP/IP（换行收码）" : p.Implementation is "manual" or "reference-integration" ? "本地模拟" : p.Contract == "SPORTMASTER-RCS-SORTER-v1" ? "RCS 服务" : p.Implementation is "hikrobot-mvs" or "extension:hikrobot.mvs-acquisition/mvs-acquisition" ? "海康标准相机 SDK（MVS，仅采图）" : p.Implementation == "hikrobot-mvs-reader" ? "海康 MVS＋软件识别" : p.Implementation is "hikrobot-idmvs" or "extension:hikrobot.idmvs-reader/idmvs-reader" ? "海康智能读码器（MvCodeReader SDK）" : ChineseInterfaceText.CapabilityKind(p.Kind), p)).ToArray();
+        var choices = draft.Providers.Where(p => !Model!.DesktopProfile.UsesStationCameraConfiguration || draft.Kind != "observation" || p.Implementation == "hikrobot-mvs-reader").Where(p => !FirstConfiguration || p == draft.Provider || p.Implementation != "manual" && !p.Implementation.StartsWith("reference-", StringComparison.Ordinal)).Select(p => new ProviderChoice(p.Implementation == "tcp-line" ? "TCP/IP（换行收码）" : p.Implementation is "manual" or "reference-integration" ? "本地模拟" : p.Contract == "SPORTMASTER-RCS-SORTER-v1" ? "RCS 服务" : p.Implementation == "hikrobot-mvs-reader" ? UiText.Get("Param.NativeReader") : p.Implementation is "hikrobot-idmvs" or "extension:hikrobot.idmvs-reader/idmvs-reader" ? "海康智能读码器（MvCodeReader SDK）" : ChineseInterfaceText.CapabilityKind(p.Kind), p)).ToArray();
         if (!fixedRcs && (draft.Kind is "observation" or "integration" && choices.Length > 1 || draft.Provider is null || !choices.Any(c => c.Provider == draft.Provider)))
         {
             var providers = new ComboBox { ItemsSource = choices, SelectedItem = choices.SingleOrDefault(x => x.Provider == draft.Provider), DisplayMemberPath = "Label", MinHeight = 38 };
@@ -153,15 +153,13 @@ public sealed partial class ParameterSettingsControl
             missing.SetResourceReference(TextBlock.ForegroundProperty, "Warning"); page.Body.Children.Add(missing); return;
         }
         var isRcs = ParameterOwnership.IsRcs(draft);
-        if (draft.Provider.Implementation is "hikrobot-mvs" or "extension:hikrobot.mvs-acquisition/mvs-acquisition")
-            page.Body.Children.Add(Text("这种方式只采图、不识别条码，不能用于正式供包。"));
         if (draft.Provider.Implementation is "hikrobot-mvs-reader" or "hikrobot-idmvs" or "extension:hikrobot.idmvs-reader/idmvs-reader")
-            page.Body.Children.Add(Text("相机连续读码，供包台筛选条码，同一次放置只请求一次格口。启用前请关闭其他占用相机的软件，例如 MVS 客户端。"));
+            page.Body.Children.Add(Text(UiText.Get("Param.NativeReaderHelp")));
         if (draft.Kind != "observation") Input(Form(page, isRcs ? "服务连接" : "连接"), isRcs ? "服务地址 *" : ParameterOwnership.IsDriver(draft) ? "设备连接目标" : "组件连接目标", draft, "Target", draft.InstanceId + "/Target", page,
             ParameterOwnership.IsRcs(draft) ? "HTTP(S) 地址，路径为 /rcs/sorter/api。" : draft.TargetBoundary);
         var form = Form(page, draft.Kind == "observation" ? "连接" : isRcs ? "协议与心跳" : null);
         var advanced = new List<CapabilityParameter>();
-        var dependencies = draft.Provider.Parameters.Select(p => p.AppliesWhenKey).OfType<string>().Append("reader.engine").ToHashSet(StringComparer.Ordinal);
+        var dependencies = draft.Provider.Parameters.Select(p => p.AppliesWhenKey).OfType<string>().ToHashSet(StringComparer.Ordinal);
         foreach (var dependency in draft.Parameters.Where(p => dependencies.Contains(p.Field.Key)))
         {
             PropertyChangedEventHandler changed = (_, e) => { if (e.PropertyName == nameof(CapabilityParameter.Value)) Render(); };
@@ -173,8 +171,8 @@ public sealed partial class ParameterSettingsControl
                 !SmParameterOwnership.Show(Audience, draft.InstanceId + "/" + p.Field.Key)) continue;
             if (Model.DesktopProfile.UsesStationCameraConfiguration && draft.Provider.Implementation == "hikrobot-mvs-reader" && p.Field.Key is "entity.mode" or "acquisition.trigger") continue;
             if (!Ipc.Platform.ExtensionSchema.IsApplicable(draft.Provider.Parameters, draft.Parameters.ToDictionary(x => x.Field.Key, x => x.Value), p.Field)) continue;
-            if (draft.IsSimpleCamera && p.Field.Key == "reader.engine") advanced.Add(p);
-            else if (p.Field.Key is "decision" or "reply-mode" or "complete-on-query") advanced.Add(p);
+            if (draft.IsSimpleCamera && p.Field.Key == "reader.engine") continue;
+            if (p.Field.Key is "decision" or "reply-mode" or "complete-on-query") advanced.Add(p);
             else if (draft.Kind == "observation" && !p.Field.Required && (p.Field.Key is "queue.capacity" or "queue.maximum-code-bytes" or "code.encoding" or "image.nodes" or "image.maximum-payload-bytes" or "motion.still-ms")) advanced.Add(p);
             else Parameter(form, page, draft, p);
         }
@@ -182,7 +180,7 @@ public sealed partial class ParameterSettingsControl
         {
             CameraCode(page, draft, form);
         }
-        if (advanced.Count > 0) { var advancedForm = AdvancedForm(page, isRcs ? "请求编号区间" : draft.Provider.Implementation is "hikrobot-mvs" or "extension:hikrobot.mvs-acquisition/mvs-acquisition" ? "采集缓冲" : draft.Kind == "observation" ? "高级设置" : "模拟调试选项"); foreach (var p in advanced) Parameter(advancedForm, page, draft, p); }
+        if (advanced.Count > 0) { var advancedForm = AdvancedForm(page, isRcs ? "请求编号区间" : draft.Kind == "observation" ? "高级设置" : "模拟调试选项"); foreach (var p in advanced) Parameter(advancedForm, page, draft, p); }
 
         if (draft.Kind == "observation" && draft.Provider.Implementation == "manual")
         {
@@ -217,8 +215,6 @@ public sealed partial class ParameterSettingsControl
         "heartbeat-interval-ms" => UiText.Get("Param.HeartbeatHint"),
         "request-timeout-ms" => UiText.Get("Param.RequestTimeoutHint"),
         "motion.still-ms" => UiText.Get("Param.StillHint"),
-        "code.formats" => UiText.Get("Param.CodeFormatsHint"),
-        "code.try-invert" => UiText.Get("Param.InvertHint"),
         _ => null
     };
     sealed record BooleanChoice(string Value, string Label);

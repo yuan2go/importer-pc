@@ -49,7 +49,7 @@ static class ReadCadenceChecks
     }
     static async Task SlowPersistenceAndRepeats(string workspace, string root)
     {
-        await using var h = new CameraRoundHarness(workspace, root, timeoutMs: 1000, nativeResults: true);
+        await using var h = new CameraRoundHarness(workspace, root, timeoutMs: 1000);
         await h.StartAsync(); await h.WaitForCameraAdmissionAsync(); await SetPaused(h, true);
         var pixels = CameraRoundHarness.Barcode("SYNTH-CADENCE-A");
         using var release = new ManualResetEventSlim();
@@ -121,7 +121,7 @@ static class ReadCadenceChecks
     }
     static async Task QueueAndGate(string workspace, string root)
     {
-        await using var h = new CameraRoundHarness(workspace, root, timeoutMs: 1000, queueCapacity: 2, nativeResults: true);
+        await using var h = new CameraRoundHarness(workspace, root, timeoutMs: 1000, queueCapacity: 2);
         await h.StartAsync(); await h.WaitForCameraAdmissionAsync(); await SetPaused(h, true);
         var pixels = CameraRoundHarness.Barcode("SYNTH-QUEUE");
         h.Api(h.Left).EnqueueNative(pixels, 1, [Symbol("SYNTH-QUEUE-A")]);

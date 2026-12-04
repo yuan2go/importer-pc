@@ -43,8 +43,16 @@ static partial class StabilityRemediation
     static async Task InputCustody(string workspace, string path)
     {
         var c = Config(workspace); var launch = Launch(path, c); var factory = new DelayedFactory(new(launch));
+        // Fail T3 after both raw replies are durable, so shutdown cannot cancel the other reply.
+        var durableReplies = 0;
         var app = new ParcelRuntime(launch, new SportmasterFlow(), factory)
-        { RuntimeIdentityPreflight = () => { if (c.Mode != RunMode.Simulation) throw new InvalidOperationException("Simulation fixture only"); }, Boundary = point => { if (point == "AfterRawDurable") throw new IOException("Synthetic T3 interruption"); } };
+        {
+            RuntimeIdentityPreflight = () => { if (c.Mode != RunMode.Simulation) throw new InvalidOperationException("Simulation fixture only"); },
+            Boundary = point =>
+            {
+                if (point == "AfterRawDurable" && ++durableReplies == 2) throw new IOException("Synthetic T3 interruption");
+            }
+        };
         var database = Path.Combine(DirectoryFor(launch, c), "sportmaster.db");
         try
         {
@@ -52,7 +60,7 @@ static partial class StabilityRemediation
             Check(app.EmitReferenceAt("left", "first", "001", "first-event"), "first delivery accepted durably");
             await factory.Entered.Task.WaitAsync(TimeSpan.FromSeconds(5));
             await SmRoundFixture.NextVehicleAsync(app, "left");
-            Check(app.EmitReferenceAt("left", "second", "002", "second-event"), "second delivery accepted before first T3 fails");
+            Check(app.EmitReferenceAt("left", "second", "002", "second-event"), "second delivery accepted before the injected T3 failure");
             await CameraRoundHarness.Until(async () => (await app.SnapshotAsync()).Operations.Count(o => o.Wcs?.State == StageState.Dispatching) == 2 &&
                 app.WorkerProgress().Single(w => w.Position == "left").Processed == 3);
             Check(Scalar(database, "SELECT count(*) FROM parcel_ingress WHERE state='Processed'") == 3 && Scalar(database, "SELECT count(*) FROM parcel_operations") == 2,

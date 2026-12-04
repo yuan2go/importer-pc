@@ -11,15 +11,12 @@ using Ipc.Assembly;
 using Ipc.Drivers.Hikrobot.Mvs;
 using Ipc.Integrations.SportmasterRcs;
 using Ipc.Platform;
-using ZXingCpp;
 
-// Shared native-WPF/Application fixture: real driver + ZXing + SQLite + RCS adapter;
+// Shared native-WPF/Application fixture: real acquisition driver, SQLite and RCS adapter;
 // only IMvsApi and the explicit loopback HTTP peer are synthetic. Never production qualification.
 internal sealed class CameraRoundHarness : IAsyncDisposable
 {
     static readonly string Password = "Fixture-" + Guid.NewGuid().ToString("N");
-    static bool nativeLoaded;
-    static readonly object nativeInitialization = new();
     public const int SyntheticBlankFrames = 3, SyntheticBlankSpanMs = MvsTrayPresence.DefaultEmptyConfirmMs;
     public readonly RoundPeer Peer;
     public readonly BusinessLaunch Launch;
@@ -83,8 +80,7 @@ internal sealed class CameraRoundHarness : IAsyncDisposable
         for (var i = 0; i < CameraRoundHarness.SyntheticBlankFrames; i++)
         {
             var handled = Handled(device);
-            if (api.ReturnsDecodedFrames) api.EnqueueNative(EmptyTray, next, []);
-            else api.Enqueue(EmptyTray, next);
+            api.Enqueue(EmptyTray, next);
             await WaitFrameAsync(device, next++, handled);
         }
         await TrayAsync(device, TrayPresence.Absent);
@@ -101,27 +97,14 @@ internal sealed class CameraRoundHarness : IAsyncDisposable
         await Until(() => Task.FromResult(App.WorkerProgress().Single(p => p.Position == position).Processed > before));
     }
     // stillMs: "放稳后再识别" for both synthetic cameras; "0" decodes every frame.
-    public CameraRoundHarness(string workspace, string folder, int? timeoutMs = null, int? queueCapacity = null, string? rcsEndpoint = null, int heartbeatSeconds = 1, string stillMs = "0", bool nativeResults = false, BarcodeFilterPolicy? barcodeFilter = null, string? stationCode = null, int? maximumOperations = null, int? rcsTimeoutMs = null)
+    public CameraRoundHarness(string workspace, string folder, int? timeoutMs = null, int? queueCapacity = null, string? rcsEndpoint = null, int heartbeatSeconds = 1, string stillMs = "0", BarcodeFilterPolicy? barcodeFilter = null, string? stationCode = null, int? maximumOperations = null, int? rcsTimeoutMs = null)
     {
-        lock (nativeInitialization)
-        {
-            if (!nativeLoaded)
-            {
-                var libraryPath = OperatingSystem.IsWindows()
-                    ? Path.Combine(Environment.GetEnvironmentVariable("NUGET_PACKAGES") ?? throw new InvalidOperationException("D-drive restored cache required"), "zxingcpp/0.5.3/runtimes/win-x64/native/ZXing.dll")
-                    : Path.Combine(AppContext.BaseDirectory, "runtimes/linux-x64/native/libZXing.so");
-                var library = NativeLibrary.Load(libraryPath);
-                try { NativeLibrary.SetDllImportResolver(typeof(BarcodeReader).Assembly, (name, _, _) => name is "ZXing" or "ZXing.dll" ? library : 0); }
-                catch { NativeLibrary.Free(library); throw; }
-                nativeLoaded = true;
-            }
-        }
         var seed = Wire.Decode<ParcelConfiguration>(File.ReadAllText(Path.Combine(workspace, "tests/Ipc.Application.Verification/sportmaster.synthetic.json")));
         var readers = seed.Topology!.Readers.Select((r, i) => r with
         {
             Driver = "hikrobot-mvs-reader",
             Parameters = new()
-            { ["reader.engine"] = nativeResults ? "mvid-native" : "zxing-cpp", ["motion.still-ms"] = stillMs, ["device.ip"] = "192.0.2." + (11 + i), ["device.serial"] = "SYNTH-ROUND-" + i, ["entity.mode"] = "read-result", ["acquisition.trigger"] = "off", ["code.encoding"] = "utf-8" }
+            { ["reader.engine"] = "mvid-native", ["motion.still-ms"] = stillMs, ["device.ip"] = "192.0.2." + (11 + i), ["device.serial"] = "SYNTH-ROUND-" + i, ["entity.mode"] = "read-result", ["acquisition.trigger"] = "off", ["code.encoding"] = "utf-8" }
         }).ToArray();
         Peer = new();
         try
@@ -234,21 +217,31 @@ internal sealed class CameraRoundHarness : IAsyncDisposable
     }
     public static RoundPixels Barcode(string text)
     {
-        using var barcode = new Barcode(text, new CreatorOptions(BarcodeFormat.Code128));
-        using var image = barcode.ToImage(new WriterOptions { Scale = 3, AddQuietZones = true });
-        var bytes = new byte[checked(image.Width * image.Height)]; Marshal.Copy(image.Data, bytes, 0, bytes.Length);
-        return new(bytes, image.Width, image.Height);
+        // The synthetic SDK supplies decoded symbols independently of the image.
+        // Use a high-contrast occupied tray with distinct deterministic raw pixels.
+        const int width = 640, height = 240;
+        var pixels = Enumerable.Repeat((byte)180, width * height).ToArray();
+        var pattern = System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes(text));
+        for (var y = 25; y < height - 25; y++)
+            for (var x = 25; x < width - 25; x++)
+                pixels[y * width + x] = (pattern[(x / 4) % pattern.Length] & (1 << (x % 8))) == 0 ? (byte)30 : (byte)230;
+        return new(pixels, width, height, [Symbol(text, left: 25, top: 25, width: width - 50, height: height - 50)]);
     }
+
+    internal static RecognitionSymbol Symbol(string text, string format = "Code128", int left = 0, int top = 0, int width = 1, int height = 1)
+        => new(text, format, [new(left, top), new(left + width, top), new(left + width, top + height), new(left, top + height)], 0);
+
     public static RoundPixels Multiple(string first, string second)
     {
         var a = Barcode(first); var b = Barcode(second); var w = a.Width + b.Width + 80; var h = Math.Max(a.Height, b.Height) + 80;
         var pixels = Enumerable.Repeat((byte)255, w * h).ToArray();
         for (var y = 0; y < a.Height; y++) a.Data.AsSpan(y * a.Width, a.Width).CopyTo(pixels.AsSpan((y + 40) * w + 20, a.Width));
         for (var y = 0; y < b.Height; y++) b.Data.AsSpan(y * b.Width, b.Width).CopyTo(pixels.AsSpan((y + 40) * w + a.Width + 60, b.Width));
-        return new(pixels, w, h);
+        return new(pixels, w, h, [Symbol(first, left: 45, top: 65, width: a.Width - 50, height: a.Height - 50),
+            Symbol(second, left: a.Width + 85, top: 65, width: b.Width - 50, height: b.Height - 50)]);
     }
     public async ValueTask DisposeAsync() { try { if (App is not null) await App.DisposeAsync(); } finally { await Peer.DisposeAsync(); } }
-    internal sealed record RoundPixels(byte[] Data, int Width, int Height);
+    internal sealed record RoundPixels(byte[] Data, int Width, int Height, RecognitionSymbol[]? Symbols = null);
     internal sealed class QualifiedTraySource(MvsAcquisition inner) : IAutomaticReconnectObservationSource, IOriginalFrameSource,
         IObservationPreviewSource, IObservationPreviewLeaseSource, IObservationInspectionSource, IObservationReadFeedbackSource,
         IObservationDiagnosticsSource, IObservationPerformanceSource, IProductionArrivalSource
@@ -296,7 +289,6 @@ internal sealed class CameraRoundHarness : IAsyncDisposable
         readonly ParcelCapabilityFactory validator = new(launch, BusinessCompatibility.Read(typeof(SportmasterFlow).Assembly));
         public readonly Dictionary<string, RoundApi> Apis = [];
         public readonly Dictionary<string, MvsAcquisition> Sources = [];
-        public readonly Dictionary<string, RoundDecoder> Decoders = [];
         public readonly Dictionary<string, QualifiedTraySource> Trays = [];
         // Live replacement bookkeeping: how many ports were rebuilt, and whether new cameras are found.
         public int ReaderBuilds, WcsBuilds;
@@ -325,9 +317,9 @@ internal sealed class CameraRoundHarness : IAsyncDisposable
         public Action<string, RoundApi>? ConfigureApi { get; set; }
         MvsAcquisition Reader(DeviceBinding binding)
         {
-            var api = new RoundApi(binding); ConfigureApi?.Invoke(binding.DeviceId, api); Apis[binding.DeviceId] = api; var decoder = new RoundDecoder(api, binding.Parameters!); Decoders[binding.DeviceId] = decoder;
+            var api = new RoundApi(binding); ConfigureApi?.Invoke(binding.DeviceId, api); Apis[binding.DeviceId] = api;
             var source = new MvsAcquisition(new(binding.DeviceId, binding.DeviceId, binding.Parameters!), api,
-                serial => new ResourceLease(Path.Combine(launch.DataRoot, "synthetic-device-leases"), [serial]), decoder: api.ReturnsDecodedFrames ? null : decoder);
+                serial => new ResourceLease(Path.Combine(launch.DataRoot, "synthetic-device-leases"), [serial]));
             source.FrameCopiedForVerification = api.RegisterCopiedFrame;
             Sources[binding.DeviceId] = source; return source;
         }
@@ -361,7 +353,13 @@ internal sealed class CameraRoundHarness : IAsyncDisposable
                 var source = new QualifiedTraySource(Reader(c.Topology!.Readers.Single(r => r.DeviceId == id))); Trays[id] = source;
                 readers.Add(id, DecorateReader?.Invoke(source) ?? source); ReaderBuilds++;
                 Apis[id].Discovered = DiscoverReplacements;
-                if (FailCandidateRelease) Decoders[id].FailReleaseAt = 1;
+                if (FailCandidateRelease)
+                {
+                    // Exercise cleanup of a candidate that actually acquired a native owner.
+                    // The test gives this camera an independent physical identity.
+                    source.StartControlledAsync(Wire.Id(), _ => true, _ => { }, default).GetAwaiter().GetResult();
+                    Apis[id].FailFinalizeAt = 1;
+                }
             }
             SportmasterRcsTaskService? wcs = null;
             if (integration)
@@ -372,40 +370,6 @@ internal sealed class CameraRoundHarness : IAsyncDisposable
             return new(RejectLiveReaders ? readers.ToDictionary(r => "unexpected-" + r.Key, r => r.Value) : readers, wcs, wcs is null ? new Dictionary<string, string>() : new Dictionary<string, string> { [wcs.InstanceId] = RcsImplementationFingerprint });
         }
         public ValueTask DisposeAsync() => validator.DisposeAsync();
-    }
-    internal sealed class RoundDecoder(RoundApi api, IReadOnlyDictionary<string, string> parameters) : IMonoBarcodeDecoder
-    {
-        readonly SoftwareDecoder inner = new(parameters.GetValueOrDefault("code.encoding", "utf-8"), () => { }, settings: ReaderSettings.Read(parameters));
-        public bool PreservesInput => true;
-        public int Count;
-        public int ReleaseCalls, FailReleaseAt;
-        // The next N decodes return no code although the frame is unchanged (the decoder missing a resting parcel).
-        public int MissNext;
-        public int RejectNext;
-        public RecognitionSymbol[] Last = [];
-        public Action? BeforeDecode { get; set; }
-        public MvsTimingSnapshot? TimingSnapshot => inner.TimingSnapshot;
-        public void Prepare() => inner.Prepare();
-        public string[] Decode(byte[] p, int length, int width, int height) => DecodeDetailed(p, length, width, height).Select(s => s.Text).ToArray();
-        public RecognitionSymbol[] DecodeDetailed(byte[] p, int length, int width, int height)
-        {
-            if (!api.WasReturned(p)) throw new InvalidOperationException("Recognition must follow its own SDK loan return");
-            BeforeDecode?.Invoke();
-            if (Interlocked.Decrement(ref RejectNext) >= 0)
-            {
-                Interlocked.Increment(ref Count);
-                throw new MvsFrameRejection("SyntheticRejection", "Synthetic complete-frame rejection");
-            }
-            Interlocked.Exchange(ref RejectNext, 0);
-            Last = inner.DecodeDetailed(p, length, width, height);
-            if (Interlocked.Decrement(ref MissNext) >= 0) Last = []; else Interlocked.Exchange(ref MissNext, 0);
-            Interlocked.Increment(ref Count); return Last;
-        }
-        public void Release()
-        {
-            if (++ReleaseCalls == FailReleaseAt) throw new IOException("Synthetic decoder release failure");
-            inner.Release();
-        }
     }
     internal sealed class RoundApi(DeviceBinding binding) : IMvsApi
     {
@@ -438,8 +402,7 @@ internal sealed class CameraRoundHarness : IAsyncDisposable
         uint automaticFrame;
         long lastAutomaticFrame;
         public bool HasFrame { get; private set; }
-        public bool ReturnsDecodedFrames => binding.Parameters?.GetValueOrDefault("reader.engine") == "mvid-native";
-        public void Enqueue(RoundPixels p, uint number) => EnqueueFrame((p, number, null, null, false));
+        public void Enqueue(RoundPixels p, uint number) => EnqueueFrame((p, number, p.Symbols ?? [], null, false));
         public void EnqueueNative(RoundPixels p, uint number, RecognitionSymbol[] symbols, MvsFrameRejection? rejection = null, bool recognitionOnly = false)
             => EnqueueFrame((p, number, symbols, rejection, recognitionOnly));
         void EnqueueFrame((RoundPixels, uint, RecognitionSymbol[]?, MvsFrameRejection?, bool) frame)
@@ -455,19 +418,30 @@ internal sealed class CameraRoundHarness : IAsyncDisposable
         public MvsDevice[] Enumerate() => EnumerationOverride is { } enumerate ? enumerate() : Discovered ? [new(binding.Parameters!["device.ip"], binding.Parameters["device.serial"], "SYNTHETIC", "SYNTHETIC", [])] : [];
         public void Create(MvsDevice d) => Interlocked.Increment(ref Creates);
         public void Open() => Interlocked.Increment(ref Opens);
-        public uint EnumValue(string key) => key == "PixelFormat" ? MvsNative.Mono8 : key == "AcquisitionMode" ? acquisition : trigger;
+        public uint EnumValue(string key) => key == "PixelFormat" ? MvidNative.Mono8 : key == "AcquisitionMode" ? acquisition : trigger;
         public void SetEnumValue(string key, uint value) { if (key == "TriggerMode") trigger = value; else if (key == "AcquisitionMode") acquisition = value; else throw new InvalidOperationException(key); }
         public long PayloadSize() => 8388608;
         public void ConfigureBuffers(uint count, uint strategy = 0) { }
         public Action? BeforeStart { get; set; }
         public void Start() { BeforeStart?.Invoke(); Interlocked.Increment(ref Starts); }
-        public int RecognitionAcquires, PreviewAcquires;
+        public int RecognitionAcquires, PreviewAcquires, DecodedCount;
+        public int MissNext, RejectNext, FailFinalizeAt;
+        public RecognitionSymbol[] LastSymbols = [];
         public MvsFrame? Acquire()
         {
             Interlocked.Increment(ref RecognitionAcquires);
             var frame = AcquireFrame();
-            if (!ReturnsDecodedFrames && frame is not null) LastRawFrame = frame.Number;
-            return frame;
+            if (frame is null) return null;
+            LastSymbols = MissNext > 0 ? [] : frame.NativeSymbols ?? [];
+            if (MissNext > 0) Interlocked.Decrement(ref MissNext);
+            var rejection = frame.NativeRejection;
+            if (RejectNext > 0)
+            {
+                Interlocked.Decrement(ref RejectNext);
+                rejection = new("SyntheticRejection", "Synthetic complete-frame rejection");
+            }
+            Interlocked.Increment(ref DecodedCount);
+            return frame with { NativeSymbols = LastSymbols, NativeRejection = rejection };
         }
         public Action? BeforePreviewReturn = null;
         public Action? BeforeAcquireReturn { get; set; }
@@ -502,18 +476,21 @@ internal sealed class CameraRoundHarness : IAsyncDisposable
             buffer = Marshal.AllocHGlobal(frame.Pixels.Data.Length); Marshal.Copy(frame.Pixels.Data, 0, buffer, frame.Pixels.Data.Length); HasFrame = true;
             Interlocked.Increment(ref Acquires);
             var started = System.Diagnostics.Stopwatch.GetTimestamp(); BeforeAcquireReturn?.Invoke();
-            return new(buffer, (uint)frame.Pixels.Width, (uint)frame.Pixels.Height, MvsNative.Mono8, (ulong)frame.Pixels.Data.Length, frame.Number,
+            return new(buffer, (uint)frame.Pixels.Width, (uint)frame.Pixels.Height, MvidNative.Mono8, (ulong)frame.Pixels.Data.Length, frame.Number,
                 Trigger: 0, LostPackets: (uint)Interlocked.Exchange(ref NextLostPackets, 0))
-            { NativeSymbols = frame.Symbols, NativeRejection = frame.Rejection, NativeRecognitionMs = 12.5 + (BeforeAcquireReturn is null ? 0 : System.Diagnostics.Stopwatch.GetElapsedTime(started).TotalMilliseconds) };
+            { NativeSymbols = previewOnly ? null : frame.Symbols, NativeRejection = previewOnly ? null : frame.Rejection, NativeRecognitionMs = 12.5 + (BeforeAcquireReturn is null ? 0 : System.Diagnostics.Stopwatch.GetElapsedTime(started).TotalMilliseconds) };
         }
         public void Release() { if (!HasFrame) throw new InvalidOperationException("Double SDK return"); Marshal.FreeHGlobal(buffer); HasFrame = false; Volatile.Write(ref borrowedLoan!.Returned, true); borrowedLoan = null; LastReturnedFrame = borrowedFrame; Interlocked.Increment(ref Releases); }
         public void ClearBuffers() { Interlocked.Increment(ref Clears); ClearGate.Wait(); if (FailNextClear) { FailNextClear = false; throw new IOException("Synthetic SDK cache clear failed"); } while (queue.TryDequeue(out _)) { } }
         public int HealthReads;
         public bool Connected() { Interlocked.Increment(ref HealthReads); return Discovered; }
-        public void Stop() { Interlocked.Increment(ref Stops); MvsNative.Check(Volatile.Read(ref StopError), "StopGrabbing"); }
-        public void Close() { Interlocked.Increment(ref Closes); MvsNative.Check(Volatile.Read(ref CloseError), "CloseDevice"); }
-        public void Destroy() { BeforeDestroy?.Invoke(); MvsNative.Check(Volatile.Read(ref DestroyError), "DestroyHandle"); Interlocked.Increment(ref Destroys); }
-        public void Shutdown() => Interlocked.Increment(ref Finalizes);
+        public void Stop() { Interlocked.Increment(ref Stops); MvidNative.Check(Volatile.Read(ref StopError), "StopGrabbing"); }
+        public void Close() { Interlocked.Increment(ref Closes); MvidNative.Check(Volatile.Read(ref CloseError), "CloseDevice"); }
+        public void Destroy() { BeforeDestroy?.Invoke(); MvidNative.Check(Volatile.Read(ref DestroyError), "DestroyHandle"); Interlocked.Increment(ref Destroys); }
+        public void Shutdown()
+        {
+            if (Interlocked.Increment(ref Finalizes) == FailFinalizeAt) throw new IOException("Synthetic native SDK release failure");
+        }
     }
     internal sealed class RoundPeer : IAsyncDisposable
     {

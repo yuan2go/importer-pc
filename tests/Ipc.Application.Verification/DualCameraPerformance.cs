@@ -10,12 +10,10 @@ internal static class DualCameraPerformance
     static JsonElement[] Events(CameraRoundHarness h) => Progress(h).GetProperty("Flow").GetProperty("Recent").EnumerateArray().ToArray();
     internal static async Task Run(string workspace, string root)
     {
-        Console.WriteLine("Synthetic MVS APIs, actual ZXing/SQLite/built-in RCS loopback; composition reports are synthetic, physical MVS/customer RCS/IPC NOT_RUN.");
+        Console.WriteLine("Synthetic MVS APIs, actual acquisition/SQLite/built-in RCS loopback; composition reports are synthetic, physical MVS/customer RCS/IPC NOT_RUN.");
         await IndependentSamePosition(workspace, root);
         await using (var h = new CameraRoundHarness(workspace, Path.Combine(root, "dual-performance")))
         {
-            foreach (var reader in h.Config.Topology!.Readers) reader.Parameters!["code.formats"] = "[\"Code128\"]";
-            Wire.AtomicWrite(Path.Combine(h.Launch.ConfigurationDirectory, "business.json"), h.Config);
             await h.StartAsync();
             var baseline = Progress(h);
             Check(baseline.GetProperty("SchemaVersion").GetInt32() == 2 && baseline.GetProperty("RuntimeElapsedMs").GetDouble() >= 0,
@@ -34,7 +32,7 @@ internal static class DualCameraPerformance
                 await CameraRoundHarness.Until(() => Task.FromResult(source.Timings.Snapshot().RecentFrames.Length == 1));
                 var frame = source.Timings.Snapshot().RecentFrames.Single();
                 Check(frame.ObservationId == result.GetProperty("ObservationId").GetString() && frame.DecodeAttempted && frame.Delivered &&
-                    frame.Number == 1 && frame.Width > 0 && frame.Height > 0 && frame.TraceSequence == 1 && !frame.SkippedBeforeDecode && frame.HostDeliveryToDecodeMs >= frame.DecodeMs,
+                    frame.Number == 1 && frame.Width > 0 && frame.Height > 0 && frame.TraceSequence == 1 && !frame.SkippedBeforeDecode && frame.DecodeMs == 12.5 && frame.HostDeliveryToDecodeMs >= 0,
                     position + " completion correlates to its exact epoch/frame/observation, even when both cameras use frame number one");
                 Check(result.GetProperty("State").GetString() == "Accepted" && result.GetProperty("ElapsedMs").GetDouble() >= 0 &&
                     result.GetProperty("SinceDecodeMs").GetDouble() >= result.GetProperty("ElapsedMs").GetDouble() &&

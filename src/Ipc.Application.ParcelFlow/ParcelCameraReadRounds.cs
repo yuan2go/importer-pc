@@ -177,16 +177,19 @@ public sealed partial class ParcelRuntime : ICameraReadRounds
             {
                 if (readRound == round)
                 {
-                    lock (round.Sync) round.State = error is OperationCanceledException ? "Stopped" : "Faulted";
-                    round.Detail = error is OperationCanceledException
+                    // Diagnostic cleanup cancels the read after a writer fault. Keep that failure visible.
+                    var diagnosticFault = inspectionStore?.Fault;
+                    var cancelled = error is OperationCanceledException && (businessStorage || diagnosticFault is null);
+                    lock (round.Sync) round.State = cancelled ? "Stopped" : "Faulted";
+                    round.Detail = cancelled
                         ? "本轮读取已结束，未发送请求。请放好包裹后点击“再次扫码”。"
                         : "本轮扫码未完成，未发送请求。请点击“再次扫码”；仍失败时可停止试扫并导出日志。";
-                    Diagnostic("相机调试", "本轮扫码已结束", error is OperationCanceledException ? "信息" : "警告", Wire.Encode(new
+                    Diagnostic("相机调试", "本轮扫码已结束", cancelled ? "信息" : "警告", Wire.Encode(new
                     {
                         Round = round.Id, round.Session, round.Device, round.Epoch, round.State,
                         Phase = businessStorage ? "PrepareBusinessIntent" : "CaptureDiagnosticFrame",
-                        Reason = error is OperationCanceledException ? round.Cancel.IsCancellationRequested ? "Stopped" : round.Authority.IsCancellationRequested ? "AuthorizationEnded" : token.IsCancellationRequested ? "RuntimeStopped" : "ReadTimeout" : "ReadFailed",
-                        DiagnosticStoreFault = inspectionStore?.Fault, DiagnosticStoreError = inspectionStore?.LastFailure?.ToString(), Dropped = inspectionStore?.Dropped,
+                        Reason = cancelled ? round.Cancel.IsCancellationRequested ? "Stopped" : round.Authority.IsCancellationRequested ? "AuthorizationEnded" : token.IsCancellationRequested ? "RuntimeStopped" : "ReadTimeout" : "ReadFailed",
+                        DiagnosticStoreFault = diagnosticFault, DiagnosticStoreError = inspectionStore?.LastFailure?.ToString(), Dropped = inspectionStore?.Dropped,
                         ConsecutiveNoCodeFrames = Volatile.Read(ref round.ConsecutiveNoCodeFrames),
                         Error = error.ToString(), RequestSent = false
                     }));

@@ -15,7 +15,7 @@ public partial class ParameterSettingsControl
         var wrap = new WrapPanel();
         var checks = choices.Select(value => new CheckBox
         {
-            Content = value == "All" && parameter.Field.Key == "code.formats" ? "全部码制" : value,
+            Content = value,
             Tag = value,
             MinWidth = 148,
             MinHeight = 44,
@@ -39,7 +39,7 @@ public partial class ParameterSettingsControl
                 try { selected = Wire.Decode<string[]>(parameter.Value); }
                 catch (Exception error) when (error is JsonException or System.IO.InvalidDataException) { selected = []; }
                 foreach (var check in checks) check.IsChecked = selected.Contains((string)check.Tag, StringComparer.Ordinal);
-                section.Header = selected.Length == 1 && selected[0] == "All" ? "当前：全部码制" : selected.Length == 0 ? "请选择需要识别的码制" : "当前：" + string.Join("、", selected);
+                section.Header = selected.Length == 0 ? label : string.Join(" · ", selected);
             }
             finally { updating = false; }
         }
@@ -51,8 +51,6 @@ public partial class ParameterSettingsControl
                 updating = true;
                 try
                 {
-                    if (parameter.Field.Key == "code.formats" && check.IsChecked == true)
-                        foreach (var other in checks.Where(c => c != check && ((string)check.Tag == "All" || (string)c.Tag == "All"))) other.IsChecked = false;
                     parameter.Value = Wire.Encode(checks.Where(c => c.IsChecked == true).Select(c => (string)c.Tag).ToArray());
                 }
                 finally { updating = false; Refresh(); }

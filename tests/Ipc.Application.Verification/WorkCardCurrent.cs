@@ -4,7 +4,7 @@ using Ipc.Platform;
 
 // Field report: the work card showed a chute from the previous shift (seven hours earlier) as
 // "按本次格口投递". A finished result is an instruction only for the parcel on the tray now.
-// Real ZXing, synthetic MVS frames and the built-in RCS over loopback for the camera path; the
+// Native acquisition, synthetic MVID frames and the built-in RCS over loopback for the camera path; the
 // manual-entry harness for keyboard input.
 internal static class WorkCardCurrent
 {
@@ -34,9 +34,9 @@ internal static class WorkCardCurrent
             Check(await Current() == first, "the chute stays on the card while the parcel rests on the tray");
             for (var i = 0; i < 3; i++)
             {
-                var decoded = h.Factory.Decoders[h.Left].Count;
+                var decoded = h.Factory.Apis[h.Left].DecodedCount;
                 h.Api(h.Left).Enqueue(CameraRoundHarness.Barcode("SYNTH-CARD-A"), ++frame);
-                await CameraRoundHarness.Until(() => Task.FromResult(h.Factory.Decoders[h.Left].Count > decoded));
+                await CameraRoundHarness.Until(() => Task.FromResult(h.Factory.Apis[h.Left].DecodedCount > decoded));
             }
             Check(await Current() == first && h.Peer.Requests.Count == 1, "repeated reads of the resting parcel keep its chute and send nothing");
             frame = await h.ReplaceParcelAsync(h.Left, frame + 1);

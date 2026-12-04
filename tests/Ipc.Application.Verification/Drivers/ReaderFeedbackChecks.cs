@@ -118,14 +118,6 @@ internal static class ReaderFeedbackChecks
             Check(vm.Left.SuccessIdentity == success && !vm.Left.IsProcessing,
                 "read feedback alone cannot replace the confirmed round's result");
         }
-        var options = BundledMvs.ReaderDescriptor.Parameters.Single(p => p.Key == "code.formats").Choices!;
-        foreach (var option in options)
-        {
-            var settings = ReaderSettings.Read(new Dictionary<string, string> { ["code.formats"] = Wire.Encode(new[] { option }) });
-            Check(settings.NativeFormats() is not null, "declared barcode option maps through installed ZXingCpp 0.5.3: " + option);
-        }
-        try { _ = new ReaderSettings(["MissingSyntheticFormat"], true).NativeFormats(); throw new InvalidOperationException("Missing map was accepted"); }
-        catch (InvalidDataException error) { Check(error.Message.Contains("code.formats") && error.Message.Contains("MissingSyntheticFormat"), "unsupported mapping reports the exact configuration key/name instead of NullReferenceException"); }
         var priorRoot = PresentationPreferences.UserRootForVerification;
         PresentationPreferences.UserRootForVerification = () => Path.Combine(root, "audio-preference");
         try

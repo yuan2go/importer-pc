@@ -8,16 +8,13 @@ internal static class VerificationArguments
         var selector = args[1];
         string[] values = selector switch
         {
-            "--mvs-latency" => ["--timing-output", "--repeats", "--private-pgm-directory"],
-            "--mvs-software-flow" => ["--live-ip", "--private-pgm", "--rcs-endpoint", "--rcs-ledger", "--sdk-directory", "--seconds", "--serial-file"],
+            "--mvid-python-flow" => ["--rcs-endpoint", "--rcs-ledger"],
             "--sm-built-in-only" => ["--installed-configuration-directory", "--installed-configuration-file", "--installed-data-root"],
             "--installer-options" or "--shortcut-lifecycle" => ["--expected-acp"],
             _ => []
         };
         string[] flags = selector switch
         {
-            "--mvs-latency" => ["--reference-contrast", "--compare-fast-search"],
-            "--mvs-software-flow" => ["--bundled-native", "--isolated-simulation-preflight", "--six-megapixel"],
             "--installer-storage-matrix-direct" => ["--fresh-d-only"],
             _ => []
         };

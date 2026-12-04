@@ -2,7 +2,6 @@
 """Build a selected Application, its real WPF presentation, and its exact dependency closure."""
 import argparse
 import os
-from mvs_runtime import publish as publish_mvs
 from mvid_runtime import publish as publish_mvid
 from sm_vc_runtime import publish as publish_vc_runtime
 import hashlib
@@ -34,8 +33,7 @@ p.add_argument('--channel', choices=INSTALLATION_CHANNELS, help='Installation ch
 p.add_argument('--default-page', help='Workstation view built into the package')
 p.add_argument('--source-branch', help='Verifiable branch for detached release builds; otherwise detached CI records DETACHED')
 p.add_argument('--composition', help='Existing composition matching the selected Application; defaults to its reference core')
-p.add_argument('--mvs-runtime', type=Path, default=os.environ.get('IPC_MVS_RUNTIME'), help='Build input: reviewed current x64 MVS GigE runtime; never an operator step')
-p.add_argument('--mvid-runtime', type=Path, default=os.environ.get('IPC_MVID_RUNTIME'), help='Optional reviewed x64 MVIDCodeReader runtime and vendor notice for the native recognition choice')
+p.add_argument('--mvid-runtime', type=Path, default=os.environ.get('IPC_MVID_RUNTIME'), help='Reviewed x64 MVIDCodeReader runtime and vendor notice for SM offline delivery')
 p.add_argument('--vc-redist', type=Path, default=os.environ.get('IPC_SM_VC_REDIST'), help='Directory with pinned Microsoft VC++ 2008 and 2010 SP1 x64 installers')
 p.add_argument('--verification-without-vendor-runtime', action='store_true', default=os.environ.get('IPC_VERIFICATION_WITHOUT_VENDOR_RUNTIME') == '1', help='Explicit non-delivery verification medium when vendor files are unavailable')
 a = p.parse_args()
@@ -47,8 +45,11 @@ except ValueError as error:
 a.test_instance = channel == 'test'
 if a.test_instance and (a.application != 'sportmaster' or a.target != 'win-x64'):
     p.error('--channel test requires SM Windows x64')
-if a.target == 'win-x64' and a.application == 'sportmaster' and a.mvid_runtime and not a.vc_redist:
-    p.error('MVID offline delivery requires --vc-redist')
+if a.target == 'win-x64' and a.application == 'sportmaster':
+    if a.verification_without_vendor_runtime and a.mvid_runtime:
+        p.error('--verification-without-vendor-runtime cannot be used with --mvid-runtime')
+    if not a.verification_without_vendor_runtime and not (a.mvid_runtime and a.vc_redist):
+        p.error('SM Windows offline delivery requires both --mvid-runtime and --vc-redist')
 if a.vc_redist and (a.target != 'win-x64' or a.application != 'sportmaster' or not (a.mvid_runtime or a.verification_without_vendor_runtime)):
     p.error('--vc-redist requires SM Windows MVID delivery or explicit vendor-free verification')
 root = Path(__file__).resolve().parent.parent
@@ -105,7 +106,6 @@ if a.target == 'win-x64':
         if peer.exists() and hashlib.sha256(binary.read_bytes()).digest() != hashlib.sha256(peer.read_bytes()).digest():
             raise ValueError('Console/helper and desktop bytes differ: ' + binary.name)
 if a.application == 'sportmaster' and a.target == 'win-x64':
-    provenance['VendorRuntime'] = publish_mvs(build_source, output, a.mvs_runtime, a.verification_without_vendor_runtime)
     provenance['MvidRuntime'] = publish_mvid(build_source, output, a.mvid_runtime, a.verification_without_vendor_runtime)
     if a.vc_redist:
         provenance['VcRuntimeInstallers'] = publish_vc_runtime(build_source, output, a.vc_redist)

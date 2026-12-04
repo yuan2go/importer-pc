@@ -10,6 +10,7 @@ internal static class MvidNative
 {
     internal const string Library = "MVIDCodeReader.dll";
     internal const string Version = "1.1.4.0_3.6.0_2.2.2";
+    internal const uint Mono8 = 0x01080001;
     internal const int NoData = unchecked((int)0x80000006);
     internal static bool IsRecognitionFailure(int status) => status is unchecked((int)0x80002200) or unchecked((int)0x80002300);
     internal const int DeviceBytes = 748, ImageBytes = 160, CodeBytes = 4268, OutputBytes = 1093048;

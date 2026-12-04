@@ -2,7 +2,7 @@ using Ipc.Application.Contracts;
 using Ipc.Platform;
 
 // Saving camera or RCS settings reconnects only those devices; the other camera keeps supplying.
-// Real ZXing, real SQLite, real MVS driver over a synthetic SDK and the built-in RCS over loopback HTTP.
+// Real SQLite, native acquisition driver over a synthetic SDK and the built-in RCS over loopback HTTP.
 internal static class CameraReconfigurationChecks
 {
     static void Check(bool ok, string text) { if (!ok) throw new InvalidOperationException(text); Console.WriteLine("PASS LIVE-DEVICES " + text); }
@@ -188,7 +188,7 @@ internal static class CameraReconfigurationChecks
         Check(u.Peer.Requests.Count(r => r.Contains("LIVE30-UNKNOWN", StringComparison.Ordinal)) == 1, "the unconfirmed original is not resent");
         u.Peer.Hold.TrySetResult();
 
-        await using var replacement = new CameraRoundHarness(workspace, Path.Combine(root, "live-devices-30-replacement"), timeoutMs: 1500, nativeResults: true);
+        await using var replacement = new CameraRoundHarness(workspace, Path.Combine(root, "live-devices-30-replacement"), timeoutMs: 1500);
         await replacement.StartAsync();
         var window = Wire.Id();
         await replacement.App.SetManagementWorkspaceAsync(window, true, default);

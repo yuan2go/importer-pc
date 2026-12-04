@@ -79,7 +79,7 @@ SM Windows 自动回归在原生窗口及无登记只读预检之后，复用 `i
 | `Ipc.Core.Tests` 与 `Ipc.Application.Verification` | 以 Core 的参数化用例为入口。覆盖 MVS/MVID 采图识码、RCS 协议和超时、相机与 RCS 运行态租约、正式与测试安装隔离、配置 CAS 和直达保存、60 分钟授权、用户偏好、SQLite WAL、配置与程序回退，以及架构和三语护栏。安装器负载测试核对文件原字节、越界拒绝、完整性与取消后的交付状态。 |
 | `Ipc.Operations.Verification` 与 `Ipc.Desktop.UiVerification` | 运维读取和管理边界、原生窗口排版及截图回归。WPF 使用 `--typography` 与 `--smoke-screenshots`。 |
 | `Ipc.Verification` | 自动工作流调用 `--clean-storage-defaults`、`--initialize-isolated-ci-storage` 和 `--installed-lifecycle-windows`。冻结交付另核对提升权限后的存储准备、批量部署的登记身份和卸载目录边界。 |
-| [海康 SDK 工作流](../../.github/workflows/hikrobot-sdk.yml) | 运行真实 SDK 探针、MVS 软件路线、普通权限启动及 SDK 契约。 |
+| [海康 SDK 工作流](../../.github/workflows/hikrobot-sdk.yml) | 运行 MVID 合成端口、采图与关闭边界、Python RCS 原请求核对及普通权限启动。 |
 | [Sportmaster 交付工作流](../../.github/workflows/sportmaster-commercial.yml) | 手动核验受保护安装生命周期和同源冻结安装包。发布夹具从介质对应的提交读取。 |
 
 历史阶段审计命令和两套独立旧安装测试工程已退役。保留的共享夹具继续服务核心回归或冻结介质验证。首次配置保留原加密草稿能力。在线参数编辑在当前窗口保留未保存输入，关闭或重新读取时需确认放弃。

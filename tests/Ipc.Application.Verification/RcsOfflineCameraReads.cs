@@ -4,23 +4,20 @@ using Ipc.Platform;
 
 static class RcsOfflineCameraReads
 {
-    public static async Task Run(string workspace, string root, bool nativeResults)
+    public static async Task Run(string workspace, string root)
     {
         void Check(bool value, string message) { if (!value) throw new InvalidOperationException(message); Console.WriteLine("PASS RCS-CAMERA " + message); }
-        if (nativeResults)
-        {
-            var buffered = 3;
-            MvidApi.DrainRawFrames(() => buffered-- > 0 ? 0 : MvidNative.NoData);
-            Check(buffered == -1, "native cache cutover drains each buffered raw frame and confirms the empty boundary");
-            var rejected = false;
-            try { MvidApi.DrainRawFrames(() => unchecked((int)0x80000214)); } catch (IOException) { rejected = true; }
-            Check(rejected, "a real raw queue transport error still rejects the cutover");
-            rejected = false;
-            try { MvidApi.DrainRawFrames(() => 0); } catch (IOException) { rejected = true; }
-            Check(rejected, "an unbounded raw queue never reports a false empty boundary");
-        }
+        var buffered = 3;
+        MvidApi.DrainRawFrames(() => buffered-- > 0 ? 0 : MvidNative.NoData);
+        Check(buffered == -1, "native cache cutover drains each buffered raw frame and confirms the empty boundary");
+        var rejected = false;
+        try { MvidApi.DrainRawFrames(() => unchecked((int)0x80000214)); } catch (IOException) { rejected = true; }
+        Check(rejected, "a real raw queue transport error still rejects the cutover");
+        rejected = false;
+        try { MvidApi.DrainRawFrames(() => 0); } catch (IOException) { rejected = true; }
+        Check(rejected, "an unbounded raw queue never reports a false empty boundary");
 
-        await using (var initial = new CameraRoundHarness(workspace, Path.Combine(root, "first-response"), heartbeatSeconds: 3600, nativeResults: nativeResults))
+        await using (var initial = new CameraRoundHarness(workspace, Path.Combine(root, "first-response"), heartbeatSeconds: 3600))
         {
             initial.Peer.HeartbeatUnavailable = true;
             await initial.StartAsync(waitForRcs: false);
@@ -30,22 +27,20 @@ static class RcsOfflineCameraReads
             await CameraRoundHarness.Until(() => Task.FromResult(initial.Factory.Sources[initial.Left].ReadPreview()?.FrameNumber == 1 && initial.Api(initial.Left).Acquires == initial.Api(initial.Left).Releases));
             var initialState = await initial.App.SnapshotAsync();
             Check(initial.Factory.Sources[initial.Left].ReadPreview()?.FrameNumber == 1 && initial.Api(initial.Left).LastRawFrame == 1 &&
-                initial.Factory.Decoders[initial.Left].Count == 0 && initial.Peer.Requests.IsEmpty && initial.Peer.HeartbeatRequests.Count > 0 &&
+                initial.Factory.Apis[initial.Left].DecodedCount == 0 && initial.Peer.Requests.IsEmpty && initial.Peer.HeartbeatRequests.Count > 0 &&
                 initialState.Operations.Length == 0 && initialState.Positions!.Single(p => p.Id == "left").BarcodeInput is { Camera: false, Manual: false },
-                "before first heartbeat response both camera routes only acquire preview, without recognition or a business request");
+                "before first heartbeat response the camera only acquires preview, without recognition or a business request");
         }
 
-        await using var h = new CameraRoundHarness(workspace, root, heartbeatSeconds: 1, nativeResults: nativeResults);
+        await using var h = new CameraRoundHarness(workspace, root, heartbeatSeconds: 1);
         var readAllowed = false; var inputs = 0; using var cycleDone = new ManualResetEventSlim();
         var binding = new DeviceBinding("parcel-reader", "hikrobot-mvs-reader", "preview-race", "1.0.0")
-        { Parameters = new() { ["device.ip"] = "192.0.2.91", ["device.serial"] = "SYNTH-PREVIEW-RACE", ["reader.engine"] = nativeResults ? "mvid-native" : "zxing-cpp", ["motion.still-ms"] = "0" } };
+        { Parameters = new() { ["device.ip"] = "192.0.2.91", ["device.serial"] = "SYNTH-PREVIEW-RACE", ["reader.engine"] = "mvid-native", ["motion.still-ms"] = "0" } };
         var api = new CameraRoundHarness.RoundApi(binding);
-        if (nativeResults) api.BeforePreviewReturn = () => readAllowed = true;
-        else api.BeforeAcquireReturn = () => readAllowed = true;
-        var decoder = new CameraRoundHarness.RoundDecoder(api, binding.Parameters!);
+        api.BeforePreviewReturn = () => readAllowed = true;
         await using (var source = new MvsAcquisition(new(binding.DeviceId, binding.DeviceId, binding.Parameters!), api,
             serial => new ResourceLease(Path.Combine(root, "preview-lease"), [serial]),
-            phaseChanged: phase => { if (phase == "get-image-buffer" && api.Releases == 1) cycleDone.Set(); }, decoder: nativeResults ? null : decoder))
+            phaseChanged: phase => { if (phase == "get-image-buffer" && api.Releases == 1) cycleDone.Set(); }))
         {
             source.FrameCopiedForVerification = api.RegisterCopiedFrame;
             await source.SetInspectionAsync(new("preview-only", false, _ => true, false) { DecodeAllowed = _ => readAllowed }, default);
@@ -54,7 +49,7 @@ static class RcsOfflineCameraReads
                 [new("SYNTH-RAW-PREVIEW", "Code128", [new(10, 10), new(50, 10), new(50, 30), new(10, 30)], 0)]);
             await CameraRoundHarness.Until(() => Task.FromResult(cycleDone.IsSet));
             await source.SetInspectionAsync(null, default);
-            Check(readAllowed && inputs == 0 && decoder.Count == 0, "a readiness change inside raw acquisition cannot promote that preview into a recognition fact");
+            Check(readAllowed && inputs == 0 && api.DecodedCount == 0, "a readiness change inside raw acquisition cannot promote that preview into a recognition fact");
         }
 
         h.Peer.ReplyVehicleStates = true; h.Peer.HeartbeatUnavailable = true;
@@ -97,18 +92,16 @@ static class RcsOfflineCameraReads
         async Task Frame(uint number, string code)
         {
             h.Factory.Sources[h.Left].ReadPreview();
-            if (nativeResults) h.Api(h.Left).EnqueueNative(CameraRoundHarness.Barcode(code), number,
-                [new(code, "Code128", [new(10, 10), new(50, 10), new(50, 30), new(10, 30)], 0)]);
-            else h.Api(h.Left).Enqueue(CameraRoundHarness.Barcode(code), number);
+            h.Api(h.Left).Enqueue(CameraRoundHarness.Barcode(code), number);
             // Preview is intentionally limited to 15 FPS and can skip this frame.
             // Synchronize the actual SDK loan; code delivery is awaited below by
             // its matching read round or original request, never by preview rate.
             await CameraRoundHarness.Until(() => Task.FromResult(h.Api(h.Left).LastReturnedFrame == number && h.Api(h.Left).Acquires == h.Api(h.Left).Releases));
         }
-        var decoded = h.Factory.Decoders[h.Left].Count;
+        var decoded = h.Factory.Apis[h.Left].DecodedCount;
         await Frame(1, "SYNTH-OFFLINE");
         Check(h.Factory.Sources[h.Left].ReadPreview()?.FrameNumber == 1 && h.Api(h.Left).LastRawFrame == 1 &&
-            h.Factory.Decoders[h.Left].Count == decoded && Requests() == 0 &&
+            h.Factory.Apis[h.Left].DecodedCount == decoded && Requests() == 0 &&
             (await h.App.SnapshotAsync()).Operations.Length == 0, "offline RCS permits preview but no automatic recognition, work card or destination request");
         Check((await h.App.SnapshotAsync()).Devices!.All(d => d.IsValid(DateTimeOffset.UtcNow)), "RCS loss does not mark the connected cameras offline");
         await SwitchLeft(false);
@@ -135,7 +128,7 @@ static class RcsOfflineCameraReads
         Check(saved.Status == "Effective" && h.Api(h.Left).Starts == 0, "replacing a disabled camera applies its configuration without opening it");
         await SwitchLeft(true);
         await Frame(1, "SYNTH-REPLACED-OFFLINE");
-        Check(h.Api(h.Left).LastRawFrame == 1 && h.Factory.Decoders[h.Left].Count == 0 && Requests() == 0 &&
+        Check(h.Api(h.Left).LastRawFrame == 1 && h.Factory.Apis[h.Left].DecodedCount == 0 && Requests() == 0 &&
             (await h.App.SnapshotAsync()).Operations.Length == 0, "enabling the disabled replacement retains the RCS read guard before its first frame");
         var window = Wire.Id(); await h.App.SetManagementWorkspaceAsync(window, true, default);
         await h.BeginAsync();

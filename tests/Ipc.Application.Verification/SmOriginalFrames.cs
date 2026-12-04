@@ -1,5 +1,4 @@
 using System.Buffers.Binary;
-using System.Collections.Concurrent;
 using System.IO.Compression;
 using System.Security.Cryptography;
 using Ipc.Application.Contracts;
@@ -11,14 +10,6 @@ using Microsoft.Data.Sqlite;
 
 static partial class SportmasterRcs
 {
-    sealed class OriginalDecoder : IMonoBarcodeDecoder
-    {
-        public readonly ConcurrentQueue<string[]> Results = new();
-        public void Prepare() { }
-        public string[] Decode(byte[] pixels, int length, int width, int height)
-        { Array.Fill(pixels, (byte)0); return Results.TryDequeue(out var codes) ? codes : []; }
-        public void Release() { }
-    }
     public static async Task OriginalFrameChecks(string workspace, string root)
     {
         Check(Wire.Encode(new BarcodeFilterPolicy("A.*")) == Wire.Encode(new { Pattern = "A.*" }), "default new options preserve original frozen policy bytes and hash");
@@ -65,8 +56,8 @@ static partial class SportmasterRcs
         Wire.AtomicWrite(Path.Combine(configRoot, "business.json"), config);
         var launch = new BusinessLaunch(configRoot, Path.Combine(root, "original-data"), null, null);
         var directory = Path.Combine(launch.DataRoot, config.Mode.ToString(), config.StationId, config.ApplicationId);
-        var fake = new SoftwareFrameApi(readers[0]); var decoder = new OriginalDecoder();
-        var factory = new SoftwareFlowFactory(launch, config, fake, false, decoder);
+        var fake = new NativeFrameApi(readers[0]);
+        var factory = new NativeFrameFactory(launch, config, fake);
         using var entered = new ManualResetEventSlim(); using var release = new ManualResetEventSlim();
         ParcelOperation[] saved;
         var raw = new byte[] { 30, 70, 140, 210 };
@@ -80,7 +71,7 @@ static partial class SportmasterRcs
                 await CameraReady(app);
                 for (uint n = 1; n <= 3; n++)
                 {
-                    decoder.Results.Enqueue(["B", "A", "A"]); fake.Enqueue(new(rawByFrame[n], 2, 2), n);
+                    fake.Enqueue(new(rawByFrame[n], 2, 2, [CameraRoundHarness.Symbol("B"), CameraRoundHarness.Symbol("A"), CameraRoundHarness.Symbol("A")]), n);
                     // Hold image IO, not the recognition boundary: all three completed
                     // recognitions must survive, while unrecognized video may be superseded.
                     await Wait(app, s => s.Operations.Length == n && s.Operations.All(o => o.State == ParcelState.SlotResolved));
@@ -116,7 +107,7 @@ static partial class SportmasterRcs
                     var expectedPixels = rawByFrame[uint.Parse(image.Acquisition.SourceEventId.Split('.').Last())];
                     Check(image.Acquisition == operation.Acquisition && image.RawSha256 == Convert.ToHexString(SHA256.HashData(expectedPixels)) &&
                         image.FileSha256 == Wire.FileHash(file) && DecodeOriginalPng(File.ReadAllBytes(file)).SequenceEqual(expectedPixels),
-                        "lossless PNG contains the exact pre-contrast frame tied to this operation, not a later/normalized frame");
+                        "lossless PNG contains the exact same native frame tied to this operation, not a later/normalized frame");
                 }
             }
             finally { release.Set(); }
@@ -125,12 +116,12 @@ static partial class SportmasterRcs
         // request/receipt facts and the actual original file remain untouched.
         using (var repository = new ParcelRepository(directory, "sportmaster"))
         {
-            File.WriteAllText(Path.Combine(root, "native-original-png.txt"), Path.Combine(directory, saved.Single(o => o.Acquisition!.SourceEventId == "mvs.frame.1").OriginalFrame!.RelativeFile));
+            File.WriteAllText(Path.Combine(root, "native-original-png.txt"), Path.Combine(directory, saved.Single(o => o.Acquisition!.SourceEventId == "mvid.frame.1").OriginalFrame!.RelativeFile));
             repository.Commit(saved[0] with { OriginalFrame = saved[0].OriginalFrame! with { State = "Pending" } }, "SyntheticArchiveInterruption", "Auxiliary recovery fixture");
         }
         File.WriteAllBytes(Path.Combine(directory, saved[2].OriginalFrame!.RelativeFile), [1, 2, 3]);
         var before = Sent();
-        await using (var app = new ParcelRuntime(launch, new SportmasterFlow(), new SoftwareFlowFactory(launch, config, new SoftwareFrameApi(readers[0]), false, new OriginalDecoder())) { RuntimeIdentityPreflight = () => { } })
+        await using (var app = new ParcelRuntime(launch, new SportmasterFlow(), new NativeFrameFactory(launch, config, new NativeFrameApi(readers[0]))) { RuntimeIdentityPreflight = () => { } })
         {
             await app.StartAsync(default); await ManagementModeFixture.Authorize(app);
             var restored = (await app.SnapshotAsync()).Operations.Single(o => o.Id == saved[0].Id);
@@ -169,7 +160,7 @@ static partial class SportmasterRcs
             var folder = Path.Combine(root, archiveCase + "-archive-unknown"); var cfg = Path.Combine(folder, "config"); Directory.CreateDirectory(cfg);
             Wire.AtomicWrite(Path.Combine(cfg, "business.json"), c);
             var run = new BusinessLaunch(cfg, Path.Combine(folder, "data"), null, null);
-            var api = new SoftwareFrameApi(readers[0]); var dec = new OriginalDecoder(); var f = new SoftwareFlowFactory(run, c, api, false, dec);
+            var api = new NativeFrameApi(readers[0]); var f = new NativeFrameFactory(run, c, api);
             var requestClock = archiveCase == "saved" ? new RequestClock() : null; f.RequestClock = requestClock;
             ParcelOperation? unknown = null;
             await using (var app = new ParcelRuntime(run, new SportmasterFlow(), f) { RuntimeIdentityPreflight = () => { } })
@@ -178,7 +169,7 @@ static partial class SportmasterRcs
                 await app.StartAsync(default); await ManagementModeFixture.Authorize(app); await CameraReady(app);
                 var sent = Sent();
                 if (!reject) peer.Mode = "timeout";
-                dec.Results.Enqueue(["A", "B"]); api.Enqueue(new(raw, 2, 2), 1);
+                api.Enqueue(new(raw, 2, 2, [CameraRoundHarness.Symbol("A"), CameraRoundHarness.Symbol("B")]), 1);
                 if (reject)
                 {
                     var s = await Wait(app, s => s.Rounds.SingleOrDefault() is { OriginalFrame.State: "Saved" });
@@ -216,7 +207,7 @@ static partial class SportmasterRcs
             if (unknown is not null)
             {
                 peer.Mode = "assigned"; var count = Sent();
-                await using var app = new ParcelRuntime(run, new SportmasterFlow(), new SoftwareFlowFactory(run, c, new SoftwareFrameApi(readers[0]), false, new OriginalDecoder())) { RuntimeIdentityPreflight = () => { } };
+                await using var app = new ParcelRuntime(run, new SportmasterFlow(), new NativeFrameFactory(run, c, new NativeFrameApi(readers[0]))) { RuntimeIdentityPreflight = () => { } };
                 await app.StartAsync(default); await ManagementModeFixture.Authorize(app);
                 var restored = (await app.SnapshotAsync()).Operations.Single();
                 Check(restored.State == ParcelState.WcsUnknown && Wire.Encode(restored.Wcs) == Wire.Encode(unknown.Wcs) && Wire.Encode(restored.OriginalFrame) == Wire.Encode(unknown.OriginalFrame) &&
@@ -225,7 +216,7 @@ static partial class SportmasterRcs
                 await app.StopAsync(default);
             }
         }
-        Console.WriteLine("SM_ORIGINAL_FRAME_PASS; synthetic SDK/decoder; actual PNG/SQLite/HTTP; hardware NOT_RUN; root=" + root);
+        Console.WriteLine("SM_ORIGINAL_FRAME_PASS; synthetic native SDK; actual PNG/SQLite/HTTP; hardware NOT_RUN; root=" + root);
     }
     internal static byte[] DecodeOriginalPng(byte[] png, int? expectedWidth = null, int? expectedHeight = null)
     {

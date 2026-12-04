@@ -11,7 +11,7 @@ public sealed partial class SportmasterFlow : FlowDefinition
     public override ParcelConfiguration InitialConfiguration()
     {
         // New stations use native acquisition and its complete barcode result list.
-        DeviceBinding[] readers = [new("parcel-reader", "hikrobot-mvs-reader", "sportmaster.reader.left", "1") { Parameters = new() { ["entity.mode"] = "read-result", ["acquisition.trigger"] = "off", ["reader.engine"] = "mvid-native", ["code.formats"] = "[\"All\"]" } }, new("parcel-reader", "hikrobot-mvs-reader", "sportmaster.reader.right", "1") { Parameters = new() { ["entity.mode"] = "read-result", ["acquisition.trigger"] = "off", ["reader.engine"] = "mvid-native", ["code.formats"] = "[\"All\"]" } }];
+        DeviceBinding[] readers = [new("parcel-reader", "hikrobot-mvs-reader", "sportmaster.reader.left", "1") { Parameters = new() { ["entity.mode"] = "read-result", ["acquisition.trigger"] = "off", ["reader.engine"] = "mvid-native" } }, new("parcel-reader", "hikrobot-mvs-reader", "sportmaster.reader.right", "1") { Parameters = new() { ["entity.mode"] = "read-result", ["acquisition.trigger"] = "off", ["reader.engine"] = "mvid-native" } }];
         // A draft in Production with unavailable real dependencies cannot silently run a simulation.
         return new(3, Id, SystemParameterDefaults.InitialStationId, RunMode.Production,
             new(WeightSource.Disabled, WeightUnit.Kg, 3, null, 3000), readers[0], null,

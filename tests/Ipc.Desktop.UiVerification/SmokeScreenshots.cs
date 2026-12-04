@@ -365,7 +365,7 @@ static partial class Program
             var enter = Visuals<Button>(login!).Single(b => b.Name == "EnterManagementMode");
             await AwaitUi(() => enter.IsEnabled);
             Press(enter);
-            await AwaitUi(() => !login!.IsVisible && ((ContentControl)station.FindName("EditorHost")).IsVisible && model.HasLoadedConfiguration);
+            await AwaitUi(() => !login!.IsVisible && ((StackPanel)station.FindName("StationEditor")).IsVisible && model.HasLoadedConfiguration);
             if ((await fixture.App.SnapshotAsync()).Paused)
                 throw new InvalidOperationException("Modeless station settings paused the workstation.");
             if (!operationsEntry.IsVisible || !operationsEntry.IsEnabled)
@@ -379,27 +379,22 @@ static partial class Program
             {
                 await AwaitUi(() => Visuals<Button>(station).Any(b => b.Name == "SaveChanges" && b.IsEnabled));
                 await Capture(station, 1220, 800, evidence, "settings-edit-unpaused", lines);
-                var editor = Visuals<MaintenancePage>(station).Single();
                 var reader = model.ReaderDrafts.Single(draft => draft.Capability.Role == "left").Capability;
-                if (!editor.NavigateToParameter(reader.InstanceId + "/device.ip"))
-                    throw new InvalidOperationException("The left camera settings could not be opened from station settings.");
+                var cameraIp = ById<TextBox>(station, reader.InstanceId + "/device.ip");
+                cameraIp.BringIntoView();
+                cameraIp.Focus();
                 await Capture(station, 1220, 800, evidence, "settings-edit-cameras", lines);
-                if (!editor.NavigateToParameter("StationCode")) throw new InvalidOperationException("Cannot inspect the RCS settings header.");
-                var expander = Visuals<Expander>(editor).First(control => control.IsVisible && control.Header is DockPanel);
-                var heading = (DockPanel)expander.Header;
-                await AwaitUi(() => Visuals<DockPanel>(expander).Contains(heading) && heading.IsVisible);
-                if (Visuals<TextBlock>(expander).Any(text => text.Text == typeof(DockPanel).FullName))
-                    throw new InvalidOperationException("The Expander printed its UIElement header type.");
+                var stationCode = ById<TextBox>(station, "StationCode");
+                stationCode.BringIntoView();
+                var protocol = Visuals<Expander>(station).Single(control => control.IsVisible &&
+                    Equals(control.Header, UiText.Get("Param.RcsProtocol")));
+                if (protocol.IsExpanded)
+                    throw new InvalidOperationException("The in-place protocol details must start collapsed.");
                 await Capture(station, 1220, 800, evidence, "pr8-settings-expander-zh", lines);
-                if (!editor.NavigateToParameter(reader.InstanceId + "/device.ip"))
-                    throw new InvalidOperationException("The camera editor did not return to its requested field.");
-                var cameraEditor = Visuals<ParameterSettingsControl>(station).Single(editor => editor.Model is not null);
-                await CaptureDiscovery(station, cameraEditor, evidence, lines);
-                if (!editor.NavigateToParameter("AutoStart"))
-                    throw new InvalidOperationException("AutoStart was not exposed in the field preferences page.");
+                cameraIp.BringIntoView();
+                await CaptureDiscovery(station, model.ParameterEditor!, evidence, lines);
+                ((ScrollViewer)station.FindName("SettingsScroll")).ScrollToTop();
                 await Capture(station, 1220, 800, evidence, "settings-edit-preferences", lines);
-                if (!editor.NavigateToParameter(nameof(SmDisplayPreferenceDraft.ThemeId)))
-                    throw new InvalidOperationException("Theme is missing from display and cue preferences.");
                 await Capture(station, 1220, 800, evidence, "settings-edit-preferences-theme", lines);
                 var themePicker = Visuals<ComboBox>(station).Single(control => control.IsVisible && AutomationProperties.GetAutomationId(control) == "StationSettings.Theme");
                 if (!themePicker.IsEnabled || themePicker.ActualHeight < 44 || !Equals(themePicker.SelectedValue, WorkstationThemeManager.IndustrialLightId))
@@ -513,9 +508,8 @@ static partial class Program
         }
     }
 
-    static async Task CaptureDiscovery(Window station, ParameterSettingsControl editor, string evidence, List<string> lines)
+    static async Task CaptureDiscovery(Window station, ParameterEditorModel model, string evidence, List<string> lines)
     {
-        var model = editor.Model!;
         var original = model.CameraDiscoverer;
         model.CameraDiscoverer = _ => Task.FromResult<DiscoveredCamera[]>([
             new("192.0.2.21", "SYNTH-OFFLINE-0", "MV-ID Series", "1.1", false),

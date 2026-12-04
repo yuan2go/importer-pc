@@ -21,5 +21,6 @@
     <PackageReference Include="MSTest.TestFramework" Version="4.5.2" />
     <ProjectReference Include="../Ipc.Application.Verification/Ipc.Application.Verification.csproj" ReferenceOutputAssembly="false" />
     <ProjectReference Include="../../src/Ipc.Application.Contracts/Ipc.Application.Contracts.csproj" />
+    <ProjectReference Include="../../src/Ipc.Application.Sportmaster/Ipc.Application.Sportmaster.csproj" />
   </ItemGroup>
 </Project>

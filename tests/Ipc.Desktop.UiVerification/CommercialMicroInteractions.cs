@@ -26,6 +26,7 @@ static partial class Program
             foreach (var (locale, theme, file) in new[]
             {
                 ("zh-CN", light, "zh-light"),
+                ("en-US", light, "en-light"),
                 ("ru-RU", dark, "ru-dark")
             })
             {
@@ -91,9 +92,15 @@ static partial class Program
                 var search = ById<TextBox>(guide, "FaultGuide.Search");
                 search.Text = "CP-STORAGE";
                 await AwaitUi(() => cards.Items.Count == 1);
+                search.Text = UiText.Get("Field.Fault.HEALTH.Symptom");
+                await AwaitUi(() => cards.Items.Count == 1);
                 search.Clear();
                 await AwaitUi(() => cards.Items.Count == 5);
                 await Capture(guide, 1120, 710, evidence, "pr7b-fault-guide-" + file, lines);
+                await Capture(guide, 1120, 710, evidence, "fault-guide-" + locale[..2], lines);
+                var stepLists = Visuals<ItemsControl>(cards).Where(list => !ReferenceEquals(list, cards)).ToArray();
+                if (stepLists.Length != 5 || !stepLists.Select(list => list.Items.Count).Order().SequenceEqual(new[] { 2, 3, 3, 3, 3 }))
+                    throw new InvalidOperationException("The fault guide must render each action as an individual numbered step.");
                 var scroll = Visuals<ScrollViewer>(guide).Single(view => ReferenceEquals(view.Content, cards));
                 if (scroll.ScrollableHeight > 1 || !window.IsEnabled || !settings.IsEnabled)
                     throw new InvalidOperationException($"Fault guide extra scroll: {scroll.ScrollableHeight:F1} DIP, workstation enabled: {window.IsEnabled}.");
@@ -104,7 +111,7 @@ static partial class Program
                     requests != fixture.Peer.Requests.Count || assignment is not { State: Ipc.Application.Contracts.ParcelState.SlotResolved } ||
                     assignment.Slot != chuteCode)
                     throw new InvalidOperationException($"Fault guide changed runtime/pause, request count or assignment: pause {before.Paused}->{after.Paused}, requests {requests}->{fixture.Peer.Requests.Count}, operation {assignment?.State}.");
-                lines.Add("PASS FIELD classic chute cells, full automation and copy, modeless five-card fault guide");
+                lines.Add($"PASS FIELD {locale} classic chute cells and modeless five-card fault guide; scroll {scroll.ScrollableHeight:F1} DIP");
             }
         }
         finally

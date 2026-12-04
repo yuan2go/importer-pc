@@ -13,6 +13,7 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using Ipc.Application.Contracts;
+using Ipc.Application.Sportmaster;
 using Ipc.Diagnostics;
 using Ipc.Operations;
 using Ipc.Operations.Desktop;
@@ -216,7 +217,7 @@ internal static partial class Program
                 RuntimeJournal.AppendMetadata(logs, new { At = DateTimeOffset.UtcNow, Level = level, Source = source, Event = kind });
         }
         if (!(await h.App.ManagementModeStatusAsync()).Configured) await h.App.ConfigureManagementPasswordAsync(OperationsPassword);
-        var endpoint = new OperationsServer(Installation(), (IParcelPresentationSource)h.App, initial, h.App);
+        var endpoint = SmEndpoint(h.App, initial);
         try
         {
             await Reject(() => Task.Run(async () =>
@@ -233,7 +234,7 @@ internal static partial class Program
                     var snapshot = await h.App.SnapshotAsync();
                     endpoint = command == "stale" ? new OperationsServer(Installation(), new SilentPresentation(),
                         snapshot with { PublishedTicks = Stopwatch.GetTimestamp() - Stopwatch.Frequency * 6 }) :
-                        new OperationsServer(Installation(), (IParcelPresentationSource)h.App, snapshot, h.App);
+                        SmEndpoint(h.App, snapshot);
                 }
                 if (command == "hold-debug") h.Peer.Hold = new(TaskCreationOptions.RunContinuationsAsynchronously);
                 if (command == "wait-debug-send") await CameraRoundHarness.Until(() => Task.FromResult(h.Peer.Requests.Count == 1));
@@ -258,7 +259,7 @@ internal static partial class Program
                     Check(receipt.Status == "Admitted" && h.Peer.Requests.Count == 1 && !(await h.App.SnapshotAsync()).Paused,
                         "read-only observer leaves real Application admission and one RCS loopback request intact");
                 }
-                if (command == "maintenance-unknown" && smoke)
+                if (command == "maintenance-unknown")
                 {
                     // Keep heartbeat traffic real while this original take-slot response times out.
                     h.Peer.Hold = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -270,6 +271,13 @@ internal static partial class Program
 
                     }
                     finally { h.Peer.Hold.TrySetResult(); h.Peer.Hold = null; }
+                }
+                if (command is "position-unwritten" or "position-written-once")
+                {
+                    var history = await h.App.ReadPositionControlHistoryAsync(long.MaxValue, 200, default);
+                    var expected = command == "position-unwritten" ? 0 : 1;
+                    Check(history.Length == expected && history.All(record => record.State.PositionId == "right"),
+                        $"{expected} durable position changes, all scoped to the reviewed position");
                 }
                 if (command == "owner")
                 {
@@ -373,17 +381,10 @@ internal static partial class Program
             var rounds = await remote.RoundHistoryAsync("left", 20);
             Check(rounds.Items.Length <= 20 && (await observer.ReadAsync(default)) is { Paused: false } running &&
                 running.Positions.All(position => position.Admit), "authorized round queries keep production running");
-            var left = snapshot.Positions!.Single(position => position.Id == "left");
-            var transition = new SetStationPositionEnabled(Wire.Id(), snapshot.RuntimeId, "left", left.SupplyControl!.Revision, true);
-            try
-            {
-                await ((IStationPositionControl)remote).SetPositionEnabledAsync(transition, default);
-                throw new InvalidOperationException("Remote control unexpectedly allowed lane enable.");
-            }
-            catch (UnauthorizedAccessException error) when (error.Message == "Remote operations can only disable a lane.")
-            {
-                Check(true, "the authenticated control server refuses remote lane enable");
-            }
+            Check((object)remote is not IStationPositionControl, "generic lane control is absent from the remote application");
+            await Denied(() => control.CallAsync<BusinessReceipt>("IStationPositionControl.SetPositionEnabledAsync/1",
+                [new SetStationPositionEnabled(Wire.Id(), snapshot.RuntimeId, "left", 0, Enabled: false)], default),
+                "control v3 has no route for generic position switches");
             var camera = snapshot.Positions!.Single(position => position.Id == "left").ReaderDeviceId;
             await Reject(() => remote.CommandAsync(new(Wire.Id(), snapshot.Revision, "CalibrateEmptyTray", camera, "StationDebug")),
                 "an authorized pipe cannot borrow station debug without owning its workspace");
@@ -494,6 +495,7 @@ internal static partial class Program
     static async Task Run()
     {
         await VerifyInflightCrash();
+        await VerifyRemoteReviewDisable();
         using (var early = Child("ui-early-close"))
         {
             await early.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(20));

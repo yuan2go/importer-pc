@@ -45,7 +45,7 @@ python scripts/stability-qualification.py analyze --collection D:/stability/新2
 
 现有回环发生器每个位置使用唯一合成条码时，可明确增加 `--source-kind loopback-unique-code --source-events D:/stability/source-events.jsonl`，输出仅为 `SYNTHETIC_LOOPBACK_ONLY`。socket 写出不等于应用接收；缺失、重复、未写出、未处置及窗口边界差异单列。真实标签、同码重放和实际相机不能套用此关联。
 
-排队、处理和 UI 各自统计。输入排队加处理的 P95/P99 是逐条相加后再排序，仍不等于曝光至格口显示；阶段 P95 不相加。相机主机交付至格口结果的同观察端到端统计见[双相机性能](../design/sm-dual-camera-performance.md)，MVID 调用包含等图，不能与 ZXing 纯解码直接比较。
+排队、处理和 UI 各自统计。输入排队加处理的 P95/P99 是逐条相加后再排序，仍不等于曝光至格口显示；阶段 P95 不相加。相机主机交付至格口结果的同观察端到端统计见[双相机性能](../design/sm-dual-camera-performance.md)，MVID 调用耗时包含等待图像。
 
 输出新文件，不覆盖先前分析。容量、路径、格式、原件哈希或关联身份校验失败不发布成功报告。报告始终为 `ANALYZED_REVIEW_REQUIRED`，保留采集状态、来源提交、运行实例、实际时长及缺项，不签发生产资格，不恢复已退出的运行时资格门禁。烟测、合成验证及重启分段不能累计为连续24/72小时现场运行。
 

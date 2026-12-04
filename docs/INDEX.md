@@ -24,7 +24,7 @@
 | --- | --- |
 | 供包与物理边界 | [连续供包契约](design/sm-continuous-induction-closure-01.md) · [轮次与原请求生命周期](design/sm-parcel-rounds.md) · [车辆到位及发送责任](design/sm-vehicle-arrival-rounds.md) · [投递位启停](design/station-position-control.md) |
 | RCS 协议与运行 | [取格口字段及结果](design/sportmaster-rcs-task.md) · [内置 RCS 的运行与验证](runtime/sportmaster-rcs-task.md) · [心跳与到位](runtime/rcs-heartbeat-01.md) · [RCS 参数与冻结报文](design/rcs-parameter-description-compatibility.md) |
-| 相机与条码 | [MVID 原生识码](design/mvid-native-reader.md) · [MVS 软件识码](runtime/mvs-software-reader-01.md) · [双相机性能测量](design/sm-dual-camera-performance.md) · [扫码、调试与诊断](runtime/sm-operator-corrections-29.md)（随包） |
+| 相机与条码 | [MVID 原生识码](design/mvid-native-reader.md) · [双相机性能测量](design/sm-dual-camera-performance.md) · [扫码、调试与诊断](runtime/sm-operator-corrections-29.md)（随包） |
 | 配置与调试 | [参数归属、默认值及生效](runtime/parameter-inheritance-02.md) · [首配与启动](runtime/parameter-guidance-startup-01.md) · [现场设置与调试范围](design/management-workspace.md) · [管理授权](runtime/management-mode-01.md) |
 | 进程与实例 | [工作站与运维的功能归属](design/sm-dual-desktop-operator-operations-proposal.md) · [受控 IPC 与离线维护](design/sm-readonly-operations.md) · [正式与测试实例隔离](design/sm-test-instance-isolation.md) |
 | 运营记录 | [运行状态与日志证据](design/runtime-state-logging.md) · [班次与记录](runtime/sm-session-shift-exceptions-25.md) · [工作站日志视图](runtime/workstation-status-logs-01.md) · [调试与实时终端](runtime/debug-log-live-01.md)。后三份为随包说明。 |

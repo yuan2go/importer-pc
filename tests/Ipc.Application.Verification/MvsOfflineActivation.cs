@@ -51,14 +51,17 @@ static partial class SportmasterRcs
             for (var i = 0; i < 250; i++) { var snapshot = await app.SnapshotAsync(); if (ready(snapshot)) return snapshot; await Task.Delay(20); }
             throw new TimeoutException("Offline activation did not converge");
         }
+        // The RCS transport and the application-owned arrival are published asynchronously.
+        bool LeftArrivalReady(ParcelSnapshot s) => s.Health.Any(h => h.InstanceId == rcs.InstanceId && h.Ready) &&
+            s.Positions!.Single(p => p.Id == "left").Arrival?.Confirmed == true;
         var absent = new NativeFrameApi(readers[0]) { Discovered = false };
         await using (var app = new ParcelRuntime(launch, new SportmasterFlow(), new NativeFrameFactory(launch, candidate, absent)) { RuntimeIdentityPreflight = () => { } })
         {
             await app.StartAsync(default); SmRoundFixture.Register(app, launch, candidate);
             await ManagementModeFixture.Authorize(app);
-            var s = await Wait(app, s => s.Health.Any(h => h.InstanceId == rcs.InstanceId && h.Ready));
+            var s = await Wait(app, LeftArrivalReady);
             Check(s.Configuration.Status == "Effective" && s.Configuration.Pending is null && Wire.Encode(s.Configuration.Effective) == original,
-                "saved MVS/RCS candidate becomes Effective unchanged while the physical camera is absent; no rollback to blank configuration");
+                "saved MVID/RCS candidate becomes Effective unchanged while the physical camera is absent; no rollback to blank configuration");
             Check(s.Devices!.Single(d => d.DeviceId == readers[0].DeviceId).Health == DeviceHealth.Disconnected &&
                 s.Positions!.Single(p => p.Id == "left").BarcodeInput is { Camera: false, Manual: true } && s.Operations.Length == 0,
                 "configured offline camera cannot admit camera input, jobs or Ready; independent manual supply remains available");
@@ -76,7 +79,7 @@ static partial class SportmasterRcs
         {
             await app.StartAsync(default); SmRoundFixture.Register(app, launch, candidate);
             await ManagementModeFixture.Authorize(app);
-            var s = await Wait(app, s => s.Health.Any(h => h.InstanceId == rcs.InstanceId && h.Ready) && !s.Paused);
+            var s = await Wait(app, s => LeftArrivalReady(s) && !s.Paused);
             Check(s.Configuration.Pending is null && Wire.Encode(s.Configuration.Effective) == original &&
                 s.Positions!.Single(p => p.Id == "left").BarcodeInput is { Camera: false, Manual: true },
                 "restart retains offline camera/RCS configuration and clears retired pause for independent manual supply");

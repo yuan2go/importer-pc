@@ -316,9 +316,9 @@
     },
     {
       "path": "AGENTS.md",
-      "sha256": "1d93e69d41a507e8b63bc79f6b1865298e9d4f8feda15550530993381033f145",
-      "size_bytes": 18902,
-      "git_blob": "78d0bcc62c9efe46c79dd69f9e45f6ca424768d0",
+      "sha256": "611abd409269e2ed2007a26df887852e321faaca4d519a6df0a4e3f618446acc",
+      "size_bytes": 19118,
+      "git_blob": "2d35150777446ca2d492faf790bf436b63bd5bb3",
       "version": "parameter-guidance-startup-01",
       "status": "current_source_or_synthetic_evidence",
       "purpose": "Parameter purpose, shared station identity, seven-day defaults, native window mode and explicit deferred connections",
@@ -519,9 +519,9 @@
       "purpose": "Authorized quality closure implementation, synthetic verification or preserved history",
       "source": "WP-IPC-ARCHITECTURE-QUALITY-CLOSURE-01 explicit user authorization",
       "storage_scope": "public_repository",
-      "sha256": "1391ad44aaae0d30dcdb283e5f3693ea7e614992d79497c192a40c4470cf405d",
-      "size_bytes": 2476,
-      "git_blob": "72e0f9f2acce8afe5af13b69f2d9e66e9a18cc7b",
+      "sha256": "f7dc73811bf2c2655b73522fadc5c798ff67166b119dbe1fdde7dd842467502c",
+      "size_bytes": 2363,
+      "git_blob": "ffdb26705390c93cc2bed03dd6115c3c9b7a7c3d",
       "previous_git_blob": "2374e8f493e1b6bcb47bfce0ddcee8a2f5ddba9e"
     },
     {
@@ -548,9 +548,9 @@
     },
     {
       "path": "docs/INDEX.md",
-      "sha256": "d0bad86da940554ba9e77b6f910ea0a7fe49e2856c652af3e297cff4893555fe",
-      "size_bytes": 6191,
-      "git_blob": "3552b5793ffca2b15cbae8bc549b4bc2c81e4eaa",
+      "sha256": "3d8b6b6c8d5dbbee898175f0a2472ec0801cc83147740afd3e3227ec4ad098d4",
+      "size_bytes": 6134,
+      "git_blob": "ab81448e0ae29b08c9869d21bf4b3ea3531bacdd",
       "version": "deferred-heartbeat-01",
       "status": "scoped_implementation_or_separately_identified_evidence",
       "purpose": "Independent deferred camera/RCS validation, lifecycle and original request custody regression",
@@ -949,9 +949,9 @@
       "purpose": "Concurrent task integration; exact historical source and synthetic evidence retain original identities",
       "source": "WP-IPC-PARALLEL-TASK-RECONCILIATION-01 explicit user authorization",
       "storage_scope": "public_repository",
-      "sha256": "c44cd86236c5ba69939a8fae3cfc5e6d337a2ae017981ac09c2816d5e2f9b18a",
-      "size_bytes": 3015,
-      "git_blob": "64db298828bcb7d70ca121d3dba0ee853df103e1",
+      "sha256": "7117d4316885ab3787c989d1ec9efe6eeb4541d653fb72a55e1bb51727d68640",
+      "size_bytes": 3010,
+      "git_blob": "60a270184453409e2a3a9df302ae4fc0fa868939",
       "previous_git_blob": "e44db8310163d1af638143361dfca63a4c20f432"
     },
     {
@@ -961,9 +961,9 @@
       "purpose": "Integrated task delivery; historical evidence retains its explicit original source",
       "source": "WP-IPC-PARALLEL-TASK-RECONCILIATION-01 explicit user authorization",
       "storage_scope": "public_repository",
-      "sha256": "afc007e51176ca00e7fb7c3608405c97170856230be11eb5f1bccfd258c1264d",
-      "size_bytes": 7021,
-      "git_blob": "0f422ce0ae731433fe560a8f9f2107e27b96e13c",
+      "sha256": "a6e300367f89fd70d3954a5d37173dad032e3b6c21a80cd28a16f14f384c715d",
+      "size_bytes": 7073,
+      "git_blob": "3f02f24d791ae0698c94dd5222bb4622d105c69d",
       "previous_git_blob": "571a2451d5d881041fa20e101387fe32ab818389"
     },
     {
@@ -973,9 +973,9 @@
       "purpose": "Authorized generic implementation, synthetic/native bounded verification or original-byte custody; production boundaries in the execution results",
       "source": "WP-IPC-COMMERCIAL-PRODUCTIZATION-01 explicit implementation authorization",
       "storage_scope": "public_repository",
-      "sha256": "1b9cd91b9c23278e1bab2bf23de98bfc888937780443ac0abea0bd3c62bcb11e",
-      "size_bytes": 2840,
-      "git_blob": "adf9afa3d5617a8e0c078d42e3a8bc3f5ca699c8",
+      "sha256": "60986e6ca0ae1ebd739820cacfe7c1ceaee4d95bd13c9980aeb90812848c26bc",
+      "size_bytes": 2850,
+      "git_blob": "34220e7596ca0c8fa32715a278aa93b6cfde9646",
       "previous_git_blob": "451f1ae58b04f42e448feddbbf1131f0418a6098"
     },
     {
@@ -1153,9 +1153,9 @@
       "purpose": "Authorized dual-camera lifecycle, diagnostics and isolated verification; historical evidence retains source identity",
       "source": "WP-IPC-DUAL-CAMERA-COMMUNICATION-FIX-01",
       "storage_scope": "public_repository",
-      "sha256": "5a1e8da0257031e5285f87a4c3906cb3cd2f020859e3afe6c62028c2b68c17f3",
-      "size_bytes": 14283,
-      "git_blob": "9effe0bcffacac4c09eebce682e87057faf2c0ff",
+      "sha256": "2e7e84604d22fd8d2432d9694b0067bc215dc222a5515a1a1c7413f2b6d427b6",
+      "size_bytes": 14169,
+      "git_blob": "66785c7a9a23c399897d3c4fcb00a4311e6cb44e",
       "previous_git_blob": "2f977bb4f4e39de546bc2d1ac801fc2fa1ede05d",
       "pre_publication_merge_git_blob": "fdd2a35cbbcab3633cf87864e3790bda54235e1b"
     },
@@ -1236,17 +1236,17 @@
       "purpose": "Authorized offline WPF typography, compact layout, font license/provenance or bounded native evidence",
       "source": "WP-IPC-TYPOGRAPHY-01; PR97 prerequisite retained; original source and evidence identity in associated records",
       "storage_scope": "public_repository",
-      "sha256": "e525d18d07b8c0a42b943eb611305442b3db6c956a15a12c6a14c6388a9a6222",
-      "size_bytes": 4269,
-      "git_blob": "5505e07001f0fb181cce04938c635756b18b430b",
+      "sha256": "6b87bf02feef771d4a9fa704e410f66b430121c00324ba139715a2abfb2f8d79",
+      "size_bytes": 4027,
+      "git_blob": "d9b3d34add3f742a7e6909dee3dff43e30b4b1b8",
       "previous_git_blob": "b565269c0ec8c6bbcf95ca56c221afa65b282b68",
       "pre_publication_merge_git_blob": "8b97e4ccb1771b58ab62d6e14ec45ca3a3c19fa6"
     },
     {
       "path": "scripts/release_documents.py",
-      "sha256": "5bf442627126e2432cce9ded2f03d343a755b49bc62e79ce15cf9d8c4b9f16bc",
-      "size_bytes": 6386,
-      "git_blob": "a0425e23348029a2f633e267dd40366a711d3faa",
+      "sha256": "f00d260bf3dcb857a760b79a907811808e21f3dddbde18c4e5eeb887859591e8",
+      "size_bytes": 6314,
+      "git_blob": "20039949061d3dfb147edc7d3e7f647b91ded858",
       "version": "parameter-guidance-startup-01",
       "status": "current_source_or_synthetic_evidence",
       "purpose": "Parameter purpose, shared station identity, seven-day defaults, native window mode and explicit deferred connections",
@@ -1678,9 +1678,9 @@
       "purpose": "Parameter purpose, shared station identity, seven-day defaults, native window mode and explicit deferred connections",
       "source": "WP-IPC-HIKROBOT-SDK-BARCODE-02; historical evidence retains original identity",
       "storage_scope": "public_repository",
-      "sha256": "074173e802228621180aed4f9656e6e4fffd50640b1da3033cd9f082b723f68c",
-      "size_bytes": 20361,
-      "git_blob": "9183a50a56bdf3dee7e19b20c2d9fe2cc45417fa",
+      "sha256": "dc40ba2ef542598fca7918eefa2ea741de7097db6936863f802991223dbbb2f5",
+      "size_bytes": 20178,
+      "git_blob": "984320d9f30bfe81bbc7e8be020ce8af22cee9fd",
       "previous_git_blob": "3fd312d6479f348757c4ec86b5ddf3ae9b028380",
       "pre_publication_no_test_git_blob": "1f563a8fba116221538a58d03b06a5e1fd1a7d0f"
     },
@@ -1827,9 +1827,9 @@
       "purpose": "WPF typography comparison, actual font provenance and bounded layout correction",
       "source": "WP-IPC-PARALLEL-TASK-INTEGRATION-01; original source and failed/passed version identities retained",
       "storage_scope": "public_repository",
-      "sha256": "0c12e71174ab1c1328093f992bd57e8bffeaa428d521a195c24b7e4fcde1cc69",
-      "size_bytes": 26249,
-      "git_blob": "9c6234770578659aedb4964b358269883bfdd4f5",
+      "sha256": "ec5880a6d3879436454e5bab8e0d96cf3ac0e8dfea84498e279a11a7e236bed8",
+      "size_bytes": 25673,
+      "git_blob": "4f6102ef382af0721c66302f3e957eb2f5bb99fc",
       "previous_git_blob": "042d059b24ae09dcf1ffe584b36ecf427eba2eba",
       "pre_parallel_task_integration_01_identity": {
         "git_blob": "0764f67a235adb121a40793c24b18ebb386baf7f",
@@ -1847,9 +1847,9 @@
       "purpose": "WPF typography comparison, actual font provenance and bounded layout correction",
       "source": "WP-IPC-PARALLEL-TASK-INTEGRATION-01; original source and failed/passed version identities retained",
       "storage_scope": "public_repository",
-      "sha256": "f9b64785ea8bc6ec4a58013d3314893b2abdbb713968ed7e9c2fabac889d7fc7",
-      "size_bytes": 12714,
-      "git_blob": "51ee31303f77876920519b6f7a3ec7e56bc4f89e",
+      "sha256": "25492de1b08ed36ae8bf0d7d4de5fcf40c8c328485ce10bf6b2f0a7e82bfb91e",
+      "size_bytes": 12311,
+      "git_blob": "5261497616e72333de2574941b7a2784932a63b6",
       "previous_git_blob": "f4114faeccddf4adcf7b17625e6d6bdbd375f584",
       "pre_parallel_task_integration_01_identity": {
         "git_blob": "81603ab46e3d6c607769e5bfd2fb4e4b1679e395",
@@ -1974,9 +1974,9 @@
       "version": "camera-sdk-single-code-01",
       "status": "current_source_or_synthetic_evidence",
       "source": "WP-IPC-CAMERA-SDK-SINGLE-CODE-01; original evidence retains its own scope",
-      "sha256": "dbabde6827cd01bd54be60092f34a37c9bd8aaf86abe72926120879479a9e79c",
-      "size_bytes": 24592,
-      "git_blob": "5ceece1c6ff0fec81dbde553458532ea66aa8e66",
+      "sha256": "a81b20b6170a170a9535656ba74fed074cb4048e03253d2968624fc2d076548f",
+      "size_bytes": 23813,
+      "git_blob": "0792734cd775bd3d6c1e3c723328c01a838b2087",
       "pre_parameter_settings_v3_source_identity": {
         "git_blob": "7442b4e736d6af76378538748f8735bec69fd8e9",
         "sha256": "a1c0f55348fabf4353067066b38bcf1a3e95538151b52fdfdf44cee6d69be269",
@@ -2081,9 +2081,9 @@
       "version": "typography-01",
       "status": "current_source_or_specification",
       "source": "WP-IPC-TYPOGRAPHY-01; PR97 prerequisite retained; original source and evidence identity in associated records",
-      "sha256": "bae1dcacd245f053e16c5300aa8d12579cf39e668a44acbb87321eef268b4326",
+      "sha256": "1e57e9aae6d4f9e2eb757387fd78531b459c375565f8ebe6546170341a0c30ef",
       "size_bytes": 6600,
-      "git_blob": "91ecf46f86910f66b8a588eca974a79a1e767711",
+      "git_blob": "57021c8fcfd100746bde9224ca3becce921cfc40",
       "pre_parameter_settings_v3_source_identity": {
         "git_blob": "bb5e024a1547f667a40e9f0dcfcaa3a04067315c",
         "sha256": "b6c599ce02f4ed5941278ff64a7aea3c253c332a30da636d6a1591ab9be07fcb",
@@ -2154,9 +2154,9 @@
       "purpose": "Password-only management mode, separate operator identity and mode authorization, protected single credential and legacy conversion; original business guards retained",
       "source": "WP-IPC-MANAGEMENT-MODE-01; immutable test/release identity recorded separately",
       "storage_scope": "public_repository",
-      "sha256": "146c6622225c742507158f6cbb9cf9e68869caab0d2c34a1d7f2c4f65e2ed053",
-      "size_bytes": 26362,
-      "git_blob": "1ec87410168f55b7d12e421512ec474953e47b84",
+      "sha256": "215b710e5660221a936a232df56805b29fee915e5477af25d04e3e6537659896",
+      "size_bytes": 26157,
+      "git_blob": "7561877c7327b3e75fdbd4a90a9aaaca0b1d71df",
       "previous_git_blob": "8eda7cecd2205bc94d688fad21d3753ee145892c",
       "pre_parameter_settings_v3_source_identity": {
         "git_blob": "2868ba71f19888691845269e00ce2ec7c58bcc03",
@@ -2928,9 +2928,9 @@
       "purpose": "WPF typography comparison, actual font provenance and bounded layout correction",
       "source": "WP-IPC-TYPOGRAPHY-01 follow-up; latest PR97 inherited; historical evidence retained",
       "storage_scope": "public_repository",
-      "sha256": "307e9df64a54321886411765e07cf77457685532a1c47cff9446577a55504854",
-      "size_bytes": 38302,
-      "git_blob": "204513ac81adddb55f5ff6f9c501f8fcc021d9e3",
+      "sha256": "86630e393807f1e62c3f2dbd8b7a7ca210f70549db8a24927355a39d2eecef93",
+      "size_bytes": 38243,
+      "git_blob": "72415e0bb1e721a53da9674acd9b02d7826dcd82",
       "previous_git_blob": "698d9e8f700ea8eff88f2fba28eb5300e823056e"
     },
     {
@@ -2940,9 +2940,9 @@
       "purpose": "Authorized reconciliation implementation, source custody, or synthetic verification evidence",
       "source": "WP-IPC-PARALLEL-TASK-RECONCILIATION-01 explicit user authorization",
       "storage_scope": "public_repository",
-      "sha256": "b009485bfdf17a2d4b6db26e0fa96c97a01017ecb1bb9237ab5fae1d7fd40a8f",
-      "size_bytes": 25718,
-      "git_blob": "529e9debac8645efff100d63dfe643bc43244146"
+      "sha256": "84c9c7f7b5ca090932ca410b0c931fefa1c0e786aa8940eb32b2a66295fd7f1c",
+      "size_bytes": 26626,
+      "git_blob": "644a86781b0c33c4e68cfaa91f26810ab8632b6d"
     },
     {
       "path": "src/Ipc.Application.Sportmaster.Desktop/SupplyStationTheme.xaml",
@@ -2951,9 +2951,9 @@
       "purpose": "Authorized offline WPF typography, compact layout, font license/provenance or bounded native evidence",
       "source": "WP-IPC-TYPOGRAPHY-01; PR97 prerequisite retained; original source and evidence identity in associated records",
       "storage_scope": "public_repository",
-      "sha256": "b30813b19de37e87c0234dfda78bd975b856381d4baa3808858d5082b8ac43a9",
-      "size_bytes": 14208,
-      "git_blob": "48be53a3a4ca3bffcc60453d498861c50f4303de"
+      "sha256": "7a5d2cc55bb606454d445717c474950d52f2de9f9218408e9769efb5f5376300",
+      "size_bytes": 14167,
+      "git_blob": "fe0129df03928cab19ecd6382c98f670b2023311"
     },
     {
       "path": "src/Ipc.Application.Sportmaster.Desktop/SupplyStationViewModel.cs",
@@ -2962,9 +2962,9 @@
       "purpose": "Parameter purpose, shared station identity, seven-day defaults, native window mode and explicit deferred connections",
       "source": "WP-IPC-PARAMETER-GUIDANCE-STARTUP-01; prior evidence retains its original identity",
       "storage_scope": "public_repository",
-      "sha256": "8463bb4176cbc285215ed6f350ab04d4ecc2000e920d6f3011194a2d43dee2c6",
-      "size_bytes": 39221,
-      "git_blob": "2f95cabc7f5396e9b7b24db829e393c73b04f072",
+      "sha256": "f9ea0eb726f48b75a9dfdde3edde14f177af555c8386953cff9b6408bad7c22e",
+      "size_bytes": 39868,
+      "git_blob": "fa53c475f294c0cd9fd4e05faecc4df507f26f44",
       "previous_git_blob": "a36a60ec0f506ed0a158fe26770f9182fc67c295",
       "pre_publication_no_test_git_blob": "e4d3941ec6b55ee2c84166063de5232d1827ef4e",
       "pre_parameter_settings_v3_source_identity": {
@@ -2989,9 +2989,9 @@
       "purpose": "WPF typography comparison, actual font provenance and bounded layout correction",
       "source": "WP-IPC-TYPOGRAPHY-01 follow-up; latest PR97 inherited; historical evidence retained",
       "storage_scope": "public_repository",
-      "sha256": "19d0a6713c710bae38fa26cf4a1442f4c588a6a656854918e6232729f297545c",
-      "size_bytes": 27844,
-      "git_blob": "cec5002ecf6cb2fd931ff494a2df4666786da631",
+      "sha256": "8f989a3b8bf7362106ad2bc61de93492d61d1168efcd41ce087f2ba2db33e30d",
+      "size_bytes": 28093,
+      "git_blob": "734d33e71e7a8e6f9ef43dbdd9949c18c2c22231",
       "previous_git_blob": "63bdfd8d733e71cfbc157fd71deb3df55003bbc4",
       "pre_parameter_settings_v3_source_identity": {
         "git_blob": "4e0db0b810312c5488ec588d18398dcc182f6da5",
@@ -3008,9 +3008,9 @@
       "purpose": "Parameter purpose, shared station identity, seven-day defaults, native window mode and explicit deferred connections",
       "source": "WP-IPC-PARAMETER-GUIDANCE-STARTUP-01; prior evidence retains its original identity",
       "storage_scope": "public_repository",
-      "sha256": "1ee896d1ad79d0ce0012115ef74eda33069f413db203eca8e94b9f21ab2f2f79",
-      "size_bytes": 15155,
-      "git_blob": "b6cdcbddb646a0169d03f1e699d61acf7d5ad569",
+      "sha256": "82e71d20600e5a4cf405bdfca5f71fcf274a363be232edfff995954bf8736e68",
+      "size_bytes": 15081,
+      "git_blob": "d6f211d86ae4fcb15c038cb015ece51ce01ac43d",
       "previous_git_blob": "f4dde3c9a7ed91f31f00510127ac71794efe3da0",
       "pre_parameter_settings_v3_source_identity": {
         "git_blob": "b7f98e60c23630e8bd54de626a15087c39c2c513",
@@ -3062,9 +3062,9 @@
       "purpose": "Parameter purpose, shared station identity, seven-day defaults, native window mode and explicit deferred connections",
       "source": "WP-IPC-PARAMETER-GUIDANCE-STARTUP-01; prior evidence retains its original identity",
       "storage_scope": "public_repository",
-      "sha256": "c952db9da80b08b0edbd49cb367c640b9bf4141f6cd05f1b5e4fe600b4bb1c9c",
-      "size_bytes": 5572,
-      "git_blob": "2b551258342670ea3f52feeb5ce603991893ec9e",
+      "sha256": "2835fcaadb79230c3db2beebb85a80e79309b18ac546c0968070d1f08336fa6f",
+      "size_bytes": 5508,
+      "git_blob": "dfa9d98648f190bb3031f5e462cea939394a8ad6",
       "previous_git_blob": "4501eb8fef9a0d084a984e1a40e41e0a62f168f4",
       "pre_publication_no_test_git_blob": "8e93f798d4c4e3966a5b95d5ac0831026864fe3e"
     },
@@ -3229,9 +3229,9 @@
       "purpose": "First protected management password approval routing and compact native startup window sizing",
       "source": "WP-IPC-INSTALLER-FIRST-RUN-UI-02; code c6c5cd5285631e1e4ba5ac3990cfff641ff75d49; Windows125% native and read-only actual System broker preflight; actual new UAC approval/install/devices NOT_RUN",
       "storage_scope": "public_repository",
-      "sha256": "f5922f80693816b90c9fe9a39ddf5905d1db4f110ea89f9c242e6440021bc11e",
-      "size_bytes": 35607,
-      "git_blob": "3e7891dbc67fa8c8d1e12a3ee5c4688c7dac786a",
+      "sha256": "966aa08551d388e6431231bd6b244244bb7446ba7d03c146f728d6a90c88225d",
+      "size_bytes": 36330,
+      "git_blob": "b6c3559f778c81a169f5f30889de6ce818a55c5d",
       "previous_git_blob": "c07c5a48336e8f7f8d0830bc7901ebb25dc07f31",
       "pre_publication_no_test_git_blob": "57a650b6b3ff5a862e64c1ea9c0c7118db2bdfe8"
     },
@@ -3266,9 +3266,9 @@
       "purpose": "Authorized offline WPF typography, compact layout, font license/provenance or bounded native evidence",
       "source": "WP-IPC-TYPOGRAPHY-01; PR97 prerequisite retained; original source and evidence identity in associated records",
       "storage_scope": "public_repository",
-      "sha256": "9e4eaef34ee9679df9daab9e8ddd3ad68c91e30189ecd11fe74b5432a3ab09a5",
-      "size_bytes": 17884,
-      "git_blob": "1b253ada3e7f424706f3469eef6dbc93ff5355e1",
+      "sha256": "e0ccc60fd1bcf1972d38a85e232ee61a85a5e53a0edd2137279de6797922da69",
+      "size_bytes": 17647,
+      "git_blob": "be3b6c7e2f5e7faa3223dd5c3a933bdd17e3556d",
       "previous_git_blob": "eb83b03a8f030b57577d431c5168a8e9479096c5"
     },
     {
@@ -3278,9 +3278,9 @@
       "purpose": "Authorized generic Application implementation, synthetic evidence, active guide or original-byte custody",
       "source": "WP-IPC-APPLICATION-CONVERGENCE-17 user authorization; unchanged historical metadata retained",
       "storage_scope": "public_repository",
-      "sha256": "98c7a55c4ea28210bc7d53110e276ee0659d64cb5f17ace5247214d4b8e729ab",
-      "size_bytes": 18561,
-      "git_blob": "4e2f633022bc7009d441373ae8018a69e69ea4ac",
+      "sha256": "8c103af3cd7faaf8c395370c74037e4293cef5b9eceb365b3a9b87575e9d0dcf",
+      "size_bytes": 18122,
+      "git_blob": "36e47874030b99010019c65afe9242535d46f816",
       "previous_git_blob": "30d534ab772c1d66aa63d74952c99a44e09c7dd5"
     },
     {
@@ -3399,9 +3399,9 @@
     },
     {
       "path": "src/Ipc.Desktop/Ipc.Desktop.csproj",
-      "sha256": "c2ad3372bc3e3b157d3437813087e64f0010e068f9489bbb91cba5c8b0021714",
-      "size_bytes": 3266,
-      "git_blob": "d747f46c7909d12ca3638e87d50c84490da61879",
+      "sha256": "0768d49d7c434535596b763926824a0ac807bdc1b58a17c8b1292ff38f53cd73",
+      "size_bytes": 3413,
+      "git_blob": "b4d94e4c9c9796388021a09d580c8e1ed332c99a",
       "version": "typography-01",
       "status": "current_source_or_specification",
       "purpose": "Authorized offline WPF typography, compact layout, font license/provenance or bounded native evidence",
@@ -3427,9 +3427,9 @@
       "purpose": "Authorized offline WPF typography, compact layout, font license/provenance or bounded native evidence",
       "source": "WP-IPC-TYPOGRAPHY-01; PR97 prerequisite retained; original source and evidence identity in associated records",
       "storage_scope": "public_repository",
-      "sha256": "35990f9ca468699e5d2fb6f758063ff38165c8b900a839d3869381be9ded15b3",
-      "size_bytes": 20937,
-      "git_blob": "6f7595c15b08ec8a6f092e98b54b7ee758399091",
+      "sha256": "80f65d502a5e99ea8d7a0dced41d30801e548b098d94946dd31804e7df4a7f76",
+      "size_bytes": 21193,
+      "git_blob": "fb3996aa9237c059dc2026ec58378871c8ca83bb",
       "previous_git_blob": "4ad3fd792a8df7639b01c2dc1444c1b507f5dae9",
       "pre_publication_merge_git_blob": "863bf9812b82e08d8fbf66e70006ab1241da6fef",
       "pre_publication_no_test_git_blob": "0f193e84f334655a4eaa2398645da1cb6454f2ff"
@@ -3501,9 +3501,9 @@
       "purpose": "Authorized offline WPF typography, compact layout, font license/provenance or bounded native evidence",
       "source": "WP-IPC-TYPOGRAPHY-01; PR97 prerequisite retained; original source and evidence identity in associated records",
       "storage_scope": "public_repository",
-      "sha256": "47cf1fbfc787b78142884d08df44198ce0179a66e00e669f1c10af086b1e05f5",
-      "size_bytes": 18895,
-      "git_blob": "8fd30588548e3c84baa2afa603bad7071f6a348b",
+      "sha256": "bec540d3de37abcd88361ba286ee5f66bc0b216a5c99eed97d13f70b13f7e09b",
+      "size_bytes": 18658,
+      "git_blob": "3d2de18a9e47913b250944cbdf1263e01cc094d8",
       "previous_git_blob": "4fe5f75f14270e25397401b8a82cb153d2d051a2"
     },
     {
@@ -3513,9 +3513,9 @@
       "purpose": "Authorized offline WPF typography, compact layout, font license/provenance or bounded native evidence",
       "source": "WP-IPC-TYPOGRAPHY-01; PR97 prerequisite retained; original source and evidence identity in associated records",
       "storage_scope": "public_repository",
-      "sha256": "a26316e3bd7bc3fecfd24e27ee03ff40ffbcdf966c591de3e5e603a7c4a2a77e",
-      "size_bytes": 19360,
-      "git_blob": "e226568d515cb2922cb6009e9224070e72d81a02",
+      "sha256": "33447b0f4bd8e45ff1d873e9613deecb0f60fb339c2b926c1dfcf565c4321790",
+      "size_bytes": 18921,
+      "git_blob": "b101e1b247dd3c44cb01e304457c2fd9227b283a",
       "previous_git_blob": "887764b5625270209112e34de4e0e03def26ead6"
     },
     {
@@ -3764,9 +3764,9 @@
     {
       "path": "src/Ipc.Installer/packages.sportmaster.win-x64.lock.json",
       "storage_scope": "public_repository",
-      "sha256": "51d919e23d785e082c7699842dbf49b1682f033de62d4d259e432282dc04d217",
-      "size_bytes": 20318,
-      "git_blob": "af917c916ef8026bac81d641908dc4d9cc606c92",
+      "sha256": "a3824da97661c403304449d1b05dfec21e38536bcb661021878d604d194da025",
+      "size_bytes": 19466,
+      "git_blob": "3d465a4ab75c5305fe03e1ad2aa42895d103ac73",
       "version": "typography-01",
       "status": "current_source_or_specification",
       "purpose": "Authorized offline WPF typography, compact layout, font license/provenance or bounded native evidence",
@@ -4166,9 +4166,9 @@
     {
       "path": "src/Ipc.Platform/DeploymentShortcuts.cs",
       "storage_scope": "public_repository",
-      "sha256": "983ca168cd9cf47ab86c726366e6ed2e67d2edf8fae3241fb2d41932fffaa955",
-      "size_bytes": 15852,
-      "git_blob": "a623d93cfe4e90a31621427d86cca212a2693c36",
+      "sha256": "e6861f4480141adaa83e63036b3ec034da1c5168f1dfaf729bcfa0513d17af51",
+      "size_bytes": 17112,
+      "git_blob": "23285085b80b9bf4569c56b1c90f5e1b6937e432",
       "version": "installer-single-window-01",
       "status": "current_source_or_preserved_evidence",
       "purpose": "Single installation window, one guarded consent and exact native verification",
@@ -4346,9 +4346,9 @@
     },
     {
       "path": "src/Ipc.Platform/WindowsDeploymentMaintenance.cs",
-      "sha256": "589e5fc05806d81379bb36295eee82e1e24bb823242f745a17a05a53ceef8cbc",
-      "size_bytes": 19789,
-      "git_blob": "f22e1a144b14544d142450b308ab35919b6fbdf7",
+      "sha256": "88e18271d87c2cb16f8b9137a7b40c29aa953193cab5dbcb145542122cace764",
+      "size_bytes": 19998,
+      "git_blob": "68752df9af3c18d84086925578f0d3ff616d9d5e",
       "version": "MANAGEMENT-MODE-01",
       "status": "current_source_or_separately_scoped_evidence",
       "purpose": "Password-only management mode, separate operator identity and mode authorization, protected single credential and legacy conversion; original business guards retained",
@@ -4363,9 +4363,9 @@
       "purpose": "Native installer and first-run authorization UI, exact design input copies, scoped synthetic verification and preserved earlier receipts",
       "source": "WP-IPC-INSTALLER-FIRST-RUN-UI-02; code 6220fd6; Windows 125% native content and explicit unverified installation/device boundaries",
       "storage_scope": "public_repository",
-      "sha256": "b77f0c2fd3f491d5932207d2a4305719d3e12aff9ab47a02b2aa5eedc3b8b0c0",
-      "size_bytes": 24651,
-      "git_blob": "1ba2b94ca521579336ffbaef2120f991d51ab642",
+      "sha256": "be05dbdda3eb536056bdf253f89d813223bb4ea96445d50cae4b51b0ce7e9583",
+      "size_bytes": 27632,
+      "git_blob": "810651adf6e526e98e1508bda68309bdf1413060",
       "previous_git_blob": "c779386946138c04fea09c246d84c3dc6866ce13"
     },
     {
@@ -4507,9 +4507,9 @@
     {
       "path": "tests/Ipc.Application.Verification/InstallerOptions.cs",
       "storage_scope": "public_repository",
-      "sha256": "f7d49c6e824e0d40e9fa407613cc4ea7d8290e376ac853452a5589066641f5a4",
-      "size_bytes": 9680,
-      "git_blob": "347f026d7f2c6e437710c09ad83e404311e423a4",
+      "sha256": "ebde073c04adce9842424653c4c7354c276fe0bc0576d1923956d0961f793bf9",
+      "size_bytes": 10429,
+      "git_blob": "b887c8f77003bb11a97acd270f12790cd54a2d39",
       "version": "installer-single-window-01",
       "status": "current_source_or_preserved_evidence",
       "purpose": "Single installation window, one guarded consent and exact native verification",
@@ -4546,9 +4546,9 @@
       "purpose": "Independent deferred camera/RCS validation, lifecycle and original request custody regression",
       "source": "User-authorized PR107 follow-up 2026-10-26; original source and evidence identities retained",
       "storage_scope": "public_repository",
-      "sha256": "eb14597549692e14b1f90407de3bfcee345296d0b286e636628ecb9a79900eab",
-      "size_bytes": 12497,
-      "git_blob": "5611aa53d50d3b32d5ea0e75a85722bdf1c6806a",
+      "sha256": "edcd097e44b444017339cb041cb0d31bbb7b139f3b7857f80332cb981da5c953",
+      "size_bytes": 12417,
+      "git_blob": "569f0f5c0308478a82faa0bab28724f2a8b00989",
       "previous_git_blob": "77609e76ba5ead326e7347757e464bc134527f2c",
       "pre_publication_no_test_git_blob": "af25eda28603d79bc87375a4ffcfb58a77d5911b",
       "pre_retention_maintenance_qualification_01_identity": {
@@ -4694,9 +4694,9 @@
       "purpose": "Authorized generic Application implementation, synthetic evidence, active guide or original-byte custody",
       "source": "WP-IPC-APPLICATION-CONVERGENCE-17 user authorization; unchanged historical metadata retained",
       "storage_scope": "public_repository",
-      "sha256": "9e4eaef34ee9679df9daab9e8ddd3ad68c91e30189ecd11fe74b5432a3ab09a5",
-      "size_bytes": 17884,
-      "git_blob": "1b253ada3e7f424706f3469eef6dbc93ff5355e1",
+      "sha256": "e0ccc60fd1bcf1972d38a85e232ee61a85a5e53a0edd2137279de6797922da69",
+      "size_bytes": 17647,
+      "git_blob": "be3b6c7e2f5e7faa3223dd5c3a933bdd17e3556d",
       "previous_git_blob": "3c215db40091c455932498b6feb82be4e7471eaa"
     },
     {
@@ -4730,9 +4730,9 @@
       "purpose": "Authorized offline WPF typography, compact layout, font license/provenance or bounded native evidence",
       "source": "WP-IPC-TYPOGRAPHY-01; PR97 prerequisite retained; original source and evidence identity in associated records",
       "storage_scope": "public_repository",
-      "sha256": "07ab0ba313872a4fd833fff5059da4009a57ff4c2c7ebc19540e04b9e891a629",
-      "size_bytes": 19582,
-      "git_blob": "5c99566d39bb361796b114e240f10cd5dd2cc02c"
+      "sha256": "07f45d129ca985460c78c5f8cd86c09f3acf640a08012486f884bcd6e045f1e7",
+      "size_bytes": 19345,
+      "git_blob": "89bed3ed24fa43c326bd7d1e68dfd0f4b9252a3d"
     },
     {
       "path": "tests/Ipc.Drivers.Hikrobot.Probe/Ipc.Drivers.Hikrobot.Probe.csproj",
@@ -4752,9 +4752,9 @@
       "purpose": "Integrated task delivery; historical evidence retains its explicit original source",
       "source": "WP-IPC-HIKROBOT-SDK-BARCODE-02; historical evidence retains original identity",
       "storage_scope": "public_repository",
-      "sha256": "3034d78c33b89573c91365747506110b0fe31a018f4431cc07f26f14ca7fadef",
-      "size_bytes": 811,
-      "git_blob": "a92747d2b848f17f624e3ee27486631efb4123a4"
+      "sha256": "16d465d8c5c9406051893bef1b574251d6cdd8f5e829359f98a02956adbf4922",
+      "size_bytes": 612,
+      "git_blob": "2d8e80420a311c9e8a0073b266a75eac5822eb44"
     },
     {
       "path": "tests/Ipc.Drivers.Hikrobot.Probe/packages.lock.json",
@@ -4763,9 +4763,9 @@
       "purpose": "Integrated task delivery; historical evidence retains its explicit original source",
       "source": "WP-IPC-HIKROBOT-SDK-BARCODE-02; historical evidence retains original identity",
       "storage_scope": "public_repository",
-      "sha256": "9e9a3c8654864291084a690c98d8ed38ed3bed609c242465ad499e571ce246cd",
-      "size_bytes": 476,
-      "git_blob": "0ab1c46435ed8bbcdeb38dd969af80373e52c6dd"
+      "sha256": "5abed07f33f0cc839542fa96cdd6f2aaa31e9e330445e0dc89e14d0290adac8d",
+      "size_bytes": 14130,
+      "git_blob": "d3394760eb968188ca1a5bd294fd80fcf73a4589"
     },
     {
       "path": "tests/Ipc.Drivers.Hikrobot.Probe/packages.win-x64.lock.json",
@@ -4882,9 +4882,9 @@
       "purpose": "Parameter purpose, shared station identity, seven-day defaults, native window mode and explicit deferred connections",
       "source": "WP-IPC-CAMERA-SDK-SINGLE-CODE-01; original evidence retains its own scope",
       "storage_scope": "public_repository",
-      "sha256": "fac7376cd7cee00e743e253bc69e0d03619a5c839015206544bf8dd25e39188e",
-      "size_bytes": 20397,
-      "git_blob": "b13f0a29f4dddbec38cdabb4cd93745dfdd64e65"
+      "sha256": "4d0db85c97dac048f0ce22fcccd72e023e488bce4d9eda26084c1c58e6856512",
+      "size_bytes": 20188,
+      "git_blob": "b62d0c46efc224f667f2eea0ddfafe2ea2bab678"
     },
     {
       "path": "docs/runtime/parameter-inheritance-02.md",
@@ -4893,9 +4893,9 @@
       "purpose": "Unified operator UI, software administrator authorization and original software log query/export; historical source preserved where marked",
       "source": "WP-IPC-OPERATOR-ADMIN-LOGS-01; historical evidence retains original SourceCommit",
       "storage_scope": "public_repository",
-      "sha256": "60f5238b5e829ba573d434af1a71d3db6409188525c2ecc48e25858b7df4fb9f",
-      "size_bytes": 9632,
-      "git_blob": "c274d3624050de042aa5853ac983e91962a20959"
+      "sha256": "a34d0aa07da493c6ce31fe429c46065b8d409df6f62860ad14c249e2790d294c",
+      "size_bytes": 9498,
+      "git_blob": "144a904d29390ec685ba82384bb6d764b49499c1"
     },
     {
       "path": "src/Ipc.Application.ParcelFlow.Desktop/ChineseChoiceTextConverter.cs",
@@ -4954,9 +4954,9 @@
     },
     {
       "path": "src/Ipc.Application.Contracts/WorkstationAdministration.cs",
-      "sha256": "2ea237df2cb8841c9ce95e0e5d77890f9b280c5146daae57a8a7e9467a0c6785",
-      "size_bytes": 3421,
-      "git_blob": "438e61e02b47030499fea422002231a2a0e85e6c",
+      "sha256": "b13fa17b194ad8455ae1ffe3861e08eb484622e8bfa55b617f8c2ebdc9fa2841",
+      "size_bytes": 3663,
+      "git_blob": "f47ec6cf8c0e995429ef1a5d967d5baae8b0942c",
       "version": "MANAGEMENT-MODE-01",
       "status": "current_source_or_separately_scoped_evidence",
       "purpose": "Password-only management mode, separate operator identity and mode authorization, protected single credential and legacy conversion; original business guards retained",
@@ -4965,9 +4965,9 @@
     },
     {
       "path": "src/Ipc.Application.ParcelFlow.Desktop/SoftwareLogPage.cs",
-      "sha256": "6b9b43c775e080f6ff29ff053963da76b37ad4791f1a3fcc40308fd1e215b1cf",
-      "size_bytes": 32510,
-      "git_blob": "dc0898bcb4705b2e8d22f556718d3ef618bfb154",
+      "sha256": "1fda9d2c89b98429d41f629a1b858f48399aa479c170d0ae50097337d17cef57",
+      "size_bytes": 33358,
+      "git_blob": "fa9170823cc0dc9b89fc5482a64a25102966978e",
       "version": "code-reliability-hardening-02",
       "status": "scoped_implementation_or_evidence",
       "purpose": "Application ownership, crash custody, bounded log reads/presentation, SQLite contention and monotonic recovery",
@@ -5090,9 +5090,9 @@
     },
     {
       "path": "src/Ipc.Application.ParcelFlow.Desktop/ManagementModeWindow.cs",
-      "sha256": "a02b960fa8c251c3be524317ee4e53451a52726d5bc69f239a321012f6219b7b",
-      "size_bytes": 14056,
-      "git_blob": "0a69addefa1a2099437edae1a35455d46abc779c",
+      "sha256": "bac7e1d7d025c9d34f9295812dfb9f0d1fc8602d4bb53ca337dfa0ba1737df7c",
+      "size_bytes": 14549,
+      "git_blob": "1d9a65fd9861fae10ff5e02aeaad9922fa803d7f",
       "version": "typography-01",
       "status": "current_source_or_specification",
       "purpose": "Authorized offline WPF typography, compact layout, font license/provenance or bounded native evidence",
@@ -5147,9 +5147,9 @@
     },
     {
       "path": "src/Ipc.Application.ParcelFlow.Desktop/StartupAppearance.xaml",
-      "sha256": "45ece8fbe911fcff5718d1d9440e9d7079d41386841f3445d4c73b0b9f434bab",
-      "size_bytes": 4171,
-      "git_blob": "7f6e74133582af5085d7944ceafed92a912c1df6",
+      "sha256": "ab773af8da1fc944c110f56c595a7abcda52d04a8810eefd0b72526bdec27c69",
+      "size_bytes": 4168,
+      "git_blob": "5f3b34e59a47e056e52236e588d6517a3aac88bf",
       "version": "typography-01",
       "status": "current_source_or_specification",
       "purpose": "Authorized offline WPF typography, compact layout, font license/provenance or bounded native evidence",
@@ -5158,9 +5158,9 @@
     },
     {
       "path": "src/Ipc.Desktop/StartupSetupWindow.cs",
-      "sha256": "e6e8fae193808da63a8f06c944521d5770c8234e0048c90a98af0d197cea67e0",
-      "size_bytes": 42395,
-      "git_blob": "2091b39d4b0a0cdc785b136661c8521b7bba432b",
+      "sha256": "1f8d469704641698d2ce0a49b7fd5b988564329766d7076e894c57a10f7ca810",
+      "size_bytes": 45049,
+      "git_blob": "d29d94fc67bc0d45b0f6cc2724f2d6e445ae126b",
       "version": "parameter-guidance-startup-01",
       "status": "current_source_or_synthetic_evidence",
       "purpose": "Parameter purpose, shared station identity, seven-day defaults, native window mode and explicit deferred connections",
@@ -5430,9 +5430,9 @@
       "purpose": "Preserve PR103 original failed qualification and PR104 reliability work while synchronizing main",
       "source": "User-approved PR105/main404e855 integration and protected complete-custody retest; original product5bb032d and a192b7f evidence identities retained",
       "storage_scope": "public_repository",
-      "sha256": "c42a16515810a57f73cbade277183887b907bf0320ab2c1ec8caebe37ef35ffa",
-      "size_bytes": 11210,
-      "git_blob": "6d669b4dab17747e8d429baa5c8df386419f540c",
+      "sha256": "8a74e20d27184ea944b3e9585b4996edaf47bd7ef4a51abf0f59eb84ba92b36e",
+      "size_bytes": 11182,
+      "git_blob": "f81c0d868044ada38db269098f2df7db5f552493",
       "pre_retention_maintenance_qualification_01_identity": {
         "git_blob": "4fff3ebf9af0d92fe3551af09875d3b259f72ce2",
         "sha256": "f648cb4baca22fc81784655e74b3925f5ed7067990690aeae6375107d0649587",
@@ -5635,9 +5635,9 @@
       "purpose": "Stability implementation, current guide, archived original or separately scoped synthetic evidence",
       "source": "WP-IPC-PARALLEL-TASK-INTEGRATION-01; original source and failed/passed version identities retained",
       "storage_scope": "public_repository",
-      "sha256": "54443523cb657d69f8d3a8826da56193672ddd04b538ec84618c87db408e206a",
-      "size_bytes": 20875,
-      "git_blob": "3fbf31c527cdf8caf8b630894d3c1f8ef2442918",
+      "sha256": "7de1150e0ecbcb81e50f1db383e784cd48ca9394acc63754e1002a96a8d75343",
+      "size_bytes": 21111,
+      "git_blob": "52ff78023fb6183475707b15cbe7ab8cbd3cb97b",
       "pre_parallel_task_integration_01_identity": {
         "git_blob": "5b28987fcc6805fa45f49c6fe4b409e5b1348376",
         "sha256": "2cb22ea686f0042f7ba7e8c0ad49e5fe985bd6b64b934f2c590fcdd61980b1e3",
@@ -5719,9 +5719,9 @@
     },
     {
       "path": "docs/runtime/parameter-guidance-startup-01.md",
-      "sha256": "13ac3c385d2622d486a0363fcbd1e975f1bf68ed82e41d9d8713cd28ab1d6cbb",
-      "size_bytes": 4311,
-      "git_blob": "9eb9b92e3031c33e82927d4a137d7fa5ac97c550",
+      "sha256": "91b1ae15d5a0b626be05533cc65174dd6bf34212efc872ad46bcbc9635a63080",
+      "size_bytes": 4380,
+      "git_blob": "c62d7656e1cf3658965bfdb6e5756052450b132b",
       "version": "deferred-heartbeat-01",
       "status": "scoped_implementation_or_separately_identified_evidence",
       "purpose": "Independent deferred camera/RCS validation, lifecycle and original request custody regression",
@@ -5798,9 +5798,9 @@
       "status": "tracked_source_or_preserved_artifact",
       "source": "Already tracked public Git artifact; original evidence identity remains in artifact",
       "purpose": "Canonical inventory, no validation claim",
-      "sha256": "9c55547a01e3dac469a58f10f4f0f5df0452102a9cb93dbe4e8a833d8f692cf1",
-      "size_bytes": 3093,
-      "git_blob": "12d8f636d472686b776200f0eff60d8aab92aba7"
+      "sha256": "c636b46822936fc8f7c9f3f7323be2958386fc9e9589806c805d9c8bf1299855",
+      "size_bytes": 4713,
+      "git_blob": "519041002cc2f8ff2e874a74b328aebbba6285ee"
     },
     {
       "path": "docs/runtime/p0-stability-01.md",
@@ -5936,9 +5936,9 @@
     },
     {
       "path": "tests/Ipc.Application.Verification/ShortcutLifecycle.cs",
-      "sha256": "e0472d706933ed3fdcdfc8e93ced50e78bb88475a5d57e1c328d50c497ac556b",
-      "size_bytes": 29886,
-      "git_blob": "71b10fee8e6fc37334f8dc2b7bc3ea6dc9488207",
+      "sha256": "2a5065ae207dff48f996f9f3c7037838cf5a01e35f307e3f4b32e5f51c0be19e",
+      "size_bytes": 31100,
+      "git_blob": "b58572b6df718d4df49f4d43dca57136b445ae07",
       "version": "unicode-shortcut-compatibility-01",
       "status": "scoped_implementation_and_separately_identified_evidence",
       "storage_scope": "public_repository",
@@ -6113,9 +6113,9 @@
       "status": "tracked_source_or_preserved_artifact",
       "source": "Already tracked public Git artifact; original evidence identity remains in artifact",
       "purpose": "Canonical inventory, no validation claim",
-      "sha256": "ab2799c27bf0d2e2c9a66622396a07fdfd9785475bc6cafcd5f3e1491f6a02cd",
-      "size_bytes": 17897,
-      "git_blob": "57158244b6ce90cd592c90159841eaf13f7bf740"
+      "sha256": "834423345447a15df52bf6ee61b3e56c6ff24aa222d615c77baed335cae31cc2",
+      "size_bytes": 17761,
+      "git_blob": "a8762380f13431d0447d5765159027cc8cae1c9f"
     },
     {
       "path": "src/Ipc.Application.ParcelFlow.Desktop/ConfigurationActivation.cs",
@@ -6222,9 +6222,9 @@
       "status": "current_source_or_synthetic_evidence",
       "purpose": "Integrated source and bounded verification",
       "source": "WP-IPC-STABILITY-INTEGRATION-02; original evidence retains its own SourceCommit",
-      "sha256": "37a5abd73f0e7c483e178abc8664a2ef2388d1c2726cfc2c73a73e909804bb81",
-      "size_bytes": 18292,
-      "git_blob": "1fa79eb2c80966d4919eedf31f3b9bf1039ed69a",
+      "sha256": "31e5d6b8f9154d15c94c60fdda0d55746b0904980de2b8ef598451a4145de3ca",
+      "size_bytes": 18313,
+      "git_blob": "7474fbb6c76c063b194138625f275675ebe7f90b",
       "storage_scope": "public_repository"
     },
     {
@@ -6321,9 +6321,9 @@
       "status": "current_source_or_synthetic_evidence",
       "purpose": "Integrated source and bounded verification",
       "source": "WP-IPC-HIKROBOT-SDK-BARCODE-02; historical evidence retains original identity",
-      "sha256": "dd3af3596499c388050015c0460d9473334bc07f0d39068bf16207307681f7ef",
-      "size_bytes": 4476,
-      "git_blob": "2d8f58182515fc3fd5d6e31cbc98a555683d59a9",
+      "sha256": "8465706bb4773d07547332b1087a28b5a6cffef24c7d7058813d6db4420a0c01",
+      "size_bytes": 4471,
+      "git_blob": "28284bbed3621b2c5b6189f224a0f36d3201c8ec",
       "storage_scope": "public_repository"
     },
     {
@@ -6332,9 +6332,9 @@
       "status": "current_source_or_synthetic_evidence",
       "purpose": "Integrated source and bounded verification",
       "source": "WP-IPC-HIKROBOT-SDK-BARCODE-02; historical evidence retains original identity",
-      "sha256": "46525dde80e3fff8b55c4c7d0686819bd4ca96df215cfe9cde722e6217603891",
-      "size_bytes": 1003,
-      "git_blob": "50265a2e1b4c16f260a4a2a4734335c08fc9010f",
+      "sha256": "dbadb0a8845b7dce9acc388eee3c11469550bfd235457011ff77831e384ebd12",
+      "size_bytes": 478,
+      "git_blob": "1ee22b0c0a485c6cae422d3c0b298b7b06fe86a3",
       "storage_scope": "public_repository"
     },
     {
@@ -6343,42 +6343,9 @@
       "status": "current_source_or_synthetic_evidence",
       "purpose": "Integrated source and bounded verification",
       "source": "WP-IPC-HIKROBOT-SDK-BARCODE-02; historical evidence retains original identity",
-      "sha256": "b072447af5fa9c2275d212858d62a558d7742409f2de7ae62decf9be48c7cdc2",
-      "size_bytes": 36886,
-      "git_blob": "60e1c863381439fc61d0aa6121d165009d3d92ff",
-      "storage_scope": "public_repository"
-    },
-    {
-      "path": "src/Ipc.Drivers.Hikrobot.Mvs/MvsNative.cs",
-      "version": "hikrobot-sdk-barcode-02",
-      "status": "current_source_or_synthetic_evidence",
-      "purpose": "Integrated source and bounded verification",
-      "source": "WP-IPC-HIKROBOT-SDK-BARCODE-02; historical evidence retains original identity",
-      "sha256": "7b9fb2884a67fe5188d49a7b9bba620a5cfc4bc79a1909f073e0cd0cdee78899",
-      "size_bytes": 13367,
-      "git_blob": "f5d2032ecb6a92a99e307eb530c88d79e09d3e50",
-      "storage_scope": "public_repository"
-    },
-    {
-      "path": "src/Ipc.Drivers.Hikrobot.Mvs/extension.build.production.json",
-      "version": "hikrobot-sdk-barcode-02",
-      "status": "current_source_or_synthetic_evidence",
-      "purpose": "Integrated source and bounded verification",
-      "source": "WP-IPC-HIKROBOT-SDK-BARCODE-02; historical evidence retains original identity",
-      "sha256": "ebb3a21851aacc823ee937f366e5312cb0ebd7af86b3e607f49126f5eca5b530",
-      "size_bytes": 799,
-      "git_blob": "653601041b352d539348987054c22d9806d22f17",
-      "storage_scope": "public_repository"
-    },
-    {
-      "path": "src/Ipc.Drivers.Hikrobot.Mvs/manifest.production.template.json",
-      "version": "hikrobot-sdk-barcode-02",
-      "status": "current_source_or_synthetic_evidence",
-      "purpose": "Integrated source and bounded verification",
-      "source": "WP-IPC-HIKROBOT-SDK-BARCODE-02; historical evidence retains original identity",
-      "sha256": "925a1837f630cf4b08bfb8f6bebd1d3714126f2738c1afb26e19dfb6d9c73bf3",
-      "size_bytes": 451,
-      "git_blob": "c37a8bc4ffc4637ab2d9aea73e49d05f635dd589",
+      "sha256": "ce5d99b8376be20ddfe97baf2b1db83106d91f32ce9345b4c5f1d298fed1f495",
+      "size_bytes": 32406,
+      "git_blob": "1026eb6a474b61f6f29da477eb2b26bb5a97b527",
       "storage_scope": "public_repository"
     },
     {
@@ -6387,31 +6354,9 @@
       "status": "current_source_or_synthetic_evidence",
       "purpose": "Integrated source and bounded verification",
       "source": "WP-IPC-HIKROBOT-SDK-BARCODE-02; historical evidence retains original identity",
-      "sha256": "737576f29c7b0488c721054bb70079397f37d7e2bdec378566f14837d9c3c8ab",
-      "size_bytes": 14216,
-      "git_blob": "045bf3af49a2c61bb1b9457274276f957c799939",
-      "storage_scope": "public_repository"
-    },
-    {
-      "path": "src/Ipc.Drivers.Hikrobot.Mvs/parameters.json",
-      "version": "hikrobot-sdk-barcode-02",
-      "status": "current_source_or_synthetic_evidence",
-      "purpose": "Integrated source and bounded verification",
-      "source": "WP-IPC-HIKROBOT-SDK-BARCODE-02; historical evidence retains original identity",
-      "sha256": "63e82975b72aa4e3e233540f4b06f4de1afa90a405cfa1604b08c42714eb6b5d",
-      "size_bytes": 2259,
-      "git_blob": "0d08fc559dcd47da0b510f3710f6e01541dcaad3",
-      "storage_scope": "public_repository"
-    },
-    {
-      "path": "src/Ipc.Drivers.Hikrobot.Mvs/sdk-boundary.json",
-      "version": "hikrobot-sdk-barcode-02",
-      "status": "current_source_or_synthetic_evidence",
-      "purpose": "Integrated source and bounded verification",
-      "source": "WP-IPC-HIKROBOT-SDK-BARCODE-02; historical evidence retains original identity",
-      "sha256": "bf291c084cef95fdfeaacd3efccea4a56dcc75b6f5b6806ba544d371f60201e9",
-      "size_bytes": 1041,
-      "git_blob": "ede8e0d2f29b9c933a6b34128ec55a6e1e0b3f41",
+      "sha256": "c62def2778ecb2d8133c24e08472cfd90474be5ac528fbc4c78c79b8b588dda3",
+      "size_bytes": 13984,
+      "git_blob": "84ed5166ec262a3e36eb0c10ed60935b7bbc3eec",
       "storage_scope": "public_repository"
     },
     {
@@ -6426,25 +6371,14 @@
       "storage_scope": "public_repository"
     },
     {
-      "path": "tests/Ipc.Drivers.Hikrobot.Probe/MvsDiagnostic.cs",
-      "version": "hikrobot-sdk-barcode-02",
-      "status": "current_source_or_synthetic_evidence",
-      "purpose": "Integrated source and bounded verification",
-      "source": "WP-IPC-HIKROBOT-SDK-BARCODE-02; historical evidence retains original identity",
-      "sha256": "48b0954f120851973ef36bf27b74088cb7d2177baed028ab0d5ae54da57a92ce",
-      "size_bytes": 7233,
-      "git_blob": "21182471971f719f450964005a587991f0acfbc5",
-      "storage_scope": "public_repository"
-    },
-    {
       "path": "tests/Ipc.Drivers.Hikrobot.Probe/MvsVerification.cs",
       "version": "hikrobot-sdk-barcode-02",
       "status": "current_source_or_synthetic_evidence",
       "purpose": "Integrated source and bounded verification",
       "source": "WP-IPC-HIKROBOT-SDK-BARCODE-02; historical evidence retains original identity",
-      "sha256": "f777b080a0737cdadd5b606c1c037673e4b2a99702ecb888e711edb3e7c76ab7",
-      "size_bytes": 18205,
-      "git_blob": "5d816c0381a1f253205c366a9b437c1aa17d8fbf",
+      "sha256": "5301efbdee88870b0668d0e284b39cf2b9aaba3484b6c58765d5f199e5e5dfe8",
+      "size_bytes": 18181,
+      "git_blob": "a97f78dbbde0ba7cdef5f263cd6262f3782b46d1",
       "storage_scope": "public_repository"
     },
     {
@@ -6486,31 +6420,9 @@
       "status": "current_source_or_synthetic_evidence",
       "purpose": "Operator UI and maintenance diagnosis with bounded native verification",
       "source": "WP-IPC-OPERATOR-WORKSTATION-01; earlier evidence retains original scope",
-      "sha256": "b2b85a21931a3b99d200643f0388d57f0c76ee7e4d276ae6189db71eb39a743c",
-      "size_bytes": 10758,
-      "git_blob": "2581a936ca1454aaf7ced822250d384a0792d435",
-      "storage_scope": "public_repository"
-    },
-    {
-      "path": "scripts/mvs_runtime.py",
-      "version": "stability-integration-02",
-      "status": "current_source_or_synthetic_evidence",
-      "purpose": "Integrated source and bounded verification",
-      "source": "WP-IPC-STABILITY-INTEGRATION-02; original evidence retains its own SourceCommit",
-      "sha256": "dcf731add2aa6f00d05547b0cc0342366445a9bd72a78239bf55e6cd74993c9c",
-      "size_bytes": 2794,
-      "git_blob": "3ffa3da67e664dfa9addcdd481b50b589237caf6",
-      "storage_scope": "public_repository"
-    },
-    {
-      "path": "scripts/test_mvs_runtime.py",
-      "version": "stability-integration-02",
-      "status": "current_source_or_synthetic_evidence",
-      "purpose": "Integrated source and bounded verification",
-      "source": "WP-IPC-STABILITY-INTEGRATION-02; original evidence retains its own SourceCommit",
-      "sha256": "ea7f29b527a321cb37c363dd6121ceb25100f77f5245eb92842dbb69e293dbef",
-      "size_bytes": 5987,
-      "git_blob": "c40427634dd7d5c596e617eda1b26bcf3e4d6976",
+      "sha256": "5461bbf9356d32354dc66698968a623f69e4a98c7d0bcb0c3d7049f7f9c29e11",
+      "size_bytes": 12182,
+      "git_blob": "abf34377f8b3fb7d29b536aec27d4fde698443df",
       "storage_scope": "public_repository"
     },
     {
@@ -6519,20 +6431,9 @@
       "status": "current_source_or_synthetic_evidence",
       "purpose": "Integrated source and bounded verification",
       "source": "WP-IPC-STABILITY-INTEGRATION-02; original evidence retains its own SourceCommit",
-      "sha256": "af19011504539192502acc48adb74c84189c61f3a6e75ddcaaab035ed5e9b594",
-      "size_bytes": 3829,
-      "git_blob": "b5bae25e3c3ddd559c96cc5f6c756178e97dd339",
-      "storage_scope": "public_repository"
-    },
-    {
-      "path": "src/Ipc.Drivers.Hikrobot.Mvs/bundled-runtime.json",
-      "version": "stability-integration-02",
-      "status": "current_source_or_synthetic_evidence",
-      "purpose": "Integrated source and bounded verification",
-      "source": "WP-IPC-STABILITY-INTEGRATION-02; original evidence retains its own SourceCommit",
-      "sha256": "dda294082f3e9895ff415d2890f8736b9dcdf749c6bdef90b5a3a6c4af68667b",
-      "size_bytes": 2358,
-      "git_blob": "a19c13fbc233649d7e46a859fa0e153a652d76a4",
+      "sha256": "925ff4c4dcb54866f1cc9e649796911e25199b2da9a931516aeb6c45febc8f86",
+      "size_bytes": 2677,
+      "git_blob": "b9a0e4e26007ad1afc5952c7ff246c89b2d9f7ba",
       "storage_scope": "public_repository"
     },
     {
@@ -6541,9 +6442,9 @@
       "status": "current_source_or_synthetic_evidence",
       "purpose": "Integrated source and bounded verification",
       "source": "WP-IPC-STABILITY-INTEGRATION-02; original evidence retains its own SourceCommit",
-      "sha256": "737576f29c7b0488c721054bb70079397f37d7e2bdec378566f14837d9c3c8ab",
-      "size_bytes": 14216,
-      "git_blob": "045bf3af49a2c61bb1b9457274276f957c799939",
+      "sha256": "c62def2778ecb2d8133c24e08472cfd90474be5ac528fbc4c78c79b8b588dda3",
+      "size_bytes": 13984,
+      "git_blob": "84ed5166ec262a3e36eb0c10ed60935b7bbc3eec",
       "storage_scope": "public_repository"
     },
     {
@@ -6552,9 +6453,9 @@
       "status": "current_source_or_synthetic_evidence",
       "purpose": "Integrated source and bounded verification",
       "source": "WP-IPC-STABILITY-INTEGRATION-02; original evidence retains its own SourceCommit",
-      "sha256": "05a06dad2b8c999e98e678ebd7ef4ee6188c8f71273378cf89515e994cbec9c1",
-      "size_bytes": 14702,
-      "git_blob": "334808f43afc4a614fcbfdc0c05e3b6318d9e4bb",
+      "sha256": "086db76ce2df968e62000c68e2c4281ec9f6e58ffb094095a1821f08e4f9b730",
+      "size_bytes": 14238,
+      "git_blob": "0739278a2f642e32d4b45f1939fa1db8778a76be",
       "storage_scope": "public_repository"
     },
     {
@@ -6574,9 +6475,9 @@
       "status": "current_source_or_synthetic_evidence",
       "purpose": "Integrated source and bounded verification",
       "source": "WP-IPC-STABILITY-INTEGRATION-02; original evidence retains its own SourceCommit",
-      "sha256": "8f4164842c7558c9beb8338bbae302bdbc451db4be2da0a0fc56fb1f28c36e22",
-      "size_bytes": 1898,
-      "git_blob": "1bcb6fd743598b84d1d5ae859b387f37a39a4fbe",
+      "sha256": "1e90d4c5d262f1c492127cb3a3af616b8957b2497246c18b2b2b266261b0e4f3",
+      "size_bytes": 435,
+      "git_blob": "970a63933afbf39998c8d99baede90db88ec25c6",
       "storage_scope": "public_repository"
     },
     {
@@ -6585,9 +6486,9 @@
       "status": "current_source_or_synthetic_evidence",
       "purpose": "Integrated source and bounded verification",
       "source": "WP-IPC-STABILITY-INTEGRATION-02; original evidence retains its own SourceCommit",
-      "sha256": "51d919e23d785e082c7699842dbf49b1682f033de62d4d259e432282dc04d217",
-      "size_bytes": 20318,
-      "git_blob": "af917c916ef8026bac81d641908dc4d9cc606c92",
+      "sha256": "a3824da97661c403304449d1b05dfec21e38536bcb661021878d604d194da025",
+      "size_bytes": 19466,
+      "git_blob": "3d465a4ab75c5305fe03e1ad2aa42895d103ac73",
       "storage_scope": "public_repository"
     },
     {
@@ -6596,9 +6497,9 @@
       "status": "current_source_or_synthetic_evidence",
       "purpose": "Single-camera operation, management recovery and bounded UI validation",
       "source": "WP-IPC-STATION-SINGLE-CAMERA-RECOVERY-01; phased synthetic/Windows evidence, not device acceptance",
-      "sha256": "86760693e1b553fafe317b231e706583dc8cfd0705c1e3d07c0155e35d4a3e90",
-      "size_bytes": 4403,
-      "git_blob": "0235e6af3a9cae18383ff5ca139ee19314f293b3",
+      "sha256": "31bfc4c7a7363b3fbe3a53831b7575123528fd4488b7a33c7502420e474bb5d9",
+      "size_bytes": 4411,
+      "git_blob": "dd106128f1839cfc37db167a5317040f41ee15a7",
       "storage_scope": "public_repository"
     },
     {
@@ -6640,20 +6541,9 @@
       "status": "current_source_or_synthetic_evidence",
       "purpose": "Ordinary runtime identity and scoped installation lifecycle verification",
       "source": "WP-IPC-INSTALL-UPDATE-UNINSTALL-IDENTITY-01; original evidence retains its own SourceCommit",
-      "sha256": "a09bc8ae868ec70dab8b0b0b4d0782ad826a5848f0cf149980d1925c130ae13b",
-      "size_bytes": 26012,
-      "git_blob": "f4703aa3f9415f28bc0e7a52dc62186e866cceb3",
-      "storage_scope": "public_repository"
-    },
-    {
-      "path": "docs/runtime/mvs-software-reader-01.md",
-      "version": "mvs-software-reader-01",
-      "status": "current_source_or_synthetic_evidence",
-      "purpose": "MVS software recognition and bounded local RCS validation",
-      "source": "MVS-SOFTWARE-READER-01; production and historical evidence retain their own scope",
-      "sha256": "92b82d75060a9f2f38a6fe78499d45a3f0d18a42ffc1fddc7d8ea49307cfee7c",
-      "size_bytes": 3456,
-      "git_blob": "691148b1ff23b4165721a6c495bfcb458ee55975",
+      "sha256": "f5410ee7b2abf1cd58f047770fb757be6c159afebf332c808a505f829a7e0b9d",
+      "size_bytes": 27216,
+      "git_blob": "d2cf67966751bc93b66f3797f052c1fc7aace3c6",
       "storage_scope": "public_repository"
     },
     {
@@ -6679,69 +6569,14 @@
       "storage_scope": "public_repository"
     },
     {
-      "path": "src/Ipc.Drivers.Hikrobot.Mvs/IMonoBarcodeDecoder.cs",
-      "version": "mvs-software-reader-01",
-      "status": "current_source_or_synthetic_evidence",
-      "purpose": "MVS software recognition and bounded local RCS validation",
-      "source": "MVS-SOFTWARE-READER-01; production and historical evidence retain their own scope",
-      "sha256": "994a3b820b696f000ff186a451d9bf9e4b70d8e95f48923243d84692cb924442",
-      "size_bytes": 513,
-      "git_blob": "fc2416f3a28bf577e7ae725f1d51fb5c571acea6",
-      "storage_scope": "public_repository"
-    },
-    {
-      "path": "src/Ipc.Drivers.Hikrobot.Mvs/SoftwareDecoder.cs",
-      "version": "mvs-software-reader-01",
-      "status": "current_source_or_synthetic_evidence",
-      "purpose": "MVS software recognition and bounded local RCS validation",
-      "source": "MVS-SOFTWARE-READER-01; production and historical evidence retain their own scope",
-      "sha256": "70dfe1b02638bb85e0b5046345c5869f23905894bc33f4fb7833322119a5ee99",
-      "size_bytes": 11800,
-      "git_blob": "c3bfd1fa45353da2fa28e5e41bca695caa684cfb",
-      "storage_scope": "public_repository"
-    },
-    {
       "path": "src/Ipc.Drivers.Hikrobot.Mvs/reader-parameters.json",
       "version": "mvs-software-reader-01",
       "status": "current_source_or_synthetic_evidence",
       "purpose": "MVS software recognition and bounded local RCS validation",
       "source": "MVS-SOFTWARE-READER-01; production and historical evidence retain their own scope",
-      "sha256": "cd5f082b3e195f3f64130161a520536d8d35f09cd2d228a4efa3bfd303b88899",
-      "size_bytes": 5767,
-      "git_blob": "a911d735c9f23c499aa3c0f3d3053209f0189451",
-      "storage_scope": "public_repository"
-    },
-    {
-      "path": "src/Ipc.Drivers.Hikrobot.Mvs/zxing-runtime.json",
-      "version": "mvs-software-reader-01",
-      "status": "current_source_or_synthetic_evidence",
-      "purpose": "MVS software recognition and bounded local RCS validation",
-      "source": "MVS-SOFTWARE-READER-01; production and historical evidence retain their own scope",
-      "sha256": "b0956542e3180467a5a54fff06432f2671fd7e16c19776f773e3f833d7706e50",
-      "size_bytes": 217,
-      "git_blob": "f58cdd3d641f6b784dd45a8a1252e0eaa5c7a2d2",
-      "storage_scope": "public_repository"
-    },
-    {
-      "path": "tests/Ipc.Application.Verification/MvsSoftwareFlow.cs",
-      "version": "mvs-software-reader-01",
-      "status": "current_source_or_synthetic_evidence",
-      "purpose": "MVS software recognition and bounded local RCS validation",
-      "source": "MVS-SOFTWARE-READER-01; production and historical evidence retain their own scope",
-      "sha256": "e87d300455875434c8328ef7ece1518b0143d841d48cc9e3f56d600f44b822cd",
-      "size_bytes": 24569,
-      "git_blob": "e1601e6efdcba1878e7271efa3c6d50598588561",
-      "storage_scope": "public_repository"
-    },
-    {
-      "path": "tests/Ipc.Drivers.Hikrobot.Probe/MvsVerification.SoftwareBoundaries.cs",
-      "version": "integration-20261028",
-      "status": "current_source_or_synthetic_evidence",
-      "purpose": "Integrated source and bounded verification",
-      "source": "WP-IPC-INTEGRATION-20261028; original evidence retains its own SourceCommit",
-      "sha256": "fe8ee29e4b904e4b750f3ac07341a9d13fcfeedc9d507d9488915a163ddc3892",
-      "size_bytes": 7768,
-      "git_blob": "709dd77865148fda1ac0fe84393a730b7f78c71e",
+      "sha256": "4665ce7939f4d99808ea14513380d58e2133a7afc37bdd96e2edd208ef27caaa",
+      "size_bytes": 3929,
+      "git_blob": "939dd239c7b49d24526fe3522afcfea4dabbcac1",
       "storage_scope": "public_repository"
     },
     {
@@ -6783,9 +6618,9 @@
       "status": "current_source_or_synthetic_evidence",
       "purpose": "Integrated source and bounded verification",
       "source": "WP-IPC-INTEGRATION-20261028; original evidence retains its own SourceCommit",
-      "sha256": "a2f416763dd384bf2d079c4e2b66a11dc0d6fe96e566f4fd12e5e58d8ba115d5",
-      "size_bytes": 5611,
-      "git_blob": "025cde246d57e1f7f19d549fdb7970291f6fc903",
+      "sha256": "170c192ee04c861ab8eff19a29ecb96b686f7a29748618600497bfcc59a0ec53",
+      "size_bytes": 5620,
+      "git_blob": "7b8828c08d3f49e9751701f82ec9cf5a3070d1dd",
       "storage_scope": "public_repository"
     },
     {
@@ -6838,9 +6673,9 @@
       "status": "current_source_or_synthetic_evidence",
       "purpose": "Integrated source and bounded verification",
       "source": "WP-IPC-SM-BUILT-IN-ONLY-01; original evidence retains its own SourceCommit",
-      "sha256": "1a58855eb109366655a0d57bb8819cb24fd28c8be078e07a746254e84527d095",
-      "size_bytes": 12473,
-      "git_blob": "3d6a0fef79eb9c81681b9264dd4ef49073004767",
+      "sha256": "6e6f03a4adbe3c8a79fd934008a94ce7b4aafe96bd71dc73b4621ae7383fcd7d",
+      "size_bytes": 12636,
+      "git_blob": "f30b6133437f8aa4c3208421d667911c5caea59c",
       "storage_scope": "public_repository"
     },
     {
@@ -6877,17 +6712,6 @@
       "storage_scope": "public_repository"
     },
     {
-      "path": "scripts/measure-mvs-latency.py",
-      "version": "mvs-latency-01",
-      "status": "current_source_or_synthetic_evidence",
-      "purpose": "Integrated source and bounded verification",
-      "source": "WP-IPC-MVS-LATENCY-01; original evidence retains its own SourceCommit",
-      "sha256": "8c95c1513ba23177cb02dd5619183ba5cfbbff1e3f7d15e10711f4e89923bf2c",
-      "size_bytes": 3735,
-      "git_blob": "911f8ac9b125cd555645dbf1029de22104e73461",
-      "storage_scope": "public_repository"
-    },
-    {
       "path": "src/Ipc.Drivers.Hikrobot.Mvs/MvsTimings.cs",
       "version": "mvs-latency-01",
       "status": "current_source_or_synthetic_evidence",
@@ -6899,25 +6723,14 @@
       "storage_scope": "public_repository"
     },
     {
-      "path": "tests/Ipc.Application.Verification/MvsLatency.cs",
-      "version": "mvs-latency-01",
-      "status": "current_source_or_synthetic_evidence",
-      "purpose": "Integrated source and bounded verification",
-      "source": "WP-IPC-MVS-LATENCY-01; original evidence retains its own SourceCommit",
-      "sha256": "751259b671a560f8c0721960ee4418508a2e450693269707aea1a87193cdade3",
-      "size_bytes": 11607,
-      "git_blob": "f4c2051e6ec969428d092178cb4f6e9b94a56edf",
-      "storage_scope": "public_repository"
-    },
-    {
       "path": "tests/Ipc.Drivers.Hikrobot.Probe/MvsVerification.Timings.cs",
       "version": "mvs-latency-01",
       "status": "current_source_or_synthetic_evidence",
       "purpose": "Integrated source and bounded verification",
       "source": "WP-IPC-MVS-LATENCY-01; original evidence retains its own SourceCommit",
-      "sha256": "4ac0acad900dc12194910f953e5f259616ebc50804951dce5234ca4e9654a63a",
-      "size_bytes": 11351,
-      "git_blob": "5347b5c85412496db2e076522e686f11eef493c0",
+      "sha256": "0b9f74a66f5c9699c19c89ad7d17fec696a57cf6808b77f91a8e43f14accb8eb",
+      "size_bytes": 11130,
+      "git_blob": "f0da6fe1380cbf74d7ab35554b418557051160ff",
       "storage_scope": "public_repository"
     },
     {
@@ -6970,9 +6783,9 @@
       "status": "current_source_or_synthetic_evidence",
       "purpose": "Integrated source and bounded verification",
       "source": "WP-IPC-SM-ORIGINAL-FRAME-01; original evidence retains its own SourceCommit",
-      "sha256": "0a0120596cf5f01916b15f90b52ce3ed2e85c03420e5e8a21dfd44f24ce1e0df",
-      "size_bytes": 21051,
-      "git_blob": "358cf3b1cfa17fcd7abe8d2530e0fb506344c528",
+      "sha256": "2a295a97b50e219e13f1e03974def98784b9793342c5599e32a4e332b0c325d3",
+      "size_bytes": 20553,
+      "git_blob": "5cd556e771b06e2ce28163d58207b7eae640a640",
       "storage_scope": "public_repository"
     },
     {
@@ -7080,9 +6893,9 @@
       "status": "current_source_or_synthetic_evidence",
       "purpose": "Integrated source and bounded verification",
       "source": "WP-IPC-SM-DEBUG-ROUND-04; original evidence retains its own SourceCommit",
-      "sha256": "85185a0e65b05871a4471b41e32fcec287e3f68acbacc33da354619a2796331b",
-      "size_bytes": 29674,
-      "git_blob": "cae6611930a60e357df2ba63b33b9303934ed11d",
+      "sha256": "e3fb3a50d177c20627cb78976aabeacfc3f60204aa73c0c27a75778f88b065eb",
+      "size_bytes": 29858,
+      "git_blob": "fffb20086525cb298dda3bc5c9dd7b8911ab3e50",
       "storage_scope": "public_repository"
     },
     {
@@ -7124,9 +6937,9 @@
       "status": "current_source_or_synthetic_evidence",
       "purpose": "Integrated source and bounded verification",
       "source": "WP-IPC-SM-DEBUG-ROUND-04; original evidence retains its own SourceCommit",
-      "sha256": "bc13b85063a8ee62972b2a244adc14a90d10b70e325d40df53d5510c50e05032",
-      "size_bytes": 37030,
-      "git_blob": "e18f56ca09d88465b6981001a011bee0e6e7b29e",
+      "sha256": "32495f4f73b9da06607585215efc0995f14fceaf2ec041a6d8953ba716a36217",
+      "size_bytes": 36931,
+      "git_blob": "58d76795742e4188eb0c966fe31d3b7dd917e161",
       "storage_scope": "public_repository"
     },
     {
@@ -7146,9 +6959,9 @@
       "status": "current_source_or_synthetic_evidence",
       "purpose": "Integrated source and bounded verification",
       "source": "WP-IPC-SM-DEBUG-ROUND-04; original evidence retains its own SourceCommit",
-      "sha256": "667a3b3e2e3faf27c08527d6006b4adde5fc2457f59d8c12568e96f106c173f7",
-      "size_bytes": 7436,
-      "git_blob": "c69ed9c35411605355fb0a15ef6f71f9acc38cf6",
+      "sha256": "d35e5468e1b14608e89237ecc1e5cc8e0fd1e8156a17b6e7f46f94d499259e4a",
+      "size_bytes": 5154,
+      "git_blob": "ac0d472f656274cf9b1ead28ce1a5f6a220bff3e",
       "storage_scope": "public_repository"
     },
     {
@@ -7201,9 +7014,9 @@
       "status": "current_source_or_synthetic_evidence",
       "purpose": "Integrated source and bounded verification",
       "source": "WP-IPC-SM-DEBUG-ROUND-04; original evidence retains its own SourceCommit",
-      "sha256": "4b9c42a80a70424ae07f7fa7d67b1911379d534302ad507a32cb503de91b3b36",
-      "size_bytes": 14367,
-      "git_blob": "6ac99d21367601c0081ce2081165a9e39c35a6ec",
+      "sha256": "5abed07f33f0cc839542fa96cdd6f2aaa31e9e330445e0dc89e14d0290adac8d",
+      "size_bytes": 14130,
+      "git_blob": "d3394760eb968188ca1a5bd294fd80fcf73a4589",
       "storage_scope": "public_repository"
     },
     {
@@ -7212,9 +7025,9 @@
       "status": "current_source_or_synthetic_evidence",
       "purpose": "Integrated source and bounded verification",
       "source": "WP-IPC-SM-DEBUG-CLOSURE-07; original evidence retains its own SourceCommit",
-      "sha256": "7dd9a4888e01b78974a30ff55b369925eb41de270dd8445bd3f50cf6b0e85ccf",
-      "size_bytes": 18929,
-      "git_blob": "d74773bbc9a3e3a1a055dbd26fa05bc51116909f",
+      "sha256": "fedab8a5aec4baed72fca4c0330c6752771b80719a9dd04979478f64b92359a1",
+      "size_bytes": 18897,
+      "git_blob": "24f290b6a0903c6490b72cf594f5cdfb5e451b28",
       "storage_scope": "public_repository"
     },
     {
@@ -7223,9 +7036,9 @@
       "status": "current_source_or_synthetic_evidence",
       "purpose": "Integrated source and bounded verification",
       "source": "WP-IPC-SM-DEBUG-CLOSURE-07; original evidence retains its own SourceCommit",
-      "sha256": "bead6ed57572a06fe10efada618bd3d9c7c4165b55eed1bb46724212833d2fb5",
-      "size_bytes": 43933,
-      "git_blob": "f21b3d53d9c461e81eac7653d9d60c33d1de9746",
+      "sha256": "a154088d1ed3d9e9cd5bdd308634c694104fb310e6f9478c0533dc7bd31c9f58",
+      "size_bytes": 42562,
+      "git_blob": "b1238a0e4c5d7e6fe25399bc206e3601375e3eb3",
       "storage_scope": "public_repository"
     },
     {
@@ -7234,9 +7047,9 @@
       "status": "current_source_or_synthetic_evidence",
       "purpose": "Integrated source and bounded verification",
       "source": "WP-IPC-D-DRIVE-INSTALL-01; original evidence retains its own SourceCommit",
-      "sha256": "a6cd35c1e8016827c4b64cea2aa95188cdc2fd30f5adfc62b879d67ce6510fe0",
-      "size_bytes": 946,
-      "git_blob": "4d23e5d9341c43be67e095098916b5111fbb3550",
+      "sha256": "678bed9ada32fd6bb81d5cf250c34d5e272cfd3c944d6ab40d599e334ede4cc6",
+      "size_bytes": 1078,
+      "git_blob": "e9ff37464a5e5017c7e8900594be025821f8dd29",
       "storage_scope": "public_repository"
     },
     {
@@ -7344,9 +7157,9 @@
       "status": "current_source_or_synthetic_evidence",
       "purpose": "Integrated source and bounded verification",
       "source": "WP-IPC-SM-SHUTDOWN-RESOURCES-13; original evidence retains its own SourceCommit",
-      "sha256": "6809b01e058885e586c0624c71ca9eb47aa96c970d754b261fc635a5dc6be6d8",
-      "size_bytes": 5522,
-      "git_blob": "5d2966d1c54d9519c5502d3f132693ba91196320",
+      "sha256": "2d277f2d32d227d3c31b3e4021f1922d67f615f5c1925455d1ca9ee25032cc27",
+      "size_bytes": 5046,
+      "git_blob": "d3de2da770ccdbd157d4386ee5c11253f484e4a5",
       "storage_scope": "public_repository"
     },
     {
@@ -7388,9 +7201,9 @@
       "status": "current_source_or_synthetic_evidence",
       "purpose": "Integrated source and bounded verification",
       "source": "WP-IPC-SM-SHUTDOWN-RESOURCES-13; original evidence retains its own SourceCommit",
-      "sha256": "4ae4918a6f62209b30ed5497b7c21d080aa6c1eb7a79be2fbf965337562b7a90",
-      "size_bytes": 3584,
-      "git_blob": "9a485db0737b0f7a9a1cc00404a5c9519bf04787",
+      "sha256": "9f0228ae1d2401f9babeabb173c422c0a1112266dab4a14d78385dfdbf12ac3b",
+      "size_bytes": 3568,
+      "git_blob": "1aeed50b2cd2ae98cd819b4fb18d74f3c32ad0e8",
       "storage_scope": "public_repository"
     },
     {
@@ -7421,9 +7234,9 @@
       "status": "current_source_or_synthetic_evidence",
       "purpose": "Integrated source and bounded verification",
       "source": "WP-IPC-SM-SERVER-PREVIEW-14; original evidence retains its own SourceCommit",
-      "sha256": "a4e46bc3d1d1f18f607ade7c61f75945dbd898ae8ca45d141118a246856e720f",
-      "size_bytes": 4001,
-      "git_blob": "e8d0baa7b18912e3c43e34230d109f495f5566b3",
+      "sha256": "0ca61fa50a4cc2482162715f5ae51c0fc3a7fbce27a70a89908b83662f600aa5",
+      "size_bytes": 3954,
+      "git_blob": "ef7b3c6c436ba9459e3b0da906d5dcecd5ac62b5",
       "storage_scope": "public_repository"
     },
     {
@@ -7476,9 +7289,9 @@
       "status": "current_source_or_synthetic_evidence",
       "purpose": "Integrated source and bounded verification",
       "source": "WP-IPC-SM-PERCEPTION-LATENCY-15; original evidence retains its own SourceCommit",
-      "sha256": "76af8f561720ec01a1ef8e2df3e7b88e96734d352efca88bae2c7de328dbfc36",
-      "size_bytes": 16004,
-      "git_blob": "556b22fabce1c68c2f6ba1e9df9633c61ececb99",
+      "sha256": "e5a4a06e174b69852efed09e5848c86fdb6cfe5a4732ef22b0acd60d254addcf",
+      "size_bytes": 9842,
+      "git_blob": "650a17c1e28d1818e308510bdca1cf579fcdc9c8",
       "storage_scope": "public_repository"
     },
     {
@@ -7487,9 +7300,9 @@
       "status": "current_source_or_synthetic_evidence",
       "purpose": "Integrated source and bounded verification",
       "source": "WP-IPC-SM-PERCEPTION-LATENCY-15; original evidence retains its own SourceCommit",
-      "sha256": "64bbdffbe4ba5da39e0115c095c7d80d843edcd9549df1d9848cf66ba3f6c577",
-      "size_bytes": 5325,
-      "git_blob": "8aac56f00364189ac00be623dec2bd26e1292b15",
+      "sha256": "b02e3c8efe2a5123de452bbd078e31c9e9a1d6fb20c54e9f613600092004b522",
+      "size_bytes": 3998,
+      "git_blob": "58fc9b7e3b7c83aa1cc1581a9cd9f2f001f92b09",
       "storage_scope": "public_repository"
     },
     {
@@ -7564,9 +7377,9 @@
       "status": "current_source_or_synthetic_evidence",
       "purpose": "Integrated source and bounded verification",
       "source": "WP-IPC-SM-CAMERA-CHAIN-RELIABILITY-20; original evidence retains its own SourceCommit",
-      "sha256": "b05a068d8c88017db9d5d393746085846f9ddf63e1c4d1c4feef086e1e3be48a",
-      "size_bytes": 3039,
-      "git_blob": "402c0e3c86895ec0a8a4e6745ad42f82dd0bb57e",
+      "sha256": "f22dfa93bf5dc4ee036a73758e38f337a10564c7d0263f98ddf5cd8f431d84e3",
+      "size_bytes": 2601,
+      "git_blob": "b4441d0b47e99378a04539efcc468b297504583e",
       "storage_scope": "public_repository"
     },
     {
@@ -7586,9 +7399,9 @@
       "status": "current_source_or_synthetic_evidence",
       "purpose": "Integrated source and bounded verification",
       "source": "WP-IPC-SM-CAMERA-CHAIN-RELIABILITY-20; original evidence retains its own SourceCommit",
-      "sha256": "b38ecbdc1a81d02c22f12566acc82e2fc524d9d9df9a7e12aa6894be5d21264f",
-      "size_bytes": 1904,
-      "git_blob": "58fd1425b56da7f75404106d27a98c1b8933dd45",
+      "sha256": "61d9e36878f0fefc14ef844194cd178cf1ed5953d2ae933af7f652e7fc21cf31",
+      "size_bytes": 643,
+      "git_blob": "2106d4faba02a11d62a92ee5f553c89b81efd0e8",
       "storage_scope": "public_repository"
     },
     {
@@ -7597,9 +7410,9 @@
       "status": "current_source_or_synthetic_evidence",
       "purpose": "Integrated source and bounded verification",
       "source": "WP-IPC-SM-CAMERA-CHAIN-RELIABILITY-20; original evidence retains its own SourceCommit",
-      "sha256": "607ce6c4aef1fda4bdd3a34f67ba4d9a7fc1496d7875a25870dc81c0f295b448",
-      "size_bytes": 6736,
-      "git_blob": "7412f621a2c21d1c78c5c7ef92f109dceb4f0d0c",
+      "sha256": "6e626b6d3c02e866dfbe165c0baf7cc09987f491cae0d11ed2cddbd795729a6b",
+      "size_bytes": 3032,
+      "git_blob": "82e4236072b017fa2cc506f7f832cba9c4557719",
       "storage_scope": "public_repository"
     },
     {
@@ -7608,9 +7421,9 @@
       "status": "current_source_or_synthetic_evidence",
       "purpose": "Integrated source and bounded verification",
       "source": "WP-IPC-SM-CAMERA-CHAIN-RELIABILITY-20; original evidence retains its own SourceCommit",
-      "sha256": "93bb0081ccccfd24096c5a8c425f9b3cb5cfe9ed06b012606be4d05bd9a67561",
-      "size_bytes": 2005,
-      "git_blob": "41823d92bc31d695a83fdd073caa3b191cd8d0cd",
+      "sha256": "4254a72aa6b222d2545917e92107ce3f8b919ce98aadbf52fda33e80402ad5d8",
+      "size_bytes": 2013,
+      "git_blob": "d4385d7657063f56c4ec09c64986300dfaf122a6",
       "storage_scope": "public_repository"
     },
     {
@@ -7817,9 +7630,9 @@
       "status": "current_source_or_synthetic_evidence",
       "purpose": "Integrated source and bounded verification",
       "source": "WP-IPC-SM-UI-SPEC-CLOSURE-24; original evidence retains its own SourceCommit",
-      "sha256": "1317fa48d9ba0a0739489102078f5cee83ce8cf78b9cdd772a1ff4bce87316bb",
-      "size_bytes": 2445,
-      "git_blob": "ad8923f69f03de10cfc5f2161250e088b7ba2529",
+      "sha256": "df5b5d7ff6e3f03f46947993176d149643335f40bf8371951d8ca2f15c13dc9e",
+      "size_bytes": 3786,
+      "git_blob": "cb0572b9a07360997da6ad9684ed0315ed2591d1",
       "storage_scope": "public_repository"
     },
     {
@@ -7831,17 +7644,6 @@
       "sha256": "c177fb7066792c9c568e94843a9bfef6e6489bf8d27e55bbf08015176cf77df6",
       "size_bytes": 454,
       "git_blob": "0a50710ed4f36764080f760f2ceda15e1d6acd30",
-      "storage_scope": "public_repository"
-    },
-    {
-      "path": "src/Ipc.Application.ParcelFlow.Desktop/HistoryTasks.cs",
-      "version": "sm-ui-spec-closure-24",
-      "status": "current_source_or_synthetic_evidence",
-      "purpose": "Integrated source and bounded verification",
-      "source": "WP-IPC-SM-UI-SPEC-CLOSURE-24; original evidence retains its own SourceCommit",
-      "sha256": "ae6e0f7e2b064315561ab6f4537eb832eb6201a92665e4e6928d2b6d9bd7d0db",
-      "size_bytes": 4539,
-      "git_blob": "ad32a7c43d58646bbf60efbee431c86113eb1cdf",
       "storage_scope": "public_repository"
     },
     {
@@ -7861,9 +7663,9 @@
       "status": "current_source_or_synthetic_evidence",
       "purpose": "Integrated source and bounded verification",
       "source": "WP-IPC-SM-UI-SPEC-CLOSURE-24; original evidence retains its own SourceCommit",
-      "sha256": "339a47e36c11095f846baccdb906c49dcdb3c5110aa5cb87f4f72818b853940d",
-      "size_bytes": 6529,
-      "git_blob": "9d0ac52ab9e248e8f1ca03e2696eadda32f6909f",
+      "sha256": "c1066d46ba1bc56934935f96f434d9e650f83ea6e1944e981ae8e48b3317c4c9",
+      "size_bytes": 6726,
+      "git_blob": "53f339cc53081151333959e630094e8505d974ae",
       "storage_scope": "public_repository"
     },
     {
@@ -8048,9 +7850,9 @@
       "status": "current_source_or_synthetic_evidence",
       "purpose": "Integrated source and bounded verification",
       "source": "WP-IPC-SM-UNREAD-PACKAGE-27; original evidence retains its own SourceCommit",
-      "sha256": "7c000b1de427cfc96a61ecdf995fdffb3d442d5e9901ee90a42f002ce5651b03",
-      "size_bytes": 825,
-      "git_blob": "6b0147b9686ad237102dea6d8dc2a667e3688393",
+      "sha256": "ebe2f6320c466d8a1cc94c9c7bb318bf2838f3025d5eb506ba14e8041b5fc625",
+      "size_bytes": 793,
+      "git_blob": "8a0a389e4f18c5acd99702916c109e6f8f74c6e8",
       "storage_scope": "public_repository"
     },
     {
@@ -8087,36 +7889,14 @@
       "storage_scope": "public_repository"
     },
     {
-      "path": "src/Ipc.Drivers.Hikrobot.Mvs/SoftwareDecoder.Fusion.cs",
-      "version": "sm-reader-robustness-28",
-      "status": "current_source_or_synthetic_evidence",
-      "purpose": "Integrated source and bounded verification",
-      "source": "WP-IPC-SM-READER-ROBUSTNESS-28; original evidence retains its own SourceCommit",
-      "sha256": "17e28536f6eadd2640f44c6f178944db2b3cfd71c5d56fbd28fa012a5e40735a",
-      "size_bytes": 16786,
-      "git_blob": "72ac337af18d9da45f6b407c6b85577adc2a499f",
-      "storage_scope": "public_repository"
-    },
-    {
-      "path": "src/Ipc.Drivers.Hikrobot.Mvs/SoftwareDecoder.Regions.cs",
-      "version": "sm-reader-robustness-28",
-      "status": "current_source_or_synthetic_evidence",
-      "purpose": "Integrated source and bounded verification",
-      "source": "WP-IPC-SM-READER-ROBUSTNESS-28; original evidence retains its own SourceCommit",
-      "sha256": "4537a24a7bec4707bd06b5a99594d6226c9fdea5b0d7704dce5bff877a9afd66",
-      "size_bytes": 19651,
-      "git_blob": "b6c2b7e65e789627a09d0925405abddf525d9f85",
-      "storage_scope": "public_repository"
-    },
-    {
       "path": "docs/runtime/sm-operator-corrections-29.md",
       "version": "sm-operator-corrections-29",
       "status": "current_source_or_synthetic_evidence",
       "purpose": "Integrated source and bounded verification",
       "source": "WP-IPC-SM-OPERATOR-CORRECTIONS-29; original evidence retains its own SourceCommit",
-      "sha256": "76c9b411e6d92c2dfe9bc85c7f05694a1755db026922549badfb49a21615b5ad",
-      "size_bytes": 5577,
-      "git_blob": "3cdbbee804e7e992a8cd036d08edf3f7e3e87f8c",
+      "sha256": "1a6d8210913c78af88775239775cd8637b81e7fec44acaf3bdc3364e838e9fbf",
+      "size_bytes": 5588,
+      "git_blob": "020cf67306239e359fe855be2cc1d4011d4f2d89",
       "storage_scope": "public_repository"
     },
     {
@@ -8125,9 +7905,9 @@
       "status": "current_source_or_synthetic_evidence",
       "purpose": "Integrated source and bounded verification",
       "source": "WP-IPC-SM-OPERATOR-CORRECTIONS-29; original evidence retains its own SourceCommit",
-      "sha256": "6c7908bb3b741f56ef78bfaf9bfa45aa0eb374c89ed17f52665cdf2552db47f5",
-      "size_bytes": 4902,
-      "git_blob": "81a79e58b306c64227e87bc1bba1491435209cf7",
+      "sha256": "e0ff692dc271be93148eb0237136983c41c31dea2d556cfc25111cb485e7619e",
+      "size_bytes": 4756,
+      "git_blob": "96f5524a3c426de1b3c0e9bc8e6ef0eee49add4a",
       "storage_scope": "public_repository"
     },
     {
@@ -8180,9 +7960,9 @@
       "status": "current_source_or_synthetic_evidence",
       "purpose": "Integrated source and bounded verification",
       "source": "WP-IPC-SM-SECONDARY-ENTRIES-32; original evidence retains its own SourceCommit",
-      "sha256": "54da33c450a818e53819b974274524b3e5965342874c9594e164d8826eaa026a",
-      "size_bytes": 3279,
-      "git_blob": "659666816179ebfd9ec464195dc0ef03ee7f2e82",
+      "sha256": "40649a554dc437feef94e604d338da71d23808c965b060296ba8094e2395f4cc",
+      "size_bytes": 4471,
+      "git_blob": "0353fb5102f84d5b19cc848a9d1167e6a5d731f9",
       "storage_scope": "public_repository"
     },
     {
@@ -8202,9 +7982,9 @@
       "status": "current_source_or_synthetic_evidence",
       "purpose": "Integrated source and bounded verification",
       "source": "WP-IPC-SM-SECONDARY-ENTRIES-32; original evidence retains its own SourceCommit",
-      "sha256": "435de5c3aba6bc5195a60830bb144e78c6eee6ef953b50377ab036a9d63b0933",
-      "size_bytes": 40254,
-      "git_blob": "79266f11d981d2c09017417545477c1f21d09849",
+      "sha256": "ece468d5d88a53f2e0955fc50975b4852d2d54634ae966e68ba5075c090b46f7",
+      "size_bytes": 40200,
+      "git_blob": "81faab6d14705b1ea2953147e23c0705caab4522",
       "storage_scope": "public_repository"
     },
     {
@@ -8213,9 +7993,9 @@
       "status": "current_source_or_synthetic_evidence",
       "purpose": "Integrated source and bounded verification",
       "source": "WP-IPC-SM-SECONDARY-ENTRIES-32; original evidence retains its own SourceCommit",
-      "sha256": "6c05d2d656f339915bba1201397ee5d4e15bee8c6f39a2989e067bdc240f2350",
-      "size_bytes": 2047,
-      "git_blob": "a7fc09fa00b32a6cc92affd8c3bc8430e0c345ea",
+      "sha256": "2198ab99d914d9944d9f3c36a9ce845c94cdb2114ab066a6b4279316875869a7",
+      "size_bytes": 2289,
+      "git_blob": "9f4209d00479555e507e8011ec9b255ee9c757d6",
       "storage_scope": "public_repository"
     },
     {
@@ -8235,9 +8015,9 @@
       "status": "current_source_or_synthetic_evidence",
       "purpose": "Integrated source and bounded verification",
       "source": "WP-IPC-SM-SECONDARY-ENTRIES-32; original evidence retains its own SourceCommit",
-      "sha256": "2bb0262cc0a36b8c8e430f3f7138fca2e77f8d1e1512811a30b1642968119103",
-      "size_bytes": 18886,
-      "git_blob": "30feace924492570139de3699ba53a1736c22f34",
+      "sha256": "694e79875d75538a9d910773cac39bed12a2ce3bd0bb56f4c3df81cd3230a641",
+      "size_bytes": 19354,
+      "git_blob": "591b7501ea1105b06e34fd9274bce3d258d2cd22",
       "storage_scope": "public_repository"
     },
     {
@@ -8246,9 +8026,9 @@
       "status": "current_source_or_synthetic_evidence",
       "purpose": "Integrated source and bounded verification",
       "source": "WP-IPC-SM-SECONDARY-ENTRIES-32; original evidence retains its own SourceCommit",
-      "sha256": "1e2862712a452263226fb2b0ac5a28a6139b782b10bbb1bfe582437f85c5423b",
-      "size_bytes": 2656,
-      "git_blob": "740d84211ad938c755c513bdc09eeb6300e761f8",
+      "sha256": "7ef3dcc49f8b713cf6d35892a536ff85a1fc25d7ace81d33651cafc05df48310",
+      "size_bytes": 3017,
+      "git_blob": "5ebec20eede7047ab755a29730f8c3e5157c7eba",
       "storage_scope": "public_repository"
     },
     {
@@ -8356,9 +8136,9 @@
       "status": "current_source_or_synthetic_evidence",
       "purpose": "Integrated source and bounded verification",
       "source": "WP-IPC-SM-SECONDARY-ENTRIES-32; original evidence retains its own SourceCommit",
-      "sha256": "741fd65ce6067075740b4d463cf79329497d559690ab1c7b5c9f9087d91c1725",
-      "size_bytes": 7154,
-      "git_blob": "4dd3f8c3817464d1b1511862c887655b98f9fdae",
+      "sha256": "d8bb1b1cdfaff5629152fc805cb48ffe245b56a4c390af18b642b8d0d463a467",
+      "size_bytes": 7495,
+      "git_blob": "b088121e50d1418eefbc4353d29d317341d4a3c3",
       "storage_scope": "public_repository"
     },
     {
@@ -8378,9 +8158,9 @@
       "status": "current_source_or_synthetic_evidence",
       "purpose": "Integrated source and bounded verification",
       "source": "WP-IPC-SM-SECONDARY-ENTRIES-32; original evidence retains its own SourceCommit",
-      "sha256": "7a1b58be50cd0a1a760a0270531c38b69cad4926839fe1d45791a2d4c9381e89",
-      "size_bytes": 3103,
-      "git_blob": "953a5e3b042648c8540e13db245e9fabbaa74a22",
+      "sha256": "3963e88eb143f22a523dd06b15035593603a597e5b7a5ca98a5fe41fd2e991b1",
+      "size_bytes": 3548,
+      "git_blob": "ea6d184f682b4ba3167b7f48e099d8651fb4a4da",
       "storage_scope": "public_repository"
     },
     {
@@ -8422,9 +8202,9 @@
       "status": "current_source_or_synthetic_evidence",
       "purpose": "Integrated source and bounded verification",
       "source": "WP-IPC-SM-SECONDARY-ENTRIES-32; original evidence retains its own SourceCommit",
-      "sha256": "c97b8e97c8c1a6a6c518ca72ef83c7ec5fe59087def1a24536b4985fc243ae5d",
-      "size_bytes": 12231,
-      "git_blob": "e9c96cc8d956368c7bec0a8e73c33951f4100eee",
+      "sha256": "3df9db986490d9f4e95bc971c03af5544e24e8069f5766dab05d31bd206be318",
+      "size_bytes": 12029,
+      "git_blob": "2043340f2f592f0c60968444e1fa96c12bc599d7",
       "storage_scope": "public_repository"
     },
     {
@@ -8532,9 +8312,9 @@
       "status": "current_source_or_synthetic_evidence",
       "purpose": "Integrated source and bounded verification",
       "source": "WP-IPC-SM-SECONDARY-ENTRIES-32; original evidence retains its own SourceCommit",
-      "sha256": "304db39c76664540c4331bb155c9fa631c117ec59c0b08e49b3d1ac0a4f29189",
-      "size_bytes": 11959,
-      "git_blob": "6a1d6c89dd61c120c260fe2fdc5d6bd0f674df79",
+      "sha256": "5af1279d796d94dd1baa9acf70310f9d448ce17714178dc3589347b73f6e0e47",
+      "size_bytes": 11835,
+      "git_blob": "dc803913235f2138f00697c7525a66df73c9bf95",
       "storage_scope": "public_repository"
     },
     {
@@ -8620,9 +8400,9 @@
       "status": "current_source_or_synthetic_evidence",
       "purpose": "Integrated source and bounded verification",
       "source": "WP-IPC-SM-SECONDARY-ENTRIES-32; original evidence retains its own SourceCommit",
-      "sha256": "89d1f0bf9944b2411756e21e7a3c87348b4e54bb139f61f7267798b55112868c",
-      "size_bytes": 3608,
-      "git_blob": "642a9f53e9e77065b05dc14627e418ea86457cf0",
+      "sha256": "5bd89bb92cf6bbf043a8100e5c7486e4480063badf815590e40d4657e4d3de4d",
+      "size_bytes": 3708,
+      "git_blob": "9c9f99975e1bd922ccc8bb811d190bd3f8536788",
       "storage_scope": "public_repository"
     },
     {
@@ -8653,9 +8433,9 @@
       "status": "current_source_or_synthetic_evidence",
       "purpose": "Integrated source and bounded verification",
       "source": "WP-IPC-SM-SECONDARY-ENTRIES-32; original evidence retains its own SourceCommit",
-      "sha256": "b136615511b3a3dc8cfc99fbdae1a566e3e0438ff4cc99f37a5b1aec30726f40",
-      "size_bytes": 4445,
-      "git_blob": "7a5705217ab82f006db6bc0372acc66d34f08948",
+      "sha256": "ab1d3d9f6166ad23a38d5cb4727a66d554ce7f38e27e44427aef9b8ba003ad04",
+      "size_bytes": 5998,
+      "git_blob": "c6678c220811aba06eee4935814f0ba6bad3e744",
       "storage_scope": "public_repository"
     },
     {
@@ -8785,9 +8565,9 @@
       "status": "current_source_or_synthetic_evidence",
       "purpose": "Integrated source and bounded verification",
       "source": "WP-IPC-SM-SECONDARY-ENTRIES-32; original evidence retains its own SourceCommit",
-      "sha256": "54775ec627836ae5c0ded5fbf4d944a945c8feafce13a454d02d472fa2da206f",
-      "size_bytes": 9452,
-      "git_blob": "674faff24c18eb8b766c972264f1f54c67291e18",
+      "sha256": "0420f632b9eb2bee68943aa5be1765e0f436f1d26de984d958b667169d13f08e",
+      "size_bytes": 9407,
+      "git_blob": "480219c145cf6fd711a16cb50df8755e156d5e73",
       "storage_scope": "public_repository"
     },
     {
@@ -8796,9 +8576,9 @@
       "status": "current_source_or_synthetic_evidence",
       "purpose": "Integrated source and bounded verification",
       "source": "WP-IPC-SM-SECONDARY-ENTRIES-32; original evidence retains its own SourceCommit",
-      "sha256": "f16fbacd0dbdd4f6304010e0785e3a24b95bb8ce92a7c6a9cb05a5d7b5ec7d08",
-      "size_bytes": 5924,
-      "git_blob": "5c3ad856cc6297fc6fe7c77d2aa1ce3306cd4d2c",
+      "sha256": "0f3a54e1d64349d29790128fe306d4e617292526f8773909c63712ab4d11820d",
+      "size_bytes": 5968,
+      "git_blob": "a1bc5baa956f7f2d19e2b4d09a7a8e296616383b",
       "storage_scope": "public_repository"
     },
     {
@@ -8807,9 +8587,9 @@
       "status": "current_source_or_synthetic_evidence",
       "purpose": "Integrated source and bounded verification",
       "source": "WP-IPC-SM-SECONDARY-ENTRIES-32; original evidence retains its own SourceCommit",
-      "sha256": "5d5b3f10d580a43f712d75439afa0fbd8233a76d419cc2424246145f75e054d1",
-      "size_bytes": 1660,
-      "git_blob": "dfbfa076ae6ce4f0c4243b0fed1cf658fa995cc1",
+      "sha256": "bc4885a79035c05d8a6c6ac8f8b951e66abce7f86bc0b3b52bbc8e76e9be2e30",
+      "size_bytes": 1636,
+      "git_blob": "e4b40c1986588611cd7bcc1b74cd1e6ca32d1052",
       "storage_scope": "public_repository"
     },
     {
@@ -8939,9 +8719,9 @@
       "status": "current_source_or_synthetic_evidence",
       "purpose": "Integrated source and bounded verification",
       "source": "WP-IPC-SM-SECONDARY-ENTRIES-32; original evidence retains its own SourceCommit",
-      "sha256": "0ebfeac63ae9242ca3a71ac0e752c7e876eeb2fe3de173ff5dad439169579ff0",
-      "size_bytes": 33527,
-      "git_blob": "656717510ddacdf5cf353c59122dc11df1b3f4ec",
+      "sha256": "aa9119032c289ff43c4de3ddd5d107b53e790119212754ea6661941286339660",
+      "size_bytes": 33449,
+      "git_blob": "e75930addcbb589f205798028f39ee8254f3f7a3",
       "storage_scope": "public_repository"
     },
     {
@@ -8961,9 +8741,9 @@
       "status": "current_source_or_synthetic_evidence",
       "purpose": "Integrated source and bounded verification",
       "source": "WP-IPC-SM-SECONDARY-ENTRIES-32; original evidence retains its own SourceCommit",
-      "sha256": "0f61ac6657bd23be83e724fba53344b5805e3ad8679cdfb9484ae6e465ae392f",
-      "size_bytes": 16736,
-      "git_blob": "88386a149bd1d3449ed5b2c99babf6cdb6a81226",
+      "sha256": "c8172f5dedd7427fbb8f273b6ff909c6504b6b54edf8f34b8c6eb9f7555ff1e5",
+      "size_bytes": 13923,
+      "git_blob": "f83e5e045b38f5a52345ca4120c406a06c8ae920",
       "storage_scope": "public_repository"
     },
     {
@@ -8972,9 +8752,9 @@
       "status": "current_source_or_synthetic_evidence",
       "purpose": "Integrated source and bounded verification",
       "source": "WP-IPC-SM-SECONDARY-ENTRIES-32; original evidence retains its own SourceCommit",
-      "sha256": "cb034d012f8081ec38e77594e76ec0fae6dc656335916c84bf0833ee75e31f36",
-      "size_bytes": 12468,
-      "git_blob": "bcbf21b7fc86111c366e58a9a820f1b494549c43",
+      "sha256": "158da652245cc815dc6214859a6bb3eb14016b3b20a64bc5f4e56883cf313b4a",
+      "size_bytes": 12520,
+      "git_blob": "5a57195acb674b2a2f38c131d5569669179e88a5",
       "storage_scope": "public_repository"
     },
     {
@@ -8989,25 +8769,14 @@
       "storage_scope": "public_repository"
     },
     {
-      "path": "tests/Ipc.Application.Verification/TiltedDecode.cs",
-      "version": "sm-secondary-entries-32",
-      "status": "current_source_or_synthetic_evidence",
-      "purpose": "Integrated source and bounded verification",
-      "source": "WP-IPC-SM-SECONDARY-ENTRIES-32; original evidence retains its own SourceCommit",
-      "sha256": "6c9fa37e854c7ac25eef7fd83937275da28856f90830b6c9c0dbf4d74628ab8a",
-      "size_bytes": 11980,
-      "git_blob": "d1aaacd3899839b44f1230d6c7706e2d4b0cdd08",
-      "storage_scope": "public_repository"
-    },
-    {
       "path": "tests/Ipc.Application.Verification/WorkCardCurrent.cs",
       "version": "sm-secondary-entries-32",
       "status": "current_source_or_synthetic_evidence",
       "purpose": "Integrated source and bounded verification",
       "source": "WP-IPC-SM-SECONDARY-ENTRIES-32; original evidence retains its own SourceCommit",
-      "sha256": "281351c5c4a531b9bab314c90a0dac1ad9ca6cea6b7d4f27fda5eeaa4514e77e",
-      "size_bytes": 11324,
-      "git_blob": "9c2b3a82bb66939790b780f8a015f36eed82278f",
+      "sha256": "dd6699d3c1c3552583ffaad0771bfe2d185c84d900aded2af822ad61de3ceeae",
+      "size_bytes": 11339,
+      "git_blob": "7648e0e72f11d377f93d3c990f305276b13bb64f",
       "storage_scope": "public_repository"
     },
     {
@@ -9148,9 +8917,9 @@
       "status": "current_source_or_synthetic_evidence",
       "purpose": "Integrated source and bounded verification",
       "source": "WP-IPC-SM-SECONDARY-ENTRIES-32; original evidence retains its own SourceCommit",
-      "sha256": "e2656d2f3852cc07aa451df75609067179c59e891f3dbc3407744d7135a87278",
-      "size_bytes": 13298,
-      "git_blob": "8eab941f846e2c596a296b5e74adc6a1b70687b2",
+      "sha256": "edf7608a20d820d9bf491ca9b60198d302bec5488e911cca88cff6cc3d699211",
+      "size_bytes": 13392,
+      "git_blob": "595463246e81ed60dcdb86313d1e3497140e7c84",
       "storage_scope": "public_repository"
     },
     {
@@ -9247,9 +9016,9 @@
       "status": "current_source_or_synthetic_evidence",
       "purpose": "Integrated source and bounded verification",
       "source": "WP-IPC-SM-SECONDARY-ENTRIES-32; original evidence retains its own SourceCommit",
-      "sha256": "0b5b4d528ca21e4b055c295566c4dfde960deac084a387353bf2a72499cd14b8",
-      "size_bytes": 13097,
-      "git_blob": "4190a3e489d07c55a29f036e395e65ec5836b906",
+      "sha256": "ed26d07f10a3e5128520b903cf416c795a36a1cecd886acc47c59eaf5464d5e7",
+      "size_bytes": 3616,
+      "git_blob": "5cbb734176379200b7706e55b2fdcbfae0847b2b",
       "storage_scope": "public_repository"
     },
     {
@@ -9258,9 +9027,9 @@
       "status": "current_source_or_synthetic_evidence",
       "purpose": "Integrated source and bounded verification",
       "source": "WP-IPC-SM-SECONDARY-ENTRIES-32; original evidence retains its own SourceCommit",
-      "sha256": "e37e93ae7159efecbe8ee2fcd05ff835c5b3d7fc9875f89a74a215be13fe80b2",
-      "size_bytes": 4966,
-      "git_blob": "835c0d210080bdeba06e60b602ae4b4a7f870a72",
+      "sha256": "ea8c42cc99f1f383acd94f7d72e219b5f3c136d226e47b6dee32e9c63fb0fa04",
+      "size_bytes": 6177,
+      "git_blob": "de3b533df3d43e4513791ef1cf42dba222cf2509",
       "storage_scope": "public_repository"
     },
     {
@@ -9269,9 +9038,9 @@
       "status": "current_source_or_synthetic_evidence",
       "purpose": "Integrated source and bounded verification",
       "source": "WP-IPC-SM-SECONDARY-ENTRIES-32; original evidence retains its own SourceCommit",
-      "sha256": "114ed3f117579cc366116291c45ac0a17dfd1debe2fa105182b6d54e67f02f8d",
-      "size_bytes": 4245,
-      "git_blob": "eafc56979d5ed9584d0336276f05cf28d5c5e6e1",
+      "sha256": "7add4a8a08248db9c60cc5a1055bc1c23e5e4d31b8cfeada789adc33a1a62b55",
+      "size_bytes": 4692,
+      "git_blob": "d89fc41102d30f7f7f25d71e69118149ac466fd4",
       "storage_scope": "public_repository"
     },
     {
@@ -9291,9 +9060,9 @@
       "status": "current_source_or_synthetic_evidence",
       "purpose": "Integrated source and bounded verification",
       "source": "WP-IPC-SM-SECONDARY-ENTRIES-32; original evidence retains its own SourceCommit",
-      "sha256": "4b0b6e6cb0e0ea89f9b9baf599568f295b3a86342f0c7dff57380d33aa5b2e2c",
-      "size_bytes": 7052,
-      "git_blob": "3c2c16c7dec19e88acae216954f3b4962dad4a1a",
+      "sha256": "16ecb62cbe455506055aa60c0231bcf3059044dca8bc232490b85c0c2e8588be",
+      "size_bytes": 9821,
+      "git_blob": "ba025e6389a03a988639a282dd0299da4890205b",
       "storage_scope": "public_repository"
     },
     {
@@ -9302,9 +9071,9 @@
       "status": "current_source_or_synthetic_evidence",
       "purpose": "Integrated source and bounded verification",
       "source": "WP-IPC-SM-SECONDARY-ENTRIES-32; original evidence retains its own SourceCommit",
-      "sha256": "4c568dc217198f5d4b517136a3a3b27f29c1c74eeab1f8de443bd4253c477160",
-      "size_bytes": 15079,
-      "git_blob": "fdb6bd622e8eb6c81dc9086dcefe75aec1b450f2",
+      "sha256": "441ae68d3221c71f2d3a4b5dde7f871bf3b2ab9e29316c9431bd6094040ba601",
+      "size_bytes": 15016,
+      "git_blob": "3c9d40c650b4f4af739053e320899593c68aa93b",
       "storage_scope": "public_repository"
     },
     {
@@ -9313,9 +9082,9 @@
       "status": "current_source_or_synthetic_evidence",
       "purpose": "Integrated source and bounded verification",
       "source": "WP-IPC-SM-SECONDARY-ENTRIES-32; original evidence retains its own SourceCommit",
-      "sha256": "53aa971ed0f59a1d278077a86346c158929abefeec0deee6c7a5e2fd3af808d6",
-      "size_bytes": 3327,
-      "git_blob": "f0dc36751228ab4b1e722185b1585851ebde3920",
+      "sha256": "4fe75ac2e02a6d388f8433122e5822c0be83d0bba202f02c44e0a051ca000501",
+      "size_bytes": 3319,
+      "git_blob": "01b814e7eb39b2c06e7778c500b491b9a2437ffd",
       "storage_scope": "public_repository"
     },
     {
@@ -9324,9 +9093,9 @@
       "status": "current_source_or_synthetic_evidence",
       "purpose": "Integrated source and bounded verification",
       "source": "WP-IPC-SM-SECONDARY-ENTRIES-32; original evidence retains its own SourceCommit",
-      "sha256": "ee363dbb075b0bab0a28274b2e18c866a59a20372f9aeba2b4c7fcaf976c2d8d",
-      "size_bytes": 10894,
-      "git_blob": "48c34b3c7c05cb8b749b6623d3c5b1370e13ca78",
+      "sha256": "1d75c65e273117166b23effdfaff23724c13dfb78b1a232d0c812b4013f741f6",
+      "size_bytes": 10790,
+      "git_blob": "6658b0e123d04f145f86e0d13c7f42ac548ece3e",
       "storage_scope": "public_repository"
     },
     {
@@ -9346,9 +9115,9 @@
       "status": "current_source_or_synthetic_evidence",
       "purpose": "Integrated source and bounded verification",
       "source": "WP-IPC-SM-SECONDARY-ENTRIES-32; original evidence retains its own SourceCommit",
-      "sha256": "f258b533e3db7468f3b7709aa6d56b6c1269d45bd8025907e63317c1018a78a5",
-      "size_bytes": 13345,
-      "git_blob": "ff83a9698f99204699a32e9ad666bbdb598365e2",
+      "sha256": "30c5f024c370321fb0c328816634a6d83cf7d7f19771fabc534074827fa826e0",
+      "size_bytes": 12746,
+      "git_blob": "8237f0869081fc1ffead3fa5f21e921d14ddf2cd",
       "storage_scope": "public_repository"
     },
     {
@@ -9357,9 +9126,9 @@
       "status": "current_source_or_synthetic_evidence",
       "purpose": "Integrated source and bounded verification",
       "source": "WP-IPC-SM-SECONDARY-ENTRIES-32; original evidence retains its own SourceCommit",
-      "sha256": "13f00ab9822b9713e2c5decb1c51959d36bb4418240034442fc6e59dfa217664",
-      "size_bytes": 12609,
-      "git_blob": "c9d15b76f71e2386fe91cceb7e36904809cd657a",
+      "sha256": "05ae6555afb1df36dce42e39edb941f89de318fa35918bdae2d4401cd36f5900",
+      "size_bytes": 12567,
+      "git_blob": "8e9762b4b2602e21508ea11b215b85fd8a35e277",
       "storage_scope": "public_repository"
     },
     {
@@ -9368,9 +9137,9 @@
       "status": "current_source_or_synthetic_evidence",
       "purpose": "Integrated source and bounded verification",
       "source": "WP-IPC-SM-SECONDARY-ENTRIES-32; original evidence retains its own SourceCommit",
-      "sha256": "7bda1cb12f5dce5ebbe3828bbcd43e0bfb70a42318bf89b84bc95f06adaea18f",
-      "size_bytes": 22649,
-      "git_blob": "b8ff2510f2b6ddf1fcc434af1cba49ad0dea90d5",
+      "sha256": "1904a5d305eb25ed8261587a2195538ca0e3841339f93484e90240d79960a770",
+      "size_bytes": 22628,
+      "git_blob": "1eca430970a5ebd72a38f957848282bafaf99c49",
       "storage_scope": "public_repository"
     },
     {
@@ -9434,9 +9203,9 @@
       "status": "current_source_or_synthetic_evidence",
       "purpose": "Integrated source and bounded verification",
       "source": "WP-IPC-SM-SECONDARY-ENTRIES-32; original evidence retains its own SourceCommit",
-      "sha256": "83953430404e874b4a0e35f6708a91ea37ce642ae10e56f7cf8d261353aeed94",
-      "size_bytes": 26309,
-      "git_blob": "16d3d3d0b9687357b8774258bb86d8f9be8b6d03",
+      "sha256": "313657f012cb1bc8dec8f4ed396f6c9f4aa3adf15afeef8f431173c14b1c5e7b",
+      "size_bytes": 31343,
+      "git_blob": "be3ca37be464c69154f1ea6da06744c48eaab6dc",
       "storage_scope": "public_repository"
     },
     {
@@ -9511,9 +9280,9 @@
       "status": "current_source_or_synthetic_evidence",
       "purpose": "Integrated source and bounded verification",
       "source": "WP-IPC-SM-SECONDARY-ENTRIES-32; original evidence retains its own SourceCommit",
-      "sha256": "936002dd93de72a0cc643b337ecc9dea6a54324538c089c57c96973a7d428cb2",
-      "size_bytes": 6570,
-      "git_blob": "92c6105b60149a3a6e87724ff7a085ca9d0ccd36",
+      "sha256": "8cd3a6b97ed0c774ba612ae298d3c28d3b5c7126fb2a9be5440bcbc2096ad894",
+      "size_bytes": 6549,
+      "git_blob": "1487d136ce288284f5a72df3fffc22c71985a089",
       "storage_scope": "public_repository"
     },
     {
@@ -9533,9 +9302,9 @@
       "status": "current_source_or_synthetic_evidence",
       "purpose": "Integrated source and bounded verification",
       "source": "WP-IPC-SM-SECONDARY-ENTRIES-32; original evidence retains its own SourceCommit",
-      "sha256": "9269575c56f867900b4828ed68066262b5a0cf9d012bf2c9430d8b351dddbb2f",
-      "size_bytes": 12694,
-      "git_blob": "785e1f08b0f2a7c69c508e1926d053543114ef02",
+      "sha256": "d89f5b5a94916715731884b107bcc278a2f6da483bea025fda23323d7ab68f2f",
+      "size_bytes": 12622,
+      "git_blob": "592c41c100e520492c9a6a849e64017e40f6be61",
       "storage_scope": "public_repository"
     },
     {
@@ -9698,9 +9467,9 @@
       "status": "current_source_or_synthetic_evidence",
       "purpose": "Integrated source and bounded verification",
       "source": "WP-IPC-SM-SECONDARY-ENTRIES-32; original evidence retains its own SourceCommit",
-      "sha256": "898bc41f240956d689ddc3af7d0615958385e3ee3f480fe4ae4bf97fe0ac3710",
-      "size_bytes": 4483,
-      "git_blob": "62323d92beee6d6b4cd7cf407fd829f2d179e859",
+      "sha256": "a6d1b9fdd79c475edef4772e0ffd87e49accf6b1db6720bb01ff8fcc2b2b4705",
+      "size_bytes": 8452,
+      "git_blob": "ae1af442a8e750845e0417154914a3d7eef12cd6",
       "storage_scope": "public_repository"
     },
     {
@@ -9720,9 +9489,9 @@
       "status": "current_source_or_synthetic_evidence",
       "purpose": "Integrated source and bounded verification",
       "source": "WP-IPC-SM-SECONDARY-ENTRIES-32; original evidence retains its own SourceCommit",
-      "sha256": "b9f832a9cd0420248d68b5a04bfb2d0ccaba19e0d92e5eb288b5b216eb03a59f",
-      "size_bytes": 4394,
-      "git_blob": "bfe9f6c50d503196cd0e364661d61a74d3b8f73b",
+      "sha256": "a89afc3f720aab2c861240801010bef572273f1cc272ec64201cf04ceb8bd475",
+      "size_bytes": 4308,
+      "git_blob": "6ee3a2890ae0a046f9c67cd13093065fad629b7d",
       "storage_scope": "public_repository"
     },
     {
@@ -9764,9 +9533,9 @@
       "status": "current_source_or_synthetic_evidence",
       "purpose": "Integrated source and bounded verification",
       "source": "WP-IPC-SM-SECONDARY-ENTRIES-32; original evidence retains its own SourceCommit",
-      "sha256": "eb3e3f7e11e8d26a982b35cefdf88f2817a901cd7c98e6a9bdbaeb0dbd4e6b97",
-      "size_bytes": 7866,
-      "git_blob": "0ab6e44c1ba24719a808912f756955272ff0d099",
+      "sha256": "6d92126fb8726a1e242c86586d7b16e67828542c2396e4de776627b09fd2b249",
+      "size_bytes": 7777,
+      "git_blob": "e848c72ee9f860ea25d423d6cf10ef8392d87eba",
       "storage_scope": "public_repository"
     },
     {
@@ -9808,9 +9577,9 @@
       "status": "current_source_or_synthetic_evidence",
       "purpose": "Integrated source and bounded verification",
       "source": "WP-IPC-SM-SECONDARY-ENTRIES-32; original evidence retains its own SourceCommit",
-      "sha256": "df62225b02b3fbe51c3ae83f34399d695201840ec42d88d37800ad98f7512c9f",
-      "size_bytes": 4290,
-      "git_blob": "d8e4f320a5e8c13c63abda8df35d309af09d98b0",
+      "sha256": "bfc4fc2c5fd21e9197985fc26041e9cb225f30dc16d7f8ecc80f959c18237c7b",
+      "size_bytes": 4066,
+      "git_blob": "660afb89fa400b8a37b0b4418608bf0ed75fe35f",
       "storage_scope": "public_repository"
     },
     {
@@ -9819,9 +9588,9 @@
       "status": "current_source_or_synthetic_evidence",
       "purpose": "Integrated source and bounded verification",
       "source": "WP-IPC-SM-SECONDARY-ENTRIES-32; original evidence retains its own SourceCommit",
-      "sha256": "6d1e52c88f3e19fb2ea518eca5c93313915601aa2fc8038bd3dc120aacd36081",
-      "size_bytes": 23670,
-      "git_blob": "3d4ff3fd3c8d66de4816233a2c7ba95658d41740",
+      "sha256": "a9868ef415e08403320bb855bcaf0ec588f9ea9c056b70353a973c14e3f75487",
+      "size_bytes": 23378,
+      "git_blob": "7b8bed32cbe4256aa319b07987e281d429df7075",
       "storage_scope": "public_repository"
     },
     {
@@ -9830,9 +9599,9 @@
       "status": "current_source_or_synthetic_evidence",
       "purpose": "Integrated source and bounded verification",
       "source": "WP-IPC-SM-SECONDARY-ENTRIES-32; original evidence retains its own SourceCommit",
-      "sha256": "80bf72107650c07a48278d0797fc466b87235ab5a1ee82114b19fe44aa36745e",
-      "size_bytes": 8655,
-      "git_blob": "b32499c3ec2a567ed6ae11d520f10ead347172a7",
+      "sha256": "7342359fe4af97a987babab89a63a90c159ff69a9cbba2a257b6beb72c9b8859",
+      "size_bytes": 8634,
+      "git_blob": "543151407b35eeb7612657e49ac866fa3c82c1e6",
       "storage_scope": "public_repository"
     },
     {
@@ -9852,9 +9621,9 @@
       "status": "current_source_or_synthetic_evidence",
       "purpose": "Integrated source and bounded verification",
       "source": "WP-IPC-SM-SECONDARY-ENTRIES-32; original evidence retains its own SourceCommit",
-      "sha256": "d71073a4109d8057b110e65cad9cd5e1d996cb0f3be0bd01e535dbe00be8c98c",
-      "size_bytes": 17261,
-      "git_blob": "7342767b3406e190c51340582c98ceefd73e015f",
+      "sha256": "1d275fabaf907bdec0be2240c5f4e64b061d264a468a85ce2efdf6df9c88544c",
+      "size_bytes": 15642,
+      "git_blob": "c4bd4f24bb25d48c11237de151a4dbe75f067678",
       "storage_scope": "public_repository"
     },
     {
@@ -9896,9 +9665,9 @@
       "status": "current_source_or_synthetic_evidence",
       "purpose": "Integrated source and bounded verification",
       "source": "WP-IPC-SM-SECONDARY-ENTRIES-32; original evidence retains its own SourceCommit",
-      "sha256": "db5d4d9bdd5a0f61853dba853fa263e32ae3d897338244df7562a3885349adde",
-      "size_bytes": 12395,
-      "git_blob": "9867ad9d199d74991338c4a8518f76ba40a6bda6",
+      "sha256": "252e190e7116dd01ac842c1edf1d24050721d4bba29a5cf8303f81ebc74264ec",
+      "size_bytes": 14161,
+      "git_blob": "73c39d2d7d521f142f0d329cbd334d9a0ffec4c8",
       "storage_scope": "public_repository"
     },
     {
@@ -9907,9 +9676,9 @@
       "status": "current_source_or_synthetic_evidence",
       "purpose": "Integrated source and bounded verification",
       "source": "WP-IPC-SM-SECONDARY-ENTRIES-32; original evidence retains its own SourceCommit",
-      "sha256": "16214ba1546643560038e731c6507dda9372bbbfd613c6b605d5e54840a2be74",
-      "size_bytes": 44013,
-      "git_blob": "cdb44b994393294ef94b70bafad3dfa42fb72b77",
+      "sha256": "f8251d5ae266098b4223cb2a69d1163665ef5f7a1fb3ed4040cdc3dec96bd477",
+      "size_bytes": 43661,
+      "git_blob": "706589dfc68c1e20287e74636e9b54a2acd3423b",
       "storage_scope": "public_repository"
     },
     {
@@ -9929,9 +9698,9 @@
       "status": "current_source_or_synthetic_evidence",
       "purpose": "Integrated source and bounded verification",
       "source": "WP-IPC-SM-SECONDARY-ENTRIES-32; original evidence retains its own SourceCommit",
-      "sha256": "493fa4d6b50499496595f835b92044f120c6a7a256929d7005224ece16a4a719",
-      "size_bytes": 4569,
-      "git_blob": "bd0e67adc87110036ac8d0230bb0348e87b46765",
+      "sha256": "806707817812cef68a1a52ddb66e096c476d4f1622bf6ef3305f01089c12f165",
+      "size_bytes": 4803,
+      "git_blob": "87766b78f1f57c340fe3afdd4f6a6d65319b486b",
       "storage_scope": "public_repository"
     },
     {
@@ -9951,9 +9720,9 @@
       "status": "current_source_or_synthetic_evidence",
       "purpose": "Integrated source and bounded verification",
       "source": "WP-IPC-SM-SECONDARY-ENTRIES-32; original evidence retains its own SourceCommit",
-      "sha256": "215b4d29e3dae4358fb9b7a10bfe215d832f08628589c9254dbbbb49c57377cd",
-      "size_bytes": 9290,
-      "git_blob": "c0565b1530ad62cf6486aaab90da63d82c3445c2",
+      "sha256": "a9dc0a87d89eab33174461ac0d52cc6f5a0c8b33cba977f528aae21499f07cd7",
+      "size_bytes": 9220,
+      "git_blob": "20039c5a08d858fbabe34056401fc5881fa19596",
       "storage_scope": "public_repository"
     },
     {
@@ -10017,9 +9786,9 @@
       "status": "current_source_or_synthetic_evidence",
       "purpose": "Integrated source and bounded verification",
       "source": "WP-IPC-SM-SECONDARY-ENTRIES-32; original evidence retains its own SourceCommit",
-      "sha256": "5836a081eb270784068abcba07f4df647528651c6bedc4bcd74460282b104e75",
-      "size_bytes": 6532,
-      "git_blob": "59b59d042c0f85327f35e5f8ee58687df2b09ca5",
+      "sha256": "018ce76e8ddba3b82d94aad99454c4f0d6871f53990584bf680fe5e903f5aba7",
+      "size_bytes": 7155,
+      "git_blob": "26b769011a3c36b4394a402cbabe6d8399d56275",
       "storage_scope": "public_repository"
     },
     {
@@ -10072,9 +9841,9 @@
       "status": "current_source_or_synthetic_evidence",
       "purpose": "Integrated source and bounded verification",
       "source": "WP-IPC-SM-SECONDARY-ENTRIES-32; original evidence retains its own SourceCommit",
-      "sha256": "af017517bd261a69570d501e6910d3aebbc66fd8b0adb9e511d6b6a2758ffaaa",
-      "size_bytes": 4893,
-      "git_blob": "3499cc463c364be712b0979189c43cbb2bdcc9eb",
+      "sha256": "ba7e82aa86e0dd29a6fd405dfc62e55451df4322e9481c739d1a462d214fc9bb",
+      "size_bytes": 4962,
+      "git_blob": "199045fa5b159f79de86ce381332da2354fdb3c2",
       "storage_scope": "public_repository"
     },
     {
@@ -10083,9 +9852,9 @@
       "status": "current_source_or_synthetic_evidence",
       "purpose": "Integrated source and bounded verification",
       "source": "WP-IPC-SM-SECONDARY-ENTRIES-32; original evidence retains its own SourceCommit",
-      "sha256": "c1d6e15aa3312516cfcc16c16d19eed6800f62e9856297a828d9b208c4c72748",
-      "size_bytes": 2981,
-      "git_blob": "a609d9d336c5557629c737e6b318f8cc8d06e412",
+      "sha256": "1dadeddb0d71d70abbfb8b0d96c55b169080186c9242d6a27c20f939a402e040",
+      "size_bytes": 2914,
+      "git_blob": "484fb402b905eec938ac4ce2667534a3aa3bbcd3",
       "storage_scope": "public_repository"
     },
     {
@@ -10094,9 +9863,9 @@
       "status": "current_source_or_synthetic_evidence",
       "purpose": "Integrated source and bounded verification",
       "source": "WP-IPC-SM-SECONDARY-ENTRIES-32; original evidence retains its own SourceCommit",
-      "sha256": "b0da638f533870b2cb25e1e311712807cf6e6004e9afbcff73368ae88e68e9a1",
-      "size_bytes": 5421,
-      "git_blob": "72370768a9b179fe98b973da2f8bf2296166f6d9",
+      "sha256": "24071288729244721b4082710f717e3b94afa536b5f32550b6aeffa2605de6cb",
+      "size_bytes": 5483,
+      "git_blob": "e4bf22de2aaf0a22dd6761e6730d2e9a39eedd6f",
       "storage_scope": "public_repository"
     },
     {
@@ -10237,9 +10006,9 @@
       "status": "current_source_or_synthetic_evidence",
       "purpose": "Integrated source and bounded verification",
       "source": "WP-IPC-SM-SECONDARY-ENTRIES-32; original evidence retains its own SourceCommit",
-      "sha256": "136a2ccccfe9795c3517dd77c927503f461ede4c53643c60b40e4026c2cea0c1",
-      "size_bytes": 9295,
-      "git_blob": "8e42ec5a0c83d6ca1f45b12ba0daa9917546d690",
+      "sha256": "5b27ff39c95f8ac5653e56d84308f1fbd8052548986f16bef67a4477bd4cdde6",
+      "size_bytes": 8225,
+      "git_blob": "3ac89625d9524d101a813242b79a1338c410bd23",
       "storage_scope": "public_repository"
     },
     {
@@ -10314,9 +10083,9 @@
       "status": "current_source_or_synthetic_evidence",
       "purpose": "Integrated source and bounded verification",
       "source": "WP-IPC-SM-SECONDARY-ENTRIES-32; original evidence retains its own SourceCommit",
-      "sha256": "79e85fb37d1980a365c3cd2770f53235a8b92fb842c130e402603d68147677b8",
-      "size_bytes": 3712,
-      "git_blob": "ea339880c9d6a8349283f6f92f5670d2ae08a663",
+      "sha256": "ad3edd2e427d806e8d591a61a51b4d92dbba0bc8436f9862a1f6d6d33578d746",
+      "size_bytes": 4956,
+      "git_blob": "19acb1d403a30bc0cd6506651f562f9d002e54a2",
       "storage_scope": "public_repository"
     },
     {
@@ -10358,9 +10127,9 @@
       "status": "current_source_or_synthetic_evidence",
       "purpose": "Integrated source and bounded verification",
       "source": "WP-IPC-SM-SECONDARY-ENTRIES-32; original evidence retains its own SourceCommit",
-      "sha256": "bb4b9ae37f9fc000593616fb5f60d206eca731b8f154869d6d0df9633e316971",
-      "size_bytes": 4252,
-      "git_blob": "13632127c3cc4f65fb7f1ceb9e6ca87b0b72dc15",
+      "sha256": "d2633adbc6b6b143bd7382c5dd69d280f8ccd779c214105cfc25975e2ca46143",
+      "size_bytes": 4261,
+      "git_blob": "37686442e95d9dae672463deefee92d3497da800",
       "storage_scope": "public_repository"
     },
     {
@@ -10380,9 +10149,9 @@
       "status": "current_source_or_synthetic_evidence",
       "purpose": "Integrated source and bounded verification",
       "source": "WP-IPC-SM-SECONDARY-ENTRIES-32; original evidence retains its own SourceCommit",
-      "sha256": "bddb20a00ffdbdd62c389c852031a48aaab301638f3707622e7de05bc0a4c055",
-      "size_bytes": 17352,
-      "git_blob": "1a881194358d3011cb879f7a52ab7e179ad3fe97",
+      "sha256": "c4d8c24352921e47007801ddcd7e76285ea7873eb288892c9b5d6f747affebed",
+      "size_bytes": 17348,
+      "git_blob": "27c27524d50e5638dedf57f9ff6e8602023583b0",
       "storage_scope": "public_repository"
     },
     {
@@ -10391,9 +10160,9 @@
       "status": "current_source_or_synthetic_evidence",
       "purpose": "Integrated source and bounded verification",
       "source": "WP-IPC-SM-SECONDARY-ENTRIES-32; original evidence retains its own SourceCommit",
-      "sha256": "c4e2031b8d96f1fc853cf25126ac7577742d4bb59a4baef9ee1bc435c32ff79f",
-      "size_bytes": 35724,
-      "git_blob": "fb48d262b0d235aa37df983f4e502754a1d8975d",
+      "sha256": "838f4f2b6aab177f2975d1614d04d511588fa9fce78f784872ec1a5a4499a864",
+      "size_bytes": 37319,
+      "git_blob": "039bda858ce26ff353c4e7213a7362760915981e",
       "storage_scope": "public_repository"
     },
     {
@@ -10424,9 +10193,9 @@
       "status": "current_source_or_synthetic_evidence",
       "purpose": "Integrated source and bounded verification",
       "source": "WP-IPC-SM-SECONDARY-ENTRIES-32; original evidence retains its own SourceCommit",
-      "sha256": "1edef2e781aef81fa4ce2e329a19b32de40a911f7f71e2c23069096757037fd0",
-      "size_bytes": 13378,
-      "git_blob": "289da7a6316f5962d7f7a3b5439372e49ec7bfda",
+      "sha256": "d6fcaa58ca54eff1d95b30c6c97ef9cb364906deffe6e77121574322ad6981ef",
+      "size_bytes": 13694,
+      "git_blob": "626c6548fcf1de2f9d0039db3693be38119c3e8f",
       "storage_scope": "public_repository"
     },
     {
@@ -10435,9 +10204,9 @@
       "status": "current_source_or_synthetic_evidence",
       "purpose": "Integrated source and bounded verification",
       "source": "WP-IPC-SM-SECONDARY-ENTRIES-32; original evidence retains its own SourceCommit",
-      "sha256": "569fbb28dc93ee5e3d19dfe0035074c6b9ae6556dd95e0dd2baa9d1bfdc2a8ae",
-      "size_bytes": 12759,
-      "git_blob": "6c461ea16a483e7f2e968f851a5143881dc51a94",
+      "sha256": "268634a220c27a03d49750d80559931737502fefb42e69f99a1ca7c8c542e59a",
+      "size_bytes": 13788,
+      "git_blob": "b9b3d538e91c45bdc45368a51d536ae617656784",
       "storage_scope": "public_repository"
     },
     {
@@ -10457,9 +10226,9 @@
       "status": "current_source_or_synthetic_evidence",
       "purpose": "Integrated source and bounded verification",
       "source": "WP-IPC-SM-SECONDARY-ENTRIES-32; original evidence retains its own SourceCommit",
-      "sha256": "a7768ea4c6ea00087a883a3090f5135f100c3997de15d214d08525f3254ba8ab",
-      "size_bytes": 2820,
-      "git_blob": "41071d6d0ba45534137f0b133198c4f51edfd27f",
+      "sha256": "d445b6c1dfe50d0c58f182ab49185d2fd5a39f1db98d97e9eb27382fb7724468",
+      "size_bytes": 2202,
+      "git_blob": "c72950a7c713c144fba2c5e5ad1ca38abfe5d4b2",
       "storage_scope": "public_repository"
     },
     {
@@ -10490,9 +10259,9 @@
       "status": "current_source_or_synthetic_evidence",
       "purpose": "Integrated source and bounded verification",
       "source": "WP-IPC-SM-SECONDARY-ENTRIES-32; original evidence retains its own SourceCommit",
-      "sha256": "c8345f538e8ca344b56f2950433ebff57b8686b96c3b2f39f4125fc461384f48",
-      "size_bytes": 17054,
-      "git_blob": "fc8c29a2b8480f8763706f885c7e52b08bfcd137",
+      "sha256": "76154db9ea4ae6d49e55d77a3379b0c6d5e4e315ea9ab759b900ebc62d84cfb7",
+      "size_bytes": 18547,
+      "git_blob": "1e6c31c697f0abb4f6c5dc385c319ee50e0f13e8",
       "storage_scope": "public_repository"
     },
     {
@@ -10501,9 +10270,9 @@
       "status": "current_source_or_synthetic_evidence",
       "purpose": "Integrated source and bounded verification",
       "source": "WP-IPC-SM-SECONDARY-ENTRIES-32; original evidence retains its own SourceCommit",
-      "sha256": "c2678bc8867d73094e5a601551755efe7c944605ad2c5697e2f0a02ae6bde7a0",
-      "size_bytes": 6265,
-      "git_blob": "3822274cc835650ccc4d3d64d38d47402268fcbf",
+      "sha256": "8c91e6319e1ab667cf2797422d88c669809daaaa75d4b85dc5bd061b89fbad62",
+      "size_bytes": 6743,
+      "git_blob": "b3eeeb978fad00448d8c936b5672b371d7013754",
       "storage_scope": "public_repository"
     },
     {
@@ -10512,9 +10281,9 @@
       "status": "current_source_or_synthetic_evidence",
       "purpose": "Integrated source and bounded verification",
       "source": "WP-IPC-SM-SECONDARY-ENTRIES-32; original evidence retains its own SourceCommit",
-      "sha256": "aab12713b49c0ffb414ea81dca139cf8c6a2d8a066532585b5097b45fb9c3cd4",
-      "size_bytes": 8315,
-      "git_blob": "29ebf0a4c075719c30e6af67dcc30406a7af44cd",
+      "sha256": "2621852f8c8c5d1c88560e5b8d81f8b18a83477b74e71ceb75e8cbfb6f01c144",
+      "size_bytes": 5027,
+      "git_blob": "f6db0741aa6580bc3e2cea0aed6c99720ebcfb6a",
       "storage_scope": "public_repository"
     },
     {
@@ -10523,9 +10292,9 @@
       "status": "current_source_or_synthetic_evidence",
       "purpose": "Integrated source and bounded verification",
       "source": "WP-IPC-SM-SECONDARY-ENTRIES-32; original evidence retains its own SourceCommit",
-      "sha256": "77bc4d1b310cee7cdeb4b8970c8758f328372716c90e6b6737534a838169fa47",
-      "size_bytes": 5450,
-      "git_blob": "996eee5b0bbc71cf78181157ed9f8a04e421fbc6",
+      "sha256": "edb81a7a6ffbd0979b94d763073b43efb5278071439bd20074031e25dc29876a",
+      "size_bytes": 10613,
+      "git_blob": "7d244383c972d58ccc7f5c7855e23f34b3a2ad9d",
       "storage_scope": "public_repository"
     },
     {
@@ -10567,9 +10336,9 @@
       "status": "current_source_or_synthetic_evidence",
       "purpose": "Integrated source and bounded verification",
       "source": "WP-IPC-SM-SECONDARY-ENTRIES-32; original evidence retains its own SourceCommit",
-      "sha256": "179ba63864100ac7dbb108c6093a16ba8f492a81df860e136277dc679e56bbe5",
-      "size_bytes": 2136,
-      "git_blob": "952095ed8db23de968f433ea91d46221d0ff745d",
+      "sha256": "a105315602edd2b408b44906ed301e05f6efecb754271ab49e40aab058e9878c",
+      "size_bytes": 2044,
+      "git_blob": "1a8605cf261fc62d414789511ae2347aa04f371f",
       "storage_scope": "public_repository"
     },
     {
@@ -10710,9 +10479,9 @@
       "status": "current_source_or_synthetic_evidence",
       "purpose": "Integrated source and bounded verification",
       "source": "WP-IPC-SM-SECONDARY-ENTRIES-32; original evidence retains its own SourceCommit",
-      "sha256": "34bd454d9ddd2de3acf8e89db41c9881f31f468fa0ac9a8156752b6b03d02b20",
-      "size_bytes": 16772,
-      "git_blob": "679efeaf3a2ebf3f6ea99eaa324cc272b27a6cd1",
+      "sha256": "8148d99c12a36be629050cd7c7a04db4d3f9d0993aefa19361c5d9fce784db66",
+      "size_bytes": 16874,
+      "git_blob": "1f0cf60d0ff409863a24689492e9f893114a7f1e",
       "storage_scope": "public_repository"
     },
     {
@@ -10776,9 +10545,9 @@
       "status": "current_source_or_synthetic_evidence",
       "purpose": "Integrated source and bounded verification",
       "source": "WP-IPC-SM-SECONDARY-ENTRIES-32; original evidence retains its own SourceCommit",
-      "sha256": "805f18ca1c97518bd1c73347734ca4ac7caf773920088f2a8904a3a3c1c771a0",
-      "size_bytes": 26465,
-      "git_blob": "23f142af41094046bbc06d963244fbcdc2393ef7",
+      "sha256": "759e83f71beee07140795286940184d0f006c35c23fcbc1ce8b13e1492d31d3e",
+      "size_bytes": 29093,
+      "git_blob": "31a5f6a8bdef792948c1070a0709d1cee208c84a",
       "storage_scope": "public_repository"
     },
     {
@@ -10787,9 +10556,9 @@
       "status": "current_source_or_synthetic_evidence",
       "purpose": "Integrated source and bounded verification",
       "source": "WP-IPC-SM-SECONDARY-ENTRIES-32; original evidence retains its own SourceCommit",
-      "sha256": "282308acfac52556d9bd5dd6f655bb804ad235daa9d6cb8b5eb37bf81b732b54",
-      "size_bytes": 23139,
-      "git_blob": "c487310b0cebc4aca07fd8fbbcaae1f1b41678df",
+      "sha256": "a6450ffa087709440d5b2c7a90941a47d5a8534a52e8d698587b44c0d01f162f",
+      "size_bytes": 25139,
+      "git_blob": "0d25118e1d5c144e2a5adc91a5ff4c8e4933d406",
       "storage_scope": "public_repository"
     },
     {
@@ -10853,9 +10622,9 @@
       "status": "current_source_or_synthetic_evidence",
       "purpose": "Integrated source and bounded verification",
       "source": "WP-IPC-SM-SECONDARY-ENTRIES-32; original evidence retains its own SourceCommit",
-      "sha256": "a01d1649ab5351d567d11fd4ffe65b1be5c3b3ec812e9d8adc9fe7b11e57bc63",
-      "size_bytes": 3795,
-      "git_blob": "6acbfc4c91d8b15dd8920c2d43caaca780c76a6c",
+      "sha256": "bdb4c885437dddce4267b459a37a01e9d150021944063d52f0cdc8063b6bf647",
+      "size_bytes": 9302,
+      "git_blob": "943acae2c31f8420a7a1a9659120a0ad7dea2b42",
       "storage_scope": "public_repository"
     },
     {
@@ -10886,9 +10655,9 @@
       "status": "current_source_or_synthetic_evidence",
       "purpose": "Integrated source and bounded verification",
       "source": "WP-IPC-SM-SECONDARY-ENTRIES-32; original evidence retains its own SourceCommit",
-      "sha256": "f1fe1cab3a4b0d7c2ed8a7c12d9cc56a514f9287fa85ed74af66203cb51a5375",
-      "size_bytes": 23573,
-      "git_blob": "0557366581fb587df880bd4e450e39b2dfa3f45a",
+      "sha256": "8b2b109406986fd688699601ce1f972eb6d1cb7c54daf342c5f6c61e10305535",
+      "size_bytes": 24048,
+      "git_blob": "31b0a62c1af24c81e430fc408b699ac61391c15d",
       "storage_scope": "public_repository"
     },
     {
@@ -10897,9 +10666,9 @@
       "status": "current_source_or_synthetic_evidence",
       "purpose": "Integrated source and bounded verification",
       "source": "WP-IPC-SM-SECONDARY-ENTRIES-32; original evidence retains its own SourceCommit",
-      "sha256": "d52ddd29011f7e347030ee1c441d3dc58a9a6a9de418d83d224e32258dc56679",
-      "size_bytes": 22603,
-      "git_blob": "6f4b418649ab2859bb152550d2adfb5cd31d26db",
+      "sha256": "923d177f5d443b83d94ca0aa0519147d8c700fa88bec678b38108c386997e431",
+      "size_bytes": 22937,
+      "git_blob": "528f08f5ecd20a114de92f470226770897d44ee2",
       "storage_scope": "public_repository"
     },
     {
@@ -10908,9 +10677,9 @@
       "status": "current_source_or_synthetic_evidence",
       "purpose": "Integrated source and bounded verification",
       "source": "WP-IPC-SM-SECONDARY-ENTRIES-32; original evidence retains its own SourceCommit",
-      "sha256": "ba07d327abe172438e16dcc547504913c6a7ea90a978d44c3266d2ab343f4a8f",
-      "size_bytes": 6880,
-      "git_blob": "9165d4f105eb5078c4ba6eec0f0c67d82be2d09b",
+      "sha256": "22feba4d85f3577d4006e97ed05338aaba8a2e60b43acb1044320a445a1be2fe",
+      "size_bytes": 7125,
+      "git_blob": "1bdd930197ad47f411eba4960967f01d28f585fd",
       "storage_scope": "public_repository"
     },
     {
@@ -10952,9 +10721,9 @@
       "status": "current_source_or_synthetic_evidence",
       "purpose": "Integrated source and bounded verification",
       "source": "WP-IPC-SM-SECONDARY-ENTRIES-32; original evidence retains its own SourceCommit",
-      "sha256": "3fe674e0cf793b6d4b1b84b1608e0f69f849a881c374e3a71905e0d432ee7d08",
-      "size_bytes": 18877,
-      "git_blob": "ac245086b0edf2349c22645bd9bf481673f4eb42",
+      "sha256": "141ff2904097c421f1a090acc3dbd898766da1494f790adedf0df3715c6b9506",
+      "size_bytes": 19379,
+      "git_blob": "dbb74ddf12820a608271d26843a6a9ade6960069",
       "storage_scope": "public_repository"
     },
     {
@@ -11040,9 +10809,9 @@
       "status": "current_source_or_synthetic_evidence",
       "purpose": "Integrated source and bounded verification",
       "source": "WP-IPC-SM-SECONDARY-ENTRIES-32; original evidence retains its own SourceCommit",
-      "sha256": "2ee10fdbeb3017eb240223c2b26a1a2b6441055ab9e71ebb4a6be2055c8efb49",
-      "size_bytes": 6201,
-      "git_blob": "64ae1f09357d134449dd628697faaa70f8192cf2",
+      "sha256": "283caa8b5925952c12b250896dee4a615987379702e584d7ae38a5d2c3ee0e4a",
+      "size_bytes": 6270,
+      "git_blob": "c1030f6404f15c6f3892fecf97c15d38a84b9654",
       "storage_scope": "public_repository"
     },
     {
@@ -11150,9 +10919,9 @@
       "status": "current_source_or_synthetic_evidence",
       "purpose": "Integrated source and bounded verification",
       "source": "WP-IPC-SM-SECONDARY-ENTRIES-32; original evidence retains its own SourceCommit",
-      "sha256": "d7c10bf839a80e5ba2b26b3d0e59c3e7de9a0a10766425fe3536c5da4199cc20",
-      "size_bytes": 229421,
-      "git_blob": "09bd58ef725621e009bf7cb13abfd3676944765e",
+      "sha256": "86bcd64ac3a8d5c7913c5b3d83682b3d78e1c0376e450f2f7461561d814e407a",
+      "size_bytes": 243397,
+      "git_blob": "b3d3ece662810a56bb1d7276645bec27f239a116",
       "storage_scope": "public_repository"
     },
     {
@@ -11161,9 +10930,9 @@
       "status": "current_source_or_synthetic_evidence",
       "purpose": "Integrated source and bounded verification",
       "source": "WP-IPC-SM-SECONDARY-ENTRIES-32; original evidence retains its own SourceCommit",
-      "sha256": "c7efb3d3a4a068cadd3939a2549fa71513985184558c106fd5638c9171105ce2",
-      "size_bytes": 298860,
-      "git_blob": "36f762cd432a8532c8846e14979115a6218a3a09",
+      "sha256": "e9f6b92ba6f516caa78c24af0697297eccd3f27a7ee489f8ec877a04580660cb",
+      "size_bytes": 317180,
+      "git_blob": "306e83a5ced46cda4dfc2dc29e57d4acd295d96f",
       "storage_scope": "public_repository"
     },
     {
@@ -11172,9 +10941,9 @@
       "status": "current_source_or_synthetic_evidence",
       "purpose": "Integrated source and bounded verification",
       "source": "WP-IPC-SM-SECONDARY-ENTRIES-32; original evidence retains its own SourceCommit",
-      "sha256": "428964524dc8dafd6f626d0d3c41d5dd49bac584bf8967e9d0180cf1ae8a74d0",
-      "size_bytes": 221375,
-      "git_blob": "b9d21853cdd58119784aac5c7687e924c8861f5d",
+      "sha256": "3ec37160b82ab186df68c116e0b5508c79a7881dd3d665f75bb45b21967b1005",
+      "size_bytes": 234777,
+      "git_blob": "b7d2e2c29d9293b131a95f6158bdd8f7921c0607",
       "storage_scope": "public_repository"
     },
     {
@@ -11238,9 +11007,9 @@
       "status": "current_source_or_synthetic_evidence",
       "purpose": "Integrated source and bounded verification",
       "source": "WP-IPC-SM-SECONDARY-ENTRIES-32; original evidence retains its own SourceCommit",
-      "sha256": "59ce76ceb9e90d1c4edaa6212c348ebe21fb3fd83e07c1b6695a6d6b97ea4433",
-      "size_bytes": 47176,
-      "git_blob": "6f35f7225d64e71d622fb793b949d71caaacd124",
+      "sha256": "6dc8052162c86a1e47f413fe4bc5e58655024e3ff98b9c8808bc6c6df4d78305",
+      "size_bytes": 47314,
+      "git_blob": "62ac9dc8b9012fdd88ac23f1e0037ee3c430ee23",
       "storage_scope": "public_repository"
     },
     {
@@ -11315,9 +11084,9 @@
       "status": "current_source_or_synthetic_evidence",
       "purpose": "Integrated source and bounded verification",
       "source": "WP-IPC-SM-SECONDARY-ENTRIES-32; original evidence retains its own SourceCommit",
-      "sha256": "950a7cc7e16a5e1cb38b35479c548f717138bfbf30f71776860e735777b7aae9",
-      "size_bytes": 8136,
-      "git_blob": "6499b61f9e60b4be1d6f8c27e091f2a650574afb",
+      "sha256": "8431c07a5edfe9c616e76d63a2ac0f115db340676c5ffffb068df40e2c95f581",
+      "size_bytes": 7989,
+      "git_blob": "8bbb47856893b3706c5c2ff25703b1b0ffe0a0e9",
       "storage_scope": "public_repository"
     },
     {
@@ -11326,9 +11095,9 @@
       "status": "current_source_or_synthetic_evidence",
       "purpose": "Integrated source and bounded verification",
       "source": "WP-IPC-SM-SECONDARY-ENTRIES-32; original evidence retains its own SourceCommit",
-      "sha256": "f6b3d638b35ebd11efa18fc47b0c16d15170cae859ae99aac01e130d24a5d792",
-      "size_bytes": 10510,
-      "git_blob": "93d335a9c0e4a954ac10dd7b157784a278bedd9a",
+      "sha256": "ec5e9e5d2088049fc9d5b908b62338aecf7809821869a9ff051616d5df5b698e",
+      "size_bytes": 9677,
+      "git_blob": "7dc1186d3d32bea32255c56d6aa4e06d9443de97",
       "storage_scope": "public_repository"
     },
     {
@@ -11337,9 +11106,9 @@
       "status": "current_source_or_synthetic_evidence",
       "purpose": "Integrated source and bounded verification",
       "source": "WP-IPC-SM-SECONDARY-ENTRIES-32; original evidence retains its own SourceCommit",
-      "sha256": "6c04f38d3cfa7e4a83715ca21fc50c92f10bf16dea065b96a362d3c762255913",
-      "size_bytes": 20760,
-      "git_blob": "3eda18d3d7ae24a12417bf4e3acbbe54981df45d",
+      "sha256": "a8ba71f2b8c067c31f54fadf223c25087ffe30d553020e37b8b89351a2fff757",
+      "size_bytes": 8201,
+      "git_blob": "85a95a2b39912cb59c537cc1bbd8ceb3a5bca9fc",
       "storage_scope": "public_repository"
     },
     {
@@ -11436,9 +11205,9 @@
       "status": "current_source_or_synthetic_evidence",
       "purpose": "Integrated source and bounded verification",
       "source": "WP-IPC-SM-SECONDARY-ENTRIES-32; original evidence retains its own SourceCommit",
-      "sha256": "fddb911c98a30e5d6d42940553c9279ae5472a184d49bf11147e1d30c77c89ac",
-      "size_bytes": 2058,
-      "git_blob": "fa1f1fa70de07ac208e31f576683366a442dd6e2",
+      "sha256": "34b33a6c6883e7e4b14b1b818343557f6b1ed771d93c798a37ff37b0bb441d88",
+      "size_bytes": 1725,
+      "git_blob": "de4268c520cb6aeb9c652fccded626c5ece58b17",
       "storage_scope": "public_repository"
     },
     {
@@ -11447,9 +11216,9 @@
       "status": "current_source_or_synthetic_evidence",
       "purpose": "Integrated source and bounded verification",
       "source": "WP-IPC-SM-SECONDARY-ENTRIES-32; original evidence retains its own SourceCommit",
-      "sha256": "8e5a5cb7426b464a1505fb33b6c36b46d1472139a52fdf8cf7075ce26df2e37e",
-      "size_bytes": 18957,
-      "git_blob": "a5674421cdc678c4f4367165572a1ff5f996507c",
+      "sha256": "1d59752474ea7b7ede4fb3948d07c9f2c934236c9fec952018247f6f0ead7d29",
+      "size_bytes": 18958,
+      "git_blob": "ff700685c6201e39ea365fbee2a881169547f4d3",
       "storage_scope": "public_repository"
     },
     {
@@ -11491,9 +11260,9 @@
       "status": "current_source_or_synthetic_evidence",
       "purpose": "Integrated source and bounded verification",
       "source": "WP-IPC-SM-SECONDARY-ENTRIES-32; original evidence retains its own SourceCommit",
-      "sha256": "45b6de73dee9ba115816bf38318795cbe2a4ce982c4e8ad0af35b6b7a470d48b",
-      "size_bytes": 6721,
-      "git_blob": "8656aa276fdb68d5c28a082c7e8cd8681f4bdd94",
+      "sha256": "b4c04dca16e5004e8bd4e3ff8e8b38e89009d30fa0775b349899364a3e11caf0",
+      "size_bytes": 6726,
+      "git_blob": "37d9815a1c19158c8f98b1a917374772f3a51640",
       "storage_scope": "public_repository"
     },
     {
@@ -11513,9 +11282,9 @@
       "status": "current_source_or_synthetic_evidence",
       "purpose": "Integrated source and bounded verification",
       "source": "WP-IPC-SM-SECONDARY-ENTRIES-32; original evidence retains its own SourceCommit",
-      "sha256": "8dea5e9218d798b82dbfaaee37872a91664d2526b9bf7fa59ffb0e3797587921",
-      "size_bytes": 18282,
-      "git_blob": "5c641d5009c9b29a33fb96c7a2e9d95b9e823ce6",
+      "sha256": "057b0842601d246bc68fadd71357797c97d396c11cf2c0e7304f0e68be0a2b15",
+      "size_bytes": 18259,
+      "git_blob": "f1ef8dcbafe5253229c76a8b919b8f83909f1ac7",
       "storage_scope": "public_repository"
     },
     {
@@ -11524,9 +11293,9 @@
       "status": "current_source_or_synthetic_evidence",
       "purpose": "Integrated source and bounded verification",
       "source": "WP-IPC-SM-SECONDARY-ENTRIES-32; original evidence retains its own SourceCommit",
-      "sha256": "f5c962a34d7860bcfd9385200ac81f7a1ebc1fab094ba2a8b3a034b62b5af64e",
-      "size_bytes": 3559,
-      "git_blob": "d33cec31bdc26691d07f4de5f3f6a5fe14bc18bd",
+      "sha256": "fc35f37a2d03f5d67818fa9495e07fe3d578e1ac31f73ada9af70772419cc324",
+      "size_bytes": 3834,
+      "git_blob": "dc963246f22f581d5112c02e974e2ee0b4c07597",
       "storage_scope": "public_repository"
     },
     {
@@ -11546,9 +11315,9 @@
       "status": "current_source_or_synthetic_evidence",
       "purpose": "Integrated source and bounded verification",
       "source": "WP-IPC-SM-SECONDARY-ENTRIES-32; original evidence retains its own SourceCommit",
-      "sha256": "de8e0286822587629ec8c5ef8153fe22f9840b9e625bccacd038ff2642c74ad9",
-      "size_bytes": 10942,
-      "git_blob": "bcc4cae0bcabc505744915c30e949bd9beff9be6",
+      "sha256": "621a7c478d06a8f32bb16c5f05f7a7212a366698afd5b26467062febf1636260",
+      "size_bytes": 10948,
+      "git_blob": "9e85ce190cb2dc0705ec293b47d320c4c1c1b7c2",
       "storage_scope": "public_repository"
     },
     {
@@ -11579,9 +11348,9 @@
       "status": "current_source_or_synthetic_evidence",
       "purpose": "Integrated source and bounded verification",
       "source": "WP-IPC-SM-SECONDARY-ENTRIES-32; original evidence retains its own SourceCommit",
-      "sha256": "7282ef94d322e97cf373f69d6aa89d48b942ac33909665824d441ef8ae618a69",
-      "size_bytes": 19047,
-      "git_blob": "3c13313ff585fe8a3d80dce772f8a24374081b6f",
+      "sha256": "3113283c92814a0faa2b946ee1a0e0fc237a3f68348ae89ca7445a9a395eab54",
+      "size_bytes": 18108,
+      "git_blob": "a992687f90f10780662eb7d065e0948fec3b7003",
       "storage_scope": "public_repository"
     },
     {
@@ -11612,9 +11381,9 @@
       "status": "current_source_or_synthetic_evidence",
       "purpose": "Integrated source and bounded verification",
       "source": "WP-IPC-SM-SECONDARY-ENTRIES-32; original evidence retains its own SourceCommit",
-      "sha256": "2ec1f9963002bd0c152dc9d320c195fd7c0157733f5c9783dac6b5801280bca8",
-      "size_bytes": 1901,
-      "git_blob": "0f4686e93c2f1e3563f755fa4b12a2359b0659df",
+      "sha256": "765a708b39345aa6a3d336d48e1e2818d957c1067c2185dcd8ca6b211b96a228",
+      "size_bytes": 1534,
+      "git_blob": "aee02bafd1adda49e3d558de612bfecff11cb53d",
       "storage_scope": "public_repository"
     },
     {
@@ -11678,9 +11447,9 @@
       "status": "current_source_or_synthetic_evidence",
       "purpose": "Integrated source and bounded verification",
       "source": "WP-IPC-SM-SECONDARY-ENTRIES-32; original evidence retains its own SourceCommit",
-      "sha256": "a378db3873f8646a8030332a0ccdc6e458e1ef4a2318b5d45fcb7ceb0762b87a",
-      "size_bytes": 736,
-      "git_blob": "2d529291579adea5e7d4c128ef5d0bc0a3192ad3",
+      "sha256": "6e7ac790d9a2a5ece653f6bb6ea8ee49d1adb4fe97c8adf390e8a10497345490",
+      "size_bytes": 703,
+      "git_blob": "9b356aa806075f2258ce0feac0f450f5008f90a6",
       "storage_scope": "public_repository"
     },
     {
@@ -11700,9 +11469,9 @@
       "status": "current_source_or_synthetic_evidence",
       "purpose": "Integrated source and bounded verification",
       "source": "WP-IPC-SM-SECONDARY-ENTRIES-32; original evidence retains its own SourceCommit",
-      "sha256": "a5d3972f657bdcbf8486ae7dbeb640b23ce38cc9f1efcaa71683619e11496a4e",
-      "size_bytes": 4215,
-      "git_blob": "6e7faf588f5e5e1ab588c060e1f14eb827386cd5",
+      "sha256": "53f27c33632c2b25024affeb5fb12dcd91886e28d597bf637ac27d5de6812e61",
+      "size_bytes": 4779,
+      "git_blob": "80d71c5ba9c90059f76bbe6dccb03faa656c9c77",
       "storage_scope": "public_repository"
     },
     {
@@ -11810,9 +11579,9 @@
       "status": "current_source_or_synthetic_evidence",
       "purpose": "Integrated source and bounded verification",
       "source": "WP-IPC-SM-SECONDARY-ENTRIES-32; original evidence retains its own SourceCommit",
-      "sha256": "12fae6bc84b7ba9ab6e28fa34e6a22b95b58c33762f71d526bcf4e0c26433c73",
-      "size_bytes": 1363,
-      "git_blob": "8a7bb9310eb006c0c475aa1f8941fcffea112129",
+      "sha256": "5df5b3d187cac5f0f4e3c7b95e7dc439dcec2c3dc0cdddad984906071ab06c36",
+      "size_bytes": 1316,
+      "git_blob": "fee9b13adc6d6a113a20b74372ca40c73c3476cb",
       "storage_scope": "public_repository"
     },
     {
@@ -11843,9 +11612,9 @@
       "status": "current_source_or_synthetic_evidence",
       "purpose": "Integrated source and bounded verification",
       "source": "WP-IPC-SM-SECONDARY-ENTRIES-32; original evidence retains its own SourceCommit",
-      "sha256": "36d680bc36deebc73aaf77c901bdc3f0b94a4e43f53ebe14e06bd85347ba7f4a",
-      "size_bytes": 10956,
-      "git_blob": "ed97c49c76d2a5c5b39c514eb9edfee513c57c79",
+      "sha256": "8b717b3fbf9404f5c93cacc60dc7f6192d0630e6624ccdb71a000b4f1be87dcd",
+      "size_bytes": 12240,
+      "git_blob": "eff7f6b6a7a3412e58bd72d07e4ca2d4ee6391aa",
       "storage_scope": "public_repository"
     },
     {
@@ -11898,9 +11667,9 @@
       "status": "current_source_or_synthetic_evidence",
       "purpose": "Integrated source and bounded verification",
       "source": "WP-IPC-SM-SECONDARY-ENTRIES-32; original evidence retains its own SourceCommit",
-      "sha256": "d65bee1d452812d340f87386c1b98d0548e1e6d7f389d620d598d845771f7b9f",
-      "size_bytes": 9585,
-      "git_blob": "62bb2aebb7815e0506fe025296358dbe2ffd016c",
+      "sha256": "557e3b36f970bd0f538d1b78c67087042f0787d4c2f076d5ac901173d98d1b8e",
+      "size_bytes": 9866,
+      "git_blob": "11c884f419f94b441987db2ed97e5195c6c33fb3",
       "storage_scope": "public_repository"
     },
     {
@@ -11920,9 +11689,9 @@
       "status": "current_source_or_synthetic_evidence",
       "purpose": "Integrated source and bounded verification",
       "source": "WP-IPC-SM-SECONDARY-ENTRIES-32; original evidence retains its own SourceCommit",
-      "sha256": "4d8ea1f26519aa7b523231db9cb19bb4d098d7d6cf6a6cefab7d49272c0e8316",
-      "size_bytes": 47327,
-      "git_blob": "2ef27e160df38c2174d6bb387ec8b915d54444a0",
+      "sha256": "009c8d65ccd989ba1634aa1bfcde254305308c1e46b6541063cbaf64dbf9149b",
+      "size_bytes": 49729,
+      "git_blob": "a90d4710f6124b4803791efba9403d05f10804d9",
       "storage_scope": "public_repository"
     },
     {
@@ -11931,9 +11700,9 @@
       "status": "current_source_or_synthetic_evidence",
       "purpose": "Integrated source and bounded verification",
       "source": "WP-IPC-SM-SECONDARY-ENTRIES-32; original evidence retains its own SourceCommit",
-      "sha256": "f6358d39d0d7f0c8a2f2f4c5c800ff0354ed94a5a87a565476b1cefc3851104a",
-      "size_bytes": 21730,
-      "git_blob": "5993581d0036a4e55e45b4653f8dfa8bc0b2b92e",
+      "sha256": "eb1696faddc56afeccefdbc12e5bda6deb607aaa6b2d41f790b27e8fc595d178",
+      "size_bytes": 31251,
+      "git_blob": "7f4b5cc6be4860f7cac518444c54b02150175f1c",
       "storage_scope": "public_repository"
     },
     {
@@ -11964,9 +11733,9 @@
       "status": "current_source_or_synthetic_evidence",
       "purpose": "Integrated source and bounded verification",
       "source": "WP-IPC-SM-SECONDARY-ENTRIES-32; original evidence retains its own SourceCommit",
-      "sha256": "813265af55d5d12ca1e8f7bd52d75bfb294a5d05e541e3f5cd91de108d8b4fcf",
-      "size_bytes": 49157,
-      "git_blob": "475621b33b639b273e722024fe0a21b6572feabd",
+      "sha256": "3eca27aeea054b999f250d3f9983334374a958e93737df7b8ac6af2779f94ac8",
+      "size_bytes": 51053,
+      "git_blob": "3659fe9859e2c25ee6850176ae1626d73e24b9f8",
       "storage_scope": "public_repository"
     },
     {
@@ -11975,9 +11744,9 @@
       "status": "current_source_or_synthetic_evidence",
       "purpose": "Integrated source and bounded verification",
       "source": "WP-IPC-SM-SECONDARY-ENTRIES-32; original evidence retains its own SourceCommit",
-      "sha256": "dcd702ad46c868a37186f8751fbed03d1847f9b4f1c062c6a66544db393fef3d",
-      "size_bytes": 42034,
-      "git_blob": "48631afe3fea444f810ad828d297115b715aedaa",
+      "sha256": "2109bd0e9eb119bfabf12f27b0a81c25cefe51138f1bcc851f9a8ae80d38aadd",
+      "size_bytes": 49674,
+      "git_blob": "fc74b5932fd1ea784ae9f70eab0a9dbff8b00505",
       "storage_scope": "public_repository"
     },
     {
@@ -11986,9 +11755,141 @@
       "status": "current_source_or_synthetic_evidence",
       "purpose": "Integrated source and bounded verification",
       "source": "WP-IPC-SM-SECONDARY-ENTRIES-32; original evidence retains its own SourceCommit",
-      "sha256": "ad0c757f4317dbccbbda289ffaaabdc02741ab18f1f5161c61265ef5126f73d4",
-      "size_bytes": 18872,
-      "git_blob": "b3788fb3bc9f2a3a5a0bbe9745da51303c4bbf28",
+      "sha256": "08353a47d36520df470a345429cad4bc9a55a6fb08f1ff51ecbda6ccbf4830d4",
+      "size_bytes": 18635,
+      "git_blob": "408db51a071ecfbbc020d1d61ca848f868182554",
+      "storage_scope": "public_repository"
+    },
+    {
+      "path": "src/Ipc.Application.ParcelFlow.Desktop/LogTroubleshootingPresets.cs",
+      "version": "sm-secondary-entries-32",
+      "status": "current_source_or_synthetic_evidence",
+      "purpose": "Integrated source and bounded verification",
+      "source": "WP-IPC-SM-SECONDARY-ENTRIES-32; original evidence retains its own SourceCommit",
+      "sha256": "7065e73219e06a365b41149df55f5027d648ef6f7ed0144762bc86df88598491",
+      "size_bytes": 1310,
+      "git_blob": "2b897c386b78476d770aff7952177393ed32d2e8",
+      "storage_scope": "public_repository"
+    },
+    {
+      "path": "src/Ipc.Application.Sportmaster.Desktop/ParcelRoundHistoryControl.cs",
+      "version": "sm-secondary-entries-32",
+      "status": "current_source_or_synthetic_evidence",
+      "purpose": "Integrated source and bounded verification",
+      "source": "WP-IPC-SM-SECONDARY-ENTRIES-32; original evidence retains its own SourceCommit",
+      "sha256": "5c7539d9ebd9bb2c53bd46abc972e96ef864e834cb25e73e56ae3bb59af22ee6",
+      "size_bytes": 10526,
+      "git_blob": "0c65b666e81ea427698e6b5175f4a04033a1790f",
+      "storage_scope": "public_repository"
+    },
+    {
+      "path": "src/Ipc.Desktop/Assets/uninstall.ico",
+      "version": "sm-secondary-entries-32",
+      "status": "current_source_or_synthetic_evidence",
+      "purpose": "Integrated source and bounded verification",
+      "source": "WP-IPC-SM-SECONDARY-ENTRIES-32; original evidence retains its own SourceCommit",
+      "sha256": "fcb4288d1d5c68d24b8185a4ba7b8863ba02541892009fadaab47c148f2ca05f",
+      "size_bytes": 110218,
+      "git_blob": "9b8cbf3a72b42848d121c6fc342625d8a809aa8f",
+      "storage_scope": "public_repository"
+    },
+    {
+      "path": "src/Ipc.Drivers.Hikrobot.Mvs/MvsCapturePort.cs",
+      "version": "sm-secondary-entries-32",
+      "status": "current_source_or_synthetic_evidence",
+      "purpose": "Integrated source and bounded verification",
+      "source": "WP-IPC-SM-SECONDARY-ENTRIES-32; original evidence retains its own SourceCommit",
+      "sha256": "c48179db0cb539793ec42d990ce32908d742116852747a524be68b8e437bbb40",
+      "size_bytes": 1369,
+      "git_blob": "73fcdb41fa043d2a9f0dbad127a06311e42c75fa",
+      "storage_scope": "public_repository"
+    },
+    {
+      "path": "src/Ipc.Platform/WindowsDeploymentSetup.CleanOverwrite.cs",
+      "version": "sm-secondary-entries-32",
+      "status": "current_source_or_synthetic_evidence",
+      "purpose": "Integrated source and bounded verification",
+      "source": "WP-IPC-SM-SECONDARY-ENTRIES-32; original evidence retains its own SourceCommit",
+      "sha256": "17d9d0902473b608aa2a277194c8b7e70fa81a508df3f1ef5161081ae6f88013",
+      "size_bytes": 10697,
+      "git_blob": "bee9e8618f1e55858246e059d32c5e832aff2d16",
+      "storage_scope": "public_repository"
+    },
+    {
+      "path": "tests/Ipc.Application.Verification/MvidPythonFlow.cs",
+      "version": "sm-secondary-entries-32",
+      "status": "current_source_or_synthetic_evidence",
+      "purpose": "Integrated source and bounded verification",
+      "source": "WP-IPC-SM-SECONDARY-ENTRIES-32; original evidence retains its own SourceCommit",
+      "sha256": "a13de14862418b20525d639a00501a6c992f0501a5256475dbeda62c049620af",
+      "size_bytes": 7672,
+      "git_blob": "17b5f26ec85c3c368eb712e1b39222e408f8afee",
+      "storage_scope": "public_repository"
+    },
+    {
+      "path": "tests/Ipc.Application.Verification/NativeFrameFixture.cs",
+      "version": "sm-secondary-entries-32",
+      "status": "current_source_or_synthetic_evidence",
+      "purpose": "Integrated source and bounded verification",
+      "source": "WP-IPC-SM-SECONDARY-ENTRIES-32; original evidence retains its own SourceCommit",
+      "sha256": "4f39597c0e5c370b286fa7b98cbb48b4f7eaa91cac672c5dbb90243a79079e3b",
+      "size_bytes": 7084,
+      "git_blob": "0ddbc1e8a68fdd97d5e23a7199f349023346f44b",
+      "storage_scope": "public_repository"
+    },
+    {
+      "path": "tests/Ipc.Core.Tests/InstallerCleanOverwriteTests.cs",
+      "version": "sm-secondary-entries-32",
+      "status": "current_source_or_synthetic_evidence",
+      "purpose": "Integrated source and bounded verification",
+      "source": "WP-IPC-SM-SECONDARY-ENTRIES-32; original evidence retains its own SourceCommit",
+      "sha256": "81c0cd46f59b544f68b938a3b57fd801a6ee7e12358533a043afa423d9ac0c9c",
+      "size_bytes": 1063,
+      "git_blob": "03d1d77482bd1ff7edb1c80c1d1a71371fd78362",
+      "storage_scope": "public_repository"
+    },
+    {
+      "path": "tests/Ipc.Core.Tests/Pr18PresentationTests.cs",
+      "version": "sm-secondary-entries-32",
+      "status": "current_source_or_synthetic_evidence",
+      "purpose": "Integrated source and bounded verification",
+      "source": "WP-IPC-SM-SECONDARY-ENTRIES-32; original evidence retains its own SourceCommit",
+      "sha256": "0fbd79a675795fdb5913e696ce42d7f8d1c4d831f2d724ff0cba81c0a028e0e0",
+      "size_bytes": 1581,
+      "git_blob": "44c6a3b2cf59df1a82abb5026f4658526fe1f666",
+      "storage_scope": "public_repository"
+    },
+    {
+      "path": "tests/Ipc.Core.Tests/Pr19OperationsTests.cs",
+      "version": "sm-secondary-entries-32",
+      "status": "current_source_or_synthetic_evidence",
+      "purpose": "Integrated source and bounded verification",
+      "source": "WP-IPC-SM-SECONDARY-ENTRIES-32; original evidence retains its own SourceCommit",
+      "sha256": "d020bb54108cc5f2b220e5dbe63dc75ddbb76063b92db1a877e752a8b8c2406b",
+      "size_bytes": 5010,
+      "git_blob": "aa770cfe09fe737c9e60109239305b46fac494d6",
+      "storage_scope": "public_repository"
+    },
+    {
+      "path": "tests/Ipc.Desktop.UiVerification/Pr17SetupScreenshots.cs",
+      "version": "sm-secondary-entries-32",
+      "status": "current_source_or_synthetic_evidence",
+      "purpose": "Integrated source and bounded verification",
+      "source": "WP-IPC-SM-SECONDARY-ENTRIES-32; original evidence retains its own SourceCommit",
+      "sha256": "08f04db47c383fe2add9989e76d46037bbac6a08352f93e28d23114f94299124",
+      "size_bytes": 6351,
+      "git_blob": "15e94105ae6f46403f8310d504148568cb995662",
+      "storage_scope": "public_repository"
+    },
+    {
+      "path": "tests/Ipc.Drivers.Hikrobot.Probe/MvsVerification.NativeBoundaries.cs",
+      "version": "sm-secondary-entries-32",
+      "status": "current_source_or_synthetic_evidence",
+      "purpose": "Integrated source and bounded verification",
+      "source": "WP-IPC-SM-SECONDARY-ENTRIES-32; original evidence retains its own SourceCommit",
+      "sha256": "fbc3bc79d5a0132eac38e0c7e093739ae9074970318a8ed17c098b765551e578",
+      "size_bytes": 3334,
+      "git_blob": "3837f3b9409f88535b02c59272f1c056be639253",
       "storage_scope": "public_repository"
     }
   ],

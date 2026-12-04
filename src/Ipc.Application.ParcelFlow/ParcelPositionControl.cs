@@ -110,23 +110,55 @@ public sealed partial class ParcelRuntime : IStationPositionControl
                 WriteStationState("PositionDrainCompleted", force: true);
             }
     }
-    public async Task<BusinessReceipt> SetPositionEnabledAsync(SetStationPositionEnabled request, CancellationToken token)
+    public Task<BusinessReceipt> SetPositionEnabledAsync(SetStationPositionEnabled request, CancellationToken token)
+    {
+        var command = new BusinessCommand(request.CommandId, request.ExpectedControlRevision, "SetPositionEnabled", request.PositionId, Wire.Encode(request));
+        return ChangePositionSupplyAsync(request, command, null, token);
+    }
+
+    public Task<BusinessReceipt> DisablePositionForRemoteReviewAsync(DisableSmPositionForRemoteReview request, CancellationToken token)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        if (string.IsNullOrWhiteSpace(request.ExpectedGeneration) || string.IsNullOrWhiteSpace(request.ExpectedTargetOperation) ||
+            string.IsNullOrWhiteSpace(request.ExpectedRecoveryToken))
+            throw new ArgumentException("请重新读取本位原请求核对状态。");
+
+        var command = new BusinessCommand(request.CommandId, request.ExpectedControlRevision, "DisablePositionForRemoteReview",
+            request.PositionId, Wire.Encode(request));
+        return ChangePositionSupplyAsync(new(request.CommandId, request.RuntimeId, request.PositionId,
+            request.ExpectedControlRevision, Enabled: false), command, request, token);
+    }
+
+    async Task<BusinessReceipt> ChangePositionSupplyAsync(SetStationPositionEnabled request, BusinessCommand command,
+        DisableSmPositionForRemoteReview? review, CancellationToken token)
     {
         if (!Guid.TryParseExact(request.CommandId, "N", out _) || request.PositionId is not ("left" or "right"))
             throw new ArgumentException("需要有效命令和左、右投递位。");
-        var command = new BusinessCommand(request.CommandId, request.ExpectedControlRevision, "SetPositionEnabled", request.PositionId, Wire.Encode(request));
         await gate.WaitAsync(token).ConfigureAwait(false);
         try
         {
-            if (LocalManagementMode.ExpectedCommandSession is not null) Management.Require();
+            if (review is not null || LocalManagementMode.ExpectedCommandSession is not null)
+                Management.Require().ThrowIfCancellationRequested();
             if (stopped || stopping.IsCancellationRequested || !definition.UsesIndependentPositionControl || repository is null || !SessionValid)
                 return new("Rejected", "供包台尚未就绪或操作员会话已失效。", repository?.Revision ?? 0);
+            if (review is not null && (request.RuntimeId != runtimeId || !positions.ContainsKey(request.PositionId) ||
+                !UsesSmArrival(request.PositionId)))
+                return new("Conflict", "本位原请求核对状态已变化，请重新读取。", repository.Revision);
+            // A committed retry returns the original receipt even if the lane has
+            // since drained. Authorization is still checked on every call.
             if (repository.PriorCommand(command) is { } prior) return prior;
             var previous = PositionControl(request.PositionId);
             if (request.Enabled && !PositionHasRcsCode(request.PositionId))
                 return new("Rejected", "本位相机编码未配置，保持停用；填写编码后可启用。", repository.Revision);
             if (request.RuntimeId != runtimeId || request.ExpectedControlRevision != previous.Revision)
                 return new("Conflict", "本位启停状态已变化，请核对当前状态后重试。", repository.Revision);
+            if (review is not null)
+            {
+                var cycle = SmCycle(request.PositionId);
+                if (cycle.Generation != review.ExpectedGeneration || cycle.TargetOperation != review.ExpectedTargetOperation ||
+                    cycle.RecoveryToken != review.ExpectedRecoveryToken)
+                    return new("Conflict", "本位原请求核对状态已变化，请重新读取。", repository.Revision);
+            }
             if (configurationSaving || !positions.ContainsKey(request.PositionId) ||
                 maintainedResources.ContainsKey(positions[request.PositionId].ReaderDeviceId) || maintenanceOperations.Contains("*"))
                 return new("Rejected", "配置或维护正在进行，请等待完成后切换投递位。", repository.Revision);

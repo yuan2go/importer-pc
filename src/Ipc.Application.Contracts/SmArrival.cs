@@ -18,7 +18,11 @@ public sealed record ConfirmSmRemoteRecovery(string CommandId, Guid RuntimeId, s
     public string? ExpectedTargetOperation { get; init; }
     public string? ExpectedRecoveryToken { get; init; }
 }
+public sealed record DisableSmPositionForRemoteReview(string CommandId, Guid RuntimeId, string PositionId,
+    long ExpectedControlRevision, string ExpectedGeneration, string ExpectedTargetOperation, string ExpectedRecoveryToken);
+
 public interface ISmRemoteRecovery
 {
+    Task<BusinessReceipt> DisablePositionForRemoteReviewAsync(DisableSmPositionForRemoteReview command, CancellationToken token);
     Task<BusinessReceipt> ConfirmRemoteRecoveryAsync(ConfirmSmRemoteRecovery command, CancellationToken token);
 }

@@ -256,13 +256,6 @@ public sealed class OperationsControlServer : IAsyncDisposable
                 "AbandonUnsubmitted" or "ContinuePrepared" or "ContinueUpload" or "ReceiptResponsibilities" or "ReconcileReceipt"))
                 throw new UnauthorizedAccessException("此业务命令不属于运维动作白名单。");
         }
-        if (name == "IStationPositionControl.SetPositionEnabledAsync/1")
-        {
-            if (request.Arguments.Length != 1 || request.Arguments[0].ValueKind != JsonValueKind.Object ||
-                !request.Arguments[0].TryGetProperty(nameof(SetStationPositionEnabled.Enabled), out var enabled) ||
-                enabled.ValueKind != JsonValueKind.False)
-                throw new UnauthorizedAccessException("Remote operations can only disable a lane.");
-        }
         if (name == "IParcelApplication.StageConfigurationAsync/3")
         {
             var expected = request.Arguments[0].GetInt64();

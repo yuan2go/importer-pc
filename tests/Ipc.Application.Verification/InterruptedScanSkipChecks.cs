@@ -22,7 +22,7 @@ static class InterruptedScanSkipChecks
     }
     static async Task Restart(string workspace, string root)
     {
-        await using var h = new CameraRoundHarness(workspace, root, nativeResults: true);
+        await using var h = new CameraRoundHarness(workspace, root);
         await h.StartAsync(); await h.WaitForCameraAdmissionAsync();
         await SmContractFixture.Pause(h.App);
         var pixels = CameraRoundHarness.Barcode("SYNTH-SKIP-A");
@@ -99,7 +99,7 @@ static class InterruptedScanSkipChecks
     }
     static async Task ExpiredPlacement(string workspace, string root)
     {
-        await using var h = new CameraRoundHarness(workspace, root, nativeResults: true, timeoutMs: 1000);
+        await using var h = new CameraRoundHarness(workspace, root, timeoutMs: 1000);
         await h.StartAsync(); await h.WaitForCameraAdmissionAsync();
         await h.TrayAsync(h.Left, TrayPresence.Present);
         var pixels = CameraRoundHarness.Barcode("SYNTH-SLOW-A");
@@ -147,7 +147,7 @@ static class InterruptedScanSkipChecks
     {
         // Hold the peer's response until the other lane has completed. Protocol
         // timeout behavior is exercised separately by the RCS deadline fixture.
-        await using var h = new CameraRoundHarness(workspace, root, nativeResults: true, rcsTimeoutMs: 30000);
+        await using var h = new CameraRoundHarness(workspace, root, rcsTimeoutMs: 30000);
         await h.StartAsync(); await h.WaitForCameraAdmissionAsync();
         var held = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         h.Peer.Hold = held; h.Peer.HoldWhen = body => body.Contains("TEST-LEFT-READER", StringComparison.Ordinal) && body.Contains("sorter.task.dest_request", StringComparison.Ordinal);

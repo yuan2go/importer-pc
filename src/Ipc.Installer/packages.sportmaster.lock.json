@@ -331,11 +331,6 @@
           "SQLitePCLRaw.core": "2.1.14"
         }
       },
-      "ZXingCpp": {
-        "type": "Transitive",
-        "resolved": "0.5.3",
-        "contentHash": "9/OpxmBgi0d1HRFYrhQ115Szyd/oAhcsG0p21Fp877sH2S+Fjnlrw3yhyCWhjd/uNQTaMnWkPUKfpaCuWXem7g=="
-      },
       "ipc.application.contracts": {
         "type": "Project",
         "dependencies": {
@@ -378,8 +373,7 @@
           "Ipc.Drivers.Hikrobot.Mvs": "[1.0.0, )",
           "Ipc.Integrations": "[1.0.0, )",
           "Ipc.Integrations.SportmasterRcs": "[1.0.0, )",
-          "Ipc.Platform": "[1.0.0, )",
-          "Ipc.Supply": "[1.0.0, )"
+          "Ipc.Platform": "[1.0.0, )"
         }
       },
       "ipc.components": {
@@ -412,15 +406,13 @@
       "ipc.drivers.hikrobot.mvs": {
         "type": "Project",
         "dependencies": {
-          "Ipc.Platform": "[1.0.0, )",
-          "ZXingCpp": "[0.5.3, )"
+          "Ipc.Platform": "[1.0.0, )"
         }
       },
       "ipc.integrations": {
         "type": "Project",
         "dependencies": {
-          "Ipc.Reference.Protocol": "[1.0.0, )",
-          "Ipc.Supply.Contracts": "[1.0.0, )"
+          "Ipc.Reference.Protocol": "[1.0.0, )"
         }
       },
       "ipc.integrations.sportmasterrcs": {
@@ -465,19 +457,6 @@
         "dependencies": {
           "Ipc.Application.Contracts": "[1.0.0, )"
         }
-      },
-      "Ipc.Supply": {
-        "type": "Project",
-        "dependencies": {
-          "Ipc.Platform.Storage": "[1.0.0, )",
-          "Ipc.Supply.Contracts": "[1.0.0, )"
-        }
-      },
-      "Ipc.Supply.Contracts": {
-        "type": "Project",
-        "dependencies": {
-          "Ipc.Platform": "[1.0.0, )"
-        }
       }
     },
     "net10.0-windows7.0/win-x64": {
@@ -485,11 +464,6 @@
         "type": "Transitive",
         "resolved": "2.1.14",
         "contentHash": "h32f78UhMGzr3l2kO8t1+qp7ItqfbmyAFTLjBHqL13/kNeKOR6K6FhOQe/gOzlHnUSFAYNUt3JoVPAEjFRIB9g=="
-      },
-      "ZXingCpp": {
-        "type": "Transitive",
-        "resolved": "0.5.3",
-        "contentHash": "9/OpxmBgi0d1HRFYrhQ115Szyd/oAhcsG0p21Fp877sH2S+Fjnlrw3yhyCWhjd/uNQTaMnWkPUKfpaCuWXem7g=="
       }
     }
   }

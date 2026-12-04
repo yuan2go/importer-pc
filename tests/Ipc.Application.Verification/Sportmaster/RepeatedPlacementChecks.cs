@@ -5,7 +5,7 @@ using Ipc.Platform;
 using Ipc.Drivers.Hikrobot.Mvs;
 
 // one placement on the supply tray is one RCS request.
-// Real ZXing, synthetic MVS frames, built-in RCS over loopback HTTP and the SM work card.
+// Native acquisition and synthetic MVID frames, built-in RCS over loopback HTTP and the SM work card.
 internal static class RepeatedPlacementChecks
 {
     static void Check(bool ok, string text) { if (!ok) throw new InvalidOperationException(text); Console.WriteLine("PASS PLACE29 " + text); }
@@ -14,20 +14,10 @@ internal static class RepeatedPlacementChecks
         // A window wide enough that loaded CI frame gaps never look like a lift.
         // New sites accept the complete native-reader result set.
         var initial = new SportmasterFlow().InitialConfiguration();
-        Check(initial.Topology!.Readers.All(r => r.Parameters!["reader.engine"] == "mvid-native" && Wire.Decode<string[]>(r.Parameters["code.formats"]).SequenceEqual(new[] { "All" }) &&
-                !ExtensionSchema.Validate(Ipc.Drivers.Hikrobot.Mvs.BundledMvs.ReaderDescriptor.Parameters, r.Parameters).Any(e => e.Contains("code.formats", StringComparison.Ordinal))) &&
-            Ipc.Drivers.Hikrobot.Mvs.ReaderSettings.Read(initial.Topology.Readers[0].Parameters!).Formats.SequenceEqual(new[] { "All" }),
-            "new-site template selects native reading with the complete code list and passes the reader schema");
+        Check(initial.Topology!.Readers.All(r => r.Parameters!["reader.engine"] == "mvid-native" &&
+                !r.Parameters.ContainsKey("code.formats") && !r.Parameters.ContainsKey("code.try-invert")),
+            "new-site template uses the complete native result list with no software-only fields");
         await using var h = new CameraRoundHarness(workspace, Path.Combine(root, "same-placement-29")) { PlacementReleaseMs = 5000, StationClock = new ManualTimeProvider() };
-        var siteDecoder = new Ipc.Drivers.Hikrobot.Mvs.SoftwareDecoder("utf-8", () => { }, settings: Ipc.Drivers.Hikrobot.Mvs.ReaderSettings.Read(initial.Topology.Readers[0].Parameters!));
-        siteDecoder.Prepare();
-        try
-        {
-            var siteLabel = CameraRoundHarness.Barcode("JYMW02263");
-            Check(siteDecoder.Decode(siteLabel.Data, siteLabel.Data.Length, siteLabel.Width, siteLabel.Height).SequenceEqual(new[] { "JYMW02263" }),
-                "the software decoder also accepts the complete symbology set for a site-style Code128 label");
-        }
-        finally { siteDecoder.Release(); }
         await h.StartAsync();
         await h.WaitForCameraAdmissionAsync();
         await h.TrayAsync(h.Left, TrayPresence.Present);
@@ -184,7 +174,7 @@ internal static class RepeatedPlacementChecks
         await h.WaitForCameraAdmissionAsync();
         await h.TrayAsync(h.Left, TrayPresence.Present);
         uint frame = 0;
-        var decoder = h.Factory.Decoders[h.Left];
+        var decoder = h.Factory.Apis[h.Left];
         // Delivers the same picture until the camera has decoded `decodes` more frames of it.
         async Task<MvsFrameLatency[]> Show(CameraRoundHarness.RoundPixels picture, int decodes, int spacingMs)
         {
@@ -232,7 +222,7 @@ internal static class RepeatedPlacementChecks
         await h.App.ReconnectDeviceAsync(h.Left);
         await CameraRoundHarness.Until(async () => h.Factory.Sources[h.Left].Epoch != oldEpoch &&
             (await h.App.SnapshotAsync()).Positions!.Single(p => p.Id == "left").Arrival?.CameraBoundaryReady == true);
-        decoder = h.Factory.Decoders[h.Left]; decoder.MissNext = int.MaxValue;
+        decoder = h.Factory.Apis[h.Left]; decoder.MissNext = int.MaxValue;
         await Show(parcel, 1, 60);
         await vm.RefreshAsync();
         Check(vm.Left.ShowConfirmedTask && vm.Snapshot!.Positions!.Single(p => p.Id == "left").CurrentRoundId is not null,

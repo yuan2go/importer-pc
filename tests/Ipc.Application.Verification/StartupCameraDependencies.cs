@@ -8,7 +8,7 @@ internal static class StartupCameraDependencies
         var source = Path.Combine(root, "cache"); var release = Path.Combine(root, "release");
         Directory.CreateDirectory(source); Directory.CreateDirectory(release);
         var location = new DeploymentLocation("sportmaster", new string('a', 40), release, Path.Combine(root, "config"), Path.Combine(root, "data"), "synthetic") { MaintenanceRoot = source };
-        var names = new[] { "app/vendor/hikrobot-mvs/camera.dll", "desktop/vendor/hikrobot-mvid/reader.dll", "desktop/vendor/zxing-cpp/ZXing.dll", "MVIDCodeReaderConfig.ini" };
+        var names = new[] { "app/vendor/hikrobot-mvid/MVIDCodeReader.dll", "desktop/vendor/hikrobot-mvid/MVIDCodeReader.dll", "desktop/Ipc.Drivers.Hikrobot.Mvs.dll", "desktop/MVIDCodeReaderConfig.ini" };
         var files = new Dictionary<string, string>();
         foreach (var name in names)
         {
@@ -17,7 +17,7 @@ internal static class StartupCameraDependencies
         }
         var configuration = Path.Combine(root, "config/business.json"); Directory.CreateDirectory(Path.GetDirectoryName(configuration)!);
         File.WriteAllText(configuration, "original station configuration"); var configHash = Wire.FileHash(configuration);
-        Check(WindowsDeploymentSetup.CameraDependencyDifferences(release, files).Length == names.Length, "both SDK routes, decoder and working configuration are detected before business startup");
+        Check(WindowsDeploymentSetup.CameraDependencyDifferences(release, files).Length == names.Length, "the MVID runtime, managed camera driver and working configuration are detected before business startup");
         Check(WindowsDeploymentSetup.RestoreCameraDependencyFiles(location, files).Length == names.Length &&
             names.All(name => Wire.FileHash(Path.Combine(release, name)) == files[name]), "exact installed bytes are restored from the independent cache");
         Check(WindowsDeploymentSetup.RestoreCameraDependencyFiles(location, files).Length == 0 && Wire.FileHash(configuration) == configHash,
@@ -45,6 +45,8 @@ internal static class StartupCameraDependencies
         try { WindowsDeploymentSetup.RestoreCameraDependencyFiles(location, unsafeFiles); throw new Exception("unsafe path accepted"); }
         catch (InvalidDataException) { }
         Check(!File.Exists(Path.Combine(release, "desktop/escape.dll")) && !WindowsDeploymentSetup.IsCameraDependency("app/config/business.json") &&
-            !WindowsDeploymentSetup.IsCameraDependency("app/Ipc.Platform.dll"), "recovery rejects traversal and has no configuration, database or general application write scope");
+            !WindowsDeploymentSetup.IsCameraDependency("app/Ipc.Platform.dll") &&
+            !WindowsDeploymentSetup.IsCameraDependency("app/vendor/hikrobot-mvs/camera.dll") &&
+            !WindowsDeploymentSetup.IsCameraDependency("desktop/vendor/zxing-cpp/ZXing.dll"), "recovery rejects traversal and has no configuration, database or general application write scope");
     }
 }

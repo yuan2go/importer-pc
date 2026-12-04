@@ -936,7 +936,6 @@
   <sys:String x:Key="Param.CameraIpHelp" xml:space="preserve">相机的 IP 地址（软件不会修改相机设置）。</sys:String>
   <sys:String x:Key="Param.CameraSerial" xml:space="preserve">相机序列号</sys:String>
   <sys:String x:Key="Param.CameraSerialHelp" xml:space="preserve">按 IP 自动读取。</sys:String>
-  <sys:String x:Key="Param.CameraChoice" xml:space="preserve">识码方式</sys:String>
   <sys:String x:Key="Param.CameraIpLabel" xml:space="preserve">IP 地址</sys:String>
   <sys:String x:Key="Param.CameraConnection" xml:space="preserve">相机连接方式</sys:String>
   <sys:String x:Key="Param.CameraPrompt" xml:space="preserve">填写相机 IP</sys:String>
@@ -1564,16 +1563,13 @@
   <sys:String x:Key="Work.AgvNumbered" xml:space="preserve">{0} · {1}</sys:String>
   <sys:String x:Key="Discovery.Scanning" xml:space="preserve">正在扫描…</sys:String>
   <sys:String x:Key="Discovery.Rescan" xml:space="preserve">重新扫描</sys:String>
-  <sys:String x:Key="Discovery.Engine" xml:space="preserve">按识码方式扫描</sys:String>
   <sys:String x:Key="Discovery.Unassigned" xml:space="preserve">未绑定</sys:String>
   <sys:String x:Key="Discovery.Assigned" xml:space="preserve">已分配 · {0}</sys:String>
-  <sys:String x:Key="Discovery.NoEngine" xml:space="preserve">当前没有可扫描的海康相机。</sys:String>
   <sys:String x:Key="Discovery.NoCamera" xml:space="preserve">未找到相机。请检查网线、供电和网络设置。</sys:String>
   <sys:String x:Key="Discovery.CamerasFound" xml:space="preserve">找到 {0} 台海康相机。</sys:String>
   <sys:String x:Key="Discovery.Model" xml:space="preserve">相机型号</sys:String>
   <sys:String x:Key="Discovery.Serial" xml:space="preserve">序列号</sys:String>
   <sys:String x:Key="Discovery.Status" xml:space="preserve">当前状态</sys:String>
-  <sys:String x:Key="Discovery.RescanEngine" xml:space="preserve">请选择该工位的识码方式并重新扫描。</sys:String>
   <sys:String x:Key="Discovery.AssignedElsewhere" xml:space="preserve">另一工位已使用此相机。请先清空另一工位的 IP 地址。</sys:String>
   <sys:String x:Key="Discovery.BindLeft" xml:space="preserve">设为左相机</sys:String>
   <sys:String x:Key="Discovery.BindRight" xml:space="preserve">设为右相机</sys:String>
@@ -1654,8 +1650,6 @@
   <sys:String x:Key="Param.HeartbeatHint" xml:space="preserve">默认 1000 ms。</sys:String>
   <sys:String x:Key="Param.RequestTimeoutHint" xml:space="preserve">连接、发送和接收共用时限。</sys:String>
   <sys:String x:Key="Param.StillHint" xml:space="preserve">0 表示识别每帧。</sys:String>
-  <sys:String x:Key="Param.CodeFormatsHint" xml:space="preserve">只选择面单使用的码制。</sys:String>
-  <sys:String x:Key="Param.InvertHint" xml:space="preserve">识别深底浅色条码。</sys:String>
   <sys:String x:Key="Param.ReadSerialAgain" xml:space="preserve">重新读取</sys:String>
   <sys:String x:Key="Param.SendToException" xml:space="preserve">送往异常口（默认）</sys:String>
   <sys:String x:Key="Param.KeepAtPosition" xml:space="preserve">留在原位，人工处理</sys:String>
@@ -1668,8 +1662,6 @@
   <sys:String x:Key="Param.MockDecision" xml:space="preserve">模拟业务结果</sys:String>
   <sys:String x:Key="Param.MockDone" xml:space="preserve">查询时报告完成</sys:String>
   <sys:String x:Key="Param.CodeEncoding" xml:space="preserve">条码字符编码</sys:String>
-  <sys:String x:Key="Param.CodeFormats" xml:space="preserve">条码种类</sys:String>
-  <sys:String x:Key="Param.InvertCodes" xml:space="preserve">识别反色条码</sys:String>
   <sys:String x:Key="Param.EntityMode" xml:space="preserve">包裹关联方式</sys:String>
   <sys:String x:Key="Param.ReadoutMode" xml:space="preserve">读码结果处理</sys:String>
   <sys:String x:Key="Param.DriverQueue" xml:space="preserve">驱动队列容量</sys:String>
@@ -2217,4 +2209,12 @@
   <sys:String x:Key="Work.Global.CheckGuards" xml:space="preserve">当前无法执行。请查看工作站的供包条件。</sys:String>
   <sys:String x:Key="Work.Global.AppStopped" xml:space="preserve">供包台已停止。</sys:String>
   <sys:String x:Key="Work.Global.Uncertain" xml:space="preserve">请刷新核对当前状态。详情：{0}</sys:String>
+  <sys:String x:Key="Param.NativeReader" xml:space="preserve">海康原生识码</sys:String>
+  <sys:String x:Key="Param.NativeReaderLegacyBinding" xml:space="preserve">当前相机配置需要更新为海康原生识码。</sys:String>
+  <sys:String x:Key="Param.ConfigureNativeReader" xml:space="preserve">重新配置本相机</sys:String>
+  <sys:String x:Key="Param.NativeReaderHelp" xml:space="preserve">相机连续识码，同一次放置只请求一次格口。启用前请关闭占用相机的其他软件。</sys:String>
+  <sys:String x:Key="Discovery.NoReader" xml:space="preserve">请先配置该工位的海康相机。</sys:String>
+  <sys:String x:Key="Debug.NativeTimingPending" xml:space="preserve">原生识码耗时：尚无样本</sys:String>
+  <sys:String x:Key="Debug.NativeTiming" xml:space="preserve">原生单帧采集与识码约 {0:F0} ms（最近中位数）</sys:String>
+  <sys:String x:Key="Debug.NativeTimingSlow" xml:space="preserve">原生单帧采集与识码约 {0:F0} ms（最近中位数）。请检查曝光、帧率和网络。</sys:String>
 </ResourceDictionary>

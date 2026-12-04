@@ -52,7 +52,7 @@ public sealed class CameraIdentityLookup : IAsyncDisposable
 
     T Enumerate<T>(string readerEngine, Func<MvsDevice[], T> project)
     {
-        if (readerEngine is not ("mvid-native" or "zxing-cpp")) throw new InvalidDataException("识码方式无效，请重新选择。");
+        ReaderSettings.ValidateEngine(readerEngine);
         lock (gate)
         {
             ObjectDisposedException.ThrowIf(Volatile.Read(ref disposing) != 0, this);

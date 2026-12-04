@@ -13,7 +13,6 @@ internal sealed class MvidApi(string charset) : IMvsApi
     nint handle, output;
     MvsDevice? device;
     bool initialized, bound, grabbing;
-    public bool ReturnsDecodedFrames => true;
     public bool HasFrame { get; private set; }
     public void Initialize()
     {
@@ -112,7 +111,7 @@ internal sealed class MvidApi(string charset) : IMvsApi
         HasFrame = true;
         var width = unchecked((ushort)Marshal.ReadInt16(output, 16)); var height = unchecked((ushort)Marshal.ReadInt16(output, 18));
         var frame = new MvsFrame(Marshal.ReadIntPtr(output), width, height,
-            Marshal.ReadInt32(output, 12) == 1 ? MvsNative.Mono8 : 0,
+            Marshal.ReadInt32(output, 12) == 1 ? MvidNative.Mono8 : 0,
             unchecked((uint)Marshal.ReadInt32(output, 8)), unchecked((uint)Marshal.ReadInt32(output, 20)), 0, 0,
             DeviceTimestampRaw: ((ulong)unchecked((uint)Marshal.ReadInt32(output, 24)) << 32) | unchecked((uint)Marshal.ReadInt32(output, 28)))
         { NativeRecognitionMs = decode ? Stopwatch.GetElapsedTime(started).TotalMilliseconds : 0 };

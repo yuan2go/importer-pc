@@ -14,7 +14,7 @@ internal static class MvidRuntime
             throw new InvalidDataException("Unreviewed MVID runtime inventory");
         var directory = Path.Combine(Path.GetDirectoryName(typeof(MvidRuntime).Assembly.Location)!, "vendor", "hikrobot-mvid");
         if (!File.Exists(Path.Combine(directory, inventory.Entry)))
-            throw new InvalidDataException("未安装海康原生识码组件，请使用包含该组件的完整安装包修复，或选择软件识别。");
+            throw new InvalidDataException("未安装海康原生识码组件，请使用包含该组件的完整安装包修复。");
         // The old SDK reads this file from the working directory. Disable its unmanaged
         // working-directory logs; host diagnostics remain in the station's D-drive data root.
         NativeSdkBoundary.PinBundledWorkingConfiguration(typeof(MvidRuntime).Assembly,

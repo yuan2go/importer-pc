@@ -14,8 +14,7 @@ public static partial class WindowsDeploymentSetup
 {
     internal static bool IsCameraDependency(string name) => name is "MVIDCodeReaderConfig.ini" or "app/MVIDCodeReaderConfig.ini" or "desktop/MVIDCodeReaderConfig.ini" or
         "app/Ipc.Drivers.Hikrobot.Mvs.dll" or "desktop/Ipc.Drivers.Hikrobot.Mvs.dll" || new[] { "app/", "desktop/" }.Any(area =>
-        new[] { "vendor/hikrobot-mvs/", "vendor/hikrobot-mvid/", "vendor/zxing-cpp/" }.Any(folder =>
-            name.StartsWith(area + folder, StringComparison.Ordinal)));
+        name.StartsWith(area + "vendor/hikrobot-mvid/", StringComparison.Ordinal));
 
     static Dictionary<string, string> CameraInventory(DeploymentLocation location)
     {

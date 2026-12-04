@@ -55,7 +55,6 @@ internal static class CameraAcquisitionPresentation
     }
     // This threshold flags slow frame decoding in camera diagnostics.
     internal const double SlowDecodeMs = 600;
-    internal static string Pace(double? medianMs) => medianMs is not { } ms ? "单帧识别耗时：尚无样本" :
-        $"单帧识别耗时约 {ms:F0} ms（最近中位数）" + (ms >= SlowDecodeMs
-            ? " · 识别较慢，会拖慢供包节奏：在设置“需要识别的条码种类”中只勾选实际使用的条码，可明显提速" : "");
+    internal static string Pace(double? medianMs) => medianMs is not { } ms ? UiText.Get("Debug.NativeTimingPending") :
+        UiText.Format(ms >= SlowDecodeMs ? "Debug.NativeTimingSlow" : "Debug.NativeTiming", ms);
 }

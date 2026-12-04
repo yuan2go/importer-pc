@@ -17,7 +17,6 @@ public sealed class SportmasterRegression : CoreRegression
     [DataRow("--station-single-camera")]
     [DataRow("--sm-built-in-only")]
     [DataRow("--sm-runtime-responsibility")]
-    [DataRow("--sm-arrival-cameras-software")]
     [DataRow("--sm-arrival-cameras-native")]
     [DataRow("--sm-arrivals")]
     [DataRow("--sm-original-frame")]

@@ -19,7 +19,6 @@
     "Parameters": {
       "entity.mode": "read-result",
       "acquisition.trigger": "off",
-      "code.formats": "[\"All\"]",
       "reader.engine": "mvid-native"
     }
   },
@@ -58,7 +57,6 @@
         "Parameters": {
           "entity.mode": "read-result",
           "acquisition.trigger": "off",
-          "code.formats": "[\"All\"]",
           "reader.engine": "mvid-native"
         }
       },
@@ -71,7 +69,6 @@
         "Parameters": {
           "entity.mode": "read-result",
           "acquisition.trigger": "off",
-          "code.formats": "[\"All\"]",
           "reader.engine": "mvid-native"
         }
       }

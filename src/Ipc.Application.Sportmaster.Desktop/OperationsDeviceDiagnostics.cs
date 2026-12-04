@@ -86,7 +86,7 @@ internal sealed class OperationsDeviceDiagnostics : UserControl
             row.Children.Add(Bound(diagnosis, ViewModel));
             var buttons = new WrapPanel(); var primary = new Button { MinHeight = 44, MinWidth = 112, Margin = new(0, 6, 12, 6) }; buttons.Children.Add(primary);
             bool deferred = true, ready = false;
-            Task Configure() => settings(position?.ReaderId, position is null ? "heartbeat-interval-ms" : "reader.engine");
+            Task Configure() => settings(position?.ReaderId, position is null ? "heartbeat-interval-ms" : "device.ip");
             primary.Click += async (_, _) =>
             {
                 if (deferred || ready) { await Configure(); return; }

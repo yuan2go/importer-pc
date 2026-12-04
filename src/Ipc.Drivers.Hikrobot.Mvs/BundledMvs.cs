@@ -1,4 +1,3 @@
-using System.Reflection;
 using System.Runtime.InteropServices;
 using Ipc.Platform;
 
@@ -7,41 +6,38 @@ namespace Ipc.Drivers.Hikrobot.Mvs;
 // One real implementation for independently signed use and the current built-in SM composition.
 public static class BundledMvs
 {
-    public const string Implementation = "hikrobot-mvs";
-    public const string Contract = "HIKROBOT-MVS-ACQUISITION-v1";
     static T Resource<T>(string name)
     {
         using var stream = typeof(BundledMvs).Assembly.GetManifestResourceStream(name) ?? throw new InvalidDataException("MVS resource missing: " + name);
         using var reader = new StreamReader(stream);
         return Wire.Decode<T>(reader.ReadToEnd());
     }
-    public static CapabilityDescriptor Descriptor { get; } = new("observation", Implementation, "1.0.0", Contract, Resource<ParameterField[]>("Mvs.Parameters.json"), new());
     public const string ReaderImplementation = "hikrobot-mvs-reader";
     public const string ReaderContract = "HIKROBOT-MVS-READRESULT-v1";
     public static CapabilityDescriptor ReaderDescriptor { get; } = new("observation", ReaderImplementation, "1.0.0", ReaderContract, Resource<ParameterField[]>("Mvs.ReaderParameters.json"), new());
-    sealed record RuntimeInventory(int SchemaVersion, string Abi, string Entry, string[] Preload, ExtensionFile[] Files);
-    static readonly Lazy<nint> runtime = new(() =>
-    {
-        var manifest = Resource<RuntimeInventory>("Mvs.Runtime.json");
-        if (manifest.SchemaVersion != 1 || manifest.Abi != "0x04080201" || manifest.Entry != MvsNative.Library) throw new InvalidDataException("Unsupported bundled MVS ABI");
-        return NativeSdkBoundary.LoadBundledFiles(typeof(BundledMvs).Assembly, "vendor/hikrobot-mvs", manifest.Files, manifest.Entry, manifest.Preload);
-    }, LazyThreadSafetyMode.ExecutionAndPublication);
     static readonly object resolverGate = new();
     static bool resolverSet;
-    public static IControlledObservationSource Create(DeviceBinding binding) => CreateCore(binding, false);
-    public static IControlledObservationSource CreateReader(DeviceBinding binding) => CreateCore(binding, true);
-    public static void ValidateReaderParameters(IReadOnlyDictionary<string, string> parameters) => _ = ReaderSettings.Read(parameters);
-    static IControlledObservationSource CreateCore(DeviceBinding binding, bool recognize)
+    public static IControlledObservationSource CreateReader(DeviceBinding binding)
     {
+        var parameters = binding.Parameters ?? [];
+        ReaderSettings.ValidateEngine(parameters.GetValueOrDefault("reader.engine"));
         EnsureNativeResolver();
-        var settings = recognize ? ReaderSettings.Read(binding.Parameters ?? new Dictionary<string, string>()) : null;
-        var charset = binding.Parameters?.GetValueOrDefault("code.encoding", "utf-8") ?? "utf-8";
-        if (settings?.Engine == "mvid-native")
-            return new MvsAcquisition(new(binding.DeviceId, binding.DeviceId, binding.Parameters!), new MvidApi(charset));
-        IMonoBarcodeDecoder? decoder = recognize ? new SoftwareDecoder(charset, settings: settings) : null;
-        // Construction never loads native code. Actual loading remains on the source lifecycle worker.
-        return new MvsAcquisition(new(binding.DeviceId, binding.DeviceId, binding.Parameters ?? throw new InvalidDataException("MVS parameters required")), new MvsApi(), decoder: decoder);
+        // The lifecycle worker is responsible for loading the native library.
+        return new MvsAcquisition(new(binding.DeviceId, binding.DeviceId, parameters),
+            new MvidApi(parameters.GetValueOrDefault("code.encoding", "utf-8")));
     }
+
+    public static void ValidateReaderParameters(IReadOnlyDictionary<string, string> parameters)
+    {
+        ReaderSettings.ValidateEngine(parameters.GetValueOrDefault("reader.engine"));
+        var supported = parameters.Where(pair => pair.Key is not ("code.formats" or "code.try-invert") &&
+            (pair.Key != "reader.engine" || !string.IsNullOrEmpty(pair.Value))).ToDictionary();
+        var issues = ExtensionSchema.Validate(ReaderDescriptor.Parameters, supported);
+        if (issues.Length != 0) throw new InvalidDataException(string.Join("; ", issues));
+    }
+
+    public static bool SupportsReaderEngine(string? readerEngine) => ReaderSettings.SupportsEngine(readerEngine);
+
     static void EnsureNativeResolver()
     {
         lock (resolverGate)
@@ -49,16 +45,15 @@ public static class BundledMvs
             if (!resolverSet)
             {
                 NativeLibrary.SetDllImportResolver(typeof(BundledMvs).Assembly, (name, _, _) =>
-                    name == MvsNative.Library ? runtime.Value :
                     name == MvidNative.Library ? MvidRuntime.Load() :
                     0);
                 resolverSet = true;
             }
         }
     }
-    internal static IMvsApi CreateIdentityApi(string readerEngine)
+    internal static IMvsApi CreateIdentityApi(string _)
     {
         EnsureNativeResolver();
-        return readerEngine == "mvid-native" ? new MvidApi("utf-8") : new MvsApi();
+        return new MvidApi("utf-8");
     }
 }

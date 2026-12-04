@@ -8,7 +8,6 @@ static partial class SportmasterRcs
 {
     public static async Task MvsOfflineActivation(string workspace, string root)
     {
-        PrepareZxingFixture();
         await using var peer = new Peer();
         var rcs = Binding(peer.Endpoint) with
         {
@@ -52,8 +51,8 @@ static partial class SportmasterRcs
             for (var i = 0; i < 250; i++) { var snapshot = await app.SnapshotAsync(); if (ready(snapshot)) return snapshot; await Task.Delay(20); }
             throw new TimeoutException("Offline activation did not converge");
         }
-        var absent = new SoftwareFrameApi(readers[0]) { Discovered = false };
-        await using (var app = new ParcelRuntime(launch, new SportmasterFlow(), new SoftwareFlowFactory(launch, candidate, absent, false)) { RuntimeIdentityPreflight = () => { } })
+        var absent = new NativeFrameApi(readers[0]) { Discovered = false };
+        await using (var app = new ParcelRuntime(launch, new SportmasterFlow(), new NativeFrameFactory(launch, candidate, absent)) { RuntimeIdentityPreflight = () => { } })
         {
             await app.StartAsync(default); SmRoundFixture.Register(app, launch, candidate);
             await ManagementModeFixture.Authorize(app);
@@ -71,8 +70,8 @@ static partial class SportmasterRcs
             await app.CommandAsync(new(Wire.Id(), s.Revision, "Pause"));
             await app.StopAsync(default);
         }
-        var returned = new SoftwareFrameApi(readers[0]) { Discovered = false, OpenFailures = 1 };
-        var returnedFactory = new SoftwareFlowFactory(launch, candidate, returned, false);
+        var returned = new NativeFrameApi(readers[0]) { Discovered = false, OpenFailures = 1 };
+        var returnedFactory = new NativeFrameFactory(launch, candidate, returned);
         await using (var app = new ParcelRuntime(launch, new SportmasterFlow(), returnedFactory) { RuntimeIdentityPreflight = () => { } })
         {
             await app.StartAsync(default); SmRoundFixture.Register(app, launch, candidate);
@@ -89,7 +88,7 @@ static partial class SportmasterRcs
             Check(SavedEffective() == original && returned.OpenAttempts == 2,
                 "returning camera reconnects without management authorization or changes to the retained configuration");
             s = await Wait(app, s => s.Positions!.Single(p => p.Id == "left").BarcodeInput?.Camera == true);
-            returned.Enqueue(MakeSoftwareBarcode("SYNTH-OFFLINE-RETURN"), 1);
+            returned.Enqueue(CameraRoundHarness.Barcode("SYNTH-OFFLINE-RETURN"), 1);
             s = await Wait(app, s => s.Operations.Any(o => o.State == ParcelState.SlotResolved));
             Check(s.Operations.Single().Wcs!.Attempts == 1 && SavedEffective() == original,
                 "returning camera decodes and completes one actual loopback RCS request using the retained configuration");
@@ -101,7 +100,7 @@ static partial class SportmasterRcs
             Check(!s.Paused && s.Operations.Single().Wcs!.Attempts == 1,
                 "runtime unplug/replug automatically gets a new epoch without pausing software or replaying the original RCS request");
             var deliveredBefore = returnedFactory.Source!.ReadDiagnostics().Delivered;
-            returned.Enqueue(MakeSoftwareBarcode("SYNTH-OFFLINE-RETURN"), 1);
+            returned.Enqueue(CameraRoundHarness.Barcode("SYNTH-OFFLINE-RETURN"), 1);
             s = await Wait(app, _ => returnedFactory.Source!.ReadDiagnostics().Delivered > deliveredBefore);
             Check(s.Operations.Length == 1 && s.Operations.Single().Wcs!.Attempts == 1,
                 "a new camera epoch alone does not invent a new physical placement or replay the resting parcel");

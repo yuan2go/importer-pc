@@ -55,12 +55,10 @@ static class SmParameters
             var reader = startup.Readers[0]; reader.ConfigureLater = false;
             reader.Parameters.Single(p => p.Field.Key == "device.ip").Value = "192.0.2.10";
             reader.Parameters.Single(p => p.Field.Key == "device.serial").Value = "SYNTHETIC-PARAMETER-CAMERA";
-            reader.Parameters.Single(p => p.Field.Key == "code.formats").Value = "not a software format list";
-            reader.Parameters.Single(p => p.Field.Key == "code.try-invert").Value = "not a boolean";
-            Check(editor.ValidateFields() && reader.BuildReader("sportmaster").Parameters["reader.engine"] == "mvid-native", "native schema and real candidate building ignore inactive software settings without overwriting them");
-            reader.Parameters.Single(p => p.Field.Key == "reader.engine").Value = "zxing-cpp";
-            Check(!editor.ValidateFields() && editor.Issues.Any(i => i.Path == reader.InstanceId + "/code.formats") && editor.Issues.Any(i => i.Path == reader.InstanceId + "/code.try-invert"), "explicit software selection exposes its own invalid parameters");
-            reader.Parameters.Single(p => p.Field.Key == "reader.engine").Value = "mvid-native";
+            Check(editor.ValidateFields() && reader.BuildReader("sportmaster").Parameters["reader.engine"] == "mvid-native" &&
+                reader.Parameters.All(p => p.Field.Key is not ("code.formats" or "code.try-invert")) &&
+                reader.Parameters.Single(p => p.Field.Key == "reader.engine").Field.ReadOnly,
+                "the editor fixes MVID as the read-only engine and omits retired software fields");
             var prefs = editor.DisplayPreferences!;
             prefs.ShowPace = false; prefs.CueVolume = 35; prefs.OpeningMode = PresentationPreferences.WindowOpeningMode.FullScreen;
             var capture = startup.Capture(); var restored = new StartupConfigurationDraft(initial, catalog, true).WithRestored(capture);

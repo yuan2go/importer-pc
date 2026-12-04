@@ -8,12 +8,12 @@ internal static class SmArrivalCameraChecks
 {
     static void Check(bool value, string message)
     { if (!value) throw new InvalidOperationException(message); Console.WriteLine("PASS ARRIVALCAM " + message); }
-    public static async Task Run(string workspace, string root, bool native)
+    public static async Task Run(string workspace, string root)
     {
         // This fixture checks arrival and dispatch, with both timing paths in
         // the report. The dedicated deadline fixture covers short RCS budgets.
-        await using var h = new CameraRoundHarness(workspace, Path.Combine(root, native ? "native" : "software"),
-            nativeResults: native, barcodeFilter: new("", "BG-[0-9]+"), rcsTimeoutMs: 10000);
+        await using var h = new CameraRoundHarness(workspace, Path.Combine(root, "native"),
+            barcodeFilter: new("", "BG-[0-9]+"), rcsTimeoutMs: 10000);
         await h.StartAsync();
         var api = h.Api(h.Left);
         uint frame = 1;
@@ -23,8 +23,7 @@ internal static class SmArrivalCameraChecks
         RecognitionSymbol[] symbols = [new("SAME-CAMERA-001", "Code128", [new(0, 0), new(barcode.Width - 1, 0), new(barcode.Width - 1, barcode.Height - 1), new(0, barcode.Height - 1)], 0)];
         void Queue()
         {
-            if (native) api.EnqueueNative(barcode, frame++, symbols);
-            else api.Enqueue(barcode, frame++);
+            api.EnqueueNative(barcode, frame++, symbols);
         }
         async Task Arrive(string vehicle)
         {
@@ -63,7 +62,7 @@ internal static class SmArrivalCameraChecks
         for (var sample = 0; sample < 19; sample++)
         {
             var before = h.Handled(h.Left); var targetFrame = frame;
-            if (native) api.EnqueueNative(empty, frame++, []); else api.Enqueue(empty, frame++);
+            api.EnqueueNative(empty, frame++, []);
             await h.WaitFrameAsync(h.Left, targetFrame, before);
             await Task.Delay(100);
         }
@@ -78,12 +77,12 @@ internal static class SmArrivalCameraChecks
         }
         await CameraRoundHarness.Until(() => Task.FromResult(h.Peer.Requests.Count == 1));
         Check(source.ReadDiagnostics().TrayPresenceModel!.Presence == TrayPresence.Present,
-            "calibrated acquisition confirms parcel on A before switching: native=" + native);
+            "calibrated acquisition confirms parcel on A before switching");
         var a = (await h.App.SnapshotAsync()).Rounds.Single(r => r.PositionId == "left");
         await CameraRoundHarness.Until(async () => (await h.App.OperationAsync(a.OperationId!))?.OriginalFrame?.State == "Saved");
         var operation = (await h.App.OperationAsync(a.OperationId!))!;
         Check(operation.Acquisition is { CaptureTicks: > 0, FrameNumber: > 0, ArrivalGeneration: not null } acquisition && acquisition.ArrivalGeneration == a.ArrivalGeneration,
-            "capture identity and monotonic host acquisition time survive original-image persistence: native=" + native);
+            "capture identity and monotonic host acquisition time survive original-image persistence");
 
         using var acquireEntered = new ManualResetEventSlim(false);
         using var acquireRelease = new ManualResetEventSlim(false);
@@ -91,23 +90,23 @@ internal static class SmArrivalCameraChecks
         try
         {
             Queue();
-            Check(acquireEntered.Wait(TimeSpan.FromSeconds(5)), "old SDK frame is borrowed at vehicle change: native=" + native);
+            Check(acquireEntered.Wait(TimeSpan.FromSeconds(5)), "old SDK frame is borrowed at vehicle change");
             await Arrive("CAMERA-B");
             var s = await h.App.SnapshotAsync();
             Check(s.Rounds.All(r => r.PositionId != "left") && s.Positions!.Single(p => p.Id == "left").Arrival is { CameraBoundaryReady: false },
-                "empty B inherits neither A's round nor ready capture while SDK is borrowed: native=" + native);
+                "empty B inherits neither A's round nor ready capture while SDK is borrowed");
             var right = await h.App.SubmitParcelBarcodeAsync(new(Wire.Id(), s.RuntimeId, s.Configuration.Revision, "right", "RIGHT-MANUAL", ParcelBarcodeInputKind.Keyboard, null, null)
             { ExpectedArrivalGeneration = s.Positions!.Single(p => p.Id == "right").Arrival!.Generation, ExpectedPlacementBoundary = s.Positions!.Single(p => p.Id == "right").Arrival!.PlacementBoundary }, default);
-            Check(right.Status == "Admitted", "SDK drain does not hold business gate or lock the other lane: native=" + native);
+            Check(right.Status == "Admitted", "SDK drain does not hold business gate or lock the other lane");
         }
         finally { api.BeforeAcquireReturn = null; acquireRelease.Set(); }
         await Ready();
         await CameraRoundHarness.Until(() => Task.FromResult(api.Releases == api.Acquires));
         await CameraRoundHarness.Until(() => Task.FromResult(h.Peer.Requests.Count == 2));
         Check(source.ReadDiagnostics().TrayPresenceModel is { Presence: TrayPresence.Unknown, Calibrated: true } model && model.ReferenceSha256 == reference,
-            "new empty vehicle resets physical accumulation while preserving static reference: native=" + native);
+            "new empty vehicle resets physical accumulation while preserving static reference");
         Check(h.Peer.Requests.Count == 2 && (await h.App.SnapshotAsync()).Rounds.All(r => r.PositionId != "left"),
-            "old borrowed frame is retired normally without a new request or source failure: native=" + native);
+            "old borrowed frame is retired normally without a new request or source failure");
         var bottom = CameraRoundHarness.Barcode("BG-001");
         var bottomCanvas = Enumerable.Repeat((byte)180, barcode.Width * barcode.Height).ToArray();
         for (var y = 0; y < bottom.Height; y++)
@@ -116,35 +115,17 @@ internal static class SmArrivalCameraChecks
         for (var sample = 0; sample < 3; sample++)
         {
             var target = frame;
-            if (native) api.EnqueueNative(emptyOtherCar, frame++, [new("BG-001", "Code128", symbols[0].Corners, 0)]);
-            else api.Enqueue(emptyOtherCar, frame++);
+            api.EnqueueNative(emptyOtherCar, frame++, [new("BG-001", "Code128", symbols[0].Corners, 0)]);
             await CameraRoundHarness.Until(() => Task.FromResult(source.Timings.Snapshot().RecentFrames.Any(f => f.Number == target && f.DecodeAttempted)));
             await Task.Delay(70);
         }
         Check(source.ReadDiagnostics().TrayPresenceModel!.Presence == TrayPresence.Present && (await h.App.SnapshotAsync()).Rounds.All(r => r.PositionId != "left"),
-            "different empty-car bottom pattern cannot manufacture package presence or a timeout: native=" + native);
+            "different empty-car bottom pattern cannot manufacture package presence or a timeout");
         Queue();
         await CameraRoundHarness.Until(() => Task.FromResult(h.Peer.Requests.Count == 3));
         Check((await h.App.SnapshotAsync()).Rounds.Single(r => r.PositionId == "left").Id != a.Id,
-            "same-code new car succeeds without any empty-tray interval: native=" + native);
+            "same-code new car succeeds without any empty-tray interval");
 
-        // Hold the old decoder as a distinct boundary from the SDK loan.
-        if (!native)
-        {
-            using var decoding = new ManualResetEventSlim(false);
-            using var release = new ManualResetEventSlim(false);
-            h.Factory.Decoders[h.Left].BeforeDecode = () => { decoding.Set(); release.Wait(); };
-            try
-            {
-                Queue(); Check(decoding.Wait(TimeSpan.FromSeconds(5)), "old software decoder owns an active result");
-                await Arrive("CAMERA-C");
-                Check(!(await h.App.SnapshotAsync()).Positions!.Single(p => p.Id == "left").Arrival!.CameraBoundaryReady,
-                    "new camera boundary awaits actual old decode completion");
-            }
-            finally { h.Factory.Decoders[h.Left].BeforeDecode = null; release.Set(); }
-            await Ready();
-            Check(h.Peer.Requests.Count == 3, "late old decoder cannot claim C and does not fence the source");
-        }
         // Same-car physical removal and safe continuation through both real
         // acquisition implementations, independent of barcode recognition.
         await Arrive("CONTINUOUS-SAME-CAR"); await Ready();
@@ -157,38 +138,38 @@ internal static class SmArrivalCameraChecks
             for (var i = 0; i < count; i++)
             {
                 var before = h.Handled(h.Left); var targetFrame = frame;
-                if (native) api.EnqueueNative(pixels, frame++, nativeCodes); else api.Enqueue(pixels, frame++);
+                api.EnqueueNative(pixels, frame++, nativeCodes);
                 await h.WaitFrameAsync(h.Left, targetFrame, before);
                 await Task.Delay(100);
             }
         }
         await Frames(empty, [], 11); await Frames(unread, [], 4);
         var unreadRound = (await h.App.SnapshotAsync()).Rounds.Single(r => r.PositionId == "left");
-        Check(unreadRound.OperationId is null && h.Peer.Requests.Count == 3, "E01 real image presence creates an unread parcel without HTTP: native=" + native);
+        Check(unreadRound.OperationId is null && h.Peer.Requests.Count == 3, "E01 real image presence creates an unread parcel without HTTP");
         await Frames(empty, [], 2);
         Check((await h.App.SnapshotAsync()).Positions!.Single(p => p.Id == "left").CurrentRoundId == unreadRound.Id,
-            "two empty frames are insufficient to end the unread round: native=" + native);
+            "two empty frames are insufficient to end the unread round");
         await Frames(empty, [], 3); await Ready();
         Check((await h.App.SnapshotAsync()).Positions!.Single(p => p.Id == "left") is { CurrentRoundId: null, BarcodeInput.Camera: true } nextLane &&
             nextLane.Arrival!.Generation == unreadRound.ArrivalGeneration && h.Peer.Requests.Count == 3,
-            "N03/E01 actual 300ms empty evidence closes unread parcel and readies same car: native=" + native);
+            "N03/E01 actual 300ms empty evidence closes unread parcel and readies same car");
         await Frames(unread, [], 14);
         Check((await h.App.SnapshotAsync()).Rounds.Single(r => r.PositionId == "left") is { AutoExpired: true, SafeContinuation: true },
-            "E09 capture continuity survives the fast deadline without inventing a new parcel: native=" + native);
+            "E09 capture continuity survives the fast deadline without inventing a new parcel");
         await Frames(barcode, symbols, 8);
         await CameraRoundHarness.Until(() => Task.FromResult(h.Peer.Requests.Count == 4));
         Check((await h.App.SnapshotAsync()).Rounds.Single(r => r.PositionId == "left").Id != unreadRound.Id,
-            "N01/E09 same-car next parcel automatically dispatches once after bounded continuation: native=" + native);
+            "N01/E09 same-car next parcel automatically dispatches once after bounded continuation");
         api.FailNextClear = true;
         await Arrive("CAMERA-FAIL");
         await CameraRoundHarness.Until(async () => (await h.App.SnapshotAsync()).Positions!.Single(p => p.Id == "left").Arrival?.CaptureFailure is not null);
         Check(!(await h.App.SnapshotAsync()).Positions!.Single(p => p.Id == "left").Arrival!.CameraBoundaryReady,
-            "failed SDK clear never fabricates readiness: native=" + native);
+            "failed SDK clear never fabricates readiness");
         await Arrive("CAMERA-AFTER-FAIL");
         await ReadArrivedParcel("CAMERA-AFTER-FAIL");
         Check(h.Peer.Requests.Count == 5, "restored arrival dispatches once after the failed clear");
         Check(api.Opens == 1 && api.Destroys == 0 && api.Releases == api.Acquires,
-            "new arrival recovers on original owner without per-car reconnect or leaked SDK loan: native=" + native);
+            "new arrival recovers on original owner without per-car reconnect or leaked SDK loan");
         // Short measured run of the same-code automatic path. Timing comes
         // from the exact acquisition/result event, not this polling loop.
         List<object> samples = [];
@@ -207,16 +188,16 @@ internal static class SmArrivalCameraChecks
                 process.PrivateMemorySize64, process.HandleCount, CpuMs = process.TotalProcessorTime.TotalMilliseconds });
         }
         Check(h.Peer.Requests.Count == 35 && api.Opens == 1 && api.Destroys == 0 && api.Acquires == api.Releases,
-            "30 measured same-code automatic arrivals each make exactly one POST with one camera owner and balanced SDK loans: native=" + native);
+            "30 measured same-code automatic arrivals each make exactly one POST with one camera owner and balanced SDK loans");
         static object Percentiles(double[] values)
         {
             var sorted = values.Order().ToArray();
             double At(double p) => sorted[(int)Math.Ceiling(p * sorted.Length) - 1];
             return new { Count = sorted.Length, P50 = At(.50), P95 = At(.95), P99 = At(.99) };
         }
-        var measurement = new { Native = native, Scope = "Synthetic SDK and physical frames; actual acquisition pipeline, SQLite and loopback HTTP; short sample, not field throughput or 24h qualification",
+        var measurement = new { Engine = "mvid-native", Scope = "Synthetic SDK and physical frames; actual acquisition pipeline, SQLite and loopback HTTP; short sample, not field throughput or 24h qualification",
             CaptureToDurableResultMs = Percentiles(captureToResult), RcsCallMs = Percentiles(rcs), Samples = samples };
-        var output = Path.Combine(root, native ? "continuous-native-performance.json" : "continuous-software-performance.json");
+        var output = Path.Combine(root, "continuous-native-performance.json");
         Wire.AtomicWrite(output, measurement);
         Console.WriteLine("MEASURE " + output + " " + Wire.Encode(measurement.CaptureToDurableResultMs));
 
@@ -233,6 +214,6 @@ internal static class SmArrivalCameraChecks
         await CameraRoundHarness.Until(async () => (await h.App.SnapshotAsync()).Rounds.Single(r => r.PositionId == "left").RcsOutcome == "Accepted");
         var next = (await h.App.SnapshotAsync()).Rounds.Single(r => r.PositionId == "left");
         Check(h.Peer.Requests.Count == 37 && next.Id != refused.Id && next.ArrivalGeneration == refused.ArrivalGeneration,
-            "refusal then real empty tray and replacement restore actual decoding and exactly one next HTTP without toggling or changing car: native=" + native);
+            "refusal then real empty tray and replacement restore actual decoding and exactly one next HTTP without toggling or changing car");
     }
 }

@@ -31,8 +31,7 @@ if (args.Contains("--camera-acquisition-boundaries"))
 if (args.Contains("--mvs-presence")) { await MvsPresenceChecks.Run(workspace, root); return; }
 if (args.Contains("--sm-single-station")) { await SmSingleStationChecks.Run(workspace, root); return; }
 if (args.Contains("--sm-field-p1")) { await SmFieldReadiness.Run(workspace, root); return; }
-if (args.Contains("--sm-arrival-cameras-software")) { await Ipc.Verification.SmArrivalCameraChecks.Run(workspace, root, native: false); return; }
-if (args.Contains("--sm-arrival-cameras-native")) { await Ipc.Verification.SmArrivalCameraChecks.Run(workspace, root, native: true); return; }
+if (args.Contains("--sm-arrival-cameras-native")) { await Ipc.Verification.SmArrivalCameraChecks.Run(workspace, root); return; }
 if (args.Contains("--sm-arrivals"))
 {
     await Ipc.Verification.SmArrivalChecks.Run(workspace, root);
@@ -136,20 +135,17 @@ if (args.Contains("--sm-configuration-preferences"))
 }
 if (args.Contains("--dual-camera-performance")) { await DualCameraPerformance.Run(workspace, root); return; }
 if (args.Contains("--sm-original-frame")) { await SportmasterRcs.OriginalFrameChecks(workspace, root); return; }
-if (args.Contains("--mvs-latency")) { SportmasterRcs.MvsLatency(args); return; }
+if (args.Contains("--mvid-python-flow")) { await SportmasterRcs.MvidPythonFlow(workspace, root, args); return; }
 if (args.Contains("--mvid-runtime-probe")) { await MvidReader.ProbeRuntime(); return; }
 if (args.Contains("--mvid-reader")) { await MvidReader.Run(workspace, root); return; }
 if (args.Contains("--global-operation-language")) { await ReaderRobustnessChecks.GlobalOperationLanguage(workspace, root); return; }
 if (args.Contains("--hikrobot-camera-address")) { await ReaderRobustnessChecks.HikrobotCameraAddress(workspace, root); return; }
-if (args.Contains("--tilted-decode")) { TiltedDecode.Run(); return; }
-if (args.Contains("--mvs-software-flow")) { await SportmasterRcs.MvsSoftwareFlow(workspace, root, args); return; }
 if (args.Contains("--mvs-offline-activation")) { await SportmasterRcs.MvsOfflineActivation(workspace, root); return; }
 if (args.Contains("--mvs-network-reconnect")) { await MvsNetworkReconnect.Run(workspace, root); return; }
 if (args.Contains("--sm-built-in-only")) { await SportmasterRcs.BuiltInOnly(workspace, root, args); return; }
 if (args.Contains("--station-single-camera")) { await SportmasterRcs.SingleCamera(workspace, root); return; }
 if (args.Contains("--hikrobot-sdk-contracts"))
 {
-    SportmasterRcs.MvsContrastChecks();
     await HikrobotHardening.Run(workspace, root);
     return;
 }

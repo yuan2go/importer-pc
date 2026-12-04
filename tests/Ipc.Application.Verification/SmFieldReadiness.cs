@@ -32,7 +32,7 @@ internal static class SmFieldReadiness
             ]
         };
         await using var lookup = new CameraIdentityLookup(_ => devices);
-        var found = lookup.Discover("zxing-cpp");
+        var found = lookup.Discover("mvid-native");
         Check(found.Select(camera => camera.Serial).SequenceEqual(["Z2A", "Z2B", "Z10"]) &&
             found[0].HasIpConflict && found[1].HasIpConflict && !found[2].HasIpConflict &&
             found[2].Model.Length == 80 && found[2].Firmware == "5.0",
@@ -111,7 +111,7 @@ internal static class SmFieldReadiness
             left.CurrentRoundId is null && fixture.Api(fixture.Left).Opens == 1 && fixture.Factory.Sources[fixture.Left].Epoch == epoch,
             "real acquisition confirms a stable empty tray without a reopen, left round, or left decode");
         await CameraRoundHarness.Until(async () => (await app.OperationAsync(rightWork.OperationId!))?.State == ParcelState.SlotResolved);
-        Check(!after.Paused && fixture.Peer.Requests.Count == 2 && fixture.Factory.Decoders[fixture.Left].Count == 0,
+        Check(!after.Paused && fixture.Peer.Requests.Count == 2 && fixture.Factory.Apis[fixture.Left].DecodedCount == 0,
             "calibration sends no RCS request and does not pause or replay either side");
     }
 }

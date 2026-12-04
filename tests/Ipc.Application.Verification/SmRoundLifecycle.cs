@@ -510,24 +510,22 @@ internal static class SmRoundLifecycle
     }
     static async Task VerifySlowReaders(string workspace, string root)
     {
-        foreach (var native in new[] { false, true })
         {
             var sources = new Dictionary<string, PresenceSource>();
-            await using var h = new CameraRoundHarness(workspace, Path.Combine(root, native ? "slow-native" : "slow-software"), nativeResults: native)
+            await using var h = new CameraRoundHarness(workspace, Path.Combine(root, "slow-native"))
             { ConfigureFactory = factory => factory.DecorateReader = inner => sources[inner.DeviceId] = new PresenceSource(inner) };
             await h.StartAsync(); await h.WaitForCameraAdmissionAsync();
-            Check(sources[h.Left].Present(), "T18 qualified presence arrives before the slow " + (native ? "native" : "software") + " decode");
+            Check(sources[h.Left].Present(), "T18 qualified presence arrives before the slow native decode");
             await CameraRoundHarness.Until(async () => Current(await h.App.SnapshotAsync()) is not null);
             var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             var exited = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             void Hold() { entered.TrySetResult(); try { release.Task.GetAwaiter().GetResult(); } finally { exited.TrySetResult(); } }
-            if (native) h.Api(h.Left).BeforeAcquireReturn = Hold; else h.Factory.Decoders[h.Left].BeforeDecode = Hold;
+            h.Api(h.Left).BeforeAcquireReturn = Hold;
             try
             {
                 var pixels = CameraRoundHarness.Barcode("SYNTH-SLOW-ROUND");
-                if (native) h.Api(h.Left).EnqueueNative(pixels, 1, [new("SYNTH-SLOW-ROUND", "Code128", [new(10, 10), new(400, 10), new(400, 100), new(10, 100)], 0)]);
-                else h.Api(h.Left).Enqueue(pixels, 1);
+                h.Api(h.Left).EnqueueNative(pixels, 1, [new("SYNTH-SLOW-ROUND", "Code128", [new(10, 10), new(400, 10), new(400, 100), new(10, 100)], 0)]);
                 await entered.Task.WaitAsync(TimeSpan.FromSeconds(5));
                 Check(true, "T18 actual acquisition/decoder enters the controlled slow boundary");
                 await CameraRoundHarness.Until(async () => Current(await h.App.SnapshotAsync())?.AutoExpired == true);
@@ -535,11 +533,11 @@ internal static class SmRoundLifecycle
                 await CameraRoundHarness.Until(() => Task.FromResult(h.App.WorkerProgress().Single(w => w.Position == "left").Processed >= 2));
                 var round = Current(await h.App.SnapshotAsync());
                 Check(round is { AutoExpired: true, OperationId: null } && h.Peer.Requests.IsEmpty,
-                    "T18 deadline advances without another decoded frame and rejects the late " + (native ? "native" : "software") + " result");
+                    "T18 deadline advances without another decoded frame and rejects the late native result");
             }
             finally
             {
-                release.TrySetResult(); h.Api(h.Left).BeforeAcquireReturn = null; h.Factory.Decoders[h.Left].BeforeDecode = null;
+                release.TrySetResult(); h.Api(h.Left).BeforeAcquireReturn = null;
                 if (entered.Task.IsCompleted) await exited.Task.WaitAsync(TimeSpan.FromSeconds(5));
             }
         }

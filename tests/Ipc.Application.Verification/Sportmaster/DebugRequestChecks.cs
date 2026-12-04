@@ -104,11 +104,11 @@ internal static class DebugRequestChecks
             Check(performance.Count(e => e.GetProperty("Kind").GetString() == "RcsSubmitCompleted") == 2 &&
                 performance.Count(e => e.GetProperty("Kind").GetString() == "DebugRcsSubmitCompleted") == 0,
                 "a blocked debug intention is never counted as an actual debug submission");
-            var decoded = h.Factory.Decoders[h.Left].Count;
+            var decoded = h.Factory.Apis[h.Left].DecodedCount;
             await h.TrayAsync(h.Left, TrayPresence.Absent); await SmRoundFixture.NextVehicleAsync(h.App, "left");
             h.Api(h.Left).Enqueue(CameraRoundHarness.Barcode("DEBUG31-NEXT"), 2);
             await CameraRoundHarness.Until(async () => (await h.App.SnapshotAsync()).Operations.Any(o => o.ParcelCode == "DEBUG31-NEXT" && o.Wcs?.State == StageState.Accepted));
-            Check(h.Factory.Decoders[h.Left].Count > decoded && (await h.App.ReadCameraReadRoundAsync(default)).Frame!.Id == locked.Frame.Id,
+            Check(h.Factory.Apis[h.Left].DecodedCount > decoded && (await h.App.ReadCameraReadRoundAsync(default)).Frame!.Id == locked.Frame.Id,
                 "locked debug image never freezes normal recognition or gets overwritten by later parcels");
             var sends = h.Peer.Requests.Count; await h.EndAsync();
             Check(!(await h.App.CameraInspectionStatusAsync(default)).BusinessFenced && h.Peer.Requests.Count == sends && (await h.App.SnapshotAsync()).Paused == before.Paused,

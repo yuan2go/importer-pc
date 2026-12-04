@@ -88,7 +88,7 @@ internal static class MvsPresenceChecks
             "the 150–2000ms guarded live parameter belongs to the technical editor");
         var acquiredAbsence = new TaskCompletionSource<TrayPresenceEvidence>(TaskCreationOptions.RunContinuationsAsynchronously);
         await using (var restarted = new MvsAcquisition(new("presence-restart", "presence-restart", new Dictionary<string, string>
-        { ["device.ip"] = "192.0.2.21", ["device.serial"] = "SYNTH-OFFLINE-0", [emptyKey] = "200" }), new Camera(false), _ => new Lease(), decoder: new Decoder()))
+        { ["device.ip"] = "192.0.2.21", ["device.serial"] = "SYNTH-OFFLINE-0", [emptyKey] = "200" }), new Camera(), _ => new Lease()))
         {
             await restarted.StartControlledAsync(Wire.Id(), observation =>
             {
@@ -104,11 +104,10 @@ internal static class MvsPresenceChecks
             Check(restarted.ReadDiagnostics().TrayPresenceModel is { Calibrated: false, ReferenceSha256: null, Presence: TrayPresence.Unknown },
                 "reconnected acquisition diagnostics cannot carry a prior session's empty-tray identity");
         }
-        foreach (var native in new[] { false, true })
-        {
-            var camera = new Camera(native); MvsAcquisition? source = null;
+                {
+            var camera = new Camera(); MvsAcquisition? source = null;
             var clock = new DisplayCheckClock();
-            await using var h = new ManualSupplyHarness(workspace, Path.Combine(root, "presence-" + native), false, mode: RunMode.Simulation)
+            await using var h = new ManualSupplyHarness(workspace, Path.Combine(root, "presence-native"), false, mode: RunMode.Simulation)
             {
                 StationClock = clock,
                 CameraSource = binding => binding.DeviceId.EndsWith("left", StringComparison.OrdinalIgnoreCase)
@@ -117,7 +116,7 @@ internal static class MvsPresenceChecks
             };
             MvsAcquisition CreateSource(DeviceBinding binding)
             {
-                source = new MvsAcquisition(new(binding.DeviceId, binding.DeviceId, binding.Parameters!), camera, _ => new Lease(), decoder: native ? null : new Decoder());
+                source = new MvsAcquisition(new(binding.DeviceId, binding.DeviceId, binding.Parameters!), camera, _ => new Lease());
                 source.EnableOriginalFrames(); return source;
             }
             h.Peer.ReplyVehicleStates = true;
@@ -273,13 +272,7 @@ internal static class MvsPresenceChecks
     }
 
     sealed class Lease : IDisposable { public void Dispose() { } }
-    sealed class Decoder : IMonoBarcodeDecoder
-    {
-        public void Prepare() { }
-        public void Release() { }
-        public string[] Decode(byte[] p, int length, int w, int h) => p[100 * w + 150] > 140 ? ["PRESENCE-123456"] : [];
-    }
-    sealed class Camera(bool native) : IMvsApi
+    sealed class Camera : IMvsApi
     {
         public volatile bool Parcel;
         public volatile bool Stepped;
@@ -295,17 +288,18 @@ internal static class MvsPresenceChecks
         nint data; uint number;
         PeriodicTimer? frames;
         public bool HasFrame => data != 0;
-        public bool ReturnsDecodedFrames => native;
         public void Initialize() { }
         public MvsDevice[] Enumerate() => [new("192.0.2.21", "SYNTH-OFFLINE-0", "synthetic", "synthetic", [])];
         public void Create(MvsDevice device) { }
         public void Open() { }
-        public uint EnumValue(string key) => key == "PixelFormat" ? MvsNative.Mono8 : key == "AcquisitionMode" ? 2u : 0u;
+        public uint EnumValue(string key) => key == "PixelFormat" ? MvidNative.Mono8 : key == "AcquisitionMode" ? 2u : 0u;
         public long PayloadSize() => W * H;
         public void ConfigureBuffers(uint nodes, uint strategy = 0) { }
         public void ClearBuffers() { }
         public void Start() => frames = new PeriodicTimer(TimeSpan.FromMilliseconds(80));
-        public MvsFrame? Acquire()
+        public MvsFrame? Acquire() => AcquireFrame(true);
+        public MvsFrame? AcquirePreview() => AcquireFrame(false);
+        MvsFrame? AcquireFrame(bool decode)
         {
             // This fixture exercises physical evidence and removal at a bounded frame rate.
             // Saturating the SQLite handoff would measure ingress load instead.
@@ -315,8 +309,8 @@ internal static class MvsPresenceChecks
             var parcel = Parcel; var p = Pixels(parcel); data = Marshal.AllocHGlobal(p.Length); Marshal.Copy(p, 0, data, p.Length);
             number++;
             exposure?.TrySetResult(number);
-            return new(data, W, H, MvsNative.Mono8, (ulong)p.Length, number, 0, 0)
-            { NativeSymbols = parcel ? [new("PRESENCE-123456", "Code128", [], 0)] : [] };
+            return new(data, W, H, MvidNative.Mono8, (ulong)p.Length, number, 0, 0)
+            { NativeSymbols = decode && parcel ? [new("PRESENCE-123456", "Code128", [], 0)] : [] };
         }
         public void Release() { Marshal.FreeHGlobal(data); data = 0; }
         public bool Connected() => true;

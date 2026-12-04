@@ -61,7 +61,6 @@ internal sealed partial class MvsAcquisition : IObservationDiagnosticsSource
         acquireCalls = noData = decodeStarted = decodeCompleted = decodedCandidates = rejected = lastFrameTicks = 0;
         lastFrameAt = lastDecodeAt = null; decodePaused = false;
         rejectedFrames = rejectedDecodes = originalFrameCopies = 0; waitingOriginalCapacity = false; lastFrameRejection = null;
-        Interlocked.Exchange(ref supersededDecodeFrames, 0);
     }
     public ObservationDiagnostics ReadDiagnostics()
     {
@@ -70,7 +69,7 @@ internal sealed partial class MvsAcquisition : IObservationDiagnosticsSource
             double? age = lastFrameTicks == 0 ? null : Stopwatch.GetElapsedTime(lastFrameTicks).TotalMilliseconds;
             var state = failure.Length != 0 ? "Faulted" : phase is "stopped" or "stopping" or "not-started" ? "Stopped" :
                 waitingOriginalCapacity ? "WaitingForOriginalCapacity" : decodeStarted > decodeCompleted + rejectedDecodes ? "Decoding" : frames == 0 ? "WaitingForFrame" : age > 3000 ? "FrameStale" :
-                decodePaused ? "DecodePaused" : !Recognizes ? "DecoderUnavailable" : decodeCompleted == 0 ? "Acquiring" :
+                decodePaused ? "DecodePaused" : decodeCompleted == 0 ? "Acquiring" :
                 decodedCandidates == 0 ? "NoBarcode" : "Reading";
             return new(DeviceId, epoch, phase, state, acquireCalls, noData, frames, decodeStarted, decodeCompleted,
                 emptyFrames, decodedCandidates, recognized, rejected, decodePaused, lastFrameAt, age, lastDecodeAt,
@@ -82,8 +81,6 @@ internal sealed partial class MvsAcquisition : IObservationDiagnosticsSource
                 MeasuredFrameRateFps = age is <= 3000 ? measuredFrameRateFps : null,
                 Window = decodeWindow.Read(),
                 DecodeMedianMs = Timings.Median("decode"),
-                SupersededDecodeFrames = Interlocked.Read(ref supersededDecodeFrames)
-                ,
                 RejectedFrames = rejectedFrames,
                 LastFrameRejection = lastFrameRejection,
                 OriginalFrameCopies = originalFrameCopies,
@@ -102,12 +99,10 @@ internal sealed partial class MvsAcquisition : IObservationDiagnosticsSource
         lock (gate) return new
         {
             Epoch = epoch,
-            ReaderEngine = api.ReturnsDecodedFrames ? "mvid-native" : "zxing-cpp",
-            DecodeTimingScope = api.ReturnsDecodedFrames ? "GetOneFrameTimeout includes SDK frame waiting; not pure algorithm time" : "In-process decoder call; acquisition measured separately",
+            ReaderEngine = ReaderSettings.Engine,
+            DecodeTimingScope = "GetOneFrameTimeout includes SDK frame waiting",
             Acquisition = Timings.Snapshot(),
-            OriginalFrames = originals.Snapshot(),
-            Decoder = DecoderTimings,
-            DecoderConfiguration = (decoder as SoftwareDecoder)?.DiagnosticConfiguration
+            OriginalFrames = originals.Snapshot()
         };
     }
 }

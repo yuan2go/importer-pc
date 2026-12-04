@@ -1,5 +1,4 @@
 using System.Collections.Concurrent;
-using System.Runtime.InteropServices;
 using Ipc.Drivers.Hikrobot.Mvs;
 using Ipc.Platform;
 
@@ -14,10 +13,6 @@ internal static partial class MvsVerification
         await VerifyPreview();
         await VerifyAcquisitionDiagnostics();
         await VerifyInspectionShutdown();
-        Check(Marshal.SizeOf<MvsNative.FrameInfo>() == 256 && MvsNative.FrameOutBytes == 328 && Marshal.OffsetOf<MvsNative.FrameInfo>("TriggerIndex").ToInt32() == 76 &&
-            Marshal.OffsetOf<MvsNative.FrameInfo>("DeviceTimestampHigh").ToInt32() == 12 && Marshal.OffsetOf<MvsNative.FrameInfo>("DeviceTimestampLow").ToInt32() == 16 &&
-            Marshal.OffsetOf<MvsNative.FrameInfo>("HostTimestamp").ToInt32() == 24 &&
-            Marshal.OffsetOf<MvsNative.FrameInfo>("ExtendedLength").ToInt32() == 120 && MvsNative.DescriptorBytes == 636, "x64 layouts match installed vendor header and official managed wrapper cross-check");
         var api = new Fake(); var lease = new Lease(); var health = new ConcurrentQueue<DeviceHealthConfirmation>(); int observations = 0;
         var stoppedApi = new Fake { StopResult = unchecked((int)0x80000003), CloseResult = unchecked((int)0x80000003), FailStage = "destroy" };
         var stoppedLease = new Lease();
@@ -42,8 +37,9 @@ internal static partial class MvsVerification
         {
             await source.StartControlledAsync("mvs-one", _ => { observations++; return true; }, health.Enqueue, default);
             api.Frames.Enqueue(Frame(1)); api.Frames.Enqueue(Frame(2)); await Until(() => source.Frames == 2 && api.Freed == 2);
-            Check(observations == 0 && health.All(h => h.Health != DeviceHealth.Ready && h.ValidUntil is null) && source.ConfirmationSource.Contains("decoder=Unavailable"),
-                "actual acquisition contract cannot manufacture a barcode, observation or business Ready when component is absent");
+            Check(observations == 0 && health.Any(h => h.Health == DeviceHealth.Ready && h.ValidUntil is not null) &&
+                source.ConfirmationSource.Contains("decoder=MVIDCodeReader"),
+                "a connected native source with no candidates publishes health and never invents a business input");
             await source.StopAsync(default);
             Check(lease.Releases == 1 && api.Calls.TakeLast(4).SequenceEqual(["stop", "close", "destroy", "finalize"]) && !api.HasFrame,
                 "native loans are returned before stop/close/destroy/finalize and lease release");
@@ -158,9 +154,9 @@ internal static partial class MvsVerification
         await using (var b = Source(right, new()))
         {
             await a.StartControlledAsync("left", _ => true, _ => { }, default); await b.StartControlledAsync("right", _ => true, _ => { }, default);
-            left.Frames.Enqueue(Frame(1)); left.Frames.Enqueue(Frame(3)); right.Frames.Enqueue(Frame(1)); right.Frames.Enqueue(Frame(2));
+            left.Frames.Enqueue(Frame(1)); left.Frames.Enqueue(Frame(1)); right.Frames.Enqueue(Frame(1)); right.Frames.Enqueue(Frame(2));
             await Until(() => a.Failure.Length > 0 && b.Frames == 2);
-            Check(a.Failure.Contains("gap/reset") && b.Failure.Length == 0 && right.Freed == 2, "overload/frame gap faults one acquisition while the other camera remains isolated");
+            Check(a.Failure.Contains("frame sequence reset") && b.Failure.Length == 0 && right.Freed == 2, "frame sequence reset faults one acquisition while the other camera remains isolated");
         }
         var noTrigger = new Fake();
         var disconnectedHealth = new System.Collections.Concurrent.ConcurrentQueue<DeviceHealth>();
@@ -174,22 +170,22 @@ internal static partial class MvsVerification
                 "actual connection failure fences acquisition and publishes transport disconnection for application-owned recovery");
         }
         bool rejected = false;
-        try { _ = Source(new(), new(), new() { ["device.ip"] = "192.0.2.1", ["entity.mode"] = "trigger" }); } catch (InvalidDataException ex) when (ex.Message.Contains("DecoderUnavailable")) { rejected = true; }
-        Check(rejected, "formal parcel mode is refused without a real recognition component");
+        try { _ = Source(new(), new(), new() { ["device.ip"] = "192.0.2.1", ["entity.mode"] = "trigger" }); } catch (InvalidDataException ex) when (ex.Message.Contains("entity.mode")) { rejected = true; }
+        Check(rejected, "unsupported parcel association is refused");
         var invalid = new Fake(); var invalidLease = new Lease();
         await using (var source = Source(invalid, invalidLease))
         {
             await source.StartControlledAsync("invalid", _ => true, _ => { }, default); invalid.Frames.Enqueue(Frame(1) with { LostPackets = 1 });
-            await Until(() => source.Failure.Length > 0);
+            await Until(() => source.ReadDiagnostics().RejectedFrames == 1);
             Check(invalid.Freed == 1 && source.Frames == 0, "invalid/incomplete frame is returned and never counted as a valid image or decoded barcode");
         }
-        await SoftwareBoundaries();
+        await NativeBoundaries();
         await SamplingTimings();
         Console.WriteLine("MVS_SELF_TEST_PASS checks=" + checks + "; synthetic native ports; real target frames/barcodes NOT_RUN");
     }
     static async Task Reject(Func<Task> call)
     { try { await call(); } catch (Exception ex) when (ex is IOException or InvalidDataException or InvalidOperationException or AggregateException) { return; } throw new Exception("Expected retained/refused MVS result"); }
-    static MvsFrame Frame(uint number) => new(1, 3072, 2048, MvsNative.Mono8, 6291456, number, 0, 0);
+    static MvsFrame Frame(uint number) => new(0, 2, 2, MvidNative.Mono8, 4, number, 0, 0) { NativeSymbols = [] };
     internal sealed class Lease : IDisposable { internal int Releases; public void Dispose() => Releases++; }
     internal sealed class Fake : IMvsApi
     {
@@ -202,22 +198,43 @@ internal static partial class MvsVerification
         internal ConcurrentQueue<MvsFrame> Frames = new();
         internal ConcurrentQueue<string> Calls = new();
         public bool HasFrame { get; private set; }
+        System.Runtime.InteropServices.GCHandle fabricatedBuffer;
         void Call(string stage) { Calls.Enqueue(stage); if (FailStage == stage) throw new IOException("Synthetic MVS " + stage + " failure"); }
         public void Initialize() => Call("initialize");
         public MvsDevice[] Enumerate() { Enumerating?.Invoke(); return Discovered ? [new(Ip, Serial, "SYNTHETIC", "SYNTHETIC", [])] : []; }
         public void Create(MvsDevice device) => Call("create");
         public void Open() => Call("open");
-        public uint EnumValue(string key) => key == "PixelFormat" ? MvsNative.Mono8 : key == "AcquisitionMode" ? 2u : 0;
+        public uint EnumValue(string key) => key == "PixelFormat" ? MvidNative.Mono8 : key == "AcquisitionMode" ? 2u : 0;
         public long PayloadSize() => 6291456;
         public void ConfigureBuffers(uint nodes, uint strategy = 0) { LastStrategy = strategy; Call("buffers"); }
         public void Start() => Call("start");
         public void ClearBuffers() { if (HasFrame) throw new InvalidOperationException("Cannot clear a borrowed frame"); Frames.Clear(); Call("clear"); }
-        public MvsFrame? Acquire() { Acquiring?.Invoke(); if (HasFrame) throw new InvalidOperationException("Loan still held"); if (Frames.TryDequeue(out var f)) { HasFrame = true; return f; } Thread.Sleep(5); return null; }
-        public void Release() { if (FailFree) throw new IOException("Synthetic FreeImageBuffer failure"); if (HasFrame) { Call("release"); Freed++; HasFrame = false; } }
+        public MvsFrame? Acquire()
+        {
+            Acquiring?.Invoke();
+            if (HasFrame) throw new InvalidOperationException("Loan still held");
+            if (!Frames.TryDequeue(out var frame)) { Thread.Sleep(5); return null; }
+            if (frame.Data == 0)
+            {
+                fabricatedBuffer = System.Runtime.InteropServices.GCHandle.Alloc(new byte[checked((int)frame.Length)],
+                    System.Runtime.InteropServices.GCHandleType.Pinned);
+                frame = frame with { Data = fabricatedBuffer.AddrOfPinnedObject() };
+            }
+            HasFrame = true;
+            return frame;
+        }
+        public void Release()
+        {
+            if (FailFree) throw new IOException("Synthetic FreeImageBuffer failure");
+            if (!HasFrame) return;
+            Call("release");
+            if (fabricatedBuffer.IsAllocated) fabricatedBuffer.Free();
+            Freed++; HasFrame = false;
+        }
         public bool Connected() => Online;
         void RequireNoLoan() { if (HasFrame) throw new InvalidOperationException("Native teardown ran before its loan was returned"); }
-        public void Stop() { RequireNoLoan(); Call("stop"); MvsNative.Check(StopResult, "StopGrabbing"); }
-        public void Close() { RequireNoLoan(); Call("close"); MvsNative.Check(CloseResult, "CloseDevice"); }
+        public void Stop() { RequireNoLoan(); Call("stop"); MvidNative.Check(StopResult, "StopGrabbing"); }
+        public void Close() { RequireNoLoan(); Call("close"); MvidNative.Check(CloseResult, "CloseDevice"); }
         public void Destroy() { RequireNoLoan(); Call("destroy"); }
         public void Shutdown() { RequireNoLoan(); Call("finalize"); }
     }

@@ -6,7 +6,6 @@ static class ManagementWorkspaceChecks
     public static async Task Run(string workspace, string root)
     {
         void Check(bool value, string message) { if (!value) throw new Exception(message); Console.WriteLine("PASS MANAGEMENT-WORKSPACE " + message); }
-        await RcsOfflineCameraReads.Run(workspace, Path.Combine(root, "rcs-software"), nativeResults: false);
         await using var h = new CameraRoundHarness(workspace, Path.Combine(root, "workspace"));
         await h.StartAsync(); await h.WaitForCameraAdmissionAsync();
         h.Api(h.Left).Enqueue(CameraRoundHarness.Barcode("SYNTH-BEFORE-MANAGEMENT"), 0);
@@ -16,13 +15,13 @@ static class ManagementWorkspaceChecks
         var held = await h.App.SnapshotAsync();
         Check(held.Positions!.All(p => !p.Admit), "opening management fences both production positions");
         Check(held.Paused == before.Paused && held.Positions!.Select(p => p.SupplyControl).SequenceEqual(before.Positions!.Select(p => p.SupplyControl)), "window does not rewrite saved pause or position switches");
-        var decoded = h.Factory.Decoders[h.Left].Count;
+        var decoded = h.Factory.Apis[h.Left].DecodedCount;
         // Preview delivery is demand-driven: subscribe before the one synthetic
         // frame can be acquired, rather than racing acquisition on a busy runner.
         h.Factory.Sources[h.Left].ReadPreview();
         h.Api(h.Left).Enqueue(CameraRoundHarness.Barcode("SYNTH-HELD"), 1);
         await CameraRoundHarness.Until(() => Task.FromResult(h.Factory.Sources[h.Left].ReadPreview() is { } frame && frame.FrameNumber == 1));
-        Check(h.Factory.Decoders[h.Left].Count == decoded && h.Peer.Requests.Count == 1, "live frames do not decode or request a chute while management is open");
+        Check(h.Factory.Apis[h.Left].DecodedCount == decoded && h.Peer.Requests.Count == 1, "live frames do not decode or request a chute while management is open");
         Check((await h.App.SnapshotAsync()).Devices!.All(d => d.IsValid(DateTimeOffset.UtcNow)), "pausing reads retains actual camera health");
         var snapshot = await h.App.SnapshotAsync();
         var scope = await h.App.BeginCameraInspectionAsync(new(Wire.Id(), snapshot.RuntimeId, snapshot.Configuration.Revision,

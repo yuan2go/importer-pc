@@ -6,7 +6,7 @@ internal static partial class CameraRoundChecks
 {
     static async Task VerifyNoReadRecovery(string workspace, string root)
     {
-        await using var h = new CameraRoundHarness(workspace, Path.Combine(root, "no-read-recovery"), nativeResults: true);
+        await using var h = new CameraRoundHarness(workspace, Path.Combine(root, "no-read-recovery"));
         await h.StartAsync(); await PauseForDirectDebug(h.App);
         var runtime = (await h.App.SnapshotAsync()).RuntimeId;
         await h.BeginAsync(); await h.ArmAsync(h.Left);

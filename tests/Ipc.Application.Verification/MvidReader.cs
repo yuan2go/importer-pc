@@ -40,11 +40,12 @@ internal static class MvidReader
     }
     static void Boundaries()
     {
-        Check(ReaderSettings.Read(new Dictionary<string, string>()).Engine == "zxing-cpp", "existing settings keep software recognition");
-        var parameters = new Dictionary<string, string> { ["reader.engine"] = "mvid-native", ["code.formats"] = "[\"Code128\",\"EAN13\"]" };
-        Check(ReaderSettings.Read(parameters).Engine == "mvid-native", "native recognition is an explicit per-camera setting");
-        Reject(() => ReaderSettings.Read(new Dictionary<string, string>(parameters) { ["reader.engine"] = "unknown" }), "unknown engines cannot fall back silently");
-        Check(ReaderSettings.Read(new Dictionary<string, string>(parameters) { ["code.formats"] = "[\"Aztec\"]" }).Formats.SequenceEqual(new[] { "All" }), "native recognition ignores software-only symbology filters and accepts the full SDK result");
+        var parameters = new Dictionary<string, string> { ["device.ip"] = "192.0.2.10", ["code.formats"] = "[\"Code128\",\"EAN13\"]", ["code.try-invert"] = "false" };
+        var encoded = Wire.Encode(parameters);
+        BundledMvs.ValidateReaderParameters(parameters);
+        Check(ReaderSettings.SupportsEngine(null) && Wire.Encode(parameters) == encoded, "omitted engine selects MVID and retired keys leave the original configuration untouched");
+        Reject(() => BundledMvs.ValidateReaderParameters(new Dictionary<string, string>(parameters) { ["reader.engine"] = "unknown" }), "unknown engines cannot fall back silently");
+        Reject(() => BundledMvs.ValidateReaderParameters(new Dictionary<string, string>(parameters) { ["reader.engine"] = "zxing-cpp" }), "explicit retired engine is rejected");
         var output = Marshal.AllocHGlobal(MvidNative.OutputBytes);
         try
         {
@@ -86,14 +87,15 @@ internal static class MvidReader
         Check(MvidNative.IsRecognitionFailure(unchecked((int)0x80002200)) && MvidNative.IsRecognitionFailure(unchecked((int)0x80002300)) &&
             !MvidNative.IsRecognitionFailure(unchecked((int)0x80000214)) && !MvidNative.IsRecognitionFailure(unchecked((int)0x80002100)),
             "native barcode algorithm failure is frame-local while transport and camera failures remain connection faults");
+        await SportmasterRcs.VerifyNativeConfigurationRefusal();
         await FreshFramesProveLiveness();
         await RejectedPlacement(workspace, root);
         await InvalidRejectedPlacement(workspace, root);
         await ManualCorrection(workspace, root);
         await StopDuringCapacityWait();
         await DebugFlow(workspace, root);
-        await RcsOfflineCameraReads.Run(workspace, Path.Combine(root, "rcs-native"), nativeResults: true);
-        await using var h = new CameraRoundHarness(workspace, Path.Combine(root, "mvid-reader"), stillMs: "50", nativeResults: true)
+        await RcsOfflineCameraReads.Run(workspace, Path.Combine(root, "rcs-native"));
+        await using var h = new CameraRoundHarness(workspace, Path.Combine(root, "mvid-reader"), stillMs: "50")
         { StationClock = new ManualTimeProvider() };
         await h.StartAsync(); await h.WaitForCameraAdmissionAsync();
         await h.TrayAsync(h.Left, TrayPresence.Present);
@@ -116,7 +118,7 @@ internal static class MvidReader
         await Task.Delay(80);
         await Frame(h.Left, parcel, [Symbol("SYNTH-NATIVE-A")]);
         await CameraRoundHarness.Until(async () => (await h.App.SnapshotAsync()).Operations.Any(o => o.State == ParcelState.SlotResolved));
-        Check(h.Peer.Requests.Count == 1 && h.Factory.Decoders[h.Left].Count == 0, "native result creates one RCS request without invoking ZXing");
+        Check(h.Peer.Requests.Count == 1 && h.Api(h.Left).RecognitionAcquires > 0, "native result creates one RCS request through the native read path");
         for (var i = 0; i < 3; i++) await Show(h.Left, parcel, [Symbol("SYNTH-NATIVE-A")]);
         Check(h.Peer.Requests.Count == 1, "continuous native reads do not resubmit the resting parcel");
         for (var i = 0; i < 4; i++) { await Show(h.Left, parcel, []); await Task.Delay(220); }
@@ -160,7 +162,7 @@ internal static class MvidReader
     static async Task RejectedPlacement(string workspace, string root)
     {
         var exclusion = new BarcodeFilterPolicy("(?:SYNTH-PACKAGE-[0-9]+|SYNTH-VEHICLE)", "SYNTH-VEHICLE");
-        await using var h = new CameraRoundHarness(workspace, Path.Combine(root, "native-rejected-placement"), nativeResults: true, barcodeFilter: exclusion)
+        await using var h = new CameraRoundHarness(workspace, Path.Combine(root, "native-rejected-placement"), barcodeFilter: exclusion)
         { StationClock = new ManualTimeProvider() };
         await h.StartAsync(); await h.WaitForCameraAdmissionAsync();
         var vm = new SupplyStationViewModel(h.App); vm.SetViewport(1366, 768);
@@ -229,7 +231,7 @@ internal static class MvidReader
     {
         foreach (var (invalid, name) in new[] { ("", "empty"), ("SYNTH\u001fCONTROL", "control") })
         {
-            await using var h = new CameraRoundHarness(workspace, Path.Combine(root, "invalid-rejected-" + name), stillMs: "0", nativeResults: true);
+            await using var h = new CameraRoundHarness(workspace, Path.Combine(root, "invalid-rejected-" + name), stillMs: "0");
             await h.StartAsync(); await h.WaitForCameraAdmissionAsync();
             var parcel = new CameraRoundHarness.RoundPixels(Enumerable.Repeat((byte)190, 640 * 240).ToArray(), 640, 240);
             await h.TrayAsync(h.Left, TrayPresence.Present);
@@ -254,7 +256,7 @@ internal static class MvidReader
     }
     static async Task ManualCorrection(string workspace, string root)
     {
-        await using var h = new CameraRoundHarness(workspace, Path.Combine(root, "native-manual-correction"), nativeResults: true)
+        await using var h = new CameraRoundHarness(workspace, Path.Combine(root, "native-manual-correction"))
         { StationClock = new ManualTimeProvider() };
         await h.StartAsync(); await h.WaitForCameraAdmissionAsync();
         var parcel = new CameraRoundHarness.RoundPixels(Enumerable.Repeat((byte)90, 640 * 240).ToArray(), 640, 240);
@@ -339,7 +341,7 @@ internal static class MvidReader
     }
     static async Task DebugFlow(string workspace, string root)
     {
-        await using var h = new CameraRoundHarness(workspace, Path.Combine(root, "mvid-debug"), nativeResults: true);
+        await using var h = new CameraRoundHarness(workspace, Path.Combine(root, "mvid-debug"));
         await h.StartAsync();
         var epoch = h.Factory.Sources[h.Left].Epoch;
         var scope = await h.BeginAsync(); await h.ArmAsync(h.Left); await h.WaitForCameraAdmissionAsync();
@@ -365,8 +367,8 @@ internal static class MvidReader
         await h.TrayAsync(h.Left, TrayPresence.Absent); await SmRoundFixture.NextVehicleAsync(h.App, "left");
         h.Api(h.Left).EnqueueNative(CameraRoundHarness.EmptyTray, 3, [Symbol("SYNTH-NATIVE-DEBUG-NEXT")]);
         await CameraRoundHarness.Until(async () => (await h.App.SnapshotAsync()).Operations.Any(o => o.ParcelCode == "SYNTH-NATIVE-DEBUG-NEXT" && o.Wcs?.State == StageState.Accepted));
-        Check((await h.App.ReadCameraReadRoundAsync(default)).Frame!.Id == locked.Frame.Id && h.Factory.Decoders[h.Left].Count == 0 && h.Peer.Requests.Count == 4,
-            "locked native debug picture does not freeze production, use ZXing or change to a later frame");
+        Check((await h.App.ReadCameraReadRoundAsync(default)).Frame!.Id == locked.Frame.Id && h.Api(h.Left).RecognitionAcquires > 0 && h.Peer.Requests.Count == 4,
+            "locked native debug picture does not freeze production or change to a later frame");
         await h.EndAsync();
         Check(h.Peer.Requests.Count == 4 && !(await h.App.CameraInspectionStatusAsync(default)).BusinessFenced,
             "ending native debugging clears the capture boundary without replaying a request");

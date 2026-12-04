@@ -17,7 +17,7 @@ internal static class CameraReplacementGuards
             await h.StartAsync(); await h.WaitForCameraAdmissionAsync();
             var before = await h.WaitForLiveConfigurationWindowAsync();
             var originalPorts = Field<ParcelPorts>(h.App, "ports");
-            var originalDecoder = h.Factory.Decoders[h.Left];
+            var originalApi = h.Factory.Apis[h.Left];
             var originalRight = h.Factory.Sources[h.Right];
             var directory = DirectoryFor(h.Launch, h.Config);
             var ledger = Path.Combine(directory, "configuration.json"); var originalHash = Wire.FileHash(ledger);
@@ -38,11 +38,15 @@ internal static class CameraReplacementGuards
                 Check(receipt?.Status != "Effective" && Wire.FileHash(ledger) == originalHash &&
                     (await h.App.SnapshotAsync()).Configuration.Revision == before.Configuration.Revision,
                     phase + " retains the exact original authoritative configuration");
+                var unused = h.Factory.Sources[h.Left];
+                var cannotStart = false;
+                try { await unused.StartControlledAsync(Wire.Id(), _ => true, _ => { }, default); }
+                catch (ObjectDisposedException) { cannotStart = true; }
                 Check(ReferenceEquals(Field<ParcelPorts>(h.App, "ports").Reader, originalPorts.Reader) &&
-                    ReferenceEquals(h.Factory.Sources[h.Right], originalRight) && h.Factory.Decoders[h.Left].ReleaseCalls > 0,
-                    phase + " never adopts the uncommitted candidate, releases it and preserves the other camera");
+                    ReferenceEquals(h.Factory.Sources[h.Right], originalRight) && cannotStart && h.Factory.Apis[h.Left].Creates == 0,
+                    phase + " disposes the uncommitted candidate before it can acquire the camera and preserves the other lane");
                 var fences = Field<System.Collections.Concurrent.ConcurrentDictionary<string, byte>>(h.App, "maintainedResources");
-                Check(phase == "start-audit" ? !fences.ContainsKey(h.Left) && originalDecoder.ReleaseCalls == 0 : fences.ContainsKey(h.Left),
+                Check(phase == "start-audit" ? !fences.ContainsKey(h.Left) && originalApi.Finalizes == 0 : fences.ContainsKey(h.Left),
                     "pre-stop failure releases the temporary fence; post-stop failure retains affected-device isolation");
             }
             finally { repository.Boundary = null; held?.Dispose(); }

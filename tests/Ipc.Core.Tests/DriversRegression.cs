@@ -8,7 +8,6 @@ public sealed class DriversRegression : CoreRegression
     [TestCategory("Drivers")]
     [DataRow("--camera-acquisition")]
     [DataRow("--camera-acquisition-boundaries")]
-    [DataRow("--tilted-decode")]
     [DataRow("--mvid-reader")]
     [DataRow("--camera-chain-reliability")]
     [DataRow("--mvs-network-reconnect")]

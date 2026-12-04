@@ -5,14 +5,9 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../Ipc.Platform/Ipc.Platform.csproj"/>
-    <PackageReference Include="ZXingCpp" Version="0.5.3"/>
-    <Content Include="$(NuGetPackageRoot)/zxingcpp/0.5.3/runtimes/win-x64/native/ZXing.dll" Link="vendor/zxing-cpp/ZXing.dll" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest"/>
   </ItemGroup>
   <ItemGroup>
-    <EmbeddedResource Include="parameters.json" LogicalName="Mvs.Parameters.json"/>
-    <EmbeddedResource Include="bundled-runtime.json" LogicalName="Mvs.Runtime.json"/>
     <EmbeddedResource Include="reader-parameters.json" LogicalName="Mvs.ReaderParameters.json"/>
-    <EmbeddedResource Include="zxing-runtime.json" LogicalName="Mvs.ZxingRuntime.json"/>
     <EmbeddedResource Include="mvid-runtime.json" LogicalName="Mvid.Runtime.json"/>
   </ItemGroup>
 </Project>

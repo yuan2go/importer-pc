@@ -52,7 +52,7 @@ static class StateJournalChecks
     public static async Task Run(string workspace, string root)
     {
         VerifyDurablePause(Path.Combine(root, "pause-evidence"));
-        await using var h = new CameraRoundHarness(workspace, Path.Combine(root, "runtime"), nativeResults: true, heartbeatSeconds: 1);
+        await using var h = new CameraRoundHarness(workspace, Path.Combine(root, "runtime"), heartbeatSeconds: 1);
         int DestinationRequests() => h.Peer.Requests.Count(body => Parse(body).GetProperty("data")[0].GetProperty("command").GetString() == "sorter.task.dest_request");
         h.Peer.HeartbeatUnavailable = true;
         await h.StartAsync(waitForRcs: false);

@@ -936,7 +936,6 @@
   <sys:String x:Key="Param.CameraIpHelp" xml:space="preserve">IP-адрес камеры. Настройки камеры не изменяются.</sys:String>
   <sys:String x:Key="Param.CameraSerial" xml:space="preserve">Серийный номер камеры</sys:String>
   <sys:String x:Key="Param.CameraSerialHelp" xml:space="preserve">Считывается автоматически по IP-адресу.</sys:String>
-  <sys:String x:Key="Param.CameraChoice" xml:space="preserve">Способ считывания</sys:String>
   <sys:String x:Key="Param.CameraIpLabel" xml:space="preserve">IP-адрес</sys:String>
   <sys:String x:Key="Param.CameraConnection" xml:space="preserve">Подключение камеры</sys:String>
   <sys:String x:Key="Param.CameraPrompt" xml:space="preserve">Введите IP камеры</sys:String>
@@ -1564,16 +1563,13 @@
   <sys:String x:Key="Work.AgvNumbered" xml:space="preserve">{0} · {1}</sys:String>
   <sys:String x:Key="Discovery.Scanning" xml:space="preserve">Сканирование…</sys:String>
   <sys:String x:Key="Discovery.Rescan" xml:space="preserve">Повторить поиск</sys:String>
-  <sys:String x:Key="Discovery.Engine" xml:space="preserve">Поиск по способу сканирования</sys:String>
   <sys:String x:Key="Discovery.Unassigned" xml:space="preserve">Не назначено</sys:String>
   <sys:String x:Key="Discovery.Assigned" xml:space="preserve">Назначено · {0}</sys:String>
-  <sys:String x:Key="Discovery.NoEngine" xml:space="preserve">Нет настроенных камер Hikvision для поиска.</sys:String>
   <sys:String x:Key="Discovery.NoCamera" xml:space="preserve">Камеры не найдены. Проверьте кабели, питание и настройки сети.</sys:String>
   <sys:String x:Key="Discovery.CamerasFound" xml:space="preserve">Найдено камер Hikvision: {0}.</sys:String>
   <sys:String x:Key="Discovery.Model" xml:space="preserve">Модель камеры</sys:String>
   <sys:String x:Key="Discovery.Serial" xml:space="preserve">Серийный номер</sys:String>
   <sys:String x:Key="Discovery.Status" xml:space="preserve">Текущее состояние</sys:String>
-  <sys:String x:Key="Discovery.RescanEngine" xml:space="preserve">Выберите способ сканирования этого поста и повторите поиск.</sys:String>
   <sys:String x:Key="Discovery.AssignedElsewhere" xml:space="preserve">Камера назначена другому посту. Сначала очистите IP-адрес этого поста.</sys:String>
   <sys:String x:Key="Discovery.BindLeft" xml:space="preserve">Назначить левой камерой</sys:String>
   <sys:String x:Key="Discovery.BindRight" xml:space="preserve">Назначить правой камерой</sys:String>
@@ -1654,8 +1650,6 @@
   <sys:String x:Key="Param.HeartbeatHint" xml:space="preserve">По умолчанию 1000 мс.</sys:String>
   <sys:String x:Key="Param.RequestTimeoutHint" xml:space="preserve">Общий лимит подключения, отправки и ответа.</sys:String>
   <sys:String x:Key="Param.StillHint" xml:space="preserve">0 — распознавать каждый кадр.</sys:String>
-  <sys:String x:Key="Param.CodeFormatsHint" xml:space="preserve">Выберите форматы кодов на этикетках.</sys:String>
-  <sys:String x:Key="Param.InvertHint" xml:space="preserve">Распознавать светлые коды на тёмном фоне.</sys:String>
   <sys:String x:Key="Param.ReadSerialAgain" xml:space="preserve">Считать заново</sys:String>
   <sys:String x:Key="Param.SendToException" xml:space="preserve">В отвод исключений (по умолчанию)</sys:String>
   <sys:String x:Key="Param.KeepAtPosition" xml:space="preserve">Оставить на посту для ручной обработки</sys:String>
@@ -1668,8 +1662,6 @@
   <sys:String x:Key="Param.MockDecision" xml:space="preserve">Результат симуляции</sys:String>
   <sys:String x:Key="Param.MockDone" xml:space="preserve">Сообщать о завершении по запросу</sys:String>
   <sys:String x:Key="Param.CodeEncoding" xml:space="preserve">Кодировка символов штрихкода</sys:String>
-  <sys:String x:Key="Param.CodeFormats" xml:space="preserve">Форматы штрихкодов</sys:String>
-  <sys:String x:Key="Param.InvertCodes" xml:space="preserve">Читать инверсные штрихкоды</sys:String>
   <sys:String x:Key="Param.EntityMode" xml:space="preserve">Привязка посылки</sys:String>
   <sys:String x:Key="Param.ReadoutMode" xml:space="preserve">Обработка результатов считывания</sys:String>
   <sys:String x:Key="Param.DriverQueue" xml:space="preserve">Ёмкость очереди драйвера</sys:String>
@@ -2217,4 +2209,12 @@
   <sys:String x:Key="Work.Global.CheckGuards" xml:space="preserve">Действие недоступно. Проверьте условия подачи на станции.</sys:String>
   <sys:String x:Key="Work.Global.AppStopped" xml:space="preserve">Рабочая станция остановлена.</sys:String>
   <sys:String x:Key="Work.Global.Uncertain" xml:space="preserve">Обновите данные и проверьте состояние. Подробности: {0}</sys:String>
+  <sys:String x:Key="Param.NativeReader" xml:space="preserve">Встроенное распознавание Hikrobot</sys:String>
+  <sys:String x:Key="Param.NativeReaderLegacyBinding" xml:space="preserve">Обновите настройки камеры для встроенного распознавания Hikrobot.</sys:String>
+  <sys:String x:Key="Param.ConfigureNativeReader" xml:space="preserve">Настроить эту камеру заново</sys:String>
+  <sys:String x:Key="Param.NativeReaderHelp" xml:space="preserve">Камера считывает коды непрерывно. Для каждого размещения запрашивается один лоток. Перед включением закройте другие программы, использующие камеру.</sys:String>
+  <sys:String x:Key="Discovery.NoReader" xml:space="preserve">Сначала настройте камеру Hikrobot для этой позиции.</sys:String>
+  <sys:String x:Key="Debug.NativeTimingPending" xml:space="preserve">Время распознавания: ожидание данных</sys:String>
+  <sys:String x:Key="Debug.NativeTiming" xml:space="preserve">Захват и распознавание кадра: около {0:F0} мс (медиана последних измерений)</sys:String>
+  <sys:String x:Key="Debug.NativeTimingSlow" xml:space="preserve">Захват и распознавание кадра: около {0:F0} мс (медиана последних измерений). Проверьте экспозицию, частоту кадров и сеть.</sys:String>
 </ResourceDictionary>

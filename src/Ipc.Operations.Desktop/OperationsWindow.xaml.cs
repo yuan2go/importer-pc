@@ -306,11 +306,17 @@ public partial class OperationsWindow : Window
             position.RoundId ?? UiText.Get("Ops.NoCurrent"), position.OperationId ?? UiText.Get("Ops.NoCurrent"), position.Manual ? UiText.Get("Ops.ManualAllowed") : UiText.Get("Ops.ManualLimited"), PositionNotice(position, overview.Devices.Any(device =>
                 device.Name == (id == "left" ? "左相机" : "右相机") && HasCurrentConfirmation(device, overview.CapturedAt))))
         {
-            Chain = (position.Chain ?? []).Select(node =>
+            Chain = (position.Chain ?? []).Where(node =>
+                node.Key is "Camera" or "EmptyTray" or "ReadRule" or "Vehicle" or "Fence" or "Rcs" &&
+                node.State is "Ok" or "Warning" or "Fault" or "Muted").Select(node =>
             {
                 var label = UiText.Get("Ops.Chain." + node.Key);
+                var detail = node.Detail is "Ready" or "Disabled" or "CameraOffline" or "Simulation" or "Calibrating" or
+                    "NeedsCalibration" or "InvalidRule" or "Overload" or "MultipleCodes" or "ReadWaiting" or "VehicleBusy" or
+                    "VehicleWaiting" or "ReviewRequired" or "Disabling" or "RemoveParcel" or "RequestPending" or "Paused" or
+                    "NotConfigured" or "RcsOffline" or "RcsWaiting" ? UiText.Get("Ops.Chain.Detail." + node.Detail) : UiText.Get("Common.Pending");
                 return new ChainCard("Operations.Chain." + id + "." + node.Key, label, node.State,
-                    UiText.Format("Ops.Chain.Help", label, UiText.Get("Ops.Chain.State." + node.State), UiText.Get("Ops.Chain.Detail." + node.Detail)));
+                    UiText.Format("Ops.Chain.Help", label, UiText.Get("Ops.Chain.State." + node.State), detail));
             }).ToArray()
         };
     }

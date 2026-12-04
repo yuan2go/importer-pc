@@ -2161,7 +2161,7 @@
   <sys:String x:Key="Ops.Chain.Vehicle" xml:space="preserve">Тележка</sys:String>
   <sys:String x:Key="Ops.Chain.Fence" xml:space="preserve">Отправка</sys:String>
   <sys:String x:Key="Ops.Chain.Rcs" xml:space="preserve">RCS</sys:String>
-  <sys:String x:Key="Ops.Chain.Help" xml:space="preserve">{0} · {1}
+  <sys:String x:Key="Ops.Chain.Help" xml:space="preserve">{0} · {1} · {2}
 {2}</sys:String>
   <sys:String x:Key="Ops.Chain.State.Ok" xml:space="preserve">Готово</sys:String>
   <sys:String x:Key="Ops.Chain.State.Warning" xml:space="preserve">Требуется внимание</sys:String>

@@ -27,14 +27,19 @@ public sealed class OperationsServer : IAsyncDisposable
     readonly object disposalGate = new();
     Task? disposal;
     readonly OperationsControlServer? control;
+    readonly OperationsLaneChainProjector? projectChains;
+    readonly Func<ParcelSnapshot, string, string>? deviceName;
 
     public OperationsServer(OperationsInstallation installation, IParcelPresentationSource source, ParcelSnapshot initial, IParcelApplication? application = null)
         : this(installation.Location.ApplicationId, installation, source, initial, application)
     { }
 
     public OperationsServer(string expectedApplicationId, OperationsInstallation installation, IParcelPresentationSource source, ParcelSnapshot initial,
-        IParcelApplication? application = null)
+        IParcelApplication? application = null, OperationsLaneChainProjector? projectChains = null,
+        Func<ParcelSnapshot, string, string>? deviceName = null)
     {
+        this.projectChains = projectChains;
+        this.deviceName = deviceName;
         this.installation = installation; installation.RequireRead(); runtime = initial.RuntimeId;
         if (ProductDeploymentCatalog.Find(expectedApplicationId)?.SupportsStandaloneOperationsTool != true ||
             installation.Location.ApplicationId != expectedApplicationId || initial.ApplicationId != expectedApplicationId || runtime == Guid.Empty)
@@ -57,13 +62,13 @@ public sealed class OperationsServer : IAsyncDisposable
         catch { selected?.Dispose(); foreach (var pipe in created) pipe.Dispose(); stopping.Dispose(); throw; }
     }
 
-    static Published? Capture(ParcelSnapshot snapshot)
+    Published? Capture(ParcelSnapshot snapshot)
     {
         // Preserve the Application's publication age. Draining a delayed subscription
         // or serving another client must never renew stale business evidence.
         var ticks = snapshot.PublishedTicks;
         if (ticks <= 0 || ticks > Stopwatch.GetTimestamp()) return null;
-        return new(OperationsProtocol.Project(snapshot, DateTimeOffset.UtcNow - Stopwatch.GetElapsedTime(ticks)), ticks);
+        return new(OperationsProtocol.Project(snapshot, DateTimeOffset.UtcNow - Stopwatch.GetElapsedTime(ticks), projectChains, deviceName), ticks);
     }
 
     async Task Publish()

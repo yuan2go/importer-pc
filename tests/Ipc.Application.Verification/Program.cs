@@ -29,6 +29,7 @@ if (args.Contains("--camera-acquisition-boundaries"))
     return;
 }
 if (args.Contains("--mvs-presence")) { await MvsPresenceChecks.Run(workspace, root); return; }
+if (args.Contains("--mvs-calibration-gap")) { MvsCalibrationRecoveryChecks.Run(); return; }
 if (args.Contains("--sm-single-station")) { await SmSingleStationChecks.Run(workspace, root); return; }
 if (args.Contains("--sm-field-p1")) { await SmFieldReadiness.Run(workspace, root); return; }
 if (args.Contains("--sm-arrival-cameras-native")) { await Ipc.Verification.SmArrivalCameraChecks.Run(workspace, root); return; }

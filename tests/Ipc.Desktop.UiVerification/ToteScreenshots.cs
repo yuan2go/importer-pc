@@ -423,6 +423,36 @@ static partial class Program
             await AwaitUi(() => model.Right.CurrentRound is null);
             if (fixture.Peer.Requests.Count != beforeEnd)
                 throw new InvalidOperationException("Unpack removal issued a second destination request.");
+
+            fixture.Peer.Mode = "assigned";
+            await fixture.NextVehicleAsync("left");
+            await AwaitUi(() => model.Left.CanSubmitBarcode);
+            const string unboxedBarcode = "6950123456840";
+            PreviewKey(container, Key.F2);
+            await AwaitUi(() => leftEntry.IsKeyboardFocused);
+            leftEntry.Text = unboxedBarcode;
+            PreviewKey(leftEntry, Key.Enter);
+            await AwaitUi(() => model.Left.ShowConfirmedTask &&
+                model.Snapshot?.CurrentShiftAssignments?.GetValueOrDefault("left") == 2 &&
+                Equals(leftHistory.Header, UiText.Format("Tote.ScanHistoryCount", 1)));
+            leftHistory.IsExpanded = true;
+            var historyBarcodes = table.Items.Cast<object>()
+                .Select(row => row.GetType().GetProperty("Barcode")?.GetValue(row)).ToArray();
+            var countText = ById<TextBlock>(page, "Tote.CountText");
+            if (historyBarcodes.Length != 1 || !Equals(historyBarcodes[0], unboxedBarcode) ||
+                countText.Text != UiText.Format("Tote.AssignedCount", 0) ||
+                container.IsReadOnly || container.Text.Length != 0 || fixture.Peer.Requests.Count != beforeEnd + 1)
+                throw new InvalidOperationException("A completed unboxed scan must appear in its lane without counting or locking the box.");
+
+            container.Focus();
+            container.Text = "TC-2024-0092";
+            leftEntry.Focus();
+            await AwaitUi(() => container.IsReadOnly && edit.IsEnabled &&
+                Equals(leftHistory.Header, UiText.Format("Tote.ScanHistoryCount", 0)));
+            if (container.Text != "TC-2024-0092" || !leftEntry.IsKeyboardFocused ||
+                countText.Text != UiText.Format("Tote.AssignedCount", 0) || fixture.Peer.Requests.Count != beforeEnd + 1)
+                throw new InvalidOperationException("Opening a tote after unboxed scans must keep the new tote empty and return focus to the lane.");
+            lines.Add("PASS TOTE unboxed scans appear in lane history and do not lock, count toward, or block opening the next tote");
         }
         finally { Apply("zh-CN", light); }
     }

@@ -116,6 +116,56 @@ public sealed class WorkstationPageSwitchingTests
         Assert.AreEqual(0, controller.DispatchedCount);
     }
 
+    [TestMethod]
+    public void ToteShowsUnboxedScansWithoutCountingThemInTheNextBox()
+    {
+        var clock = new TestClock();
+        var controller = new LocalToteSessionController(clock: clock) { PlannedCount = 3 };
+        var earlierLeft = Operation("1", "left", ParcelState.SlotResolved, clock.Now);
+        clock.Now = clock.Now.AddSeconds(1);
+        var laterLeft = Operation("2", "left", ParcelState.SlotResolved, clock.Now);
+        var earlierRight = Operation("3", "right", ParcelState.SlotResolved, clock.Now);
+
+        controller.Observe([earlierLeft, earlierRight]);
+        controller.Observe([earlierLeft, laterLeft, earlierRight]);
+        CollectionAssert.AreEqual(new[] { "2", "1" }, controller.LeftHistory.Select(row => row.OperationId).ToArray());
+        Assert.AreEqual("PRODUCT-2", controller.LeftHistory[0].Barcode);
+        Assert.AreEqual("SLOT-01", controller.LeftHistory[0].Slot);
+        Assert.AreEqual("3", controller.RightHistory.Single().OperationId);
+        Assert.AreEqual(0, controller.DispatchedCount);
+        Assert.IsFalse(controller.HasShortage);
+        Assert.AreEqual(0, controller.MissingCount);
+
+        clock.Now = clock.Now.AddSeconds(1);
+        controller.ContainerCode = "TOTE-001";
+        controller.Observe([earlierLeft, laterLeft, earlierRight]);
+        Assert.AreEqual("TOTE-001", controller.ContainerCode);
+        Assert.IsEmpty(controller.LeftHistory);
+        Assert.IsEmpty(controller.RightHistory);
+        Assert.AreEqual(0, controller.DispatchedCount);
+        Assert.IsTrue(controller.HasShortage);
+        Assert.AreEqual(3, controller.MissingCount);
+
+        clock.Now = clock.Now.AddSeconds(1);
+        var boxed = Operation("4", "left", ParcelState.SlotResolved, clock.Now);
+        controller.Observe([laterLeft, boxed]);
+        Assert.AreEqual("4", controller.LeftHistory.Single().OperationId);
+        Assert.AreEqual(1, controller.DispatchedCount);
+        Assert.AreEqual(2, controller.MissingCount);
+        Assert.ThrowsExactly<InvalidOperationException>(() => controller.ContainerCode = "TOTE-002");
+        Assert.AreEqual("TOTE-001", controller.ContainerCode);
+
+        clock.Now = clock.Now.AddSeconds(1);
+        controller.ResetSession();
+        var next = Operation("5", "right", ParcelState.SlotResolved, clock.Now);
+        controller.Observe([boxed, next]);
+        Assert.IsEmpty(controller.LeftHistory);
+        Assert.AreEqual("5", controller.RightHistory.Single().OperationId);
+        Assert.AreEqual(0, controller.DispatchedCount);
+        controller.ContainerCode = "TOTE-002";
+        Assert.AreEqual("TOTE-002", controller.ContainerCode);
+    }
+
     static ParcelOperation Operation(string id, string lane, ParcelState state, DateTimeOffset at)
     {
         var config = Configuration();

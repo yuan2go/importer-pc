@@ -11,7 +11,9 @@ public sealed class LocalToteSessionController(Action<ToteSessionSummary>? recor
     readonly TimeProvider time = clock ?? TimeProvider.System;
     string containerCode = "";
     int? plannedCount;
-    DateTimeOffset startedAt;
+    DateTimeOffset historyStartedAt;
+
+    bool HasOpenTote => !string.IsNullOrWhiteSpace(containerCode);
 
     public event PropertyChangedEventHandler? PropertyChanged;
 
@@ -23,11 +25,11 @@ public sealed class LocalToteSessionController(Action<ToteSessionSummary>? recor
             if (value.Length > 128 || value.Any(char.IsControl))
                 throw new ArgumentException(UiText.Get("Tote.InvalidCode"), nameof(value));
             if (value == containerCode) return;
-            if (LeftHistory.Count > 0 || RightHistory.Count > 0)
+            if (HasOpenTote && (LeftHistory.Count > 0 || RightHistory.Count > 0))
                 throw new InvalidOperationException(UiText.Get("Tote.FinishBeforeChanging"));
-            startedAt = time.GetUtcNow();
             containerCode = value;
-            Changed(nameof(ContainerCode));
+            ResetHistory();
+            Changed(nameof(ContainerCode), nameof(LeftHistory), nameof(RightHistory), nameof(HasShortage), nameof(MissingCount));
         }
     }
 
@@ -44,23 +46,23 @@ public sealed class LocalToteSessionController(Action<ToteSessionSummary>? recor
         }
     }
 
-    public bool HasShortage => PlannedCount is > 0 && DispatchedCount < PlannedCount.Value;
+    public bool HasShortage => HasOpenTote && PlannedCount is > 0 && DispatchedCount < PlannedCount.Value;
     public int MissingCount => HasShortage ? PlannedCount!.Value - DispatchedCount : 0;
     public IReadOnlyList<ToteScanRecord> LeftHistory { get; private set; } = [];
     public IReadOnlyList<ToteScanRecord> RightHistory { get; private set; } = [];
 
     public void Observe(IEnumerable<ParcelOperation> operations)
     {
-        if (string.IsNullOrWhiteSpace(ContainerCode)) return;
+        var hasOpenTote = HasOpenTote;
         var count = DispatchedCount;
         var left = LeftHistory;
         var right = RightHistory;
         foreach (var operation in operations)
         {
-            if (operation.ObservedAt < startedAt || operation.DebugRequest is not null ||
+            if (operation.ObservedAt < historyStartedAt || operation.DebugRequest is not null ||
                 operation.PositionId is not ("left" or "right") ||
                 operation.State is not (ParcelState.SlotResolved or ParcelState.WcsRejected or ParcelState.WcsUnknown or ParcelState.UnpackRequired)) continue;
-            if (operation.State == ParcelState.SlotResolved) dispatched.Add(operation.Id);
+            if (hasOpenTote && operation.State == ParcelState.SlotResolved) dispatched.Add(operation.Id);
             var row = new ToteScanRecord(operation.Id, operation.ObservedAt, operation.ParcelCode, operation.Slot, operation.State);
             if (operation.PositionId == "left") left = Upsert(left, row);
             else right = Upsert(right, row);
@@ -80,10 +82,16 @@ public sealed class LocalToteSessionController(Action<ToteSessionSummary>? recor
         containerCode = "";
         plannedCount = null;
         dispatched.Clear();
-        LeftHistory = [];
-        RightHistory = [];
+        ResetHistory();
         Changed(nameof(ContainerCode), nameof(DispatchedCount), nameof(PlannedCount), nameof(HasShortage),
             nameof(MissingCount), nameof(LeftHistory), nameof(RightHistory));
+    }
+
+    void ResetHistory()
+    {
+        historyStartedAt = time.GetUtcNow();
+        LeftHistory = [];
+        RightHistory = [];
     }
 
     void Changed(params string[] properties)

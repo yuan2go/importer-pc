@@ -15,7 +15,7 @@ public static class SmParameterOwnership
     public static ParcelConfiguration ProjectCandidate(ParcelConfiguration original, ParcelConfiguration edited,
         SmParameterAudience audience, bool includeStationAdvanced = false)
     {
-        if (audience == SmParameterAudience.Complete || original.ApplicationId != WorkstationPages.StationConfigurationId) return edited;
+        if (audience == SmParameterAudience.Complete || ProductDeploymentCatalog.Find(original.ApplicationId)?.SupportsStationParameterTemplates != true) return edited;
         var field = audience == SmParameterAudience.Field;
         var stationAdvanced = field && includeStationAdvanced;
         Dictionary<string, string>? Parameters(Dictionary<string, string>? before, Dictionary<string, string>? after,

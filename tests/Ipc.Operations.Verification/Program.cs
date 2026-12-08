@@ -393,7 +393,7 @@ internal static partial class Program
                 "the isolated calibration route reaches the application guard without acquiring a production pause");
             await Reject(() => remote.StageConfigurationAsync(snapshot.Configuration.Revision, before with { StationCode = "ILLEGAL-TECHNICAL-IDENTITY" }),
                 "technical control rejects changes to field-owned station identity before save");
-            var invalid = await remote.ValidateConfigurationAsync(before with { WorkstationPage = WorkstationPages.Classic });
+            var invalid = await remote.ValidateConfigurationAsync(before with { WorkstationPage = "classic" });
             Check(invalid.Status != "Validated" && invalid.Reason.Contains(nameof(before.WorkstationPage), StringComparison.Ordinal),
                 "configuration refuses a page belonging to another business");
             var ownerId = snapshot.RuntimeId;

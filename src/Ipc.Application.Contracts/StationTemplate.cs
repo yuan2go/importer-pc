@@ -119,7 +119,7 @@ public static class StationTemplateCodec
 
     static void Validate(StationTemplate template)
     {
-        if (template.SchemaVersion != Version || template.ApplicationId != WorkstationPages.StationConfigurationId ||
+        if (template.SchemaVersion != Version || ProductDeploymentCatalog.Find(template.ApplicationId)?.SupportsStationParameterTemplates != true ||
             template.WorkstationPage is { } page && !WorkstationPages.IsAllowed(template.ApplicationId, page) ||
             template.ReadTimeoutMs is < SystemParameterDefaults.MinimumReadTimeoutMs or > SystemParameterDefaults.MaximumReadTimeoutMs ||
             template.Retention is { HistoryDays: < 7 or > 30 } or { DiagnosticLogDays: < 1 or > 3650 } ||

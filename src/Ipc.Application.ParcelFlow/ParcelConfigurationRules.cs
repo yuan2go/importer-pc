@@ -17,7 +17,7 @@ public static partial class ParcelConfigurationRules
     internal static string[] Validate(ParcelConfiguration c, FlowDefinition definition)
         => Validate(c, definition.Id, definition.PositionRoles, definition.SupportsOperationsShiftPolicy,
             definition.SupportsBarcodeFiltering, definition.CountsCurrentRoundCapacity, definition.ValidatesWeightRange,
-            page => definition.AllowedWorkstationPages.Contains(page, StringComparer.Ordinal),
+            page => WorkstationPages.IsAllowed(page, definition.AllowedWorkstationPages),
             definition.ValidateFlowConfiguration, definition.UsesDeferredConnections);
 
     static string[] Validate(ParcelConfiguration c, string application, string[] positionRoles, bool shiftPolicy,

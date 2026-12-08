@@ -88,7 +88,7 @@ public sealed class ParcelCapabilityFactory : IParcelCapabilityFactory
         foreach (var reader in readers)
             if (registry.FindReader(reader.Driver) is not { } provider || !ReaderAllowed(c, provider))
                 throw new InvalidDataException("当前装配不支持此相机驱动，请选择已安装的内置驱动。原配置已保留。");
-        var setupErrors = ParcelConnectionSetup.Validate(c);
+        var setupErrors = ParcelConnectionSetup.Validate(c, ProductDeploymentCatalog.Find(policy.ApplicationId)?.SupportsDeferredConnections == true);
         if (setupErrors.Length != 0) throw new InvalidDataException(string.Join("; ", setupErrors));
         var inventoryErrors = ParcelConfigurationRules.ValidateCapabilityInventory(c);
         if (inventoryErrors.Length != 0) throw new InvalidDataException(string.Join("; ", inventoryErrors));

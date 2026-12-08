@@ -18,7 +18,6 @@ public sealed class ArchitectureBoundaryGuardTests : CoreRegression
         var root = RepositoryRoot();
         var expected = new[]
         {
-            """src/Ipc.Application.Contracts/WorkstationPages.cs|internal const string StationConfigurationId = "sportmaster";""",
             """src/Ipc.Application.ParcelFlow.Desktop/BusinessDesktopProfile.cs|internal static BusinessDesktopProfile Station { get; } = new("sportmaster", "SM 供包业务")""",
             """src/Ipc.Application.ParcelFlow/ParcelStorageFormat.cs|internal const string LegacyStationStorageId = "sportmaster";""",
             """src/Ipc.Assembly/ParcelAssembly.cs|"sportmaster",""",
@@ -38,6 +37,16 @@ public sealed class ArchitectureBoundaryGuardTests : CoreRegression
             }
         }
         CollectionAssert.AreEquivalent(expected, found.ToArray());
+    }
+
+    [TestMethod]
+    public void SharedContractsExcludeRetiredProductLiterals()
+    {
+        var directory = Path.Combine(RepositoryRoot(), "src", "Ipc.Application.Contracts");
+        var violations = Sources(directory)
+            .Where(file => Regex.IsMatch(File.ReadAllText(file), "\"(?:direct-plc|wcs-to-plc)\""))
+            .Select(Path.GetFileName).ToArray();
+        Assert.IsEmpty(violations, string.Join(", ", violations));
     }
 
     [TestMethod]

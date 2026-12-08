@@ -6,13 +6,11 @@ namespace Ipc.Application.ParcelFlow;
 
 public sealed partial class ParcelRuntime : IParcelPresentationDiagnostics
 {
-    readonly object presentationGate = new();
     readonly Dictionary<string, ParcelReadFeedback> presentationFeedback = [];
     readonly Queue<ParcelReadFeedback> presentationReads = [];
     readonly HashSet<string> continuedPresentationReads = [];
     readonly HashSet<string> classifiedPresentationReads = [];
     readonly Dictionary<string, ObservationReadFeedback> presentationReadFrames = [];
-    ParcelInputSnapshot[] presentationSnapshotInputs = [];
     readonly Queue<ParcelPresentationMetric> presentationMetrics = [];
     long presentationMetricCount;
     void RecordPresentationRead(string position, Observation observation, bool operatorInput = false, string? retainedInput = null)
@@ -36,7 +34,7 @@ public sealed partial class ParcelRuntime : IParcelPresentationDiagnostics
             SourceEventId = observation.SourceEventId,
             PendingDisplayBudgetMs = (int)Math.Clamp(2L * definition.QueuedObservationTimeoutMs(Effective), 1000, 120000)
         };
-        lock (presentationGate)
+        lock (presentationState.Sync)
         {
             if (presentationReads.Any(r => r.ObservationId == feedback.ObservationId && r.DeviceId == feedback.DeviceId && r.Epoch == feedback.Epoch)) return;
             var latest = !presentationFeedback.TryGetValue(position, out var previous) || previous.DetectedTicks <= feedback.DetectedTicks;
@@ -67,7 +65,7 @@ public sealed partial class ParcelRuntime : IParcelPresentationDiagnostics
     public Task<ParcelReadFeedback[]> ReadPresentationFeedbackAsync(CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
-        lock (presentationGate) return Task.FromResult(stopped || stopping.IsCancellationRequested ? [] : ProjectedReads(presentationSnapshotInputs));
+        lock (presentationState.Sync) return Task.FromResult(stopped || stopping.IsCancellationRequested ? [] : ProjectedReads(presentationState.SnapshotInputs));
     }
     // Live reads can lead the durable input snapshot. Repeated observations of
     // a confirmed placement travel with its classified input. New/expired reads
@@ -88,7 +86,7 @@ public sealed partial class ParcelRuntime : IParcelPresentationDiagnostics
         if (state.RuntimeId != runtimeId || stopped || stopping.IsCancellationRequested ||
             !positions.ContainsKey(state.PositionId) || state.Reason.Length > 128 ||
             new[] { state.InputObservationId, state.ReadObservationId, state.PictureObservationId }.Any(id => id?.Length > 256)) return;
-        lock (presentationGate)
+        lock (presentationState.Sync)
         {
             var signature = (state.Enabled, state.Reason);
             if (picturePresentationStates.TryGetValue(state.PositionId, out var previous) && previous == signature) return;
@@ -101,7 +99,7 @@ public sealed partial class ParcelRuntime : IParcelPresentationDiagnostics
         token.ThrowIfCancellationRequested();
         if (stopped || stopping.IsCancellationRequested || runtime != runtimeId || stage is not ("ReadFeedbackComposed" or "SlotComposed") ||
             composedTicks <= 0 || composedTicks > Stopwatch.GetTimestamp() || snapshotTicks > composedTicks) return Task.CompletedTask;
-        lock (presentationGate)
+        lock (presentationState.Sync)
         {
             var read = presentationReads.LastOrDefault(r => r.ObservationId == observation);
             if (read is null || composedTicks < read.DetectedTicks) return Task.CompletedTask;
@@ -117,16 +115,16 @@ public sealed partial class ParcelRuntime : IParcelPresentationDiagnostics
     }
     object PresentationProgress()
     {
-        lock (presentationGate) return new
+        lock (presentationState.Sync) return new
         {
             Availability = presentationMetrics.Count == 0 ? "NotMeasured" : "SamplesRecorded",
             Boundary = "Same-process decode completion to DWM composition fence; not camera exposure or photon timing",
             Recent = presentationMetrics.ToArray(),
             Total = presentationMetricCount,
             Window = 512,
-            Subscribers = presentationSubscribers.Count,
-            Publisher = presentationPublisher?.Status.ToString() ?? "NotStarted",
-            Failure = presentationFailure
+            Subscribers = presentationState.SubscriberCount,
+            Publisher = presentationState.Publisher?.Status.ToString() ?? "NotStarted",
+            Failure = presentationState.Failure
         };
     }
 }

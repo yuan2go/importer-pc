@@ -24,7 +24,7 @@ public sealed partial class ParcelRuntime
                     if (!ReferenceEquals(readers.GetValueOrDefault(id), reader)) return;
                     backgroundProgress[name] = (DateTimeOffset.UtcNow, reader.Health?.Health.ToString() ?? "Unconfirmed");
                     var supplyActive = ReaderCaptureActive(reader);
-                    var suspended = supplySuspendedReaders.Contains(id);
+                    var suspended = positionControlState.SuspendedReaders.Contains(id);
                     var restoreWorkspace = !ManagementWorkspaceOpen && reader.Health?.Health == DeviceHealth.Ready && reader.Source is IObservationInspectionSource original && workspaceSources.ContainsKey(original);
                     if (!restoreWorkspace && (!supplyActive && suspended || supplyActive && !suspended &&
                         (reader.Health?.Health != DeviceHealth.Disconnected || reader.Source is not IAutomaticReconnectObservationSource))) { delaySeconds = 1; continue; }
@@ -44,7 +44,7 @@ public sealed partial class ParcelRuntime
                         try
                         {
                             await ExternalAsync(async () => { await DeviceCallAsync(id, () => reader.Source.StopAsync(stopping.Token), stopping.Token).ConfigureAwait(false); return true; }).ConfigureAwait(false);
-                            supplySuspendedReaders.Add(id);
+                            positionControlState.SuspendedReaders.Add(id);
                             Diagnostic("相机通信", "投递位停用，已断开相机", "信息", id);
                         }
                         catch (OperationCanceledException) when (stopping.IsCancellationRequested) { throw; }
@@ -70,7 +70,7 @@ public sealed partial class ParcelRuntime
                                 await ApplyInspectionAsync(inspection, null, stopping.Token).ConfigureAwait(false);
                             return true;
                         }).ConfigureAwait(false);
-                        supplySuspendedReaders.Remove(id);
+                        positionControlState.SuspendedReaders.Remove(id);
                         delaySeconds = 1;
                         lastConnectionFailure = null;
                         Diagnostic("相机通信", "相机自动重连完成", "信息", id);
@@ -81,7 +81,7 @@ public sealed partial class ParcelRuntime
                         if (lastConnectionFailure != reason)
                             WriteRuntimeLog("相机通信", "相机自动重连失败", new { Device = id, reader.Epoch, Error = error.ToString() }, "警告");
                         lastConnectionFailure = reason;
-                        supplySuspendedReaders.Remove(id);
+                        positionControlState.SuspendedReaders.Remove(id);
                         delaySeconds = Math.Min(delaySeconds * 2, 10);
                     }
                     catch (OperationCanceledException) when (stopping.IsCancellationRequested) { throw; }

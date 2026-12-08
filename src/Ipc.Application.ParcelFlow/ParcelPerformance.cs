@@ -53,7 +53,7 @@ public sealed partial class ParcelRuntime
     void RecordRcsPerformance(ParcelOperation op, string kind, double? elapsed = null)
     {
         ParcelReadFeedback? read;
-        lock (presentationGate) read = op.Acquisition is { } acquisition
+        lock (presentationState.Sync) read = op.Acquisition is { } acquisition
             ? presentationReads.LastOrDefault(r => r.DeviceId == acquisition.DeviceId && r.Epoch == acquisition.Epoch && r.SourceEventId == acquisition.SourceEventId)
             : null;
         RecordFlowPerformance(op.PositionId ?? "Unassigned", IsDebugRequest(op) ? "Debug" + kind : kind, read?.ObservationId, op.Acquisition, op.Id,

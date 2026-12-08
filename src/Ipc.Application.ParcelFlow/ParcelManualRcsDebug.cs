@@ -46,7 +46,7 @@ public sealed partial class ParcelRuntime
             throw new ArgumentException("需要左/右位置及完整单条码；保留前导零，不接受控制字符。");
         var authority = Management.Require();
         var receipt = new BusinessCommand(command.CommandId, command.ConfigurationRevision, "PrepareManualRcsRequest", command.PositionId, Wire.Encode(command));
-        await inspectionControl.WaitAsync(t).ConfigureAwait(false);
+        await cameraInspection.Control.WaitAsync(t).ConfigureAwait(false);
         try
         {
             await gate.WaitAsync(t).ConfigureAwait(false);
@@ -78,7 +78,7 @@ public sealed partial class ParcelRuntime
                 repository.AdmitCommand(receipt);
                 CloseUnsentRound("明确准备新的手工请求，取消从未发送的旧预备请求；已发原责任保持。");
                 var retired = readRound;
-                var round = new ReadRound(command.CommandId, collectingInspection?.Id ?? "", observation.DeviceId, "",
+                var round = new ReadRound(command.CommandId, cameraInspection.Collecting?.Id ?? "", observation.DeviceId, "",
                     Wire.Decode<ParcelConfiguration>(Wire.Encode(Effective)), authority)
                 { Manual = true, Capture = null, Barcode = code, State = "Locked", Detail = "人工请求已准备；点击发送才调用RCS。" };
                 var op = new ParcelOperation(Wire.Id(), observation.AdmissionId, code, Wire.Hash("operator-debug:" + round.Id), at,
@@ -98,7 +98,7 @@ public sealed partial class ParcelRuntime
             catch (Exception error) when (IsStorageError(error)) { StorageFailed(error, "OperatorDebugPrepare"); throw; }
             finally { gate.Release(); }
         }
-        finally { inspectionControl.Release(); }
+        finally { cameraInspection.Control.Release(); }
     });
 
     bool OperatorDebugRequestReady(ParcelOperation op) => op.OperatorDebugRequest is { } evidence &&

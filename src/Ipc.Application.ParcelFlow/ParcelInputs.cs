@@ -54,7 +54,7 @@ public sealed partial class ParcelRuntime
     void LogInput(ParcelInputSnapshot input)
     {
         RecordInputPerformance(input);
-        if (input.Observation.CaptureSessionId is not null && inspectionStore is { } inspection)
+        if (input.Observation.CaptureSessionId is not null && cameraInspection.Store is { } inspection)
             inspection.LinkInput(input.Observation, repository!.LastInputAuditSequence(), input.OperationId);
         if (!ParcelInputReasons.IsSamePlacement(input)) LogInputSummary(input);
         DebugDiagnostic("扫码与准入", "扫码原始候选与筛选结果", () => new

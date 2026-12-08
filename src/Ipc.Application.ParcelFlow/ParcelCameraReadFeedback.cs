@@ -57,7 +57,7 @@ public sealed partial class ParcelRuntime
                 }
                 else cameraLogWindows[position] = (signature, prior.Ticks, count, frame);
             }
-            lock (presentationGate)
+            lock (presentationState.Sync)
             {
                 cameraReadFeedback.TryGetValue(position, out var old);
                 var latest = pendingCameraCodes.GetValueOrDefault(position) ?? old?.Frame;
@@ -105,7 +105,7 @@ public sealed partial class ParcelRuntime
     {
         // A snapshot can reach a window before its stream notification. Publish
         // frame and observation watermarks from the same short critical section.
-        lock (presentationGate)
+        lock (presentationState.Sync)
         {
             foreach (var input in snapshot.Inputs ?? [])
                 if (presentationReads.Any(r => r.ObservationId == input.Observation.Id)) classifiedPresentationReads.Add(input.Observation.Id);

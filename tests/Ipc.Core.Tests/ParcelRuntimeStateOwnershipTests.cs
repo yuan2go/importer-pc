@@ -1,5 +1,7 @@
 using System.Collections.Concurrent;
 using System.Reflection;
+using System.Threading.Channels;
+using Ipc.Application.Contracts;
 using Ipc.Application.ParcelFlow;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
@@ -12,7 +14,12 @@ public sealed class ParcelRuntimeStateOwnershipTests
     public void RuntimeOwnsOneReadonlyInstanceOfEachStateContainer()
     {
         var fields = typeof(ParcelRuntime).GetFields(BindingFlags.Instance | BindingFlags.NonPublic);
-        foreach (var type in new[] { typeof(SnapshotProjectionCoordinator), typeof(SmInductionState) })
+        var owners = new[]
+        {
+            typeof(SnapshotProjectionCoordinator), typeof(SmInductionState), typeof(CameraInspectionState),
+            typeof(PresentationSubscriptionState), typeof(PositionControlState)
+        };
+        foreach (var type in owners)
         {
             var field = fields.Single(f => f.FieldType == type);
             Assert.IsTrue(field.IsInitOnly, field.Name);
@@ -25,7 +32,13 @@ public sealed class ParcelRuntimeStateOwnershipTests
             "snapshotHeaderJson", "snapshotEncodedJson", "smRounds", "smCurrentRounds", "smCycles",
             "smRoundPictures", "smExecutions", "smSendWaits", "smSuppressed", "smPresenceTimes",
             "smPresenceCaptureTicks", "smContinuousPresence", "smReadIntervals", "arrivalCaptures",
-            "arrivalConfirmations", "arrivalVisualBaselines", "membershipConfirmations", "arrivalBoundaryWorkers"
+            "arrivalConfirmations", "arrivalVisualBaselines", "membershipConfirmations", "arrivalBoundaryWorkers",
+            "inspectionControl", "inspectionExportControl", "collectingInspection", "lastInspectionSession",
+            "inspectionStoreFailure", "inspectionStore", "nextInspectionRetention", "inspectionRetention",
+            "inspectionExpiryQueued", "singleReadInspection", "presentationGate", "presentationSubscribers",
+            "presentationReaderStates", "presentationChanges", "presentationSnapshotJson", "presentationSnapshotInputs",
+            "presentationFailure", "presentationVersion", "presentationSnapshotTicks", "presentationPublisher",
+            "positionControls", "supplySuspendedReaders"
         };
         Assert.IsEmpty(fields.Select(field => field.Name).Intersect(moved));
     }
@@ -53,5 +66,51 @@ public sealed class ParcelRuntimeStateOwnershipTests
         Assert.AreEqual("reference", state.ArrivalVisualBaselines["left"].Reference);
         Assert.AreEqual("round", state.CurrentRounds["left"]);
         Assert.IsTrue(state.ArrivalBoundaryWorkers.Contains("camera"));
+    }
+    [TestMethod]
+    public async Task ClosingPresentationSubscriptionsReleasesPendingReadsAndSubscriberBudget()
+    {
+        var state = new PresentationSubscriptionState();
+        IParcelPresentationSubscription subscriber;
+        lock (state.Sync) subscriber = state.AddSubscriber(Guid.NewGuid());
+        using (subscriber)
+        {
+            using var budget = new CancellationTokenSource(TimeSpan.FromSeconds(3));
+            var pending = subscriber.ReadSnapshotAsync(budget.Token).AsTask();
+            Assert.IsFalse(pending.IsCompleted);
+
+            state.CloseSubscribers();
+            state.CloseSubscribers();
+
+            await Assert.ThrowsExactlyAsync<ChannelClosedException>(() => pending);
+            Assert.AreEqual(0, state.SubscriberCount);
+        }
+    }
+
+    [TestMethod]
+    public void InspectionExpiryHasOneOwnerUntilCleanupCompletes()
+    {
+        var state = new CameraInspectionState();
+        Assert.IsTrue(state.TryQueueExpiry());
+        Assert.IsFalse(state.TryQueueExpiry());
+        Assert.AreEqual(1, state.Control.CurrentCount);
+        Assert.AreEqual(1, state.ExportControl.CurrentCount);
+        state.CompleteExpiry();
+        Assert.IsTrue(state.TryQueueExpiry());
+    }
+
+    [TestMethod]
+    public void PositionControlDefaultsToEnabledWithoutChangingOtherPositions()
+    {
+        var state = new PositionControlState();
+        var disabled = state.Get("left") with { Mode = StationPositionMode.Disabled, Revision = 1 };
+        state.Controls["left"] = disabled;
+        state.SuspendedReaders.Add("left-camera");
+
+        Assert.AreEqual(disabled, state.Get("left"));
+        Assert.AreEqual(StationPositionMode.Enabled, state.Get("right").Mode);
+        Assert.AreEqual(0L, state.Get("right").Revision);
+        Assert.HasCount(1, state.Controls);
+        Assert.IsFalse(state.SuspendedReaders.Contains("right-camera"));
     }
 }

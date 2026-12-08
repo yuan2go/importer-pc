@@ -64,7 +64,7 @@ public sealed partial class ParcelRuntime
         var authority = Management.Require(); using var linked = CancellationTokenSource.CreateLinkedTokenSource(t, authority);
         var result = await read(linked.Token).ConfigureAwait(false); authority.ThrowIfCancellationRequested(); Management.Require(); linked.Token.ThrowIfCancellationRequested(); return result;
     }, token);
-    CameraInspectionStore InspectionStore => inspectionStore ?? throw new InvalidOperationException(inspectionStoreFailure ?? "诊断集合尚未打开。");
+    CameraInspectionStore InspectionStore => cameraInspection.Store ?? throw new InvalidOperationException(cameraInspection.StoreFailure ?? "诊断集合尚未打开。");
     void RequireInspectionReader(string device)
     { if (stopped || stopping.IsCancellationRequested || !readers.ContainsKey(device)) throw new InvalidOperationException("当前运行实例没有该相机或正在停止。"); }
     static void ValidatePage(long after, long? before, int limit)
@@ -111,7 +111,7 @@ public sealed partial class ParcelRuntime
     }, token);
     public Task<CameraInspectionExport> ExportCameraInspectionAsync(string sessionId, string destination, CancellationToken token) => InspectionRead(async t =>
     {
-        if (!await inspectionExportControl.WaitAsync(0, t).ConfigureAwait(false)) throw new InvalidOperationException("已有诊断导出正在执行，请等待当前原操作完成。");
+        if (!await cameraInspection.ExportControl.WaitAsync(0, t).ConfigureAwait(false)) throw new InvalidOperationException("已有诊断导出正在执行，请等待当前原操作完成。");
         try
         {
             await InspectionStore.FlushAsync(t).ConfigureAwait(false);
@@ -119,7 +119,7 @@ public sealed partial class ParcelRuntime
                 typeof(ParcelRuntime).Assembly.GetCustomAttributes(typeof(System.Reflection.AssemblyInformationalVersionAttribute), false).OfType<System.Reflection.AssemblyInformationalVersionAttribute>().Single().InformationalVersion, ExportCameraOperationEvidence, t).ConfigureAwait(false);
             Diagnostic("相机调试", "诊断证据已导出", detail: "Session=" + sessionId + "; Sha256=" + exported.Sha256); return exported;
         }
-        finally { inspectionExportControl.Release(); }
+        finally { cameraInspection.ExportControl.Release(); }
     }, token);
     async Task<object?> ExportCameraOperationEvidence(string operationId, CancellationToken token)
     {
@@ -158,7 +158,7 @@ public sealed partial class ParcelRuntime
     }
     public Task<CameraInspectionExport> ExportCameraOriginalAsync(string frameId, string destination, CancellationToken token) => InspectionRead(async t =>
     {
-        if (!await inspectionExportControl.WaitAsync(0, t).ConfigureAwait(false)) throw new InvalidOperationException("已有诊断导出正在执行。");
+        if (!await cameraInspection.ExportControl.WaitAsync(0, t).ConfigureAwait(false)) throw new InvalidOperationException("已有诊断导出正在执行。");
         try
         {
             return await Task.Run(() =>
@@ -167,19 +167,19 @@ public sealed partial class ParcelRuntime
             return CameraOriginalExport.Write(image, destination, Effective.Retention?.MinimumFreeBytes ?? SystemParameterDefaults.MinimumFreeBytes, t);
         }, t).ConfigureAwait(false);
         }
-        finally { inspectionExportControl.Release(); }
+        finally { cameraInspection.ExportControl.Release(); }
     }, token);
     public Task PurgeCameraInspectionAsync(string sessionId, string reason, CancellationToken token) => InspectionRead(async t =>
     {
         if (reason.Trim().Length < 5 || reason.Length > 1024) throw new InvalidOperationException("请填写至少5字的清理原因。");
-        await inspectionControl.WaitAsync(t).ConfigureAwait(false);
+        await cameraInspection.Control.WaitAsync(t).ConfigureAwait(false);
         try
         {
-            if (Volatile.Read(ref collectingInspection)?.Id == sessionId) throw new InvalidOperationException("活动调试采集不能清理。");
+            if (Volatile.Read(ref cameraInspection.Collecting)?.Id == sessionId) throw new InvalidOperationException("活动调试采集不能清理。");
             await InspectionStore.FlushAsync(t).ConfigureAwait(false);
             await Task.Run(() => InspectionStore.Purge(sessionId), t).ConfigureAwait(false);
             Diagnostic("相机调试", "已清理诊断会话", detail: Wire.Encode(new { Session = sessionId, Reason = reason, Actor = ManagementEvidence })); return true;
         }
-        finally { inspectionControl.Release(); }
+        finally { cameraInspection.Control.Release(); }
     }, token);
 }

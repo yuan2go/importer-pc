@@ -24,7 +24,7 @@ public sealed partial class ParcelRuntime : ICameraReadRounds
     readonly HashSet<string> explicitDebugSends = [];
     bool RoundDecodeAllowed(string session, string device)
     {
-        var round = Volatile.Read(ref readRound); var collection = Volatile.Read(ref collectingInspection);
+        var round = Volatile.Read(ref readRound); var collection = Volatile.Read(ref cameraInspection.Collecting);
         return round?.Session == session && round.Device == device && Volatile.Read(ref round.State) == "Reading" &&
             !round.Cancel.IsCancellationRequested && !round.Authority.IsCancellationRequested && collection?.Id == session &&
             !collection.Authority.IsCancellationRequested && collection.Expires > DateTimeOffset.UtcNow && System.Diagnostics.Stopwatch.GetElapsedTime(collection.StartedTicks) < collection.Lifetime;
@@ -67,7 +67,7 @@ public sealed partial class ParcelRuntime : ICameraReadRounds
         if (!Guid.TryParseExact(command.CommandId, "N", out _) || !Guid.TryParseExact(command.SessionId, "N", out _) || string.IsNullOrWhiteSpace(command.DeviceId) || command.DeviceId.Length > 256 ||
             command.ExpectedRoundId is not null && !Guid.TryParseExact(command.ExpectedRoundId, "N", out _)) throw new ArgumentException("扫码轮次命令或相机身份无效。");
         var receiptCommand = new BusinessCommand(command.CommandId, command.ConfigurationRevision, "ArmCameraRead", command.SessionId, Wire.Encode(command));
-        var authority = Management.Require(); await inspectionControl.WaitAsync(t).ConfigureAwait(false);
+        var authority = Management.Require(); await cameraInspection.Control.WaitAsync(t).ConfigureAwait(false);
         try
         {
             ReadRound round; IObservationInspectionSource[] sources;
@@ -82,8 +82,8 @@ public sealed partial class ParcelRuntime : ICameraReadRounds
                     return RoundProjection(); // Current facts, never replay a persisted arming command.
                 }
                 if (command.RuntimeId != runtimeId || command.ConfigurationRevision != configuration!.Current.Revision ||
-                    collectingInspection?.Id != command.SessionId ||
-                    !singleReadInspection || !SessionValid || configuration.Current.Pending is not null || configurationSaving || maintenanceOperations.Count != 0)
+                    cameraInspection.Collecting?.Id != command.SessionId ||
+                    !cameraInspection.SingleRead || !SessionValid || configuration.Current.Pending is not null || configurationSaving || maintenanceOperations.Count != 0)
                     throw new InvalidOperationException("开始前请确认配置已生效、操作员已登录，并打开当前扫码调试会话。");
                 if (readRound?.Id != command.ExpectedRoundId || readRound?.State is "Preparing" or "Reading" or "Sealing" or "Sending" || readRound?.Worker is { IsCompleted: false })
                     throw new CameraReadRoundConflictException("轮次已变化或正在处理，本次触发未接纳；请刷新并明确重新触发。");
@@ -91,7 +91,7 @@ public sealed partial class ParcelRuntime : ICameraReadRounds
                     throw new InvalidOperationException("所选相机没有有效连接确认，不能触发扫码。");
                 sources = [reader.Source as IObservationInspectionSource ?? throw new InvalidOperationException("当前相机不支持原帧关联。")];
                 authority.ThrowIfCancellationRequested(); Management.Require();
-                var scope = collectingInspection!;
+                var scope = cameraInspection.Collecting!;
                 if (scope.Authority.IsCancellationRequested || scope.Expires <= DateTimeOffset.UtcNow || System.Diagnostics.Stopwatch.GetElapsedTime(scope.StartedTicks) >= scope.Lifetime)
                     throw new InvalidOperationException("本轮调试采集期限已结束，请重新触发扫码。");
                 CloseUnsentRound("明确开始下一轮，旧预备请求未发送并已取消；原结果保留。");
@@ -112,7 +112,7 @@ public sealed partial class ParcelRuntime : ICameraReadRounds
                 try
                 {
                     authority.ThrowIfCancellationRequested(); Management.Require();
-                    if (collectingInspection?.Id != round.Session) throw new InvalidOperationException("调试采集已结束，未开始读取。");
+                    if (cameraInspection.Collecting?.Id != round.Session) throw new InvalidOperationException("调试采集已结束，未开始读取。");
                     round.Worker = OwnedOperation(ct => CompleteReadRoundAsync(round, ct), cameraRoundWorkers, 1, default);
                     round.Detail = "正在读取本轮条码…"; Volatile.Write(ref round.State, "Reading");
                     repository.CompleteCommand(receiptCommand, new("RoundArmed", "SDK缓存与采集循环边界完成，本轮开始读取；不发送请求。", repository.Revision));
@@ -126,7 +126,7 @@ public sealed partial class ParcelRuntime : ICameraReadRounds
                 round.Cancel.Cancel(); Volatile.Write(ref round.State, "Interrupted"); round.Detail = "扫码未触发，请确认当前轮次后重试。"; throw;
             }
         }
-        finally { inspectionControl.Release(); }
+        finally { cameraInspection.Control.Release(); }
     });
     async Task<bool> CompleteReadRoundAsync(ReadRound round, CancellationToken token)
     {
@@ -142,7 +142,7 @@ public sealed partial class ParcelRuntime : ICameraReadRounds
             try
             {
                 waiting.Token.ThrowIfCancellationRequested(); Management.Require();
-                if (readRound != round || collectingInspection?.Id != round.Session ||
+                if (readRound != round || cameraInspection.Collecting?.Id != round.Session ||
                     Wire.Hash(Wire.Encode(Effective)) != Wire.Hash(Wire.Encode(round.Configuration))) throw new InvalidOperationException("本轮配置或调试会话已变化，不能准备请求。");
                 round.Frame = metadata; round.State = "Locked"; round.Detail = "本轮读码完成；照片和条码保持，等待手动发送或再次扫码。";
                 businessStorage = true;
@@ -178,7 +178,7 @@ public sealed partial class ParcelRuntime : ICameraReadRounds
                 if (readRound == round)
                 {
                     // Diagnostic cleanup cancels the read after a writer fault. Keep that failure visible.
-                    var diagnosticFault = inspectionStore?.Fault;
+                    var diagnosticFault = cameraInspection.Store?.Fault;
                     var cancelled = error is OperationCanceledException && (businessStorage || diagnosticFault is null);
                     lock (round.Sync) round.State = cancelled ? "Stopped" : "Faulted";
                     round.Detail = cancelled
@@ -189,7 +189,7 @@ public sealed partial class ParcelRuntime : ICameraReadRounds
                         Round = round.Id, round.Session, round.Device, round.Epoch, round.State,
                         Phase = businessStorage ? "PrepareBusinessIntent" : "CaptureDiagnosticFrame",
                         Reason = cancelled ? round.Cancel.IsCancellationRequested ? "Stopped" : round.Authority.IsCancellationRequested ? "AuthorizationEnded" : token.IsCancellationRequested ? "RuntimeStopped" : "ReadTimeout" : "ReadFailed",
-                        DiagnosticStoreFault = diagnosticFault, DiagnosticStoreError = inspectionStore?.LastFailure?.ToString(), Dropped = inspectionStore?.Dropped,
+                        DiagnosticStoreFault = diagnosticFault, DiagnosticStoreError = cameraInspection.Store?.LastFailure?.ToString(), Dropped = cameraInspection.Store?.Dropped,
                         ConsecutiveNoCodeFrames = Volatile.Read(ref round.ConsecutiveNoCodeFrames),
                         Error = error.ToString(), RequestSent = false
                     }));
@@ -242,7 +242,7 @@ public sealed partial class ParcelRuntime : ICameraReadRounds
     CameraReadRound RoundProjection()
     {
         var round = readRound;
-        if (round is null) return new(null, collectingInspection?.Id, null, "Idle", "点击触发扫码开始一轮读取；不会自动发送请求。", null, null, null, null, null, null, null, null, false, repository?.Revision ?? 0);
+        if (round is null) return new(null, cameraInspection.Collecting?.Id, null, "Idle", "点击触发扫码开始一轮读取；不会自动发送请求。", null, null, null, null, null, null, null, null, false, repository?.Revision ?? 0);
         var op = round.Operation is { } id ? operations.GetValueOrDefault(id) ?? repository!.ReadOperation(id) : null;
         var request = op?.Wcs?.Request;
         var response = op?.Wcs?.Replies.LastOrDefault()?.HttpResponse;
@@ -266,11 +266,11 @@ public sealed partial class ParcelRuntime : ICameraReadRounds
     {
         if (op.OperatorDebugRequest is not null) return OperatorDebugRequestReady(op);
         if (op.DebugRequest is not { } evidence || readRound is not { } round || round.Operation != op.Id || round.Id != evidence.RoundId ||
-            collectingInspection?.Id != evidence.SessionId || !singleReadInspection ||
+            cameraInspection.Collecting?.Id != evidence.SessionId || !cameraInspection.SingleRead ||
             round.Authority.IsCancellationRequested || round.Cancel.IsCancellationRequested || !MaintenanceAuthorized || !SessionValid ||
             op.RecoveryRequired || op.Wcs is not { State: StageState.Prepared, Attempts: 0, Request.IntegrationRequest: not null } || round.State is not ("Locked" or "Sending")) return false;
         var now = DateTimeOffset.UtcNow;
-        var collection = collectingInspection!;
+        var collection = cameraInspection.Collecting!;
         if (collection.Authority.IsCancellationRequested || collection.Expires <= now || System.Diagnostics.Stopwatch.GetElapsedTime(collection.StartedTicks) >= collection.Lifetime) return false;
         return Volatile.Read(ref accepting) == 1 && failure is null && !stopping.IsCancellationRequested &&
             configuration?.Current.Confirmation?.Required != true && configuration!.Current.Pending is null && !configurationSaving &&
@@ -299,7 +299,7 @@ public sealed partial class ParcelRuntime : ICameraReadRounds
         }
         if (readRound is not { } round || op.DebugRequest is not { } evidence || round.Id != evidence.RoundId || round.Operation != op.Id)
             return "当前显示的请求已不属于本轮，请核对当前轮次。";
-        if (round.Authority.IsCancellationRequested || round.Cancel.IsCancellationRequested || collectingInspection is not { } collection ||
+        if (round.Authority.IsCancellationRequested || round.Cancel.IsCancellationRequested || cameraInspection.Collecting is not { } collection ||
             collection.Id != evidence.SessionId || collection.Expires <= DateTimeOffset.UtcNow ||
             System.Diagnostics.Stopwatch.GetElapsedTime(collection.StartedTicks) >= collection.Lifetime)
             return "本轮调试会话已结束或到期，原请求未发送。";

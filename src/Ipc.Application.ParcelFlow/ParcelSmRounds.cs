@@ -4,21 +4,15 @@ namespace Ipc.Application.ParcelFlow;
 
 public sealed partial class ParcelRuntime
 {
-    readonly Dictionary<string, SmParcelRound> smRounds = [];
-    readonly Dictionary<string, string> smCurrentRounds = [];
-    readonly Dictionary<string, SmPositionCycle> smCycles = [];
-    readonly Dictionary<string, CameraOriginalImage> smRoundPictures = [];
-    readonly HashSet<string> smExecutions = [];
-    readonly Dictionary<string, CancellationTokenSource> smSendWaits = [];
     // Rounds can end before HTTP finishes. Bound retained tasks per position so
     // a stalled peer cannot grow memory indefinitely or consume the other lane.
     const int MaximumSmExecutionsPerPosition = 128;
     internal int SmExecutionCapacityForVerification { get; set; } = MaximumSmExecutionsPerPosition;
-    readonly Dictionary<string, (long At, int Count)> smSuppressed = [];
     internal Func<string, Task>? BeforeSmAttemptForVerification;
     internal Func<string, Task>? BeforeSmRoundImageForVerification { get; set; }
-    SmParcelRound? CurrentRound(string position) => smCurrentRounds.TryGetValue(position, out var id) ? smRounds.GetValueOrDefault(id) : null;
-    SmPositionCycle SmCycle(string position) => smCycles.GetValueOrDefault(position) ?? new(position, false, TrayPresence.Unknown, null, 0, Wire.Id(), null);
+    readonly SmInductionState sm = new();
+    SmParcelRound? CurrentRound(string position) => sm.CurrentRound(position);
+    SmPositionCycle SmCycle(string position) => sm.Cycle(position);
     bool SmRoundOwns(ParcelOperation op) => op.RoundId is null || CurrentRound(op.PositionId!)?.Id == op.RoundId;
     // A local physical ending releases the parcel claim, not an unresolved
     // remote call: the protocol identifies only station/camera, so even a new
@@ -32,16 +26,12 @@ public sealed partial class ParcelRuntime
             ? null : cycle.TargetOperation,
         RecoveryCause = cycle.RecoveryCause & ~SmRemoteRecoveryCause.RequestMayBind
     };
-    readonly Dictionary<string, DateTimeOffset> smPresenceTimes = [];
-    readonly Dictionary<string, long> smPresenceCaptureTicks = [];
-    readonly Dictionary<string, long?> smContinuousPresence = [];
-    readonly System.Collections.Concurrent.ConcurrentDictionary<string, int> smReadIntervals = new();
     bool SmVisualReliable(string position) => SmCycle(position) is { Presence: TrayPresence.Present } cycle &&
         readers.TryGetValue(positions[position].ReaderDeviceId, out var reader) && reader.Epoch == cycle.Epoch &&
         reader.Health?.IsValid(DateTimeOffset.UtcNow) == true &&
-        (UsesSmArrival(position) ? smPresenceCaptureTicks.TryGetValue(position, out var ticks) &&
+        (UsesSmArrival(position) ? sm.PresenceCaptureTicks.TryGetValue(position, out var ticks) &&
             System.Diagnostics.Stopwatch.GetElapsedTime(ticks) is var age && age >= TimeSpan.Zero && age < TimeSpan.FromMilliseconds(1500) :
-            smPresenceTimes.TryGetValue(position, out var at) && DateTimeOffset.UtcNow - at < TimeSpan.FromMilliseconds(1500));
+            sm.PresenceTimes.TryGetValue(position, out var at) && DateTimeOffset.UtcNow - at < TimeSpan.FromMilliseconds(1500));
     void StoreSmRound(SmParcelRound round, string name, SmPositionCycle? cycle = null, ParcelOperation? operation = null, BusinessCommand? command = null,
         StationPositionState? positionControl = null, BusinessReceipt? commandResult = null)
     {
@@ -63,7 +53,7 @@ public sealed partial class ParcelRuntime
         }),
             round: round, cycle: cycle, command: command, positionControl: positionControl, commandResult: commandResult);
         ApplySmRound(round);
-        if (cycle is not null) smCycles[cycle.PositionId] = cycle;
+        if (cycle is not null) sm.Cycles[cycle.PositionId] = cycle;
         if (operation is not null) operations[operation.Id] = operation;
         WriteRuntimeLog("包裹轮次", name, new
         {
@@ -82,9 +72,9 @@ public sealed partial class ParcelRuntime
     }
     void ApplySmRound(SmParcelRound round)
     {
-        smRounds[round.Id] = round;
-        if (round.EndedAt is null) smCurrentRounds[round.PositionId] = round.Id;
-        else if (smCurrentRounds.GetValueOrDefault(round.PositionId) == round.Id) smCurrentRounds.Remove(round.PositionId);
+        sm.Rounds[round.Id] = round;
+        if (round.EndedAt is null) sm.CurrentRounds[round.PositionId] = round.Id;
+        else if (sm.CurrentRounds.GetValueOrDefault(round.PositionId) == round.Id) sm.CurrentRounds.Remove(round.PositionId);
     }
     SmParcelRound StartSmRound(string position, bool manual, string? commandId = null, Observation? frame = null)
     {
@@ -125,7 +115,7 @@ public sealed partial class ParcelRuntime
             // be closed locally without modifying its original frozen identity.
             if (op.Wcs is null || op.Wcs is { Attempts: 0 })
             {
-                if (smSendWaits.TryGetValue(op.Id, out var wait)) wait.Cancel();
+                if (sm.SendWaits.TryGetValue(op.Id, out var wait)) wait.Cancel();
                 operation = op with
                 {
                     State = ParcelState.Abandoned,
@@ -137,29 +127,29 @@ public sealed partial class ParcelRuntime
         StoreSmRound(ended, "RoundEnded", cycle, operation, command, positionControl, commandResult);
         if (round.OperationId is { } released) releasedPlacements.Add(released);
         if (physicallyRemoved) confirmedEmptyTrays[round.PositionId] = cycle.ClearedAt!.Value;
-        smRoundPictures.Remove(round.Id);
-        smReadIntervals.TryRemove(positions[round.PositionId].ReaderDeviceId, out _);
+        sm.RoundPictures.Remove(round.Id);
+        sm.ReadIntervals.TryRemove(positions[round.PositionId].ReaderDeviceId, out _);
         if (physicallyRemoved && UsesSmArrival(round.PositionId))
         {
             // Reuse the owned SDK/decode/delivery cutover. Generation still identifies
             // the same vehicle; BoundaryId distinguishes this new physical opportunity.
-            arrivalCaptures.TryRemove(positions[round.PositionId].ReaderDeviceId, out _);
-            smContinuousPresence.Remove(round.PositionId);
+            sm.ArrivalCaptures.TryRemove(positions[round.PositionId].ReaderDeviceId, out _);
+            sm.ContinuousPresence.Remove(round.PositionId);
             MaintainSmArrivalCaptures();
         }
     }
     void MaintainSmRounds()
     {
         if (!definition.UsesArrivalRounds) return;
-        foreach (var id in smCurrentRounds.Values.ToArray())
+        foreach (var id in sm.CurrentRounds.Values.ToArray())
         {
-            var round = CheckSmReadDeadline(smRounds[id]);
+            var round = CheckSmReadDeadline(sm.Rounds[id]);
             if ((round.Manual || !SmVisualReliable(round.PositionId)) && round.SuccessTicks is { } accepted && round.SuccessClockRuntime == runtimeId &&
                 definition.EndsSuccessfulRound(StationTime.GetElapsedTime(accepted)))
                 EndSmRound(round, "SuccessDisplayElapsed");
         }
-        foreach (var round in smRounds.Values.Where(r => r.EndedAt is not null &&
-            (r.OperationId is null || !smExecutions.Contains(r.OperationId))).ToArray()) smRounds.Remove(round.Id);
+        foreach (var round in sm.Rounds.Values.Where(r => r.EndedAt is not null &&
+            (r.OperationId is null || !sm.Executions.Contains(r.OperationId))).ToArray()) sm.Rounds.Remove(round.Id);
     }
     SmParcelRound CheckSmReadDeadline(SmParcelRound round)
     {
@@ -168,7 +158,7 @@ public sealed partial class ParcelRuntime
         {
             round = round with { Version = round.Version + 1, State = SmRoundState.ReadException, AutoExpired = true, ReadOutcome = "ReadWindowExpired" };
             StoreSmRound(round, "ReadWindowExpired");
-            smReadIntervals[positions[round.PositionId].ReaderDeviceId] = 500;
+            sm.ReadIntervals[positions[round.PositionId].ReaderDeviceId] = 500;
         }
         return round;
     }
@@ -187,13 +177,13 @@ public sealed partial class ParcelRuntime
         // interval. Both capture-time and current physical evidence must cover
         // the original parcel continuously, including any processing delay.
         return observation.ContinuousPresenceTicks is { } first && first > 0 && first <= round.CaptureBoundaryTicks &&
-            smContinuousPresence.GetValueOrDefault(round.PositionId) == first && SmSafeContinuation(round) &&
+            sm.ContinuousPresence.GetValueOrDefault(round.PositionId) == first && SmSafeContinuation(round) &&
             SmCycle(round.PositionId).Epoch == observation.Epoch && SmCameraArrivalCurrent(round.PositionId, observation);
     }
     bool SmSafeContinuation(SmParcelRound round) => round.OperationId is null && round.ClockRuntime == runtimeId &&
-        smContinuousPresence.GetValueOrDefault(round.PositionId) is { } first && first > 0 && first <= round.CaptureBoundaryTicks &&
+        sm.ContinuousPresence.GetValueOrDefault(round.PositionId) is { } first && first > 0 && first <= round.CaptureBoundaryTicks &&
         SmVisualReliable(round.PositionId) && SmArrivalConfirmed(round.PositionId) &&
-        arrivalCaptures.TryGetValue(positions[round.PositionId].ReaderDeviceId, out var capture) && capture.Ready &&
+        sm.ArrivalCaptures.TryGetValue(positions[round.PositionId].ReaderDeviceId, out var capture) && capture.Ready &&
         capture.MinimumCaptureTicks <= round.CaptureBoundaryTicks;
     ObservationHandling RecordSmReadObservation(SmParcelRound round, Observation observation, ObservationSession reader, BarcodeFilterResult selection, string[] formal)
     {
@@ -204,8 +194,8 @@ public sealed partial class ParcelRuntime
         StoreSmRound(round with { Version = round.Version + 1, FormalCodes = formal, Observation = observation, ReadOutcome = outcome }, "RoundReadObserved");
         var result = RecordInput(Input(round.PositionId, observation, ParcelInputOutcome.Rejected,
             round.AutoExpired ? "ReadWindowExpired; 可原位PDA补录，尚未发送请求" : selection.Outcome, selection: selection), "RoundReadFeedback", disposition: handled.Disposition);
-        if (RetainInputPicture(observation, reader) is { } picture) smRoundPictures[round.Id] = picture;
-        ArchiveSmRoundFrame(smRounds[round.Id], observation, reader);
+        if (RetainInputPicture(observation, reader) is { } picture) sm.RoundPictures[round.Id] = picture;
+        ArchiveSmRoundFrame(sm.Rounds[round.Id], observation, reader);
         return result;
     }
     void RestoreSmRounds()
@@ -222,20 +212,20 @@ public sealed partial class ParcelRuntime
         foreach (var position in positions.Keys)
             if (repository!.Cycle(position) is { } cycle)
             {
-                smCycles[position] = cycle with { Presence = TrayPresence.Unknown };
+                sm.Cycles[position] = cycle with { Presence = TrayPresence.Unknown };
                 // Restore the recorded physical ending, while preserving any
                 // unresolved remote target even when its operation is archived.
                 if (!cycle.AutoSuppressed || !PositionSupplyEnabled(position))
                 {
-                    var released = ReleaseSmPlacementClaim(smCycles[position]);
-                    if (released != smCycles[position]) StoreSmCycle(released, "EndedPlacementClaimReleased");
+                    var released = ReleaseSmPlacementClaim(sm.Cycles[position]);
+                    if (released != sm.Cycles[position]) StoreSmCycle(released, "EndedPlacementClaimReleased");
                 }
             }
             else StoreSmCycle(SmCycle(position), "PositionCycleInitialized");
         foreach (var round in repository!.Rounds(currentOnly: true))
         {
             ApplySmRound(round);
-            smReadIntervals[positions[round.PositionId].ReaderDeviceId] = 500;
+            sm.ReadIntervals[positions[round.PositionId].ReaderDeviceId] = 500;
             if (!PositionSupplyEnabled(round.PositionId))
             {
                 EndSmRound(round, "OperatorDisabledPosition");
@@ -260,7 +250,7 @@ public sealed partial class ParcelRuntime
     SmParcelRound? SmRoundAfterOperation(ParcelOperation op)
     {
         if (op.RoundId is not { } id) return null;
-        var round = smRounds.GetValueOrDefault(id) ?? repository!.Round(id) ?? throw new InvalidDataException("Operation round missing");
+        var round = sm.Rounds.GetValueOrDefault(id) ?? repository!.Round(id) ?? throw new InvalidDataException("Operation round missing");
         var next = round with
         {
             Version = round.Version + 1,
@@ -297,23 +287,23 @@ public sealed partial class ParcelRuntime
         {
             if (!ExtensionSchema.IsHash(reference)) throw new InvalidDataException("Physical reference identity invalid");
             var key = (SmCycle(position).Generation, observation.Epoch, reference);
-            if (presence == TrayPresence.Absent) arrivalVisualBaselines[position] = key;
-            if (presence == TrayPresence.Present && (!arrivalVisualBaselines.TryGetValue(position, out var baseline) || baseline != key))
+            if (presence == TrayPresence.Absent) sm.ArrivalVisualBaselines[position] = key;
+            if (presence == TrayPresence.Present && (!sm.ArrivalVisualBaselines.TryGetValue(position, out var baseline) || baseline != key))
                 presence = TrayPresence.Unknown;
         }
-        smPresenceTimes[position] = observation.ObservedAt;
-        smPresenceCaptureTicks[position] = observation.CaptureTicks;
-        smContinuousPresence[position] = presence == TrayPresence.Present ? fact.FirstPresentTicks : null;
+        sm.PresenceTimes[position] = observation.ObservedAt;
+        sm.PresenceCaptureTicks[position] = observation.CaptureTicks;
+        sm.ContinuousPresence[position] = presence == TrayPresence.Present ? fact.FirstPresentTicks : null;
         var cycle = SmCycle(position) with { Presence = presence, Epoch = observation.Epoch, Sequence = observation.Sequence, Evidence = fact.Evidence };
         var round = CurrentRound(position);
         if (presence == TrayPresence.Absent)
         {
             blockedInputs.TryRemove(position, out _); blockedInputPictures.Remove(position);
-            if (round is not null) { smCycles[position] = cycle; EndSmRound(round, "TrustedRemoval", physicallyRemoved: true, removalAt: observation.ObservedAt); }
+            if (round is not null) { sm.Cycles[position] = cycle; EndSmRound(round, "TrustedRemoval", physicallyRemoved: true, removalAt: observation.ObservedAt); }
             else if (!UsesSmArrival(position))
             {
                 cycle = cycle with { AutoSuppressed = false, Generation = Wire.Id(), ClearedAt = observation.ObservedAt };
-                repository!.Commit(null, "TrayRemovalObserved", Wire.Encode(cycle), cycle: cycle); smCycles[position] = cycle;
+                repository!.Commit(null, "TrayRemovalObserved", Wire.Encode(cycle), cycle: cycle); sm.Cycles[position] = cycle;
                 confirmedEmptyTrays[position] = observation.ObservedAt;
             }
             else if (cycle.AutoSuppressed)
@@ -322,19 +312,19 @@ public sealed partial class ParcelRuntime
                 { AutoSuppressed = false, ClearedAt = observation.ObservedAt, PlacementGeneration = Wire.Id() };
                 StoreSmCycle(cycle, "TrayRemovalAfterDisplay");
                 confirmedEmptyTrays[position] = observation.ObservedAt;
-                arrivalCaptures.TryRemove(positions[position].ReaderDeviceId, out _);
+                sm.ArrivalCaptures.TryRemove(positions[position].ReaderDeviceId, out _);
                 MaintainSmArrivalCaptures();
             }
             else if (SmCycle(position).Presence != presence)
                 StoreSmCycle(cycle, "TrayPresenceObserved");
-            else smCycles[position] = cycle;
+            else sm.Cycles[position] = cycle;
             return;
         }
         // Freshness stays in memory. Persist physical transitions, not one audit
         // write per periodic unchanged frame; restart deliberately invalidates it.
         if (SmCycle(position).Presence != presence || SmCycle(position).Epoch != observation.Epoch)
             StoreSmCycle(cycle, "TrayPresenceObserved");
-        else smCycles[position] = cycle;
+        else sm.Cycles[position] = cycle;
         if (presence == TrayPresence.Present && round is null && !cycle.AutoSuppressed && CameraAdmissionBlock(position) is null)
             _ = StartSmRound(position, false, frame: observation);
     }
@@ -410,9 +400,9 @@ public sealed partial class ParcelRuntime
             RecordFlowPerformance(position, "AutoRepeatSuppressed", observation.Id,
                 observation.Acquisition,
                 round?.OperationId, decodedTicks: observation.DecodedTicks, roundId: round?.Id);
-            smSuppressed.TryGetValue(position, out var prior);
+            sm.Suppressed.TryGetValue(position, out var prior);
             var count = prior.Count + 1;
-            if (!smSuppressed.ContainsKey(position) || StationTime.GetElapsedTime(prior.At).TotalMilliseconds >= 5000)
+            if (!sm.Suppressed.ContainsKey(position) || StationTime.GetElapsedTime(prior.At).TotalMilliseconds >= 5000)
             {
                 WriteRuntimeLog("包裹轮次", "AutoRepeatSuppressed", new
                 {
@@ -422,9 +412,9 @@ public sealed partial class ParcelRuntime
                     Observations = count,
                     Reason = "Automatic opportunity already consumed; no new request"
                 });
-                smSuppressed[position] = (StationTime.GetTimestamp(), 0);
+                sm.Suppressed[position] = (StationTime.GetTimestamp(), 0);
             }
-            else smSuppressed[position] = (prior.At, count);
+            else sm.Suppressed[position] = (prior.At, count);
             return new(ObservationDisposition.AutoRepeatSuppressed, "Automatic opportunity already consumed; no new request", round?.OperationId, round?.Id);
         }
         if (round is null)
@@ -449,7 +439,7 @@ public sealed partial class ParcelRuntime
         }
         if (!manual && CameraAdmissionBlock(position) is { } blocked)
         { return RecordInput(Input(position, observation, ParcelInputOutcome.Blocked, blocked.ToString(), selection: selection), "ObservationBlocked"); }
-        if (smExecutions.Count(id => operations[id].PositionId == position) >= SmExecutionCapacityForVerification)
+        if (sm.Executions.Count(id => operations[id].PositionId == position) >= SmExecutionCapacityForVerification)
         {
             StoreSmRound(decision with { State = SmRoundState.ReadException, ReadOutcome = "ExecutionCapacityBlocked" }, "ExecutionCapacityBlocked");
             return RecordInput(Input(position, observation, ParcelInputOutcome.Blocked, "本位实际在途资源已满；本轮尚未取得提交权，未发送请求。", selection: selection), "ExecutionCapacityBlocked");
@@ -502,20 +492,20 @@ public sealed partial class ParcelRuntime
             if (cycle?.SubmittedOperation is not null && SmCycle(position).SubmittedOperation is not null)
                 throw new InvalidOperationException("Arrival already claimed");
             repository.Commit(op, "DispatchClaimed", Wire.Encode(new { RoundId = round.Id, OperationId = op.Id, op.ArrivalGeneration, VehicleNo = cycle?.VehicleNo }), round: claimed, cycle: cycle, input: admitted, ingressIdentity: op.IngressId);
-            if (cycle is not null) smCycles[position] = cycle;
+            if (cycle is not null) sm.Cycles[position] = cycle;
         }
         catch { frame?.Dispose(); throw; }
         operations[op.Id] = op; admissionPositions.TryAdd(op.AdmissionId, position); ApplySmRound(claimed);
         // The durable claim owns an execution before auxiliary publication can fail.
         // It cannot enter until this command releases gate; storage failures still fence sending.
-        smExecutions.Add(op.Id); activeStages.Add(op.Id + ":RoundExecution");
+        sm.Executions.Add(op.Id); activeStages.Add(op.Id + ":RoundExecution");
         auxiliary.Add(ExecuteSmRoundAsync(op.Id));
         try
         {
             if (frame is not null) { ScheduleOriginalFrame(op, frame); frame = null; }
             Boundary?.Invoke("BeforeSmInputPublication");
             PublishInput(admitted);
-            if (!manual && RetainInputPicture(observation, reader) is { } original) smRoundPictures[round.Id] = original;
+            if (!manual && RetainInputPicture(observation, reader) is { } original) sm.RoundPictures[round.Id] = original;
             if (op.FrozenConfiguration.Images is not null && reader.Source is IReaderImageCapture capture && op.Acquisition is { } identity)
                 capture.RetainAcquisition(identity, "operation:" + op.Id);
         }
@@ -539,7 +529,7 @@ public sealed partial class ParcelRuntime
         }
         finally
         {
-            activeStages.Remove(operation + ":RoundExecution"); smExecutions.Remove(operation);
+            activeStages.Remove(operation + ":RoundExecution"); sm.Executions.Remove(operation);
             gate.Release();
         }
     }
@@ -590,7 +580,7 @@ public sealed partial class ParcelRuntime
             await gate.WaitAsync().ConfigureAwait(false);
             try
             {
-                var current = smRounds.GetValueOrDefault(round.Id) ?? repository!.Round(round.Id)!;
+                var current = sm.Rounds.GetValueOrDefault(round.Id) ?? repository!.Round(round.Id)!;
                 StoreSmRound(current with { Version = current.Version + 1, OriginalFrame = result }, "RoundImage" + result.State);
             }
             finally { activeStages.Remove(key); gate.Release(); }

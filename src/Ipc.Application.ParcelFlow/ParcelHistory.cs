@@ -267,7 +267,7 @@ public sealed partial class ParcelRuntime
         !pending.Contains(op.Id) && op.Upload?.State is not (StageState.Prepared or StageState.Dispatching or StageState.Unknown or StageState.Conflict);
     int? projectedCapacity;
     long HistoricalUnknownCount => (snapshotCache.Archived?.HistoricalUnknown ?? 0);
-    int UnresolvedCapacity => definition.CountsCurrentRoundCapacity ? smCurrentRounds.Count : projectedCapacity ?? operations.Values.Count(x => !ArchiveEligible(x));
+    int UnresolvedCapacity => definition.CountsCurrentRoundCapacity ? sm.CurrentRounds.Count : projectedCapacity ?? operations.Values.Count(x => !ArchiveEligible(x));
     bool CapacityAvailable => storageCapacityFailure is null && !fatalStorage.Task.IsCompleted &&
         (definition.CountsCurrentRoundCapacity || UnresolvedCapacity < Effective.MaximumOperations);
     ParcelCapacity Capacity() => new(UnresolvedCapacity, operations.Count, snapshotCache.Archived?.Count ?? 0,
@@ -275,8 +275,8 @@ public sealed partial class ParcelRuntime
         definition.CapacityPolicyDescription, freeStorageBytes, Retention.MinimumFreeBytes)
     {
         HistoricalUnknown = HistoricalUnknownCount,
-        CurrentRounds = smCurrentRounds.Count,
-        ManagedExecutions = smExecutions.Count,
+        CurrentRounds = sm.CurrentRounds.Count,
+        ManagedExecutions = sm.Executions.Count,
         ExecutingRequests = operations.Values.Count(op => (op.Wcs?.State == StageState.Dispatching || repository!.PendingReceipts().Any(r => r.Operation == op.Id))),
         AdmissionBlock = CapacityAvailable ? null : CapacityBlock
     };

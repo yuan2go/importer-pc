@@ -149,7 +149,7 @@ public sealed partial class ParcelRuntime(BusinessLaunch launch, FlowDefinition 
             foreach (var position in repository.RecoverIngress(definition.SkipsPreviousCameraInputs)) interruptedPositions.TryAdd(position, 0);
             if (definition.UsesArrivalRounds)
                 foreach (var position in ParcelBindings.Positions(Effective))
-                    if (repository.Cycle(position.Id) is { } cycle) smCycles[position.Id] = cycle with { Presence = TrayPresence.Unknown };
+                    if (repository.Cycle(position.Id) is { } cycle) sm.RestoreCycle(cycle);
             InitializeCameraInspection();
             InitializeParcelPictures();
         }
@@ -765,7 +765,7 @@ public sealed partial class ParcelRuntime(BusinessLaunch launch, FlowDefinition 
     }
     void Save(ParcelOperation op, string eventName, string detail, string? occurrence = null, ParcelInputSnapshot? input = null, WeightMeasurement? measurement = null, BusinessCommand? command = null)
     {
-        if (op.RoundId is { } roundId && (smRounds.GetValueOrDefault(roundId) ?? repository!.Round(roundId))?.EndedAt is not null &&
+        if (op.RoundId is { } roundId && (sm.Rounds.GetValueOrDefault(roundId) ?? repository!.Round(roundId))?.EndedAt is not null &&
             (op.Wcs is null || op.Wcs.Attempts == 0))
             op = op with { State = ParcelState.Abandoned, Reason = "Round ended before first RCS attempt; original stage cleanup retained" };
         var round = SmRoundAfterOperation(op);
@@ -781,9 +781,9 @@ public sealed partial class ParcelRuntime(BusinessLaunch launch, FlowDefinition 
         }
         catch (Exception error) when (IsStorageError(error)) { StorageFailed(error, "OperationCommit"); throw; }
         operations[op.Id] = op;
-        foreach (var cycle in cycles) smCycles[cycle.PositionId] = cycle;
+        foreach (var cycle in cycles) sm.Cycles[cycle.PositionId] = cycle;
         if (round is not null) ApplySmRound(round);
-        if (takeover is not null) smRoundPictures.Remove(takeover.Id);
+        if (takeover is not null) sm.RoundPictures.Remove(takeover.Id);
         if (op.Wcs?.Request.IntegrationRequest is not null) RefreshIntegrationBudget();
         if (input is not null) PublishInput(input);
         WriteRuntimeLog("作业", eventName, new

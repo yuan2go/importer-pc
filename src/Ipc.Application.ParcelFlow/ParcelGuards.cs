@@ -71,7 +71,7 @@ public sealed partial class ParcelRuntime
         if (definition.UsesArrivalRounds)
         {
             if (SmTargetBlock(position) is not null) return ParcelInputBlockReason.VehicleUnconfirmed;
-            if (UsesSmArrival(position) && (!arrivalCaptures.TryGetValue(positions[position].ReaderDeviceId, out var capture) || !capture.Ready || capture.Epoch != readers[positions[position].ReaderDeviceId].Epoch))
+            if (UsesSmArrival(position) && (!sm.ArrivalCaptures.TryGetValue(positions[position].ReaderDeviceId, out var capture) || !capture.Ready || capture.Epoch != readers[positions[position].ReaderDeviceId].Epoch))
                 return ParcelInputBlockReason.ArrivalCapturePending;
             return CurrentRound(position)?.OperationId is not null ? ParcelInputBlockReason.PreviousResultPending : null;
         }

@@ -96,7 +96,7 @@ public sealed partial class ParcelRuntime
                 reasons.ToArray(), operations.Values.Concat(positions.Keys.Select(LatestWorkCardOperation).OfType<ParcelOperation>()).DistinctBy(x => x.Id).OrderByDescending(x => x.ObservedAt).ToArray(), health.ToArray(), configuration.Current, currentOperator, Availability(), positionSnapshots, readers.Values.Select(r => r.Health).OfType<DeviceState>().ToArray(), Capacity(), IdentityConflicts(), auxiliaryReasons.ToArray(), inputs, HasPendingConfiguration: configuration.Current.Pending is not null)
             {
                 ConfigurationActivationBlock = definition.SupportsLiveConfiguration && configuration.Current.Pending is not null ? SmConfigurationBlock() : null,
-                Rounds = definition.UsesArrivalRounds ? smCurrentRounds.Values.Select(id => smRounds[id] with { SafeContinuation = SmSafeContinuation(smRounds[id]) }).ToArray() : [],
+                Rounds = definition.UsesArrivalRounds ? sm.CurrentRounds.Values.Select(id => sm.Rounds[id] with { SafeContinuation = SmSafeContinuation(sm.Rounds[id]) }).ToArray() : [],
                 CurrentShiftAssignments = definition.UsesIndependentPositionControl ? repository.ReadCurrentShiftAssignments() : null,
                 AutomaticCleanup = definition.SupportsAutomaticHistoryCleanup ? CleanupStatusSnapshot() : null
             };
@@ -407,14 +407,14 @@ public sealed partial class ParcelRuntime
             // A reconnect already in flight when Stop began may finish after the first
             // source stop. External drain has now fenced all registrations.
             if (definition.UsesArrivalRounds && ports?.Wcs is IStationHeartbeatControl && repository is not null && !fatalStorage.Task.IsCompleted)
-                repository.Commit(null, "HeartbeatCustodyStopped", Wire.Encode(smCycles.Values.ToArray()),
-                    cycles: smCycles.Values.ToArray());
+                repository.Commit(null, "HeartbeatCustodyStopped", Wire.Encode(sm.Cycles.Values.ToArray()),
+                    cycles: sm.Cycles.Values.ToArray());
             stopped = true;
             blockedInputPictures.Clear();
             FlushInputLogSummaries();
             FlushIngressTimings(force: true);
             WriteStationState("StopCompleted", force: true);
-            blockedInputs.Clear(); smRoundPictures.Clear();
+            blockedInputs.Clear(); sm.RoundPictures.Clear();
             if (terminalWorkerFailure is not null) throw new InvalidOperationException("Terminal worker failed; sources and ports are stopped, disposal is still required", terminalWorkerFailure);
         }
         finally { gate.Release(); }
@@ -466,7 +466,9 @@ public sealed partial class ParcelRuntime
             foreach (var lane in ingressLanes.Values) lane.Dispose();
             ReleaseStationReports();
             repository?.CloseStationShift(stationStartupCompleted && stopFailure is null);
-            repository?.Dispose(); lease?.Dispose(); rootOwnership?.Dispose(); stopping.Dispose(); disposed = true;
+            repository?.Dispose(); lease?.Dispose(); rootOwnership?.Dispose(); stopping.Dispose();
+            sm.DisposeSendWaits();
+            disposed = true;
         }
         finally { gate.Release(); }
         if (stopFailure is not null) throw new InvalidOperationException("Application resources released after terminal worker failure", stopFailure);

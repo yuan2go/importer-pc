@@ -78,7 +78,7 @@ public sealed partial class ParcelRuntime
             pendingLiveDeviceCleanup.Count != 0 || Volatile.Read(ref readRound) is not null || Volatile.Read(ref collectingInspection) is not null)
             return ParcelInputBlockReason.StationMaintenance;
         if (configuration?.Current.Pending is { } pending && SmHeartbeatChangeUnconfirmed(pending)) return ParcelInputBlockReason.PreviousResultUnconfirmed;
-        if (smCycles.Values.Any(c => c.TargetOperation is not null || c.RecoveryReason is not null)) return ParcelInputBlockReason.PreviousResultUnconfirmed;
+        if (sm.Cycles.Values.Any(c => c.TargetOperation is not null || c.RecoveryReason is not null)) return ParcelInputBlockReason.PreviousResultUnconfirmed;
         if (identityConflicts.Count != 0) return ParcelInputBlockReason.IdentityConflict;
         if (overload != 0 || !interruptedPositions.IsEmpty || Volatile.Read(ref pendingObservations) != 0 ||
             ingressLanes.Values.Any(l => !l.Waiting.IsEmpty) || positionQueues.Values.Any(q => q.Reader.CanCount && q.Reader.Count != 0))
@@ -91,7 +91,7 @@ public sealed partial class ParcelRuntime
             if (IsSettled(op) || repository.CustodyOnly(op, Id) || CanRetainSmUnknown(op)) continue;
             return PriorWorkBlock(op);
         }
-        return waitForOpenRound && smCurrentRounds.Count != 0 ? ParcelInputBlockReason.PreviousWorkBlocked : null;
+        return waitForOpenRound && sm.CurrentRounds.Count != 0 ? ParcelInputBlockReason.PreviousWorkBlocked : null;
     }
 
     bool RequiresOriginalExecution(ParcelOperation op) => !releasedPlacements.Contains(op.Id) && !IsSettled(op) && !repository!.CustodyOnly(op, Id);

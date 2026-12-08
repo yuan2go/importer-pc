@@ -105,7 +105,7 @@ public sealed partial class ParcelRuntime
             DisableUnconfiguredPositions();
             if (built.Wcs is not null)
             {
-                membershipConfirmations.Clear(); arrivalConfirmations.Clear(); arrivalCaptures.Clear();
+                sm.ClearArrivalConfirmations();
                 BindSmHeartbeat(built.Wcs);
             }
             Boundary?.Invoke("AfterLiveDeviceConfigurationApplied");

@@ -111,7 +111,7 @@ public sealed partial class ParcelRuntime
                 if (input is null) return new ParcelPictureResult("Missing", "当前观察已变化，请从原作业记录打开对应图片。", null, observationId, null);
                 var o = input.Observation; manual = o.OperatorInput is not null;
                 var round = CurrentRound(input.PositionId);
-                if (round is not null && smRoundPictures.TryGetValue(round.Id, out var roundPicture) && roundPicture.Metadata.ObservationId == observationId)
+                if (round is not null && sm.RoundPictures.TryGetValue(round.Id, out var roundPicture) && roundPicture.Metadata.ObservationId == observationId)
                     return new ParcelPictureResult("Available", "本轮对应的原始图片。", null, observationId, CopyInputPicture(roundPicture));
                 if (!manual && blockedInputPictures.TryGetValue(input.PositionId, out var blockedImage) &&
                     blockedImage.Metadata.ObservationId == observationId &&

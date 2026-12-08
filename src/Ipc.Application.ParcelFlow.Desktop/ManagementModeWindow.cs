@@ -105,7 +105,8 @@ public sealed class ManagementModeWindow : Window
             catch (Exception error) { closeAfter = false; feedback.Text = error.Message; }
             finally { ClearSecrets(); busy = false; body.IsEnabled = true; actions.IsEnabled = true; if (closeAfter) { Entered = enteredThisAction; Close(); } else if (proof.IsVisible) proof.Focus(); }
         }
-        enterButton.Click += async (_, _) =>
+        enterButton.Click += (_, _) =>
+        UiAsyncGuard.Run(async () =>
         {
             var password = proof.Password; var repeated = confirm.Password;
             await Run(async () =>
@@ -128,11 +129,11 @@ public sealed class ManagementModeWindow : Window
                 enteredThisAction = true;
                 closeAfter = true;
             });
-        };
-        leave.Click += async (_, _) => await Run(async () => { await exit(); closeAfter = true; });
-        save.Click += async (_, _) => { var password = next.Password; var repeated = nextConfirm.Password; await Run(async () => { if (password != repeated) throw new InvalidDataException(UiText.Get("Management.PasswordMismatch")); await change(password); closeAfter = true; }); };
-        Loaded += async (_, _) => { timer.Start(); try { await Refresh(); if (!closed) { proof.Focus(); Keyboard.Focus(proof); } } catch (Exception error) { if (!closed) { feedback.Text = error.Message; enterButton.IsEnabled = false; } } };
-        timer.Tick += async (_, _) => { if (busy || refreshing) return; refreshing = true; try { await Refresh(); } catch (Exception error) { ClearSecrets(); body.IsEnabled = false; changeTools.Visibility = Visibility.Collapsed; enterButton.IsEnabled = false; leave.IsEnabled = false; feedback.Text = error.Message; } finally { refreshing = false; } };
+        }, "ManagementModeWindow.enterButton.Click");
+        leave.Click += (_, _) => UiAsyncGuard.Run(() => Run(async () => { await exit(); closeAfter = true; }), "ManagementModeWindow.leave.Click");
+        save.Click += (_, _) => UiAsyncGuard.Run(async () => { var password = next.Password; var repeated = nextConfirm.Password; await Run(async () => { if (password != repeated) throw new InvalidDataException(UiText.Get("Management.PasswordMismatch")); await change(password); closeAfter = true; }); }, "ManagementModeWindow.save.Click");
+        Loaded += (_, _) => UiAsyncGuard.Run(async () => { timer.Start(); try { await Refresh(); if (!closed) { proof.Focus(); Keyboard.Focus(proof); } } catch (Exception error) { if (!closed) { feedback.Text = error.Message; enterButton.IsEnabled = false; } } }, "ManagementModeWindow.Loaded");
+        timer.Tick += (_, _) => UiAsyncGuard.Run(async () => { if (busy || refreshing) return; refreshing = true; try { await Refresh(); } catch (Exception error) { ClearSecrets(); body.IsEnabled = false; changeTools.Visibility = Visibility.Collapsed; enterButton.IsEnabled = false; leave.IsEnabled = false; feedback.Text = error.Message; } finally { refreshing = false; } }, "ManagementModeWindow.timer.Tick");
         Closing += (_, e) => e.Cancel = busy;
         Closed += (_, _) => { closed = true; ClearSecrets(); timer.Stop(); };
     }

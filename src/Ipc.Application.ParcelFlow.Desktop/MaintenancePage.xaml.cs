@@ -54,7 +54,7 @@ public partial class MaintenancePage : UserControl
             else if (DataContext is ParcelViewModel vm) vm.Message = target.Label + "\n" + vm.ParameterRuntimeSummary(target);
         };
     }
-    async void SaveChanges_Click(object sender, RoutedEventArgs e) => await SaveSettingsAsync(Window.GetWindow((DependencyObject)sender));
+    void SaveChanges_Click(object sender, RoutedEventArgs e) => UiAsyncGuard.Run(() => SaveSettingsAsync(Window.GetWindow((DependencyObject)sender)), ReportUnhandledAction);
 
     void DiscardChanges_Click(object sender, RoutedEventArgs e)
     {
@@ -152,8 +152,8 @@ public partial class MaintenancePage : UserControl
             if (vm.CanEditFormConfiguration && vm.ParameterEditor is { } model) { model.ValidateFields(); MainParameterEditor.FocusFirstIssue(); }
         }
     }
-    async void ImportStationTemplate_Click(object sender, RoutedEventArgs args) => await TransferStationTemplateAsync(export: false);
-    async void ExportStationTemplate_Click(object sender, RoutedEventArgs args) => await TransferStationTemplateAsync(export: true);
+    void ImportStationTemplate_Click(object sender, RoutedEventArgs args) => UiAsyncGuard.Run(() => TransferStationTemplateAsync(export: false), ReportUnhandledAction);
+    void ExportStationTemplate_Click(object sender, RoutedEventArgs args) => UiAsyncGuard.Run(() => TransferStationTemplateAsync(export: true), ReportUnhandledAction);
 
     async Task TransferStationTemplateAsync(bool export)
     {
@@ -187,7 +187,8 @@ public partial class MaintenancePage : UserControl
         }
     }
 
-    async void Load_Click(object s, RoutedEventArgs e)
+    void Load_Click(object s, RoutedEventArgs e)
+    => UiAsyncGuard.Run(async () =>
     {
         if (DataContext is not ParcelViewModel vm || vm.Busy || !vm.IsManagementMode) return;
         if (vm.HasUnconfirmedConfigurationSubmission)
@@ -202,9 +203,15 @@ public partial class MaintenancePage : UserControl
         var afterRestart = vm.CanReloadAfterServiceRestart;
         if (ConfigurationCloseGuard.HasUnsaved(vm, stationForms ?? this) && !ConfigurationCloseGuard.ConfirmDiscard(Window.GetWindow((DependencyObject)s), 1)) return;
         await vm.RunAsync(() => vm.LoadCapabilitiesAsync(afterRestart), UiText.Get("Settings.ReloadConfiguration"));
-    }
-    async void Reconnect_Click(object sender, RoutedEventArgs e)
+    }, ReportUnhandledAction);
+    void Reconnect_Click(object sender, RoutedEventArgs e)
+    => UiAsyncGuard.Run(async () =>
     {
         if (DataContext is ParcelViewModel vm) await vm.RunAsync(vm.ReconnectAsync, UiText.Get("Settings.ReconnectAll"));
+    }, ReportUnhandledAction);
+
+    void ReportUnhandledAction(Exception error)
+    {
+        if (IsLoaded && DataContext is ParcelViewModel vm) vm.Message = UiText.Get("Ops.ActionFailed");
     }
 }

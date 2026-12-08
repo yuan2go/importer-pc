@@ -71,17 +71,17 @@ internal sealed partial class StationDebugControl : UserControl
         ShowCameraTelemetry(null);
         evidenceHost.Content = evidence;
         InitializeBatch(batchPanel);
-        calibrate.Click += async (_, _) => await Run(_ => livePreview.HasLiveFrame
+        calibrate.Click += (_, _) => UiAsyncGuard.Run(() => Run(_ => livePreview.HasLiveFrame
             ? vm.CalibrateEmptyTrayAsync(Position, stationDebug)
-            : throw new InvalidOperationException(UiText.Get("Debug.AwaitLive")));
+            : throw new InvalidOperationException(UiText.Get("Debug.AwaitLive"))), "StationDebugControl.calibrate.Click");
         previewTabs.SelectionChanged += (_, args) => { if (args.Source == previewTabs) Buttons(); };
 
-        stopRead.Click += async (_, _) => await Run(async _ =>
+        stopRead.Click += (_, _) => UiAsyncGuard.Run(() => Run(async _ =>
         {
             if (ownedScanSession is not { } session || ownedScanRound is not { } round) return;
             await CloseScanScopeAsync(session, round);
             feedback.Text = UiText.Get("Debug.ScanStopped");
-        });
+        }), "StationDebugControl.stopRead.Click");
         adapt.Click += (_, _) => { fit = true; ApplyZoom(); }; actual.Click += (_, _) => { fit = false; zoom = 1 / VisualTreeHelper.GetDpi(viewport).DpiScaleX; ApplyZoom(); };
         more.Click += (_, _) => Scale(1.25); less.Click += (_, _) => Scale(.8); overlay.Checked += (_, _) => DrawMarks(); overlay.Unchecked += (_, _) => DrawMarks();
         viewport.SizeChanged += (_, _) => { if (fit) ApplyZoom(); };
@@ -97,21 +97,22 @@ internal sealed partial class StationDebugControl : UserControl
         foreach (var row in requestPanel.Children.OfType<FrameworkElement>().Where(child => child != requestBody && child != responseBody))
             row.SizeChanged += (_, _) => FitRequestCard();
         left.Click += (_, _) => SelectPosition("left"); right.Click += (_, _) => SelectPosition("right");
-        trigger.Click += async (_, _) => await Run(TriggerAsync); send.Click += async (_, _) => await Run(SendAsync);
-        prepare.Click += async (_, _) => await Run(PrepareManualAsync);
-        copyResponse.Click += async (_, _) => await CopyResponseAsync();
+        trigger.Click += (_, _) => UiAsyncGuard.Run(() => Run(TriggerAsync), "StationDebugControl.trigger.Click"); send.Click += (_, _) => UiAsyncGuard.Run(() => Run(SendAsync), "StationDebugControl.send.Click");
+        prepare.Click += (_, _) => UiAsyncGuard.Run(() => Run(PrepareManualAsync), "StationDebugControl.prepare.Click");
+        copyResponse.Click += (_, _) => UiAsyncGuard.Run(() => CopyResponseAsync(), "StationDebugControl.copyResponse.Click");
         requestBarcode.TextChanged += (_, _) =>
         {
             if (updatingRequest) return;
             requestDirty = true; manualDrafts[position] = requestBarcode.Text; Buttons();
         };
-        timer.Tick += async (_, _) => { Buttons(); await PollAsync(); };
-        Loaded += async (_, _) =>
+        timer.Tick += (_, _) => UiAsyncGuard.Run(async () => { Buttons(); await PollAsync(); }, "StationDebugControl.timer.Tick");
+        Loaded += (_, _) =>
+        UiAsyncGuard.Run(async () =>
         {
             var requested = ++activation; await deactivation;
             if (!IsLoaded || requested != activation) return;
             active = true; lifetime = new(); timer.Start(); LayoutColumns(); Buttons(); await PollAsync();
-        };
+        }, "StationDebugControl.Loaded");
         Unloaded += (_, _) => Deactivate();
     }
     async Task PrepareManualAsync(CancellationToken token)

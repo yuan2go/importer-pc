@@ -30,7 +30,7 @@ internal sealed class OperationsDeviceDiagnostics : UserControl
     Button ProductButton(string label, Func<Task> action)
     {
         var button = new Button { Content = label, MinHeight = 44, Margin = new(0,6,12,6) };
-        button.Click += async (_, _) => { try { await action(); } catch (Exception error) { ViewModel.Message = error.Message; } };
+        button.Click += (_, _) => UiAsyncGuard.Run(async () => { try { await action(); } catch (Exception error) { ViewModel.Message = error.Message; } }, "OperationsDeviceDiagnostics.button.Click");
         return button;
     }
     FrameworkElement CreateDiagnosticRows()
@@ -87,7 +87,8 @@ internal sealed class OperationsDeviceDiagnostics : UserControl
             var buttons = new WrapPanel(); var primary = new Button { MinHeight = 44, MinWidth = 112, Margin = new(0, 6, 12, 6) }; buttons.Children.Add(primary);
             bool deferred = true, ready = false;
             Task Configure() => settings(position?.ReaderId, position is null ? "heartbeat-interval-ms" : "device.ip");
-            primary.Click += async (_, _) =>
+            primary.Click += (_, _) =>
+            UiAsyncGuard.Run(async () =>
             {
                 if (deferred || ready) { await Configure(); return; }
                 await ViewModel.RunAsync(async () =>
@@ -107,22 +108,22 @@ internal sealed class OperationsDeviceDiagnostics : UserControl
                         _ => UiText.Format("Ops.CheckDeviceAfterReconnect", name)
                     };
                 }, "处理" + name + "连接");
-            };
+            }, "OperationsDeviceDiagnostics.primary.Click");
             buttons.Children.Add(ProductButton(UiText.Get("Work.Debug"), () => { if (position is null) showDebug("left"); else showDebug(position.PositionId); return Task.CompletedTask; })); row.Children.Add(buttons);
             var facts = new StackPanel(); facts.Children.Add(Bound(time, ViewModel));
             var technical = ProductText("等待读取设备详情"); technical.FontSize = UiTypography.Label; facts.Children.Add(technical); details[id] = technical;
             var edit = new Button { Content = UiText.Get("Ops.Parameters"), MinHeight = 44, HorizontalAlignment = HorizontalAlignment.Left };
             edit.SetBinding(IsEnabledProperty, new Binding(nameof(ViewModel.CanStartOperation)) { Source = ViewModel });
-            edit.Click += async (_, _) => await Configure(); facts.Children.Add(edit);
+            edit.Click += (_, _) => UiAsyncGuard.Run(() => Configure(), "OperationsDeviceDiagnostics.edit.Click"); facts.Children.Add(edit);
             if (position is not null)
             {
                 facts.Children.Add(ProductText("清空托盘后校准在位判断。校准后可连续自动供包；重连或重启后须重新校准。校准期间保持空盘，等待详情显示空托盘已确认。"));
                 var teach = new Button { Content = UiText.Get("Debug.ConfirmTray"), MinHeight = 44, HorizontalAlignment = HorizontalAlignment.Left };
                 AutomationProperties.SetAutomationId(teach, "CalibrateEmptyTray." + id);
-                teach.Click += async (_, _) => await ViewModel.RunAsync(async () =>
+                teach.Click += (_, _) => UiAsyncGuard.Run(() => ViewModel.RunAsync(async () =>
                 {
                     await ViewModel.CalibrateEmptyTrayAsync(position, DebugActive);
-                }, "校准空托盘");
+                }, "校准空托盘"), "OperationsDeviceDiagnostics.teach.Click");
                 actions.Add(() =>
                 {
                     var calibration = CameraAcquisitionPresentation.Calibration(ViewModel, position, DebugActive);
@@ -155,7 +156,7 @@ internal sealed class OperationsDeviceDiagnostics : UserControl
         var storage = Card("存储", "storage", storagePill); var storageText = ProductText(""); storage.Children.Add(storageText);
         var storageSettings = new Button { Content = UiText.Get("Ops.StorageSettings"), MinHeight = 44, HorizontalAlignment = HorizontalAlignment.Left, Margin = new(0, 0, 0, 10) };
         storageSettings.SetBinding(IsEnabledProperty, new Binding(nameof(ViewModel.CanStartOperation)) { Source = ViewModel });
-        storageSettings.Click += async (_, _) => await settings(null, "HistoryDays"); storage.Children.Add(storageSettings);
+        storageSettings.Click += (_, _) => UiAsyncGuard.Run(() => settings(null, "HistoryDays"), "OperationsDeviceDiagnostics.storageSettings.Click"); storage.Children.Add(storageSettings);
         var storageDetails = new StackPanel(); storageDetails.Children.Add(Bound(nameof(ViewModel.AutomaticCleanupStatusText), ViewModel));
         storage.Children.Add(new Expander { Header = "详情", Content = storageDetails });
         actions.Add(() =>
@@ -206,7 +207,8 @@ internal sealed class OperationsDeviceDiagnostics : UserControl
             catch (Exception) { if (version == generation) { foreach (var text in details.Values) text.Text = UiText.Get("Ops.RetryingDetails"); logState.Text = UiText.Get("Ops.LogNotConfirmed"); toggle.IsEnabled = false; } }
             finally { reading = false; UpdateActions(); }
         }
-        toggle.Click += async (_, _) =>
+        toggle.Click += (_, _) =>
+        UiAsyncGuard.Run(async () =>
         {
             if (setting || lifetime is null || current is null || ViewModel.Application is not IRuntimeDiagnosticsControl api) return;
             setting = true; toggle.IsEnabled = false;
@@ -214,9 +216,9 @@ internal sealed class OperationsDeviceDiagnostics : UserControl
             try { await ViewModel.RequireManagementModeAsync(); if (generation != originalGeneration || token.IsCancellationRequested) return; await api.SetDebugLoggingAsync(enabled); }
             catch (Exception error) { logState.Text = Ipc.Application.ParcelFlow.Desktop.ChineseInterfaceText.ParameterMessage(error.Message, UiText.Get("Ops.SyncLogSettings")); }
             finally { setting = false; await Read(); }
-        };
-        var poll = new DispatcherTimer { Interval = TimeSpan.FromSeconds(5) }; poll.Tick += async (_, _) => { UpdateActions(); await Read(); };
-        panel.Loaded += async (_, _) => { generation++; lifetime = new(); ViewModel.PropertyChanged += changed; UpdateActions(); poll.Start(); await Read(); };
+        }, "OperationsDeviceDiagnostics.toggle.Click");
+        var poll = new DispatcherTimer { Interval = TimeSpan.FromSeconds(5) }; poll.Tick += (_, _) => UiAsyncGuard.Run(async () => { UpdateActions(); await Read(); }, "OperationsDeviceDiagnostics.poll.Tick");
+        panel.Loaded += (_, _) => UiAsyncGuard.Run(async () => { generation++; lifetime = new(); ViewModel.PropertyChanged += changed; UpdateActions(); poll.Start(); await Read(); }, "OperationsDeviceDiagnostics.panel.Loaded");
         panel.Unloaded += (_, _) => { generation++; poll.Stop(); ViewModel.PropertyChanged -= changed; lifetime?.Cancel(); lifetime?.Dispose(); lifetime = null; current = null; toggle.IsEnabled = false; toggle.Content = UiText.Get("Ops.LogNotConfirmed"); };
         return panel;
     }

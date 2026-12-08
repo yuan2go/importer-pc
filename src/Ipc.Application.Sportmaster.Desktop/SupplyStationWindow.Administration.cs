@@ -44,9 +44,10 @@ public partial class SupplyStationWindow
         settingsWindow?.Hide(); SetPage("workstation"); Activate();
     }
     void EnforceManagementModeView() => maintenance.IsEnabled = ViewModel.IsManagementMode;
-    async void ProductRestart_Click(object sender, RoutedEventArgs e)
+    void ProductRestart_Click(object sender, RoutedEventArgs e)
+    => UiAsyncGuard.Run(async () =>
     {
         if (ViewModel.HasConfigurationActivationFailure) { StationSettings_Click(sender, e); return; }
         await RequestActivation();
-    }
+    }, _ => ViewModel.Message = UiText.Get("Ops.ActionFailed"));
 }

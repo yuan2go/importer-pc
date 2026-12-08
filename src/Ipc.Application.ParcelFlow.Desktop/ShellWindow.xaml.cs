@@ -59,7 +59,7 @@ public partial class ShellWindow : Window
             if (e.PropertyName == nameof(ParcelViewModel.Feedback)) ShowWorkspaceFeedback = true;
             if (e.PropertyName == nameof(ParcelViewModel.IsManagementMode)) CloseRestrictedWorkspace();
             if (e.PropertyName == nameof(ParcelViewModel.Busy) && !vm.Busy && pendingMaintenanceLoad)
-                Dispatcher.BeginInvoke(new Action(async () => await LoadRequestedMaintenanceAsync()));
+                Dispatcher.BeginInvoke(new Action(() => UiAsyncGuard.Run(() => LoadRequestedMaintenanceAsync(), "ShellWindow.Dispatcher")));
         };
         root = owner?.root ?? this; windows = owner?.windows ?? []; windows.Add(this);
         vm.RequestActivationAsync = RequestActivation;
@@ -72,7 +72,8 @@ public partial class ShellWindow : Window
         ApplyLayout();
         ClientArea.SizeChanged += (_, _) => UpdateViewport();
         timer.Tick += (_, _) => { vm.RefreshFreshness(); if (!closing && !closed && pendingRefresh.IsCompleted) pendingRefresh = RefreshAsync(); };
-        Loaded += async (_, _) =>
+        Loaded += (_, _) =>
+        UiAsyncGuard.Run(async () =>
         {
             if (ActualWidth > SystemParameters.WorkArea.Width || ActualHeight > SystemParameters.WorkArea.Height) WindowState = WindowState.Maximized;
             pendingRefresh = RefreshAsync(); await pendingRefresh;
@@ -80,7 +81,7 @@ public partial class ShellWindow : Window
             UpdateViewport(); timer.Start();
             if (initialPage == "history") await vm.RunAsync(() => vm.LoadHistoryAsync(), "读取作业记录");
             if (initialPage == "maintenance") { pendingMaintenanceLoad = true; await LoadRequestedMaintenanceAsync(); }
-        };
+        }, "ShellWindow.Loaded");
         Closed += (_, _) => { closed = true; timer.Stop(); windows.Remove(this); }; Closing += ClosingOwner;
         var progress = new DispatcherProgressMonitor(vm.Application, Dispatcher); Closed += (_, _) => progress.Dispose();
     }
@@ -97,11 +98,14 @@ public partial class ShellWindow : Window
     void ViewportAcknowledge_Click(object s, RoutedEventArgs e) => vm.AcknowledgeViewport();
     void DismissGlobalFeedback_Click(object sender, RoutedEventArgs e) => vm.DismissGlobalOperationFeedback();
     void Workstation_Click(object s, RoutedEventArgs e) => SelectWorkspace(work, "work");
-    async void ManagementMode_Click(object s, RoutedEventArgs e) { if (vm.Application is not Ipc.Application.Contracts.IWorkstationAdministration mode) return; try { await vm.RefreshManagementModeAsync(); if (vm.IsManagementMode) await mode.ExitManagementModeAsync(); else new ManagementModeWindow(mode) { Owner = this }.ShowDialog(); await vm.RefreshManagementModeAsync(); if (vm.IsManagementMode && restrictedReturn is { } previous) { restrictedReturn = null; SelectWorkspace(previous.Page, previous.Workspace); } } catch (Exception error) { vm.Message = error.Message; } }
+    void ManagementMode_Click(object s, RoutedEventArgs e) => UiAsyncGuard.Run(async () =>
+    { if (vm.Application is not Ipc.Application.Contracts.IWorkstationAdministration mode) return; try { await vm.RefreshManagementModeAsync(); if (vm.IsManagementMode) await mode.ExitManagementModeAsync(); else new ManagementModeWindow(mode) { Owner = this }.ShowDialog(); await vm.RefreshManagementModeAsync(); if (vm.IsManagementMode && restrictedReturn is { } previous) { restrictedReturn = null; SelectWorkspace(previous.Page, previous.Workspace); } } catch (Exception error) { vm.Message = error.Message; } }, _ => vm.Message = UiText.Get("Ops.ActionFailed"));
     void Logs_Click(object s, RoutedEventArgs e) { if (vm.IsManagementMode && vm.Application is Ipc.Application.Contracts.IWorkstationAdministration admin) SelectWorkspace(new SoftwareLogControl(admin), "logs"); }
-    async void History_Click(object s, RoutedEventArgs e) { SelectWorkspace(history, "history"); await vm.RunAsync(() => vm.LoadHistoryAsync(), "作业记录"); }
-    async void Maintenance_Click(object s, RoutedEventArgs e)
-    { if (!vm.IsManagementMode) { vm.Message = "请先进入管理模式。"; return; } SelectWorkspace(maintenance, "maintenance"); pendingMaintenanceLoad = !vm.HasLoadedConfiguration; await LoadRequestedMaintenanceAsync(); }
+    void History_Click(object s, RoutedEventArgs e) => UiAsyncGuard.Run(async () =>
+    { SelectWorkspace(history, "history"); await vm.RunAsync(() => vm.LoadHistoryAsync(), "作业记录"); }, _ => vm.Message = UiText.Get("Ops.ActionFailed"));
+    void Maintenance_Click(object s, RoutedEventArgs e)
+    => UiAsyncGuard.Run(async () =>
+    { if (!vm.IsManagementMode) { vm.Message = "请先进入管理模式。"; return; } SelectWorkspace(maintenance, "maintenance"); pendingMaintenanceLoad = !vm.HasLoadedConfiguration; await LoadRequestedMaintenanceAsync(); }, _ => vm.Message = UiText.Get("Ops.ActionFailed"));
     async Task LoadRequestedMaintenanceAsync()
     {
         if (!pendingMaintenanceLoad) return;
@@ -117,14 +121,19 @@ public partial class ShellWindow : Window
         catch (Exception error) when (error is System.IO.IOException or System.Text.Json.JsonException or UnauthorizedAccessException) { vm.Message = UiText.Get("Settings.LayoutSaveFailed") + " " + error.GetType().Name; }
     }
     void ApplyLayout() { vm.IsCompact = compact || ClientArea.ActualWidth < 1280 || ClientArea.ActualHeight < 680; FontSize = UiTypography.Body; }
-    async void Pause_Click(object s, RoutedEventArgs e) => await vm.PauseAsync();
-    async void Resume_Click(object s, RoutedEventArgs e) { if (vm.CanResumeInViewport) await vm.RunAsync(() => vm.CommandAsync("Resume"), "恢复供包"); }
-    async void Reconcile_Click(object s, RoutedEventArgs e) { if (vm.CanUseWorkspace) await vm.RunAsync(vm.ReconcileAsync, "查询作业结果"); }
-    async void Login_Click(object s, RoutedEventArgs e) { var proof = LoginProof.Password; LoginProof.Clear(); await vm.RunAsync(() => vm.LoginAsync(proof), "验证身份"); }
-    async void Logout_Click(object s, RoutedEventArgs e) => await vm.RunAsync(vm.LogoutAsync, "登出");
-    async void Continue_Click(object s, RoutedEventArgs e) { if (vm.CanUseWorkspace) await vm.RunAsync(vm.ContinueAsync, "继续处理"); }
+    void Pause_Click(object s, RoutedEventArgs e) => UiAsyncGuard.Run(() => vm.PauseAsync(), _ => vm.Message = UiText.Get("Ops.ActionFailed"));
+    void Resume_Click(object s, RoutedEventArgs e) => UiAsyncGuard.Run(async () =>
+    { if (vm.CanResumeInViewport) await vm.RunAsync(() => vm.CommandAsync("Resume"), "恢复供包"); }, _ => vm.Message = UiText.Get("Ops.ActionFailed"));
+    void Reconcile_Click(object s, RoutedEventArgs e) => UiAsyncGuard.Run(async () =>
+    { if (vm.CanUseWorkspace) await vm.RunAsync(vm.ReconcileAsync, "查询作业结果"); }, _ => vm.Message = UiText.Get("Ops.ActionFailed"));
+    void Login_Click(object s, RoutedEventArgs e) => UiAsyncGuard.Run(async () =>
+    { var proof = LoginProof.Password; LoginProof.Clear(); await vm.RunAsync(() => vm.LoginAsync(proof), "验证身份"); }, _ => vm.Message = UiText.Get("Ops.ActionFailed"));
+    void Logout_Click(object s, RoutedEventArgs e) => UiAsyncGuard.Run(() => vm.RunAsync(vm.LogoutAsync, "登出"), _ => vm.Message = UiText.Get("Ops.ActionFailed"));
+    void Continue_Click(object s, RoutedEventArgs e) => UiAsyncGuard.Run(async () =>
+    { if (vm.CanUseWorkspace) await vm.RunAsync(vm.ContinueAsync, "继续处理"); }, _ => vm.Message = UiText.Get("Ops.ActionFailed"));
     public Func<int, bool>? ConfirmDiscardDrafts { get; set; }
-    async void ClosingOwner(object? sender, CancelEventArgs e)
+    void ClosingOwner(object? sender, CancelEventArgs e)
+    => UiAsyncGuard.Run(async () =>
     {
         if (closeReady || closed) return;
         e.Cancel = true; if (closing) return; closing = true;
@@ -167,5 +176,5 @@ public partial class ShellWindow : Window
             foreach (var window in affected.Where(x => !x.closed && windows.Contains(x)))
             { window.closing = false; window.IsEnabled = true; (window.PageHost.Content as SoftwareLogControl)?.ResumeAfterCancelledClose(); window.timer.Start(); }
         }
-    }
+    }, _ => vm.Message = UiText.Get("Ops.ActionFailed"));
 }

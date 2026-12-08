@@ -51,7 +51,7 @@ public sealed partial class SoftwareLogControl : UserControl
     {
         this.service = service;
         this.keyEventSources = keyEventSources ?? [];
-        Loaded += async (_, _) => { if (query is null && !busy) await Run(Search); };
+        Loaded += (_, _) => UiAsyncGuard.Run(async () => { if (query is null && !busy) await Run(Search); }, "SoftwareLogControl.Loaded");
         Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("/Ipc.Application.ParcelFlow.Desktop;component/QueryWorkspaceTheme.xaml", UriKind.Relative) });
         SetResourceReference(BackgroundProperty, "Surface");
         terminal.SetResourceReference(BackgroundProperty, "TerminalCanvas");
@@ -67,7 +67,7 @@ public sealed partial class SoftwareLogControl : UserControl
         Button Action(string label, Func<Task> action)
         {
             var button = new Button { Content = label, Margin = new(0, 0, 8, 4), Style = (Style)FindResource("ParameterAction") };
-            button.Click += async (_, _) => await Run(action); actions.Children.Add(button); return button;
+            button.Click += (_, _) => UiAsyncGuard.Run(() => Run(action), "SoftwareLogControl.button.Click"); actions.Children.Add(button); return button;
         }
         searchButton = Action("查询", Search);
         searchButton.Style = (Style)FindResource("ParameterPrimaryAction");
@@ -104,7 +104,7 @@ public sealed partial class SoftwareLogControl : UserControl
         }
         search.Children.Add(Field("关键词", keyword, 260)); search.Children.Add(Field("级别", level, 120));
         keyword.ToolTip = "输入完整条码、作业号、请求号或事件关键词。相机识码日志包含原始候选码值、码制和筛选结果。";
-        keyword.KeyDown += async (_, e) => { if (e.Key == System.Windows.Input.Key.Enter && !busy) { e.Handled = true; await Run(Search); } };
+        keyword.KeyDown += (_, e) => UiAsyncGuard.Run(async () => { if (e.Key == System.Windows.Input.Key.Enter && !busy) { e.Handled = true; await Run(Search); } }, "SoftwareLogControl.keyword.KeyDown");
         DateTimeInput Calendar(TextBox value)
         {
             var input = new DateTimeInput(); input.SetBinding(DateTimeInput.TimestampProperty, new Binding(nameof(TextBox.Text)) { Source = value, Mode = BindingMode.TwoWay, UpdateSourceTrigger = UpdateSourceTrigger.PropertyChanged }); return input;
@@ -171,14 +171,15 @@ public sealed partial class SoftwareLogControl : UserControl
         detailPanel.Expanded += (_, _) => { if (compact) advancedFilters.IsExpanded = false; UpdateDetailLayout(); };
         detailPanel.Collapsed += (_, _) => UpdateDetailLayout();
         advancedFilters.Expanded += (_, _) => { if (compact) detailPanel.IsExpanded = false; };
-        results.SelectionChanged += async (_, _) =>
+        results.SelectionChanged += (_, _) =>
+        UiAsyncGuard.Run(async () =>
         {
             UpdateActions();
             if (SelectedEntry is { } entry) await ShowOriginal(entry);
             else ClearDetail();
-        };
-        results.MouseDoubleClick += async (_, _) => { if (SelectedEntry is not null) await Run(LoadContext); };
-        results.KeyDown += async (_, e) => { if (e.Key == System.Windows.Input.Key.Enter && SelectedEntry is not null && !busy) { e.Handled = true; await Run(LoadContext); } };
+        }, "SoftwareLogControl.results.SelectionChanged");
+        results.MouseDoubleClick += (_, _) => UiAsyncGuard.Run(async () => { if (SelectedEntry is not null) await Run(LoadContext); }, "SoftwareLogControl.results.MouseDoubleClick");
+        results.KeyDown += (_, e) => UiAsyncGuard.Run(async () => { if (e.Key == System.Windows.Input.Key.Enter && SelectedEntry is not null && !busy) { e.Handled = true; await Run(LoadContext); } }, "SoftwareLogControl.results.KeyDown");
         foreach (var box in new[] { from, to }) box.TextChanged += (_, _) =>
         {
             if (updatingRelativeRange) return;

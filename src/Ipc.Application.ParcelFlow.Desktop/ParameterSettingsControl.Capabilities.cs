@@ -249,13 +249,14 @@ public sealed partial class ParameterSettingsControl
             DockPanel.SetDock(read, Dock.Right);
             var value = new TextBox { IsReadOnly = true, MinHeight = 40, TextWrapping = TextWrapping.Wrap };
             value.SetBinding(TextBox.TextProperty, new Binding("Value") { Source = p, Mode = BindingMode.OneWay });
-            read.Click += async (_, _) =>
+            read.Click += (_, _) =>
+            UiAsyncGuard.Run(async () =>
             {
                 var model = Model!; read.IsEnabled = false;
                 try { await model.ReadCameraIdentityAsync(draft); }
                 catch (Exception error) { if (ReferenceEquals(Model, model)) model.ReportField("驱动", draft.InstanceId + "/device.ip", ChineseInterfaceText.ParameterMessage(error.Message, "读取失败，请检查相机 IP、网络和供电。")); }
                 finally { read.IsEnabled = true; }
-            };
+            }, "ParameterSettingsControl.read.Click");
             Field(form, label, value, help, path, page);
             ((Panel)value.Parent).Children.Insert(0, read);
         }

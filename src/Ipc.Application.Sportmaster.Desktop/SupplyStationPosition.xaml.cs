@@ -303,13 +303,14 @@ public partial class SupplyStationPosition : UserControl
         terminalTextRetained = false; editing = false; BarcodeEntry.Clear(); overflow = false; inputBasis = null;
         InputFeedback.Text = UiText.Get("Tote.ClearFeedback"); BarcodeEntry.Focus(); RefreshSubmitAvailability();
     }
-    async void BarcodeEntry_KeyDown(object sender, KeyEventArgs e)
+    void BarcodeEntry_KeyDown(object sender, KeyEventArgs e)
+    => UiAsyncGuard.Run(async () =>
     {
         if (e.Key is Key.Back or Key.Delete or Key.Left or Key.Right or Key.Up or Key.Down or Key.Home or Key.End)
             ResetPdaDetection();
         if (e.Key != Key.Enter || Keyboard.Modifiers != ModifierKeys.None) return;
         e.Handled = true; if (!e.IsRepeat) await SubmitBarcodeAsync(Host?.TakeBarcodeEnterTimestamp() ?? e.Timestamp);
-    }
+    }, _ => InputFeedback.Text = UiText.Get("Ops.ActionFailed"));
     void Entry_PreviewTextInput(object sender, TextCompositionEventArgs e)
     {
         if (submitting || submitted is not null)
@@ -330,23 +331,26 @@ public partial class SupplyStationPosition : UserControl
     }
     void ResetPdaDetection() { expectedKeyboardText = null; lastKeyboardCharacterAt = null; rapidCharacterGaps = 0; }
     static bool WithinInputGap(int later, int earlier, uint maximumMs) => unchecked((uint)(later - earlier)) <= maximumMs;
-    async void SubmitBarcode_Click(object sender, RoutedEventArgs e) => await SubmitBarcodeAsync();
-    async void EnableSupply_Click(object sender, RoutedEventArgs e)
+    void SubmitBarcode_Click(object sender, RoutedEventArgs e) => UiAsyncGuard.Run(() => SubmitBarcodeAsync(), _ => InputFeedback.Text = UiText.Get("Ops.ActionFailed"));
+    void EnableSupply_Click(object sender, RoutedEventArgs e)
+    => UiAsyncGuard.Run(async () =>
     {
         if (DataContext is SupplyStationPositionViewModel p)
         {
             await p.SetSupplyEnabledAsync(true);
             if (Window.GetWindow(this)?.IsActive == true) FocusBarcodeInput();
         }
-    }
-    async void DisableSupply_Click(object sender, RoutedEventArgs e)
+    }, _ => InputFeedback.Text = UiText.Get("Ops.ActionFailed"));
+    void DisableSupply_Click(object sender, RoutedEventArgs e)
+    => UiAsyncGuard.Run(async () =>
     {
         if (DataContext is SupplyStationPositionViewModel p) await p.SetSupplyEnabledAsync(false);
-    }
-    async void ConfirmPlacementRemoval_Click(object sender, RoutedEventArgs e)
+    }, _ => InputFeedback.Text = UiText.Get("Ops.ActionFailed"));
+    void ConfirmPlacementRemoval_Click(object sender, RoutedEventArgs e)
+    => UiAsyncGuard.Run(async () =>
     {
         if (DataContext is SupplyStationPositionViewModel p) await p.ConfirmPlacementRemovalAsync();
-    }
+    }, _ => InputFeedback.Text = UiText.Get("Ops.ActionFailed"));
     async Task SubmitBarcodeAsync(int? enterTimestamp = null)
     {
         showingDraftNotice = false;
@@ -445,14 +449,18 @@ public partial class SupplyStationPosition : UserControl
     }
     SupplyStationWindow? Host => Window.GetWindow(this) as SupplyStationWindow;
     void New_Click(object sender, RoutedEventArgs e) { if (DataContext is SupplyStationPositionViewModel p) p.NewParcel(); }
-    async void Emit_Click(object sender, RoutedEventArgs e) { if (Host is { } h && DataContext is SupplyStationPositionViewModel p) await h.ViewModel.EmitPositionAsync(p); }
-    async void Details_Click(object sender, RoutedEventArgs e)
+    void Emit_Click(object sender, RoutedEventArgs e) => UiAsyncGuard.Run(async () =>
+    { if (Host is { } h && DataContext is SupplyStationPositionViewModel p) await h.ViewModel.EmitPositionAsync(p); }, _ => InputFeedback.Text = UiText.Get("Ops.ActionFailed"));
+    void Details_Click(object sender, RoutedEventArgs e)
+    => UiAsyncGuard.Run(async () =>
     {
         if (Host is { } host && DataContext is SupplyStationPositionViewModel { WorkDetailsOperationId: { } operationId })
             await host.ShowDetailsAsync(operationId);
-    }
-    async void Reconcile_Click(object sender, RoutedEventArgs e) { if (Host is { } h && DataContext is SupplyStationPositionViewModel p) await h.ViewModel.ReconcilePositionAsync(p); }
-    async void Continue_Click(object sender, RoutedEventArgs e) { if (Host is { } h && DataContext is SupplyStationPositionViewModel p) await h.ViewModel.ContinuePositionAsync(p); }
+    }, _ => InputFeedback.Text = UiText.Get("Ops.ActionFailed"));
+    void Reconcile_Click(object sender, RoutedEventArgs e) => UiAsyncGuard.Run(async () =>
+    { if (Host is { } h && DataContext is SupplyStationPositionViewModel p) await h.ViewModel.ReconcilePositionAsync(p); }, _ => InputFeedback.Text = UiText.Get("Ops.ActionFailed"));
+    void Continue_Click(object sender, RoutedEventArgs e) => UiAsyncGuard.Run(async () =>
+    { if (Host is { } h && DataContext is SupplyStationPositionViewModel p) await h.ViewModel.ContinuePositionAsync(p); }, _ => InputFeedback.Text = UiText.Get("Ops.ActionFailed"));
 }
 
 /// <summary>Keeps a multiline RCS response selectable in a viewport sized to whole text lines.</summary>

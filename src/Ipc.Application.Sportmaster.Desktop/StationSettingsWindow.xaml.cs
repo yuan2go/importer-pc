@@ -162,17 +162,19 @@ public partial class StationSettingsWindow : Window
 
     void MutePreference_Click(object sender, RoutedEventArgs e) => model.SmPreferences.CueVolume = 0;
 
-    async void ApplyPreferences_Click(object sender, RoutedEventArgs e)
+    void ApplyPreferences_Click(object sender, RoutedEventArgs e)
+    => UiAsyncGuard.Run(async () =>
     {
         if (model.Busy || !model.SmPreferences.HasChanges) return;
         await model.RunAsync(model.SaveSmPreferencesAsync, UiText.Get("Settings.ApplyPreferences"));
         if (!model.SmPreferences.HasChanges && !model.HasPreferenceSaveFailure)
             ToastHost.Show(UiText.Get("Settings.LocalPreferencesApplied"));
-    }
-    async void Renew_Click(object sender, RoutedEventArgs e) =>
-        await model.RunAsync(renewal.RenewAsync, UiText.Get("Ops.RenewAccess"));
+    }, ReportUnhandledAction);
+    void Renew_Click(object sender, RoutedEventArgs e) =>
+        UiAsyncGuard.Run(() => model.RunAsync(renewal.RenewAsync, UiText.Get("Ops.RenewAccess")), ReportUnhandledAction);
 
-    async void Edit_Click(object sender, RoutedEventArgs e)
+    void Edit_Click(object sender, RoutedEventArgs e)
+    => UiAsyncGuard.Run(async () =>
     {
         if (authenticating || closing) return;
         authenticating = true; EditSettings.IsEnabled = false;
@@ -195,8 +197,9 @@ public partial class StationSettingsWindow : Window
         }
         catch (Exception error) { model.Message = ChineseInterfaceText.ParameterMessage(error.Message, UiText.Get("Settings.EditNotOpened")); }
         finally { authenticating = false; EditSettings.IsEnabled = true; }
-    }
-    async void ClosingSettings(object? sender, CancelEventArgs e)
+    }, ReportUnhandledAction);
+    void ClosingSettings(object? sender, CancelEventArgs e)
+    => UiAsyncGuard.Run(async () =>
     {
         if (closeReady) return;
         e.Cancel = true; if (closing || authenticating) return;
@@ -208,7 +211,7 @@ public partial class StationSettingsWindow : Window
         }
         catch (Exception error) { model.Message = UiText.Get("Settings.CloseIncomplete") + ChineseInterfaceText.ParameterMessage(error.Message, UiText.Get("Settings.CloseRetry")); }
         finally { closing = false; IsEnabled = true; }
-    }
+    }, ReportUnhandledAction);
     internal async Task CloseForOwnerStopAsync()
     {
         if (closing || authenticating) throw new InvalidOperationException(UiText.Get("Settings.CloseWait"));
@@ -250,4 +253,9 @@ public partial class StationSettingsWindow : Window
 
     void Close_Click(object sender, RoutedEventArgs e) => Close();
     void Return_Click(object sender, RoutedEventArgs e) => (Owner as SupplyStationWindow)?.ReturnToWorkstation();
+
+    void ReportUnhandledAction(Exception error)
+    {
+        if (IsLoaded) model.Message = UiText.Get("Ops.ActionFailed");
+    }
 }

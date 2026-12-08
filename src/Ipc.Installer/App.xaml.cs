@@ -9,7 +9,10 @@ namespace Ipc.Installer;
 
 public partial class App : System.Windows.Application
 {
-    protected override async void OnStartup(StartupEventArgs e)
+    protected override void OnStartup(StartupEventArgs e)
+    => UiAsyncGuard.Run(() => StartAsync(e), error => Shutdown(1603));
+
+    async Task StartAsync(StartupEventArgs e)
     {
         ShutdownMode = ShutdownMode.OnExplicitShutdown;
         if (InstallerCommandLine.IsQuiet(e.Args))

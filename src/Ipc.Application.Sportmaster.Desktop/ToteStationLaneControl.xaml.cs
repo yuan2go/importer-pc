@@ -104,18 +104,19 @@ public partial class ToteStationLaneControl : UserControl
 
     internal void ResetHistory() => ScanHistory.IsExpanded = false;
 
-    async void Enable_Click(object sender, RoutedEventArgs args) => await lane.SetSupplyEnabledAsync(true);
-    async void Disable_Click(object sender, RoutedEventArgs args) => await lane.SetSupplyEnabledAsync(false);
-    async void ConfirmUnpack_Click(object sender, RoutedEventArgs args)
+    void Enable_Click(object sender, RoutedEventArgs args) => UiAsyncGuard.Run(() => lane.SetSupplyEnabledAsync(true), _ => host.ViewModel.Message = UiText.Get("Ops.ActionFailed"));
+    void Disable_Click(object sender, RoutedEventArgs args) => UiAsyncGuard.Run(() => lane.SetSupplyEnabledAsync(false), _ => host.ViewModel.Message = UiText.Get("Ops.ActionFailed"));
+    void ConfirmUnpack_Click(object sender, RoutedEventArgs args)
+    => UiAsyncGuard.Run(async () =>
     {
         if (shownUnpack is not null) await lane.ConfirmPlacementRemovalAsync();
-    }
+    }, _ => host.ViewModel.Message = UiText.Get("Ops.ActionFailed"));
     void CopyChute_Click(object sender, RoutedEventArgs args)
     {
         if (lane.ShowConfirmedTask) host.CopyChute(lane.DisplaySlot);
         host.FocusToteLane();
     }
-    async void RetryConnection_Click(object sender, RoutedEventArgs args) => await host.RetryWorkstationStatusAsync();
+    void RetryConnection_Click(object sender, RoutedEventArgs args) => UiAsyncGuard.Run(() => host.RetryWorkstationStatusAsync(), _ => host.ViewModel.Message = UiText.Get("Ops.ActionFailed"));
 
     void ConfigureCameraCode_Click(object sender, RoutedEventArgs args) => host.OpenStationSettings(lane.PositionId);
 }

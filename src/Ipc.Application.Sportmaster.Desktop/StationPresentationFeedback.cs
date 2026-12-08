@@ -35,13 +35,14 @@ public partial class SupplyStationWindow
             }
             catch (Exception error) { ViewModel.MarkReadFailure("实时状态订阅失败：" + error.Message); }
         };
-        Closed += async (_, _) =>
+        Closed += (_, _) =>
+        UiAsyncGuard.Run(async () =>
         {
             presentationLifetime.Cancel(); presentationSubscription?.Dispose();
             try { await presentationPump; }
             catch (Exception error) { PresentationStreamFailure = error.GetType().Name + ": " + error.Message; }
             finally { presentationLifetime.Dispose(); }
-        };
+        }, "SupplyStationWindow.Closed");
     }
     async Task PumpPresentationAsync(IParcelPresentationSubscription subscription, CancellationToken token)
     {

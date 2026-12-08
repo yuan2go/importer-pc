@@ -126,11 +126,12 @@ public abstract partial class StartupWorkflowWindow : Window
     protected Button Action(string label, Func<Task> action, bool readOnly = false)
     {
         var button = new Button { Content = label, MinHeight = 44, MinWidth = 100, Margin = new(0, 12, 10, 0), Padding = new(12, 6, 12, 6) };
-        button.Click += async (_, _) =>
+        button.Click += (_, _) =>
+        UiAsyncGuard.Run(async () =>
         {
             if (UnknownOutcome && !readOnly) { Message(UiText.Get("Setup.MaintenanceUnknown")); return; }
             await Run(action);
-        }; Actions.Children.Add(button); return button;
+        }, "StartupWorkflowWindow.button.Click"); Actions.Children.Add(button); return button;
     }
     protected async Task Run(Func<Task> action)
     {

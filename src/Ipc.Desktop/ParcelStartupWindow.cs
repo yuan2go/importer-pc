@@ -40,7 +40,7 @@ sealed class ParcelStartupWindow : Window
             if (AllowClose) return;
             e.Cancel = true;
             // Leave WPF's Closing callback before the shared exit can close this window.
-            Dispatcher.BeginInvoke(new Action(async () => await RequestCloseAsync()));
+            Dispatcher.BeginInvoke(new Action(() => UiAsyncGuard.Run(() => RequestCloseAsync(), "ParcelStartupWindow.Dispatcher")));
         };
     }
     async Task RequestCloseAsync()
@@ -70,7 +70,8 @@ sealed class ParcelStartupWindow : Window
         {
             var button = new Button { Content = label, IsDefault = primary, MinHeight = 44, Margin = new(0, 8, 12, 0) };
             if (primary) button.SetResourceReference(StyleProperty, "Primary");
-            button.Click += async (_, _) =>
+            button.Click += (_, _) =>
+            UiAsyncGuard.Run(async () =>
             {
                 actions.IsEnabled = false;
                 try { await run(); }
@@ -80,7 +81,7 @@ sealed class ParcelStartupWindow : Window
                     detail.Text = UiText.Get("Startup.ActionFailed"); diagnostic.Text = error.ToString();
                 }
                 finally { actions.IsEnabled = true; }
-            };
+            }, "ParcelStartupWindow.button.Click");
             actions.Children.Add(button);
         }
     }
@@ -91,17 +92,18 @@ sealed class ParcelStartupWindow : Window
         diagnostic.Text = reason;
         var exit = new Button { Content = UiText.Get("Common.Close"), MinHeight = 44, IsCancel = true };
         System.Windows.Automation.AutomationProperties.SetAutomationId(exit, "UninstallHost.Close");
-        exit.Click += async (_, _) => await RequestCloseAsync(); actions.Children.Add(exit);
+        exit.Click += (_, _) => UiAsyncGuard.Run(() => RequestCloseAsync(), "ParcelStartupWindow.exit.Click"); actions.Children.Add(exit);
         var again = new Button { Content = UiText.Get("Startup.RetryUninstaller"), MinHeight = 44, IsDefault = true };
         System.Windows.Automation.AutomationProperties.SetAutomationId(again, "UninstallHost.Retry");
         again.SetResourceReference(StyleProperty, "Primary");
-        again.Click += async (_, _) =>
+        again.Click += (_, _) =>
+        UiAsyncGuard.Run(async () =>
         {
             actions.IsEnabled = false;
             try { await retry(); }
             catch (Exception error) { diagnostic.Text += UiText.Get("Startup.UninstallOpenFailure") + error; }
             finally { actions.IsEnabled = true; }
-        };
+        }, "ParcelStartupWindow.again.Click");
         actions.Children.Add(again);
     }
     public void Fail(string reason, Func<Task> close, Func<Task> retry, Func<Task> repair, Func<Task> setup)
@@ -113,19 +115,20 @@ sealed class ParcelStartupWindow : Window
         var copy = new Button { Content = UiText.Get("Startup.CopyDiagnostics"), MinHeight = 44 };
         copy.Click += (_, _) => { try { Clipboard.SetText(buildIdentity.Text + "\n\n" + diagnostic.Text); } catch (Exception error) { detail.Text = UiText.Get("Startup.CopyFailed") + error.Message; } };
         var exit = new Button { Content = UiText.Get("Startup.StopExit"), MinHeight = 44 };
-        exit.Click += async (_, _) => await RequestCloseAsync();
+        exit.Click += (_, _) => UiAsyncGuard.Run(() => RequestCloseAsync(), "ParcelStartupWindow.exit.Click");
         actions.Children.Add(copy);
         void Add(string label, Func<Task> action, bool primary = false)
         {
             var button = new Button { Content = label, MinHeight = 44, IsDefault = primary };
             if (primary) button.SetResourceReference(StyleProperty, "Primary");
-            button.Click += async (_, _) =>
+            button.Click += (_, _) =>
+            UiAsyncGuard.Run(async () =>
             {
                 actions.IsEnabled = false;
                 try { await action(); }
                 catch (Exception error) { diagnostic.Text += UiText.Get("Startup.ActionIncomplete") + error; }
                 finally { actions.IsEnabled = true; }
-            };
+            }, "ParcelStartupWindow.button.Click");
             actions.Children.Add(button);
         }
         Add(UiText.Get("Startup.Retry"), retry, primary: true); Add(UiText.Get("Startup.RepairSettings"), repair); Add("安装 / 修复", setup); actions.Children.Add(exit);

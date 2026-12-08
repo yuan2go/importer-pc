@@ -42,7 +42,7 @@ public sealed partial class ParameterSettingsControl
         panel.Children.Add(readinessLines);
         var check = new Button { Content = "检查网络连接", MinHeight = 38, HorizontalAlignment = HorizontalAlignment.Left, Margin = new(0, 12, 0, 0), Style = (Style)Resources["ParameterQuietAction"] };
         AutomationProperties.SetHelpText(check, "只检查网络能否到达相机和 RCS 地址，不连接相机、不发送取格口请求。");
-        check.Click += async (_, _) => await CheckNetwork(check);
+        check.Click += (_, _) => UiAsyncGuard.Run(() => CheckNetwork(check), "ParameterSettingsControl.check.Click");
         panel.Children.Add(check);
         panel.Children.Add(Text("仅测试网络连通性，相机采图与 RCS 心跳将在启动后校验。"));
         panel.Children.Add(networkResults);
@@ -101,7 +101,8 @@ public sealed partial class ParameterSettingsControl
         var toast = new WorkstationToastHost { HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top };
         AutomationProperties.SetAutomationId(toast, "FirstConfig.TemplateToast");
         panel.Children.Add(button); panel.Children.Add(toast);
-        button.Click += async (_, _) =>
+        button.Click += (_, _) =>
+        UiAsyncGuard.Run(async () =>
         {
             if (Window.GetWindow(this) is not { } owner || model.BuildStartupCandidate is not { } build) return;
             var path = StationTemplateFiles.Select(owner, export: false);
@@ -117,7 +118,7 @@ public sealed partial class ParameterSettingsControl
             catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidOperationException or ArgumentException)
             { toast.Show(UiText.Get("Field.TemplateImportFailed"), warning: true); }
             finally { button.IsEnabled = true; }
-        };
+        }, "ParameterSettingsControl.button.Click");
         return panel;
     }
 

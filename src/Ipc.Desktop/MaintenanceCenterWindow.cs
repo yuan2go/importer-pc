@@ -115,11 +115,12 @@ public sealed class MaintenanceCenterWindow : Window
             };
             AutomationProperties.SetAutomationId(button, key == "Maintenance.OpenUninstaller" ? "Maintenance.Uninstall" : key);
             AutomationProperties.SetName(button, UiText.Get(key));
-            button.Click += async (_, _) =>
+            button.Click += (_, _) =>
+            UiAsyncGuard.Run(async () =>
             {
                 try { await action(); }
                 catch (Exception error) { feedback.Text = UiText.Format("Maintenance.ActionFailed", DiagnosticText.Protect(error.Message)); }
-            };
+            }, "MaintenanceCenterWindow.button.Click");
             return button;
         }
         void AddCard(string key, string help, params Button[] buttons)

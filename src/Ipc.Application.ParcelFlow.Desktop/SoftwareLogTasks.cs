@@ -82,7 +82,7 @@ public sealed partial class SoftwareLogControl
         extraActions.Children.Remove(exportButton); extraActions.Children.Remove(rangeButton); exportButton.Visibility = rangeButton.Visibility = Visibility.Collapsed;
         var exports = new ContextMenu();
         foreach (var (label, allInRange) in new[] { ("导出筛选结果…", false), ("导出该时段全部日志…", true) })
-        { var item = new MenuItem { Header = label }; item.Click += async (_, _) => await Run(() => Export(allInRange)); exports.Items.Add(item); }
+        { var item = new MenuItem { Header = label }; item.Click += (_, _) => UiAsyncGuard.Run(() => Run(() => Export(allInRange)), "SoftwareLogControl.item.Click"); exports.Items.Add(item); }
         exportMenu.Click += (_, _) => { exports.PlacementTarget = exportMenu; exports.IsOpen = true; }; actions.Children.Add(exportMenu);
         var open = new Button { Content = "打开该作业记录", MinHeight = 44, IsEnabled = false };
         open.Click += (_, _) => { if (results.SelectedItem is SoftwareLogEntry { OperationId: { } id }) OperationRequested?.Invoke(this, id); };

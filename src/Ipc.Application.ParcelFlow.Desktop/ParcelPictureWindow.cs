@@ -66,7 +66,7 @@ public sealed class ParcelPictureWindow : Window
         Add(actions, "放大", () => Scale(zoom * 1.25)); Add(actions, "缩小", () => Scale(zoom / 1.25));
         actions.Children.Add(annotations); annotations.Checked += (_, _) => DrawAnnotations(); annotations.Unchecked += (_, _) => DrawAnnotations();
         var reload = new Button { Content = "刷新原图", MinHeight = 44, Padding = new(12, 6, 12, 6) };
-        reload.Click += async (_, _) => await LoadOriginalAsync(); actions.Children.Add(reload);
+        reload.Click += (_, _) => UiAsyncGuard.Run(() => LoadOriginalAsync(), "ParcelPictureWindow.reload.Click"); actions.Children.Add(reload);
         copyImage.SetResourceReference(FrameworkElement.StyleProperty, "Primary");
         copyImage.Click += (_, _) => CopyImage(); actions.Children.Add(copyImage);
         top.Children.Add(status);
@@ -96,7 +96,7 @@ public sealed class ParcelPictureWindow : Window
         viewport.MouseLeftButtonUp += (_, _) => { pan = null; viewport.ReleaseMouseCapture(); };
         viewport.LostMouseCapture += (_, _) => pan = null;
         vm.PropertyChanged += SessionChanged;
-        Loaded += async (_, _) => await LoadOriginalAsync();
+        Loaded += (_, _) => UiAsyncGuard.Run(() => LoadOriginalAsync(), "ParcelPictureWindow.Loaded");
         Closed += (_, _) => { closed = true; generation++; lifetime.Cancel(); reading?.Cancel(); ClearImage(); vm.PropertyChanged -= SessionChanged; lifetime.Dispose(); };
     }
     void SessionChanged(object? sender, PropertyChangedEventArgs e)

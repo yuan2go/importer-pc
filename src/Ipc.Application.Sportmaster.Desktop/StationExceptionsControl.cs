@@ -52,10 +52,10 @@ internal sealed class StationExceptionsControl : UserControl
         var selected = new WrapPanel(); show = Button("查看详情与核对…", Show); restore = Button("打开恢复操作…", Restore); copy = Button("复制交接信息", Copy); selected.Children.Add(show); selected.Children.Add(restore); selected.Children.Add(copy); inspector.Children.Add(selected);
         workspace.SizeChanged += (_, _) => { var wide = workspace.ActualWidth >= 1000; workspace.ColumnDefinitions[0].Width = new(wide ? 3 : 1, GridUnitType.Star); workspace.ColumnDefinitions[1].Width = wide ? new(2, GridUnitType.Star) : new(0); Grid.SetColumn(inspector, wide ? 1 : 0); Grid.SetRow(inspector, wide ? 0 : 1); inspector.Margin = wide ? new(20, 0, 0, 0) : new(0, 12, 0, 0); };
         grid.SelectionChanged += (_, _) => Select();
-        category.SelectionChanged += async (_, _) => { before = null; if (IsLoaded) await Run(() => Refresh()); };
-        Loaded += async (_, _) => { lifetime = new(); var loaded = ++generation; vm.PropertyChanged += Changed; await Run(() => Refresh()); if (IsLoaded && loaded == generation && lifetime?.IsCancellationRequested == false) timer.Start(); };
+        category.SelectionChanged += (_, _) => UiAsyncGuard.Run(async () => { before = null; if (IsLoaded) await Run(() => Refresh()); }, "StationExceptionsControl.category.SelectionChanged");
+        Loaded += (_, _) => UiAsyncGuard.Run(async () => { lifetime = new(); var loaded = ++generation; vm.PropertyChanged += Changed; await Run(() => Refresh()); if (IsLoaded && loaded == generation && lifetime?.IsCancellationRequested == false) timer.Start(); }, "StationExceptionsControl.Loaded");
         Unloaded += (_, _) => { generation++; timer.Stop(); lifetime?.Cancel(); lifetime?.Dispose(); lifetime = null; vm.PropertyChanged -= Changed; };
-        timer.Tick += async (_, _) => { if (!busy) await Run(() => Refresh()); };
+        timer.Tick += (_, _) => UiAsyncGuard.Run(async () => { if (!busy) await Run(() => Refresh()); }, "StationExceptionsControl.timer.Tick");
         AutomationProperties.SetName(category, "异常类别"); AutomationProperties.SetName(grid, "异常记录，选中后在下方查看原请求和处理建议");
         Select();
     }
@@ -96,7 +96,7 @@ internal sealed class StationExceptionsControl : UserControl
         catch (Exception e) { if (IsLoaded && operationGeneration == generation) status.Text = "异常读取或操作未完成，上次结果保留，请刷新：" + DiagnosticText.Protect(e.Message); }
         finally { if (busyGeneration == operationGeneration) { busy = false; if (IsLoaded) { category.IsEnabled = true; Select(); } } }
     }
-    Button Button(string label, Func<Task> run) { var b = new Button { Content = label, MinHeight = 44, Padding = new(12, 4, 12, 4), Margin = new(0, 4, 8, 4) }; b.Click += async (_, _) => await Run(run); return b; }
+    Button Button(string label, Func<Task> run) { var b = new Button { Content = label, MinHeight = 44, Padding = new(12, 4, 12, 4), Margin = new(0, 4, 8, 4) }; b.Click += (_, _) => UiAsyncGuard.Run(() => Run(run), "StationExceptionsControl.b.Click"); return b; }
     static TextBlock Text(string text) => new() { Text = text, TextWrapping = TextWrapping.Wrap, Margin = new(0, 6, 0, 6) };
     static ScrollViewer? FindScroll(DependencyObject p) { for (var i = 0; i < System.Windows.Media.VisualTreeHelper.GetChildrenCount(p); i++) { var c = System.Windows.Media.VisualTreeHelper.GetChild(p, i); if (c is ScrollViewer s) return s; if (FindScroll(c) is { } found) return found; } return null; }
 }

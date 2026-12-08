@@ -41,7 +41,8 @@ public sealed class ManagementPasswordRecoveryWindow : Window
         foreach (var input in new[] { next, confirmation }) input.PasswordChanged += (_, _) => { if (!busy) feedback.Text = ""; };
         void Clear() { next.Clear(); confirmation.Clear(); }
         cancel.Click += (_, _) => Close();
-        submit.Click += async (_, _) =>
+        submit.Click += (_, _) =>
+        UiAsyncGuard.Run(async () =>
         {
             if (busy) return; busy = true; body.IsEnabled = actions.IsEnabled = false;
             var replacement = next.Password; var repeated = confirmation.Password;
@@ -54,7 +55,7 @@ public sealed class ManagementPasswordRecoveryWindow : Window
             }
             catch (Exception error) { feedback.Text = ChineseInterfaceText.Message(error.Message); }
             finally { Clear(); busy = false; body.IsEnabled = actions.IsEnabled = true; next.Focus(); }
-        };
+        }, "ManagementPasswordRecoveryWindow.submit.Click");
         Loaded += (_, _) => { next.Focus(); Keyboard.Focus(next); };
         Closing += (_, e) => e.Cancel = busy && DialogResult != true;
         Closed += (_, _) => Clear();

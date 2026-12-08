@@ -146,8 +146,8 @@ public sealed partial class ParameterSettingsControl
             }
             finally { scanning = false; again.IsEnabled = true; }
         }
-        again.Click += async (_, _) => await Scan();
-        window.Loaded += async (_, _) => { close.Focus(); await Scan(); };
+        again.Click += (_, _) => UiAsyncGuard.Run(() => Scan(), "ParameterSettingsControl.again.Click");
+        window.Loaded += (_, _) => UiAsyncGuard.Run(async () => { close.Focus(); await Scan(); }, "ParameterSettingsControl.window.Loaded");
         window.ShowDialog();
     }
 }

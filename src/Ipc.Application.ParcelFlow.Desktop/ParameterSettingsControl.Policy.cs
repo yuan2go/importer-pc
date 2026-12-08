@@ -304,7 +304,8 @@ public sealed partial class ParameterSettingsControl
         sample.TextChanged += (_, _) => Invalidate();
         PropertyChangedEventHandler handler = (_, e) => { if (e.PropertyName is "BarcodePattern" or "BarcodeExclusionPattern" or "RejectMultipleCodes" or "MultiCodeSeparator") Invalidate(); };
         m.Policy.PropertyChanged += handler; unsubscribe.Add(() => m.Policy.PropertyChanged -= handler);
-        test.Click += async (_, _) =>
+        test.Click += (_, _) =>
+        UiAsyncGuard.Run(async () =>
         {
             var policy = m.Policy.BuildBarcodePolicy(); var raw = sample.Text; test.IsEnabled = false; diagnostic.Clear(); result.Text = "正在测试…"; tested = true;
             try
@@ -317,7 +318,7 @@ public sealed partial class ParameterSettingsControl
             }
             catch (Exception ex) { result.Text = ChineseInterfaceText.ParameterMessage(ex.Message, "测试未完成，输入保留；请检查条码筛选规则后重试。"); }
             finally { test.IsEnabled = true; }
-        };
+        }, "ParameterSettingsControl.test.Click");
         body.Children.Add(test); body.Children.Add(result); body.Children.Add(new Expander { Header = "测试详情", Content = diagnostic });
     }
 }

@@ -26,7 +26,8 @@ sealed class ManagementEditRenewal(ParcelViewModel model, IWorkstationAdministra
         editor.AddHandler(ButtonBase.ClickEvent, new RoutedEventHandler((_, _) => OnActivity()), true);
     }
 
-    async void OnActivity()
+    void OnActivity()
+    => UiAsyncGuard.Run(async () =>
     {
         var now = DateTimeOffset.UtcNow;
         if (renewing || now < retryAfter || !ownsGrant() || model.ManagementStatus.ExpiresAt is not { } expires ||
@@ -41,7 +42,7 @@ sealed class ManagementEditRenewal(ParcelViewModel model, IWorkstationAdministra
             Trace.TraceWarning("Management renewal during editing: {0}", error.GetType().Name);
         }
         finally { renewing = false; }
-    }
+    }, nameof(OnActivity));
 
     public async Task RenewAsync()
     {

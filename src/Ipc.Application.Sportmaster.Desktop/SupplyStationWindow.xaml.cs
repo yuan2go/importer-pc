@@ -75,7 +75,8 @@ public partial class SupplyStationWindow : Window
             RefreshWorkstationContent();
             if (ViewModel.Application is not IParcelPresentationSource && pendingRefresh.IsCompleted && !closing && !closed) pendingRefresh = RefreshAsync();
         };
-        Loaded += async (_, _) =>
+        Loaded += (_, _) =>
+        UiAsyncGuard.Run(async () =>
         {
             UpdateStationClock();
             if (ActualWidth > SystemParameters.WorkArea.Width || ActualHeight > SystemParameters.WorkArea.Height) WindowState = WindowState.Maximized;
@@ -85,7 +86,7 @@ public partial class SupplyStationWindow : Window
             RestoreBarcodeFocus();
             timer.Start();
             if (initialPage == "history") await ViewModel.RunAsync(() => ViewModel.OpenHistoryAsync(), "读取作业记录");
-        };
+        }, "SupplyStationWindow.Loaded");
         Closing += ClosingWindow;
         Closed += (_, _) => { closed = true; timer.Stop(); windows.Remove(this); };
         var progress = new DispatcherProgressMonitor(application, Dispatcher); Closed += (_, _) => progress.Dispose();
@@ -136,12 +137,14 @@ public partial class SupplyStationWindow : Window
         StationClock.ToolTip = now.ToString("yyyy-MM-dd HH:mm:ss zzz");
     }
     void DismissGlobalFeedback_Click(object sender, RoutedEventArgs e) => ViewModel.DismissGlobalOperationFeedback();
-    async void ResumeSupply_Click(object sender, RoutedEventArgs e)
+    void ResumeSupply_Click(object sender, RoutedEventArgs e)
+    => UiAsyncGuard.Run(async () =>
     {
         if (ViewModel.CanResumeInViewport) await ViewModel.RunAsync(() => ViewModel.CommandAsync("Resume"), UiText.Get("Work.Resume"));
-    }
+    }, _ => ViewModel.Message = UiText.Get("Ops.ActionFailed"));
     void Workstation_Click(object sender, RoutedEventArgs e) => SetPage("workstation");
-    async void History_Click(object sender, RoutedEventArgs e) { SetPage("history"); if (!ViewModel.HistoryLoaded) await ViewModel.RunAsync(() => ViewModel.OpenHistoryAsync(), UiText.Get("History.Title")); }
+    void History_Click(object sender, RoutedEventArgs e) => UiAsyncGuard.Run(async () =>
+    { SetPage("history"); if (!ViewModel.HistoryLoaded) await ViewModel.RunAsync(() => ViewModel.OpenHistoryAsync(), UiText.Get("History.Title")); }, _ => ViewModel.Message = UiText.Get("Ops.ActionFailed"));
     void Layout_Click(object sender, RoutedEventArgs e)
     {
         compact = !compact; ApplyLayout();
@@ -190,7 +193,8 @@ public partial class SupplyStationWindow : Window
         if (!settings.IsVisible) settings.Show();
         settings.Activate(); return true;
     }
-    async void ClosingWindow(object? sender, CancelEventArgs e)
+    void ClosingWindow(object? sender, CancelEventArgs e)
+    => UiAsyncGuard.Run(async () =>
     {
         if (closeReady || closed) return;
         e.Cancel = true;
@@ -251,5 +255,5 @@ public partial class SupplyStationWindow : Window
             foreach (var window in affected.Where(x => !x.closed && windows.Contains(x)))
             { window.closing = false; window.IsEnabled = true; if (window.settingsWindow is { } settings) settings.IsEnabled = true; window.timer.Start(); }
         }
-    }
+    }, _ => ViewModel.Message = UiText.Get("Ops.ActionFailed"));
 }

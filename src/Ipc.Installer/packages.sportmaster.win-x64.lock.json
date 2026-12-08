@@ -361,7 +361,8 @@
       "ipc.application.sportmaster.desktop": {
         "type": "Project",
         "dependencies": {
-          "Ipc.Application.ParcelFlow.Desktop": "[1.0.0, )"
+          "Ipc.Application.ParcelFlow.Desktop": "[1.0.0, )",
+          "Ipc.Application.Sportmaster": "[1.0.0, )"
         }
       },
       "ipc.assembly": {
@@ -450,7 +451,10 @@
         }
       },
       "ipc.presentation.wpf": {
-        "type": "Project"
+        "type": "Project",
+        "dependencies": {
+          "Ipc.Platform": "[1.0.0, )"
+        }
       },
       "ipc.reference.protocol": {
         "type": "Project",

@@ -40,14 +40,14 @@ sealed class StartupRollbackWindow : StartupWorkflowWindow
         AutomationProperties.SetAutomationId(close, "Rollback.Close");
         close.IsCancel = true;
 
-        Loaded += async (_, _) => await Run(async () =>
+        Loaded += (_, _) => UiAsyncGuard.Run(() => Run(async () =>
         {
             await RequireAuthority();
             previous = await ParcelStartupServices.ReviewRollbackAsync();
             builds.Text = UiText.Format("Maintenance.RollbackBuilds", previous.Current.SourceCommit, previous.Target?.SourceCommit ?? "—");
             execute.IsEnabled = previous.Allowed;
             Message(previous.Allowed ? UiText.Get("Maintenance.RollbackReady") : previous.Reason);
-        });
+        }), "StartupRollbackWindow.Loaded");
 
         async Task RequireAuthority()
         {

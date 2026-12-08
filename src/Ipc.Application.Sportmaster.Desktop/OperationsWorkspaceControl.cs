@@ -178,8 +178,8 @@ public sealed partial class OperationsWorkspaceControl : UserControl
         device.Children.Add(debugToolbar);
         device.Children.Add(deviceView);
         ShowDeviceView(DebugPage.Connections);
-        enterDebug.Click += async (_, _) => await Run(BeginDebug);
-        leaveDebug.Click += async (_, _) => await Run(EndDebug);
+        enterDebug.Click += (_, _) => UiAsyncGuard.Run(() => Run(BeginDebug), "OperationsWorkspaceControl.enterDebug.Click");
+        leaveDebug.Click += (_, _) => UiAsyncGuard.Run(() => Run(EndDebug), "OperationsWorkspaceControl.leaveDebug.Click");
         parameters.DiagnosticsRequested += (_, _) => Navigate("debug");
         timer.Tick += (_, _) => { if (!polling && !closing) refresh = Refresh(); };
         timer.Start(); ShowPage(selected);
@@ -244,7 +244,7 @@ public sealed partial class OperationsWorkspaceControl : UserControl
         var button = new Button { Content = label, MinHeight = 44, Margin = new(0,0,8,4) };
         AutomationProperties.SetAutomationId(button, "Operations." + id);
         actionButtons.Add(button);
-        button.Click += async (_, _) => await Run(action); return button;
+        button.Click += (_, _) => UiAsyncGuard.Run(() => Run(action), "OperationsWorkspaceControl.button.Click"); return button;
     }
     async Task Run(Func<Task> action, Func<Exception, string>? failureMessage = null)
     {
@@ -641,7 +641,7 @@ public sealed partial class OperationsWorkspaceControl : UserControl
     SoftwareLogControl CreateLogs()
     {
         var control = new SoftwareLogControl(authority, SportmasterLogPresets.KeyEventSources); control.UseParentHeading(SportmasterLogPresets.All);
-        control.OperationRequested += async (_, id) => await Run(() => ShowOperation(id));
+        control.OperationRequested += (_, id) => UiAsyncGuard.Run(() => Run(() => ShowOperation(id)), "OperationsWorkspaceControl.control.OperationRequested");
         return control;
     }
     async Task ShowOperation(string id)

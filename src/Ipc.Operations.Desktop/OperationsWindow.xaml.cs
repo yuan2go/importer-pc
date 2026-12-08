@@ -172,7 +172,7 @@ public partial class OperationsWindow : Window
         if (MessageBox.Show(this, UiText.Get("Ops.OfflineConfirm"), UiText.Get("Ops.OfflineMaintenanceTitle"),
             MessageBoxButton.OKCancel, MessageBoxImage.Information, MessageBoxResult.Cancel) != MessageBoxResult.OK) return;
         await workspace.CloseAsync(activeHandoff: true);
-        try { await Task.Run(() => WindowsDeploymentSetup.LaunchOperationsMaintenance("sportmaster")); }
+        try { await Task.Run(() => WindowsDeploymentSetup.LaunchOperationsMaintenance(installation.Location.ApplicationId)); }
         catch { workspace.ResumeAfterFailedHandoff(); throw; }
         _ = Dispatcher.BeginInvoke(new Action(Close));
     }

@@ -65,7 +65,7 @@ public sealed class Pr19OperationsTests : CoreRegression
                 online.Release(active.Selection);
                 offline.Release(saved!.Selection);
             }
-            var source = File.ReadAllText(Path.Combine(RepositoryRoot(), "src", "Ipc.Application.Contracts", "SoftwareLogFacts.cs"));
+            var source = File.ReadAllText(Path.Combine(RepositoryRoot(), "src", "Ipc.Platform", "SoftwareLogFacts.cs"));
             foreach (var term in new[] { "CameraDrops", "RcsFaults", "RCS", "Hikrobot", "相机" })
                 Assert.IsFalse(source.Contains(term, StringComparison.OrdinalIgnoreCase), term);
         }

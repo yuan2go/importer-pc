@@ -22,7 +22,8 @@ public partial class ToteSupplyStationWindow : UserControl
     internal bool ContainerLocked => tote.ContainerCode.Length != 0 && !editingContainer;
     internal bool MatchesContainer(string code) => tote.ContainerCode.Length != 0 &&
         string.Equals(tote.ContainerCode, code.Trim(), StringComparison.OrdinalIgnoreCase);
-    bool ContainerHasScans => tote.LeftHistory.Count != 0 || tote.RightHistory.Count != 0;
+    bool ContainerHasScans => tote.ContainerCode.Length != 0 &&
+        (tote.LeftHistory.Count != 0 || tote.RightHistory.Count != 0);
 
     internal SupplyStationPosition Left { get; }
     internal SupplyStationPosition Right { get; }

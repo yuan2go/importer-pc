@@ -21,24 +21,14 @@
     <sys:String x:Key="Installer.ContinueTrilingual" xml:space="preserve">继续 / Continue / Далее</sys:String>
     <sys:String x:Key="Setup.Install" xml:space="preserve">Установить</sys:String>
     <sys:String x:Key="Setup.TitlePrefix" xml:space="preserve">Установка · </sys:String>
-    <sys:String x:Key="Setup.MediaRequired" xml:space="preserve">Сначала проверьте комплект установки.</sys:String>
     <sys:String x:Key="Setup.VersionPrefix" xml:space="preserve">Версия: </sys:String>
     <sys:String x:Key="Setup.VersionSuffix" xml:space="preserve"> Windows 64-разрядная</sys:String>
     <sys:String x:Key="Setup.CheckMedia" xml:space="preserve">Проверить комплект установки</sys:String>
     <sys:String x:Key="Setup.OpenRecords" xml:space="preserve">Открыть журнал установки</sys:String>
     <sys:String x:Key="Setup.ViewResult" xml:space="preserve">Проверить результат</sys:String>
     <sys:String x:Key="Setup.RepairRegistration" xml:space="preserve">Восстановить меню «Пуск» и запуск…</sys:String>
-    <sys:String x:Key="Setup.RegistrationChanged" xml:space="preserve">Запись об установке изменилась. Сначала проверьте результат.</sys:String>
-    <sys:String x:Key="Setup.RepairRegistrationDetail" xml:space="preserve">Восстановление меню «Пуск» и запуска
-Установка: </sys:String>
     <sys:String x:Key="Setup.RepairKeepsData" xml:space="preserve">
 Данные и настройки сохраняются.</sys:String>
-    <sys:String x:Key="Setup.CloseOriginal" xml:space="preserve">Завершить исходную попытку и проверить заново</sys:String>
-    <sys:String x:Key="Setup.CheckOriginalFirst" xml:space="preserve">Сначала проверьте результат предыдущей установки.</sys:String>
-    <sys:String x:Key="Setup.CloseOriginalDetail" xml:space="preserve">Завершение проверенной незавершённой установки
-Исходная операция: </sys:String>
-    <sys:String x:Key="Setup.OriginalStillOpen" xml:space="preserve">Результат предыдущей установки ещё уточняется. Сначала проверьте его.</sys:String>
-    <sys:String x:Key="Setup.OriginalClosed" xml:space="preserve">Незавершённая установка закрыта. Проверьте текущие параметры.</sys:String>
     <sys:String x:Key="Setup.RecheckOptions" xml:space="preserve">Проверить параметры заново</sys:String>
     <sys:String x:Key="Setup.UninstallAction" xml:space="preserve">Удалить программу…</sys:String>
     <sys:String x:Key="Setup.CancelPreparing" xml:space="preserve">Подготовка прерывается. Подождите…</sys:String>
@@ -54,7 +44,6 @@
     <sys:String x:Key="Setup.Confirm" xml:space="preserve">Подтверждение установки</sys:String>
     <sys:String x:Key="Setup.Complete" xml:space="preserve">Установка завершена</sys:String>
     <sys:String x:Key="Setup.EditOptions" xml:space="preserve">Изменить параметры</sys:String>
-    <sys:String x:Key="Setup.NotCommitted" xml:space="preserve">Исходная установка проверена и не зафиксирована. Завершите её перед повторной проверкой.</sys:String>
     <sys:String x:Key="Setup.RepairOutcomeUnknown" xml:space="preserve">Установка завершена. Проверьте результат восстановления ярлыков программы и меню «Пуск».</sys:String>
     <sys:String x:Key="Setup.OutcomeUnknown" xml:space="preserve">Не удалось подтвердить итог установки.</sys:String>
     <sys:String x:Key="Setup.CheckNoReplay" xml:space="preserve">Нажмите «Проверить результат». Повторная установка не запустится.</sys:String>
@@ -83,7 +72,6 @@
     <sys:String x:Key="Setup.RequiresWindowsAdmin" xml:space="preserve">Для установки нужны права администратора Windows. Пароль управления станцией задаётся отдельно.</sys:String>
     <sys:String x:Key="Setup.AutoStartShort" xml:space="preserve">Запуск при входе</sys:String>
     <sys:String x:Key="Common.Enabled" xml:space="preserve">Вкл.</sys:String>
-    <sys:String x:Key="Setup.Dependencies" xml:space="preserve">Компоненты для установки: </sys:String>
     <sys:String x:Key="Setup.Location" xml:space="preserve">Место установки</sys:String>
     <sys:String x:Key="Setup.ProgramDirectory" xml:space="preserve">Папка программы</sys:String>
     <sys:String x:Key="Setup.DataDirectory" xml:space="preserve">Папка данных</sys:String>
@@ -173,17 +161,7 @@
     <sys:String x:Key="Setup.ConfigurationFailure" xml:space="preserve">Не удалось проверить конфигурацию: </sys:String>
     <sys:String x:Key="Setup.DevicesStopped" xml:space="preserve">. Оборудование не запущено.</sys:String>
     <sys:String x:Key="Setup.SignInRuntime" xml:space="preserve">Запустите станцию из назначенной учётной записи Windows.</sys:String>
-    <sys:String x:Key="Setup.MissingOriginalIdentity" xml:space="preserve">Исходная установка не идентифицирована полностью. Перед новой операцией проверьте защищённую запись.</sys:String>
     <sys:String x:Key="Setup.VerifyCurrentOptions" xml:space="preserve">Повторно проверьте текущие параметры.</sys:String>
-    <sys:String x:Key="Setup.LastOperation" xml:space="preserve">
-Предыдущая операция: </sys:String>
-    <sys:String x:Key="Setup.OriginalOperation" xml:space="preserve">Исходная операция: </sys:String>
-    <sys:String x:Key="Setup.SourceCommit" xml:space="preserve">
-Исходный коммит: </sys:String>
-    <sys:String x:Key="Setup.ProgramFolderDetails" xml:space="preserve">
-Папка программы: </sys:String>
-    <sys:String x:Key="Setup.DataFolderDetails" xml:space="preserve">
-Папка данных: </sys:String>
     <sys:String x:Key="Uninstall.Missing" xml:space="preserve">Запись об установке не найдена.</sys:String>
     <sys:String x:Key="Uninstall.KeepData" xml:space="preserve">Сохранить данные станции</sys:String>
     <sys:String x:Key="Uninstall.DeleteData" xml:space="preserve">Удалить также данные станции</sys:String>
@@ -197,37 +175,16 @@
     <sys:String x:Key="Uninstall.DeletePreview" xml:space="preserve">Удалить программу, данные станции и пароль управления. Резервная копия не создаётся.</sys:String>
     <sys:String x:Key="Uninstall.KeepPreview" xml:space="preserve">Удалить программу и сохранить данные. Резервная копия не создаётся.</sys:String>
     <sys:String x:Key="Uninstall.StillInstalled" xml:space="preserve">Программа ещё установлена. Нажмите «Удалить», чтобы обработать предыдущую попытку.</sys:String>
-    <sys:String x:Key="Uninstall.PreviousUnknown" xml:space="preserve">Результат предыдущего удаления не подтверждён. Проверьте позже.</sys:String>
     <sys:String x:Key="Uninstall.ResultTitle" xml:space="preserve">Станция подачи Cainiao · Результат удаления</sys:String>
     <sys:String x:Key="Uninstall.Result" xml:space="preserve">Результат удаления</sys:String>
-    <sys:String x:Key="Uninstall.DataDeleted" xml:space="preserve">Данные станции и пароль управления удалены.</sys:String>
     <sys:String x:Key="Uninstall.DataKept" xml:space="preserve">Данные станции сохранены.</sys:String>
-    <sys:String x:Key="Uninstall.MaintenanceRestart" xml:space="preserve">Кэш будет очищен при перезагрузке. Перезагрузите компьютер и проверьте результат с помощью полного установщика.</sys:String>
-    <sys:String x:Key="Uninstall.FilesKept" xml:space="preserve">Часть старых файлов программы или кеша обслуживания не удалена. Посмотрите подробности перед повтором. Непроверенные файлы сохранены.</sys:String>
     <sys:String x:Key="Uninstall.CompleteWithPurge" xml:space="preserve">Удаление завершено. Данные станции, пароль, старые файлы программы и кеш обслуживания удалены.</sys:String>
-    <sys:String x:Key="Uninstall.DataBusy" xml:space="preserve">Программа удалена. Часть данных осталась. Закройте программы, использующие эти файлы, и повторите попытку.</sys:String>
-    <sys:String x:Key="Uninstall.Restart" xml:space="preserve">Программа удалена. Некоторые файлы будут удалены после перезапуска Windows.</sys:String>
-    <sys:String x:Key="Uninstall.PurgePending" xml:space="preserve">Программа удалена. Данные станции остались. Повторите удаление для очистки.</sys:String>
     <sys:String x:Key="Uninstall.CompleteKept" xml:space="preserve">Удаление завершено. Данные станции сохранены.</sys:String>
-    <sys:String x:Key="Uninstall.FilesBusy" xml:space="preserve">Программа удалена. Некоторые файлы остались. Закройте программы, использующие их, и повторите попытку.</sys:String>
     <sys:String x:Key="Uninstall.ProgramPath" xml:space="preserve">Папка программы: </sys:String>
     <sys:String x:Key="Uninstall.DataPath" xml:space="preserve">
 Сохранённые данные: </sys:String>
-    <sys:String x:Key="Uninstall.ReceiptPath" xml:space="preserve">
-Запись об удалении: </sys:String>
-    <sys:String x:Key="Uninstall.PurgeReceipt" xml:space="preserve">Запись об очистке данных: </sys:String>
-    <sys:String x:Key="Uninstall.CacheReceipt" xml:space="preserve">Запись об очистке: </sys:String>
     <sys:String x:Key="Uninstall.Remaining" xml:space="preserve">Оставшиеся файлы и папки:
 </sys:String>
-    <sys:String x:Key="Uninstall.Unverified" xml:space="preserve">
-Сохранённые непроверенные элементы:
-</sys:String>
-    <sys:String x:Key="Uninstall.Details" xml:space="preserve">Подробности удаления</sys:String>
-    <sys:String x:Key="Uninstall.RemainingPrefix" xml:space="preserve">Осталось очистить: </sys:String>
-    <sys:String x:Key="Uninstall.FolderCount" xml:space="preserve"> папок и </sys:String>
-    <sys:String x:Key="Uninstall.RetainedSummary" xml:space="preserve"> сохранённых элементов. Полный список приведён в записи об очистке.</sys:String>
-    <sys:String x:Key="Uninstall.ScopePurge" xml:space="preserve">Очистка включает пароль управления этой станции. Общие драйверы и библиотеки, личные настройки, записи безопасности и внешние резервные копии сохраняются.</sys:String>
-    <sys:String x:Key="Uninstall.ScopeKeep" xml:space="preserve">Пароль управления, общие драйверы и библиотеки, личные настройки, записи безопасности и внешние резервные копии сохраняются.</sys:String>
     <sys:String x:Key="Uninstall.Retry" xml:space="preserve">Повторить удаление</sys:String>
     <sys:String x:Key="Uninstall.UnknownNoReplay" xml:space="preserve">Результат удаления уточняется. Нажмите «Удалить» ещё раз, чтобы проверить его.
 </sys:String>
@@ -305,7 +262,6 @@
   <sys:String x:Key="Work.LocalClock" xml:space="preserve">Местное время</sys:String>
   <sys:String x:Key="Work.Notice" xml:space="preserve">Уведомления о настройках</sys:String>
   <sys:String x:Key="Work.ReadNotice" xml:space="preserve">Уведомление о чтении настроек</sys:String>
-  <sys:String x:Key="Work.NoNotice" xml:space="preserve">Уведомлений о настройках нет</sys:String>
   <sys:String x:Key="Work.Exit" xml:space="preserve">Выйти со станции</sys:String>
   <sys:String x:Key="Work.Resume" xml:space="preserve">Возобновить подачу</sys:String>
   <sys:String x:Key="Work.ResumeHelp" xml:space="preserve">Проверьте станцию перед возобновлением. Неподтверждённые запросы нужно проверить: они не отправляются повторно.</sys:String>
@@ -544,7 +500,6 @@
   <sys:String x:Key="Work.Vehicle" xml:space="preserve">Тележка</sys:String>
   <sys:String x:Key="Work.VehiclePending" xml:space="preserve">Ожидание тележки</sys:String>
   <sys:String x:Key="Work.CanLoad" xml:space="preserve">Можно подавать</sys:String>
-  <sys:String x:Key="Work.VehicleNotReady" xml:space="preserve">Статус тележки уточняется</sys:String>
   <sys:String x:Key="Work.VehicleBusy" xml:space="preserve">Тележка занята</sys:String>
   <sys:String x:Key="Common.NotConfigured" xml:space="preserve">Не настроено</sys:String>
   <sys:String x:Key="Common.ConfigurePending" xml:space="preserve">Не настроено</sys:String>
@@ -660,8 +615,6 @@
   <sys:String x:Key="Work.TakeOffThenConfirm" xml:space="preserve">Снимите посылку, затем подтвердите.</sys:String>
   <sys:String x:Key="Work.RemoveUntilResume" xml:space="preserve">Снимите посылку. Подайте её после возобновления.</sys:String>
   <sys:String x:Key="Work.RemoveUntilRcs" xml:space="preserve">Снимите посылку. Подайте её после восстановления связи с RCS.</sys:String>
-  <sys:String x:Key="Work.RemoveUntilLane" xml:space="preserve">
-При повторении сообщите технику.</sys:String>
   <sys:String x:Key="Work.StaleRead" xml:space="preserve">Сканируйте снова</sys:String>
   <sys:String x:Key="Work.RemoveTrayPaused" xml:space="preserve">Подача приостановлена. Снимите посылку с лотка.</sys:String>
   <sys:String x:Key="Work.DisablingNoInput" xml:space="preserve">Пост отключается. Новые штрихкоды не принимаются.</sys:String>
@@ -770,7 +723,6 @@
   <sys:String x:Key="Settings.AutoStartToggle" xml:space="preserve">Запускать при входе</sys:String>
   <sys:String x:Key="Settings.AutoStartHelp" xml:space="preserve">Запускается при входе текущего пользователя Windows. Нажмите «Сохранить настройки».</sys:String>
   <sys:String x:Key="Settings.AudioVolume" xml:space="preserve">Громкость сигналов</sys:String>
-  <sys:String x:Key="Settings.AudioVolumeHelp" xml:space="preserve">По умолчанию — 80%, при 0% звук выключен. После прослушивания нажмите «Применить настройки», чтобы сохранить их для текущего пользователя Windows.</sys:String>
   <sys:String x:Key="Settings.CueRead" xml:space="preserve">Звук сканирования</sys:String>
   <sys:String x:Key="Settings.CueSuccess" xml:space="preserve">Звук успеха</sys:String>
   <sys:String x:Key="Settings.CueRejected" xml:space="preserve">Звук отказа</sys:String>
@@ -787,10 +739,8 @@
   <sys:String x:Key="Settings.Review" xml:space="preserve">Проверка и завершение</sys:String>
   <sys:String x:Key="Settings.Site" xml:space="preserve">Подключение станции</sys:String>
   <sys:String x:Key="Settings.Camera" xml:space="preserve">Камера</sys:String>
-  <sys:String x:Key="Settings.Unsaved" xml:space="preserve">Есть несохранённые изменения</sys:String>
   <sys:String x:Key="Settings.NoChanges" xml:space="preserve">Нет несохранённых изменений</sys:String>
   <sys:String x:Key="Settings.CloseEdit" xml:space="preserve">Завершить редактирование</sys:String>
-  <sys:String x:Key="Settings.ReviewChanges" xml:space="preserve">Посмотреть изменения</sys:String>
   <sys:String x:Key="Ops.Connected" xml:space="preserve">Станция подключена</sys:String>
   <sys:String x:Key="Ops.VerifiedTime" xml:space="preserve">Локальное подключение для чтения проверено · Состояние на {0}</sys:String>
   <sys:String x:Key="Ops.StationName" xml:space="preserve">Станция · {0}</sys:String>
@@ -853,10 +803,6 @@
   <sys:String x:Key="First.Import" xml:space="preserve">Импорт конфигурации</sys:String>
   <sys:String x:Key="First.ImportPreview" xml:space="preserve">Предпросмотр импорта конфигурации</sys:String>
   <sys:String x:Key="First.ApplyDraft" xml:space="preserve">Применить к текущему черновику</sys:String>
-  <sys:String x:Key="First.AdvancedLinks" xml:space="preserve">Копии, диагностика и восстановление</sys:String>
-  <sys:String x:Key="First.FullDiagnostics" xml:space="preserve">Открыть полную диагностику…</sys:String>
-  <sys:String x:Key="First.Diagnostics" xml:space="preserve">Диагностика запуска</sys:String>
-  <sys:String x:Key="First.ConfigInfo" xml:space="preserve">Сведения о конфигурации</sys:String>
   <sys:String x:Key="First.CannotReadConfiguration" xml:space="preserve">Не удалось прочитать конфигурацию. Откройте диагностику и запустите восстановление.</sys:String>
   <sys:String x:Key="First.ReviewChanges" xml:space="preserve">Изменения и сведения о конфигурации</sys:String>
   <sys:String x:Key="First.CheckDetails" xml:space="preserve">Подробности проверки конфигурации</sys:String>
@@ -879,7 +825,6 @@
   <sys:String x:Key="Ops.EnterDebug" xml:space="preserve">Начать проверку сканирования станции</sys:String>
   <sys:String x:Key="Ops.LeaveDebug" xml:space="preserve">Завершить диагностику и возобновить</sys:String>
   <sys:String x:Key="Ops.DebugRecords" xml:space="preserve">Записи диагностики</sys:String>
-  <sys:String x:Key="Ops.ConnectionDiagnostics" xml:space="preserve">Диагностика связи</sys:String>
   <sys:String x:Key="Ops.BrowseDiagnostics" xml:space="preserve">Просмотр диагностики связи</sys:String>
   <sys:String x:Key="Ops.CancelExport" xml:space="preserve">Отменить экспорт</sys:String>
   <sys:String x:Key="Ops.OfflineMaintenanceNotice" xml:space="preserve">Полностью закройте станцию перед автономным обслуживанием. Эта команда закроет текущую программу и откроет средство обслуживания.</sys:String>
@@ -896,7 +841,6 @@
   <sys:String x:Key="Settings.Hide" xml:space="preserve">Скрывать</sys:String>
   <sys:String x:Key="Settings.Mute" xml:space="preserve">Без звука</sys:String>
   <sys:String x:Key="Settings.GrantUntil" xml:space="preserve">Редактирование до {0}</sys:String>
-  <sys:String x:Key="Settings.GrantPending" xml:space="preserve">Доступ проверяется · Черновик сохранён</sys:String>
   <sys:String x:Key="Settings.AwaitEffective" xml:space="preserve">Ожидаются действующие настройки станции.</sys:String>
   <sys:String x:Key="Settings.PendingRevision" xml:space="preserve">Версия настроек #{0} · Изменения ожидают применения</sys:String>
   <sys:String x:Key="Settings.EffectiveRevision" xml:space="preserve">Действующая версия #{0} · Ожидающих изменений нет</sys:String>
@@ -919,21 +863,17 @@
   <sys:String x:Key="Param.StationCodeHint" xml:space="preserve">Общий код станции для обоих постов.</sys:String>
   <sys:String x:Key="Param.RcsService" xml:space="preserve">Служба RCS</sys:String>
   <sys:String x:Key="Param.RcsProtocol" xml:space="preserve">Протокол и проверка связи</sys:String>
-  <sys:String x:Key="Param.RcsBoth" xml:space="preserve">Оба поста используют этот адрес.</sys:String>
   <sys:String x:Key="Param.TargetRequired" xml:space="preserve">Адрес службы *</sys:String>
   <sys:String x:Key="Param.Target" xml:space="preserve">Адрес службы</sys:String>
   <sys:String x:Key="Param.AddressHelp" xml:space="preserve">Адрес HTTP(S) с путём /rcs/sorter/api.</sys:String>
   <sys:String x:Key="Param.Warehouse" xml:space="preserve">ID склада</sys:String>
-  <sys:String x:Key="Param.WarehouseHint" xml:space="preserve">ID склада, назначенный в RCS.</sys:String>
   <sys:String x:Key="Param.Line" xml:space="preserve">ID линии</sys:String>
-  <sys:String x:Key="Param.LineHint" xml:space="preserve">ID линии, назначенный в RCS.</sys:String>
   <sys:String x:Key="Param.CameraLeftCode" xml:space="preserve">Код левой камеры</sys:String>
   <sys:String x:Key="Param.CameraRightCode" xml:space="preserve">Код правой камеры</sys:String>
   <sys:String x:Key="Param.Heartbeat" xml:space="preserve">Интервал проверки связи</sys:String>
   <sys:String x:Key="Param.RequestTimeout" xml:space="preserve">Тайм-аут запроса ячейки</sys:String>
   <sys:String x:Key="Param.MissingChute" xml:space="preserve">Если нет доступной ячейки</sys:String>
   <sys:String x:Key="Param.CameraIp" xml:space="preserve">IP-адрес камеры</sys:String>
-  <sys:String x:Key="Param.CameraIpHelp" xml:space="preserve">IP-адрес камеры. Настройки камеры не изменяются.</sys:String>
   <sys:String x:Key="Param.CameraSerial" xml:space="preserve">Серийный номер камеры</sys:String>
   <sys:String x:Key="Param.CameraSerialHelp" xml:space="preserve">Считывается автоматически по IP-адресу.</sys:String>
   <sys:String x:Key="Param.CameraIpLabel" xml:space="preserve">IP-адрес</sys:String>
@@ -960,7 +900,6 @@
   <sys:String x:Key="Param.StorageLocation" xml:space="preserve">Расположение хранилища</sys:String>
   <sys:String x:Key="Param.AutoBackup" xml:space="preserve">Автокопирование</sys:String>
   <sys:String x:Key="Param.BackupDirectory" xml:space="preserve">Папка резервных копий</sys:String>
-  <sys:String x:Key="Param.BackupInterval" xml:space="preserve">Интервал копирования</sys:String>
   <sys:String x:Key="Param.CleanupZone" xml:space="preserve">Часовой пояс очистки</sys:String>
   <sys:String x:Key="Param.CleanupTime" xml:space="preserve">Время очистки</sys:String>
   <sys:String x:Key="Param.Advanced" xml:space="preserve">Дополнительно</sys:String>
@@ -1006,15 +945,8 @@
   <sys:String x:Key="Ops.LocalDiagnostic" xml:space="preserve">Диагностика локального подключения:
 </sys:String>
   <sys:String x:Key="Settings.Back" xml:space="preserve">Назад к настройкам</sys:String>
-  <sys:String x:Key="Settings.RetainDraft" xml:space="preserve">Несохранённые изменения сохраняются</sys:String>
   <sys:String x:Key="Settings.MoreTools" xml:space="preserve">Другие инструменты</sys:String>
-  <sys:String x:Key="Settings.PasswordTools" xml:space="preserve">Управление и пароль…</sys:String>
-  <sys:String x:Key="Settings.ImportTemplate" xml:space="preserve">Импорт шаблона настроек…</sys:String>
-  <sys:String x:Key="Settings.ExportTemplate" xml:space="preserve">Экспорт шаблона настроек…</sys:String>
-  <sys:String x:Key="Settings.Stash" xml:space="preserve">Сохранить черновик настроек</sys:String>
-  <sys:String x:Key="Settings.ResumeDraft" xml:space="preserve">Продолжить редактирование</sys:String>
   <sys:String x:Key="Settings.LoadAgain" xml:space="preserve">Загрузить настройки заново…</sys:String>
-  <sys:String x:Key="Settings.AdvancedTools" xml:space="preserve">Дополнительные инструменты</sys:String>
   <sys:String x:Key="Settings.ReconnectAll" xml:space="preserve">Переподключить устройства и службы</sys:String>
   <sys:String x:Key="Settings.SaveUnconfirmed" xml:space="preserve">Сохранение локальных настроек не подтверждено. Перечитайте настройки.</sys:String>
   <sys:String x:Key="Lane.PriorCall" xml:space="preserve">Текущий запрос не отправлен. Завершается предыдущий вызов поста.</sys:String>
@@ -1117,7 +1049,6 @@
   <sys:String x:Key="Settings.CloseWindow" xml:space="preserve">Закрыть настройки</sys:String>
   <sys:String x:Key="Settings.OpenMode" xml:space="preserve">Режим окна</sys:String>
   <sys:String x:Key="Settings.Cues" xml:space="preserve">Звуковые сигналы</sys:String>
-  <sys:String x:Key="Settings.PrefReadFailure" xml:space="preserve">Не удалось прочитать локальные настройки. Проверьте файл и права доступа.</sys:String>
   <sys:String x:Key="Settings.Unreadable" xml:space="preserve">Не удалось прочитать</sys:String>
   <sys:String x:Key="Settings.Edit" xml:space="preserve">Редактирование настроек</sys:String>
   <sys:String x:Key="Settings.GrantRecheck" xml:space="preserve">Доступ для этого окна не подтверждён. Пройдите проверку снова.</sys:String>
@@ -1200,8 +1131,6 @@
   <sys:String x:Key="Header.RcsOffline" xml:space="preserve">Нет связи с RCS. Подача продолжится после подключения.</sys:String>
   <sys:String x:Key="Header.ResumeInstruction" xml:space="preserve">Проверьте рабочую зону и нажмите «Возобновить».</sys:String>
   <sys:String x:Key="Header.DebugActive" xml:space="preserve">Идёт диагностика. Дождитесь её завершения.</sys:String>
-  <sys:String x:Key="Header.WaitCalls" xml:space="preserve">Новые посылки не принимаются. Ожидается завершение запросов.</sys:String>
-  <sys:String x:Key="Header.BothDisabled" xml:space="preserve">Оба поста отключены. Настройте или включите пост.</sys:String>
   <sys:String x:Key="Header.ConfigureRcs" xml:space="preserve">Введите адрес RCS в настройках.</sys:String>
   <sys:String x:Key="Header.AwaitRcs" xml:space="preserve">Ожидается подтверждение связи с RCS</sys:String>
   <sys:String x:Key="Header.Stopping" xml:space="preserve">Станция останавливается</sys:String>
@@ -1273,11 +1202,9 @@
     <sys:String x:Key="Page.Invalid">Приложение не поддерживает рабочий экран «{0}».</sys:String>
     <sys:String x:Key="Page.Effective">Рабочий экран сохранён. Он сменится, когда обе позиции будут свободны.</sys:String>
     <sys:String x:Key="Tote.Title">Станция подачи</sys:String>
-    <sys:String x:Key="Tote.Subtitle">Два сканера</sys:String>
     <sys:String x:Key="Tote.ScanHistoryCount">История сканирования · {0}</sys:String>
     <sys:String x:Key="Tote.Current">Текущий короб</sys:String>
     <sys:String x:Key="Tote.ContainerCode">Штрихкод короба</sys:String>
-    <sys:String x:Key="Tote.Local">Только локальный учёт</sys:String>
     <sys:String x:Key="Tote.Plan">План</sys:String>
     <sys:String x:Key="Tote.Count">Подано</sys:String>
     <sys:String x:Key="Tote.End">Завершить короб</sys:String>
@@ -1315,10 +1242,7 @@
     <sys:String x:Key="Tote.LastScan">Последнее сканирование: {0}</sys:String>
     <sys:String x:Key="Tote.Mute">Без звука</sys:String>
     <sys:String x:Key="Tote.SoundOn">Включить звук</sys:String>
-    <sys:String x:Key="Tote.HelpSafety">При аварии нажмите кнопку аварийного останова.</sys:String>
     <sys:String x:Key="Tote.AgvBlocked">Дождитесь тележку перед размещением посылки.</sys:String>
-    <sys:String x:Key="Tote.CameraBadge">Камера · {0}</sys:String>
-    <sys:String x:Key="Tote.AgvBadge">Тележка · {0}</sys:String>
     <sys:String x:Key="Tote.RecordAssigned">Ячейка назначена</sys:String>
     <sys:String x:Key="Tote.RecordRejected">Отклонено</sys:String>
     <sys:String x:Key="Tote.RecordUnknown">Не подтверждено</sys:String>
@@ -1344,7 +1268,6 @@
   <sys:String x:Key="Ops.ConfirmDebugTitle" xml:space="preserve">Открыть диагностику</sys:String>
   <sys:String x:Key="Debug.Uncalibrated" xml:space="preserve">Калибровка не выполнена</sys:String>
   <sys:String x:Key="Debug.TrayConfirmed" xml:space="preserve">Пустой лоток подтверждён</sys:String>
-  <sys:String x:Key="Work.UnmuteVolume" xml:space="preserve">Включить звук ({0}%)</sys:String>
   <sys:String x:Key="Work.TemporaryMute" xml:space="preserve">Временно отключить звук</sys:String>
   <sys:String x:Key="Discovery.Title" xml:space="preserve">Поиск камер в сети</sys:String>
   <sys:String x:Key="Discovery.IpConflict" xml:space="preserve">Конфликт IP-адресов. Измените IP-адрес камеры.</sys:String>
@@ -1365,11 +1288,8 @@
   <sys:String x:Key="Param.SaveAndLeave" xml:space="preserve">Сохранить и выйти</sys:String>
   <sys:String x:Key="Param.KeepEditing" xml:space="preserve">Продолжить редактирование</sys:String>
   <sys:String x:Key="Param.CloseConfirm" xml:space="preserve">Есть несохранённые изменения. Выберите действие перед выходом.</sys:String>
-  <sys:String x:Key="Param.AdvancedOnly" xml:space="preserve">Откройте расширенные настройки в средствах управления.</sys:String>
   <sys:String x:Key="Param.FixHighlighted" xml:space="preserve">Некоторые настройки недействительны. Исправьте выделенные поля.</sys:String>
   <sys:String x:Key="Param.InvalidChanges" xml:space="preserve">Не удалось показать изменения. Проверьте введённые значения.</sys:String>
-  <sys:String x:Key="Param.NoCameraSerial" xml:space="preserve">Не удалось прочитать серийный номер. Проверьте выделенные настройки камеры.</sys:String>
-  <sys:String x:Key="Param.ChangeDuringValidation" xml:space="preserve">Настройки изменились во время проверки. Сохраните их снова для повторной проверки.</sys:String>
   <sys:String x:Key="Tote.Optional" xml:space="preserve">необяз.</sys:String>
   <sys:String x:Key="Tote.AssignedCount" xml:space="preserve">Назначено · {0}</sys:String>
   <sys:String x:Key="Tote.Progress" xml:space="preserve">{0} / {1}</sys:String>
@@ -1382,9 +1302,7 @@
   <sys:String x:Key="Settings.LanguageApplied" xml:space="preserve">Язык интерфейса применён</sys:String>
   <sys:String x:Key="Settings.PreferencesApplied" xml:space="preserve">Цветовая тема и язык применены</sys:String>
   <sys:String x:Key="Work.HealthCheck" xml:space="preserve">Проверить связь</sys:String>
-  <sys:String x:Key="Work.MuteSessionHelp" xml:space="preserve">{0} · Только в этом сеансе</sys:String>
   <sys:String x:Key="Work.RcsDisconnected" xml:space="preserve">RCS не на связи</sys:String>
-  <sys:String x:Key="Work.RcsStatus" xml:space="preserve">Состояние связи с RCS</sys:String>
   <sys:String x:Key="Ops.SourceUnrecorded" xml:space="preserve">Не записано</sys:String>
   <sys:String x:Key="Ops.BuildDetails" xml:space="preserve">{0}
 Коммит · {1}
@@ -1414,20 +1332,16 @@
   <sys:String x:Key="Ops.ReadStopped" xml:space="preserve">Просмотр остановлен</sys:String>
   <sys:String x:Key="Ops.ReleaseUnconfirmed" xml:space="preserve">Ресурсы чтения ещё могут использоваться. Закройте окно ещё раз.</sys:String>
   <sys:String x:Key="Setup.TechnicalDetails" xml:space="preserve">Технические сведения</sys:String>
-  <sys:String x:Key="Setup.FirstConfigSteps" xml:space="preserve">Перед настройкой станции задайте пароль управления.</sys:String>
   <sys:String x:Key="Setup.GoToNext" xml:space="preserve">Далее · {0}</sys:String>
   <sys:String x:Key="Setup.CheckSettings" xml:space="preserve">Проверить настройки</sys:String>
   <sys:String x:Key="Setup.SaveAndEnter" xml:space="preserve">Сохранить и открыть рабочее место</sys:String>
   <sys:String x:Key="Setup.SaveAndStart" xml:space="preserve">Сохранить и запустить</sys:String>
   <sys:String x:Key="Ops.RenewAccess" xml:space="preserve">Продлить доступ</sys:String>
   <sys:String x:Key="Ops.ManagePassword" xml:space="preserve">Пароль управления…</sys:String>
-  <sys:String x:Key="Debug.BackToScan" xml:space="preserve">К диагностике сканирования</sys:String>
-  <sys:String x:Key="Ops.DebugNotStarted" xml:space="preserve">Диагностика не запущена. Подтвердите паузу, чтобы начать.</sys:String>
   <sys:String x:Key="Ops.ActionBusy" xml:space="preserve">Предыдущая операция ещё выполняется. Подождите.</sys:String>
   <sys:String x:Key="Ops.ActionFailed" xml:space="preserve">Операция не завершилась. Проверьте подробности перед повтором.</sys:String>
   <sys:String x:Key="Ops.WorkspaceName" xml:space="preserve">Управление станцией подачи</sys:String>
   <sys:String x:Key="Ops.AccessUnconfirmed" xml:space="preserve">Доступ не подтверждён. Откройте его снова.</sys:String>
-  <sys:String x:Key="Ops.DebugReleased" xml:space="preserve">Устройства диагностики освобождены. Проверьте состояние станции.</sys:String>
   <sys:String x:Key="Ops.ReadStatusFailure" xml:space="preserve">Не удалось подтвердить состояние станции.</sys:String>
   <sys:String x:Key="Ops.UnlockDebug" xml:space="preserve">Открыть диагностику</sys:String>
   <sys:String x:Key="Ops.UnlockParams" xml:space="preserve">Открыть расширенные настройки</sys:String>
@@ -1445,11 +1359,7 @@
   <sys:String x:Key="Ops.ParamsFailed" xml:space="preserve">Не удалось открыть расширенные настройки.</sys:String>
   <sys:String x:Key="Ops.DebugPauseConfirm" xml:space="preserve">Диагностика приостанавливает автоматическое сканирование и ручную отправку. Изображение с камер остаётся доступным. В аварийной ситуации нажмите кнопку аварийной остановки.</sys:String>
   <sys:String x:Key="Ops.ScanDiagnostics" xml:space="preserve">Диагностика сканирования</sys:String>
-  <sys:String x:Key="Ops.CameraCalibration" xml:space="preserve">Изображение и калибровка камер</sys:String>
-  <sys:String x:Key="Ops.BackToDiagnostics" xml:space="preserve">Вернуться к диагностике</sys:String>
   <sys:String x:Key="Ops.OpenCameraView" xml:space="preserve">Открыть изображение с камер</sys:String>
-  <sys:String x:Key="Ops.DebugEnded" xml:space="preserve">Диагностика завершена. Проверьте состояние станции.</sys:String>
-  <sys:String x:Key="Ops.RoutineMaintenance" xml:space="preserve">Плановое обслуживание</sys:String>
   <sys:String x:Key="Ops.CancelExporting" xml:space="preserve">Отмена экспорта…</sys:String>
   <sys:String x:Key="Ops.ExportDiagnostics" xml:space="preserve">Экспорт диагностики…</sys:String>
   <sys:String x:Key="Ops.DiagnosticsFile" xml:space="preserve">Пакет диагностики</sys:String>
@@ -1457,104 +1367,29 @@
   <sys:String x:Key="Ops.ExportHelp" xml:space="preserve">Экспорт журналов, конфигурации станции и текущего состояния для диагностики.</sys:String>
   <sys:String x:Key="Ops.ResumeSupplyAction" xml:space="preserve">Возобновить подачу</sys:String>
   <sys:String x:Key="Ops.ResumeSupplyHelp" xml:space="preserve">Проверьте станцию и открытые задания.</sys:String>
-  <sys:String x:Key="Ops.ReviewWork" xml:space="preserve">Сбои и проверка задач</sys:String>
   <sys:String x:Key="Ops.ReviewLeft" xml:space="preserve">Проверить запросы левого поста</sys:String>
   <sys:String x:Key="Ops.ReviewRight" xml:space="preserve">Проверить запросы правого поста</sys:String>
-  <sys:String x:Key="Ops.ReviewRequestHelp" xml:space="preserve">Подтвердите результат, чтобы снять блокировку.</sys:String>
-  <sys:String x:Key="Ops.ReviewRestore" xml:space="preserve">Проверить восстановление</sys:String>
-  <sys:String x:Key="Ops.ReviewRestoreHelp" xml:space="preserve">Проверьте восстановление и незавершённые задачи.</sys:String>
-  <sys:String x:Key="Ops.ReviewExceptions" xml:space="preserve">Проверить сбои и сканирования…</sys:String>
-  <sys:String x:Key="Ops.ReviewExceptionsHelp" xml:space="preserve">Проверьте исходную операцию или сканирование.</sys:String>
-  <sys:String x:Key="Ops.TraceTask" xml:space="preserve">Найти записи по задаче</sys:String>
-  <sys:String x:Key="Ops.TraceTaskHelp" xml:space="preserve">Найдите записи и журналы по номеру задачи.</sys:String>
   <sys:String x:Key="Ops.OfflineMaintenanceTitle" xml:space="preserve">Открыть автономное обслуживание</sys:String>
   <sys:String x:Key="Ops.OfflineMaintenanceGroup" xml:space="preserve">Автономное обслуживание</sys:String>
   <sys:String x:Key="Ops.OfflineMaintenanceScope" xml:space="preserve">Восстановите запуск или конфигурацию, вернитесь к предыдущей версии, экспортируйте диагностику или удалите программу.</sys:String>
   <sys:String x:Key="Ops.TaskDetailsUnavailable" xml:space="preserve">Сведения об операции недоступны. Найдите её по номеру задачи в журнале.</sys:String>
   <sys:String x:Key="Ops.TaskDetails" xml:space="preserve">Запись операции · </sys:String>
   <sys:String x:Key="Ops.ActionStillRunning" xml:space="preserve">Выполняется операция обслуживания. Дождитесь результата или завершите диагностику.</sys:String>
-  <sys:String x:Key="Ops.CloseWithEdits" xml:space="preserve">В настройках есть несохранённые изменения. Отменить их и закрыть окно?</sys:String>
   <sys:String x:Key="Ops.EditsRetained" xml:space="preserve">Можно продолжить редактирование настроек.</sys:String>
-  <sys:String x:Key="Advanced.Compare" xml:space="preserve">Сравнить действующие и ожидающие настройки…</sys:String>
-  <sys:String x:Key="Advanced.Modules" xml:space="preserve">Установленные модули…</sys:String>
-  <sys:String x:Key="Advanced.Inventory" xml:space="preserve">Установленные компоненты…</sys:String>
-  <sys:String x:Key="Advanced.Installation" xml:space="preserve">Установка и удаление компонентов…</sys:String>
-  <sys:String x:Key="Advanced.Bindings" xml:space="preserve">Назначение устройств и постов…</sys:String>
-  <sys:String x:Key="Advanced.DataEditor" xml:space="preserve">Редактировать файл конфигурации…</sys:String>
-  <sys:String x:Key="Advanced.ConfigurationRecords" xml:space="preserve">История настроек…</sys:String>
-  <sys:String x:Key="Advanced.ReviewExceptionsMenu" xml:space="preserve">Обработать сбои операций…</sys:String>
-  <sys:String x:Key="Advanced.Access" xml:space="preserve">Доступ к управлению…</sys:String>
-  <sys:String x:Key="Advanced.BindingTitle" xml:space="preserve">Назначение устройств</sys:String>
-  <sys:String x:Key="Advanced.BindingHelp" xml:space="preserve">Идентификаторы устройств доступны для просмотра. Добавьте устройства перед назначением и смените режим перед редактированием полной конфигурации.</sys:String>
-  <sys:String x:Key="Advanced.ValidateDraft" xml:space="preserve">Проверить все настройки</sys:String>
-  <sys:String x:Key="Advanced.SwitchToData" xml:space="preserve">Редактировать полную конфигурацию</sys:String>
-  <sys:String x:Key="Advanced.ReadSources" xml:space="preserve">Устройства сканирования · Выберите устройство для просмотра настроек</sys:String>
   <sys:String x:Key="Advanced.DeviceId" xml:space="preserve">ID устройства</sys:String>
-  <sys:String x:Key="Advanced.OriginalRole" xml:space="preserve">Текущая роль</sys:String>
-  <sys:String x:Key="Advanced.Provider" xml:space="preserve">Установленный драйвер</sys:String>
-  <sys:String x:Key="Advanced.ProviderHelp" xml:space="preserve">Драйвер должен соответствовать установленной версии и манифесту</sys:String>
   <sys:String x:Key="Advanced.InstanceId" xml:space="preserve">ID экземпляра</sys:String>
-  <sys:String x:Key="Advanced.Stations" xml:space="preserve">Устройства постов · Оставьте поле пустым для выбора по умолчанию</sys:String>
   <sys:String x:Key="Advanced.ReaderSource" xml:space="preserve">Устройство сканирования</sys:String>
-  <sys:String x:Key="Advanced.Scale" xml:space="preserve">Весы поста</sys:String>
-  <sys:String x:Key="Advanced.Camera" xml:space="preserve">Камера поста</sys:String>
-  <sys:String x:Key="Advanced.AssignedDevices" xml:space="preserve">Назначение устройств · Сохраните и перезапустите для применения</sys:String>
-  <sys:String x:Key="Advanced.BindingScope" xml:space="preserve">Параметры резервного копирования, веса, изображений и драйвера меняются в настройках.</sys:String>
   <sys:String x:Key="Advanced.DataTitle" xml:space="preserve">Полная конфигурация</sys:String>
-  <sys:String x:Key="Advanced.DataHelp" xml:space="preserve">Полная конфигурация включает устройства, посты и компоненты. Проверьте её, сохраните и перезапустите программу.</sys:String>
-  <sys:String x:Key="Advanced.SwitchStructuredData" xml:space="preserve">Перейти к полной конфигурации</sys:String>
-  <sys:String x:Key="Advanced.LoadForm" xml:space="preserve">Редактировать текущую конфигурацию в форме</sys:String>
-  <sys:String x:Key="Advanced.ValidateFull" xml:space="preserve">Проверить полную конфигурацию</sys:String>
-  <sys:String x:Key="Advanced.ActiveAndPending" xml:space="preserve">Действующие / ожидающие настройки</sys:String>
   <sys:String x:Key="Advanced.PendingRestart" xml:space="preserve">Применится после перезапуска</sys:String>
-  <sys:String x:Key="Advanced.ModuleSettings" xml:space="preserve">Настройки модулей</sys:String>
-  <sys:String x:Key="Advanced.ComponentSettings" xml:space="preserve">Компоненты и настройки</sys:String>
-  <sys:String x:Key="Advanced.AddComponent" xml:space="preserve">Добавить неназначенный компонент</sys:String>
-  <sys:String x:Key="Advanced.RemoveComponent" xml:space="preserve">Удалить выбранный неназначенный компонент</sys:String>
   <sys:String x:Key="Advanced.Capability" xml:space="preserve">Функция</sys:String>
-  <sys:String x:Key="Advanced.Target" xml:space="preserve">Адрес службы / ID устройства</sys:String>
-  <sys:String x:Key="Advanced.Contract" xml:space="preserve">Версия интерфейса</sys:String>
   <sys:String x:Key="Advanced.RestoreReview" xml:space="preserve">Проверка восстановления</sys:String>
   <sys:String x:Key="Advanced.RestoreReviewHelp" xml:space="preserve">Перед возобновлением проверьте незавершённые запросы и их результаты, связь с устройствами и RCS, а также последний номер запроса. После проверки возобновите подачу вручную.</sys:String>
-  <sys:String x:Key="Advanced.ReadRestore" xml:space="preserve">Сведения о восстановлении</sys:String>
-  <sys:String x:Key="Advanced.ConfirmRestore" xml:space="preserve">Подтвердить проверку и сохранить паузу</sys:String>
-  <sys:String x:Key="Advanced.RequestIdHelp" xml:space="preserve">Наибольший подтверждённый номер запроса (целое число не ниже прежнего максимума)</sys:String>
-  <sys:String x:Key="Advanced.RequestId" xml:space="preserve">Максимальный подтверждённый номер запроса</sys:String>
   <sys:String x:Key="Advanced.PackageTitle" xml:space="preserve">Установка компонентов</sys:String>
-  <sys:String x:Key="Advanced.PackagePath" xml:space="preserve">Путь к подписанному пакету</sys:String>
-  <sys:String x:Key="Advanced.PackageHash" xml:space="preserve">Контрольная сумма пакета</sys:String>
-  <sys:String x:Key="Advanced.VerifyInstall" xml:space="preserve">Проверить подпись и установить</sys:String>
-  <sys:String x:Key="Advanced.RemoveHelp" xml:space="preserve">Можно удалить компоненты, которые не используются настройками, записями операций и копиями.</sys:String>
-  <sys:String x:Key="Advanced.RemovePackage" xml:space="preserve">Удалить выбранный компонент</sys:String>
-  <sys:String x:Key="Advanced.RecoverInstallDetails" xml:space="preserve">Продолжить установку по номеру операции</sys:String>
-  <sys:String x:Key="Advanced.RecoverInstallHelp" xml:space="preserve">Скопируйте точный номер операции из исходного журнала установки.</sys:String>
-  <sys:String x:Key="Advanced.RecoverInstall" xml:space="preserve">Продолжить исходную установку</sys:String>
   <sys:String x:Key="Advanced.ExceptionTitle" xml:space="preserve">Сбои операций</sys:String>
-  <sys:String x:Key="Advanced.ExceptionHelp" xml:space="preserve">Выберите операцию в журнале. Для ячейки без подтверждения доступна только проверка результата.</sys:String>
-  <sys:String x:Key="Advanced.HandlingNote" xml:space="preserve">Примечания (посылка проверена и снята)</sys:String>
-  <sys:String x:Key="Advanced.ContinueUpload" xml:space="preserve">Продолжить загрузку вложений</sys:String>
-  <sys:String x:Key="Advanced.CancelRequest" xml:space="preserve">Отменить неотправленный запрос</sys:String>
-  <sys:String x:Key="Advanced.ConfirmBacklog" xml:space="preserve">Подтвердить проверку скопившихся посылок</sys:String>
-  <sys:String x:Key="Advanced.ArchiveWork" xml:space="preserve">Архивировать завершённые операции</sys:String>
-  <sys:String x:Key="Advanced.ConflictId" xml:space="preserve">Номер конфликтующей операции</sys:String>
-  <sys:String x:Key="Advanced.ConfirmConflict" xml:space="preserve">Подтвердить устранение конфликта</sys:String>
-  <sys:String x:Key="Advanced.ReceiptHelp" xml:space="preserve">Выберите запись о приёме для проверки результата.</sys:String>
-  <sys:String x:Key="Advanced.ReceiptId" xml:space="preserve">Номер записи о приёме</sys:String>
-  <sys:String x:Key="Advanced.ReadReceipt" xml:space="preserve">Просмотреть записи выбранной операции</sys:String>
-  <sys:String x:Key="Advanced.QueryMissingResult" xml:space="preserve">Проверить результат запроса</sys:String>
-  <sys:String x:Key="Advanced.ReviewScans" xml:space="preserve">Проверить ожидающие сканирования</sys:String>
-  <sys:String x:Key="Advanced.ReviewScansHelp" xml:space="preserve">Сканирование могло ещё не создать операцию. Приостановите подачу, проверьте посылку и запишите результат.</sys:String>
-  <sys:String x:Key="Advanced.LoadScans" xml:space="preserve">Показать ожидающие сканирования</sys:String>
   <sys:String x:Key="Advanced.PendingScans" xml:space="preserve">Сканирования для проверки</sys:String>
-  <sys:String x:Key="Advanced.ScanDetails" xml:space="preserve">Подробности сканирования</sys:String>
   <sys:String x:Key="Advanced.ReviewNotes" xml:space="preserve">Примечания к проверке</sys:String>
-  <sys:String x:Key="Advanced.ConfirmScan" xml:space="preserve">Подтвердить проверку</sys:String>
-  <sys:String x:Key="Advanced.TemplatesAndDisplay" xml:space="preserve">Шаблоны и оформление</sys:String>
   <sys:String x:Key="Advanced.Templates" xml:space="preserve">Шаблоны настроек</sys:String>
-  <sys:String x:Key="Advanced.TemplateHelp" xml:space="preserve">Используйте шаблоны для переноса общих настроек. Параметры объекта и данные настраиваются отдельно.</sys:String>
-  <sys:String x:Key="Advanced.PreviewTemplate" xml:space="preserve">Импортировать и просмотреть шаблон…</sys:String>
   <sys:String x:Key="Advanced.LocalDisplay" xml:space="preserve">Локальные настройки оформления</sys:String>
-  <sys:String x:Key="Advanced.LocalDisplayHelp" xml:space="preserve">Измените оформление в системных настройках. Выбор сохраняется для текущего пользователя Windows.</sys:String>
   <sys:String x:Key="Ops.OpenOfflineAction" xml:space="preserve">Открыть автономное обслуживание…</sys:String>
   <sys:String x:Key="Param.PageOf" xml:space="preserve">Страница {0} / {1} · {2} · {3}</sys:String>
   <sys:String x:Key="Setup.FirstCameras" xml:space="preserve">Левая и правая камеры</sys:String>
@@ -1575,9 +1410,6 @@
   <sys:String x:Key="Discovery.BindRight" xml:space="preserve">Назначить правой камерой</sys:String>
   <sys:String x:Key="Discovery.UnlockAgain" xml:space="preserve">Срок доступа истёк. Откройте настройки снова, чтобы выбрать камеру.</sys:String>
   <sys:String x:Key="Discovery.ScanFailed" xml:space="preserve">Поиск камер не завершён. Проверьте сеть и драйвер и повторите попытку.</sys:String>
-  <sys:String x:Key="Setup.ContinueSettings" xml:space="preserve">Продолжить настройку</sys:String>
-  <sys:String x:Key="Setup.RepairRestore" xml:space="preserve">Восстановить точку входа…</sys:String>
-  <sys:String x:Key="Setup.ReviewRestore" xml:space="preserve">Проверить и подтвердить восстановление…</sys:String>
   <sys:String x:Key="Debug.MeasuredFps" xml:space="preserve">Приём {0}</sys:String>
   <sys:String x:Key="Debug.DeviceFps" xml:space="preserve">Камера {0}</sys:String>
   <sys:String x:Key="Debug.ExposureTime" xml:space="preserve">Экспозиция {0}</sys:String>
@@ -1704,11 +1536,7 @@
   <sys:String x:Key="HistoryState.PlcUnknown" xml:space="preserve">Ожидается подтверждение контроллера</sys:String>
   <sys:String x:Key="HistoryState.PlcRejected" xml:space="preserve">Отклонено контроллером</sys:String>
   <sys:String x:Key="HistoryState.PhysicalCompleted" xml:space="preserve">Завершение операции подтверждено</sys:String>
-  <sys:String x:Key="History.BarcodePlaceholder" xml:space="preserve">Считайте или введите код</sys:String>
   <sys:String x:Key="History.ShowFilters" xml:space="preserve">Расширенные фильтры</sys:String>
-  <sys:String x:Key="History.HideFilters" xml:space="preserve">Свернуть фильтры</sys:String>
-  <sys:String x:Key="History.FilterUnknown" xml:space="preserve">Ячейки без подтверждения</sys:String>
-  <sys:String x:Key="History.QueryUnknown" xml:space="preserve">Поиск заданий без подтверждённой ячейки</sys:String>
   <sys:String x:Key="History.AllPositions" xml:space="preserve">Все посты</sys:String>
   <sys:String x:Key="History.PastPosition" xml:space="preserve">Прежний пост: {0}</sys:String>
   <sys:String x:Key="History.FiltersCleared" xml:space="preserve">Фильтры сброшены. Нажмите «Найти», чтобы обновить список.</sys:String>
@@ -1877,7 +1705,6 @@
   <sys:String x:Key="Ops.ActiveExceptions" xml:space="preserve">Исключения для проверки</sys:String>
   <sys:String x:Key="Ops.RecoverLeft" xml:space="preserve">Снять блокировку слева</sys:String>
   <sys:String x:Key="Ops.RecoverRight" xml:space="preserve">Снять блокировку справа</sys:String>
-  <sys:String x:Key="Ops.ConfirmRestoreHandoff" xml:space="preserve">Подтвердить передачу после восстановления</sys:String>
   <sys:String x:Key="Maintenance.Title" xml:space="preserve">Автономное обслуживание</sys:String>
   <sys:String x:Key="Maintenance.RepairConfig" xml:space="preserve">Восстановление конфигурации и запуска</sys:String>
   <sys:String x:Key="Maintenance.RepairConfigHelp" xml:space="preserve">Проверьте конфигурацию станции. При необходимости верните действовавшие настройки и повторите запуск.</sys:String>
@@ -1966,12 +1793,7 @@
   <sys:String x:Key="Runtime.CleanupDiagnostics" xml:space="preserve">Подробности очистки см. в журнале обслуживания.</sys:String>
   <sys:String x:Key="Runtime.CleanupDisabled" xml:space="preserve">Автоочистка отключена</sys:String>
   <sys:String x:Key="Runtime.CleanupNeverRun" xml:space="preserve">Ещё не запускалась</sys:String>
-  <sys:String x:Key="Runtime.CleanupReadFailed" xml:space="preserve">Не удалось прочитать состояние очистки</sys:String>
-  <sys:String x:Key="Runtime.CleanupCheckRecords" xml:space="preserve">Проверьте журнал обслуживания</sys:String>
-  <sys:String x:Key="Runtime.CleanupCheckClock" xml:space="preserve">Проверьте системное время</sys:String>
-  <sys:String x:Key="Runtime.CleanupCheckState" xml:space="preserve">Проверьте состояние обслуживания</sys:String>
   <sys:String x:Key="Runtime.CleanupInProgress" xml:space="preserve">Выполняется</sys:String>
-  <sys:String x:Key="Runtime.CleanupWaitForReaders" xml:space="preserve">Ожидаем окончания фонового чтения</sys:String>
   <sys:String x:Key="Runtime.CleanupCompleted" xml:space="preserve">Очистка завершена</sys:String>
   <sys:String x:Key="Runtime.CleanupIncomplete" xml:space="preserve">Очистка не завершена</sys:String>
   <sys:String x:Key="Work.DeviceStatusSyncing" xml:space="preserve">Синхронизация состояния устройств</sys:String>
@@ -1995,7 +1817,6 @@
   <sys:String x:Key="Work.SmUnknownAction" xml:space="preserve">Проверьте результат назначения ячейки перед повторным сканированием. Если отправка на посту заблокирована, найдите посылку в записях и обратитесь в службу обслуживания.</sys:String>
   <sys:String x:Key="Work.UnknownAction" xml:space="preserve">Отложите посылку и проверьте результат назначения ячейки в записях перед повторным сканированием.</sys:String>
   <sys:String x:Key="Work.ConfigurationAction" xml:space="preserve">Настройки требуют подтверждения. Откройте доступ к управлению и завершите проверку. Если программа не запускается, воспользуйтесь восстановлением.</sys:String>
-  <sys:String x:Key="Work.RestoreAction" xml:space="preserve">Данные восстановлены. Завершите проверку передачи перед возобновлением подачи.</sys:String>
   <sys:String x:Key="Work.StorageAction" xml:space="preserve">Не хватает места или достигнут лимит заданий. Проверьте диск и резервные копии, сохраните записи незавершённых заданий.</sys:String>
   <sys:String x:Key="Work.HealthAction" xml:space="preserve">Устройство или служба не готовы. Проверьте устройство и подключение.</sys:String>
   <sys:String x:Key="Work.PauseSafetyAction" xml:space="preserve">Подача приостановлена. Перед возобновлением убедитесь, что работать безопасно. Программная пауза не заменяет аварийную остановку.</sys:String>
@@ -2050,13 +1871,9 @@
   <sys:String x:Key="Settings.ActivationConfirmRequest" xml:space="preserve">Попросите специалиста проверить результат соответствующего запроса.</sys:String>
   <sys:String x:Key="Param.CleanupPlanNotRunning" xml:space="preserve">Запустите программу, чтобы проверить состояние автоочистки.</sys:String>
   <sys:String x:Key="Param.ExternalTimeoutHelp" xml:space="preserve">Лимит ожидания внешней службы — 100–30000 мс. После тайм-аута проверьте результат перед повторной отправкой.</sys:String>
-  <sys:String x:Key="Param.InstalledSignedPackages" xml:space="preserve">Установленные подписанные пакеты: </sys:String>
   <sys:String x:Key="Ops.LogRangePrefix" xml:space="preserve">Доступные журналы (местное время): </sys:String>
   <sys:String x:Key="Ops.LogRangeHelp" xml:space="preserve">. Журналы за пределами этого периода могут быть неполными. При расследовании сверяйтесь с записями объекта.</sys:String>
   <sys:String x:Key="Ops.RefreshLogMode" xml:space="preserve">Получаем текущий режим журналирования. Подождите.</sys:String>
-  <sys:String x:Key="Setup.CheckRollback" xml:space="preserve">Проверить результат отката</sys:String>
-  <sys:String x:Key="Setup.RepairRollbackEntry" xml:space="preserve">Восстанавливаем системные ярлыки для этого отката.</sys:String>
-  <sys:String x:Key="Setup.ReadRollbackResult" xml:space="preserve">Проверяем результат этого отката.</sys:String>
   <sys:String x:Key="First.CheckPreviousSave" xml:space="preserve">Выберите «Перечитать конфигурацию», чтобы проверить предыдущее сохранение. Введённые данные сохраняются.</sys:String>
   <sys:String x:Key="First.CheckPreviousSaveStatus" xml:space="preserve">Перечитайте конфигурацию для проверки сохранения. Текущее состояние: {0}.</sys:String>
   <sys:String x:Key="First.ConfigurationSavePending" xml:space="preserve">Перечитайте для проверки сохранения</sys:String>
@@ -2065,7 +1882,6 @@
 Текущая проверка:
 {1}</sys:String>
   <sys:String x:Key="Management.LogAccessEnded" xml:space="preserve">Доступ к управлению завершён. Откройте его снова для просмотра журналов.</sys:String>
-  <sys:String x:Key="Settings.PackageHashInvalid" xml:space="preserve">Введите SHA256 пакета из 64 шестнадцатеричных символов.</sys:String>
   <sys:String x:Key="Settings.DiscardWindowChanges" xml:space="preserve">Несохранённые изменения в окнах: {0}. Отменить изменения и продолжить?</sys:String>
   <sys:String x:Key="Maintenance.RestoreLastGood" xml:space="preserve">Восстановить прошлую конфигурацию</sys:String>
   <sys:String x:Key="Maintenance.RestoreLastGoodHelp" xml:space="preserve">Восстановите рабочую конфигурацию или вернитесь к предыдущей версии программы.</sys:String>

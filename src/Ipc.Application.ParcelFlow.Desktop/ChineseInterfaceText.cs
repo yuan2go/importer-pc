@@ -42,10 +42,6 @@ public static class ChineseInterfaceText
         "ConfiguredWeight" => UiText.Get("Param.ConfiguredWeight"),
         "Unit" => UiText.Get("Param.WeightUnit"),
         "Validity" => UiText.Get("Param.WeightValidity"),
-        "BackupEnabled" => UiText.Get("Param.AutoBackup"),
-        "BackupDirectory" => UiText.Get("Param.BackupDirectory"),
-        "BackupIntervalMinutes" => UiText.Get("Param.BackupInterval"),
-        "BackupMaximumSets" => UiText.Get("Param.BackupCountLimit"),
         "AutomaticHistoryCleanup" => UiText.Get("Param.AutoCleanup"),
         "CleanupTimeZoneId" => UiText.Get("Param.CleanupZone"),
         "CleanupHour" => UiText.Get("Param.CleanupTime"),
@@ -90,7 +86,7 @@ public static class ChineseInterfaceText
         if (text.Contains(": required", StringComparison.Ordinal) || text.Contains(": invalid value", StringComparison.Ordinal))
             return UiText.Get("Param.ValidateFailure");
         if (text.Contains("Invalid pattern", StringComparison.Ordinal)) return UiText.Get("Param.PatternFailure");
-        foreach (var key in new[] { "BarcodeFilter.MultiCodeSeparator", "BarcodeFilter.RejectMultipleCodes", "MultiCodeSeparator", "RejectMultipleCodes", "BarcodeFilter.ExclusionPattern", "BarcodeFilter.Pattern", "BarcodeExclusionPattern", "BarcodePattern", "WeightRange.MinimumWeight", "WeightRange.MaximumWeight", "BackupIntervalMinutes", "BackupMaximumSets", "CleanupMaximumBackupSets", "AutomaticHistoryCleanup", "CleanupTimeZoneId", "CleanupHour", "BackupDirectory", "BackupEnabled", "DisplayNameDraft", "TargetEfficiencyDraft", "MaximumAgeMs", "WaitTimeoutMs", "ConfiguredWeight", "MinimumWeight", "MaximumWeight", "WeightSource", "ImageBytes", "TotalBytes", "MaximumPending", "Precision", "SessionLifetimeMs", "QueueCapacity", "MaximumOperations", "ResidentHistory", "MinimumFreeMiB", "DiagnosticLogDays", "HistoryDays", "ReadTimeoutMs", "TimeoutMs", "StationCode", "device.ip", "device.serial", "entity.mode", "queue.capacity", "code.encoding", "left-bcr-code", "right-bcr-code", "request-id-base", "request-id-count", "specified-chute", "chute-code", "zone-id", "project-id", "quantity", "source", "locale", "reply-mode", "decision" })
+        foreach (var key in new[] { "BarcodeFilter.MultiCodeSeparator", "BarcodeFilter.RejectMultipleCodes", "MultiCodeSeparator", "RejectMultipleCodes", "BarcodeFilter.ExclusionPattern", "BarcodeFilter.Pattern", "BarcodeExclusionPattern", "BarcodePattern", "WeightRange.MinimumWeight", "WeightRange.MaximumWeight", "CleanupMaximumBackupSets", "AutomaticHistoryCleanup", "CleanupTimeZoneId", "CleanupHour", "DisplayNameDraft", "TargetEfficiencyDraft", "MaximumAgeMs", "WaitTimeoutMs", "ConfiguredWeight", "MinimumWeight", "MaximumWeight", "WeightSource", "ImageBytes", "TotalBytes", "MaximumPending", "Precision", "SessionLifetimeMs", "QueueCapacity", "MaximumOperations", "ResidentHistory", "MinimumFreeMiB", "DiagnosticLogDays", "HistoryDays", "ReadTimeoutMs", "TimeoutMs", "StationCode", "device.ip", "device.serial", "entity.mode", "queue.capacity", "code.encoding", "left-bcr-code", "right-bcr-code", "request-id-base", "request-id-count", "specified-chute", "chute-code", "zone-id", "project-id", "quantity", "source", "locale", "reply-mode", "decision" })
             text = text.Replace(key, ParameterName(key), StringComparison.Ordinal);
         text = System.Text.RegularExpressions.Regex.Replace(text, @"^\w*Exception:\s*", "");
         // Raw property paths and exception types belong to diagnostic details.
@@ -173,11 +169,6 @@ public static class ChineseInterfaceText
             if (value == outcome + noIntent) return Status(outcome) + "；本件未发送，请检查条码或筛选规则后重新扫描。";
         if (value == "Transport/protocol facts do not establish business acceptance") return UiText.Get("Settings.ActivationConfirmRequest");
         if (value == "Admitted; external result pending") return "条码已受理，正在等待本件结果。";
-        if (value is "Consistent database plus configuration/receipt custody; COMPLETED.json identifies the whole recovery set" or
-            "BackupCreated · Consistent database plus configuration/receipt custody; COMPLETED.json identifies the whole recovery set" or
-            "BackupCreated: Consistent database plus configuration/receipt custody; COMPLETED.json identifies the whole recovery set")
-            return "完整备份已完成，请将数据库和同名恢复目录一起保管；核对状态后再检查并恢复供包。";
-        if (value == "BackupCreated") return "完整备份已完成";
         if (value.StartsWith("Authentication unavailable:", StringComparison.Ordinal)) return "操作员认证服务暂不可用，请稍后重试或查看诊断。";
         // Translate known application explanations without changing source facts
         // or replacing identifiers supplied by an adapter or remote service.

@@ -164,7 +164,9 @@ static partial class Program
         var requestsBeforeGuard = fixture.Peer.Requests.Count;
         leftEntry.Text = " tc-2024-0091 ";
         PreviewKey(leftEntry, Key.Enter);
-        var leftPosition = Visuals<SupplyStationPosition>(page).First();
+        var leftPosition = Visuals<ToteStationLaneControl>(page).Single(lane => ReferenceEquals(lane.DataContext, window.ViewModel.Left));
+        if (!ReferenceEquals(leftPosition.FindName("BarcodeEntry"), leftEntry) || Visuals<SupplyStationPosition>(page).Any())
+            throw new InvalidOperationException("The tote lane must own its native barcode editor without a classic card.");
         var laneFeedback = (TextBlock)leftPosition.FindName("InputFeedback");
         if (laneFeedback.Text != UiText.Get("Tote.ScanIsContainer") || leftEntry.SelectionLength != leftEntry.Text.Length ||
             fixture.Peer.Requests.Count != requestsBeforeGuard)

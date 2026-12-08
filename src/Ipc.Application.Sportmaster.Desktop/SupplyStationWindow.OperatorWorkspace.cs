@@ -13,8 +13,8 @@ namespace Ipc.Application.Sportmaster.Desktop;
 public partial class SupplyStationWindow
 {
     readonly Grid workContent = new();
-    IEnumerable<SupplyStationPosition> ActiveLanes => ShowingTote && toteWorkstation is { } tote
-        ? [tote.Left, tote.Right] : work.Children.OfType<SupplyStationPosition>();
+    IEnumerable<StationLaneControl> ActiveLanes => ShowingTote && toteWorkstation is { } tote
+        ? [tote.Left, tote.Right] : work.Children.OfType<StationLaneControl>();
     bool WorkInputHasFocus => ShowingTote ? ActiveLanes.Any(lane => lane.IsKeyboardFocusWithin) : work.IsKeyboardFocusWithin;
     string recentInputPosition = "left";
     bool focusRestoreQueued;
@@ -97,7 +97,7 @@ public partial class SupplyStationWindow
             if (ViewModel.SelectedPage != "workstation") return;
             for (var source = args.OriginalSource as DependencyObject; source is not null;
                 source = source is System.Windows.Media.Visual or System.Windows.Media.Media3D.Visual3D ? System.Windows.Media.VisualTreeHelper.GetParent(source) : LogicalTreeHelper.GetParent(source))
-                if (source is SupplyStationPosition lane)
+                if (source is StationLaneControl lane)
                 {
                     if (ShowingTote && lane.DataContext is SupplyStationPositionViewModel { SupplyEnabled: true })
                         toteWorkstation?.ChooseLane();
@@ -183,9 +183,9 @@ public partial class SupplyStationWindow
     }
     bool CanRestoreBarcodeFocus => IsLoaded && IsActive && IsEnabled && !closing && !closed &&
         ViewModel.SelectedPage == "workstation" && ViewModel.ViewportReady && !OwnedWindows.OfType<Window>().Any(w => w.IsVisible && w.IsActive);
-    SupplyStationPosition? RecentPosition() => ActiveLanes.FirstOrDefault(c =>
+    StationLaneControl? RecentPosition() => ActiveLanes.FirstOrDefault(c =>
         c.DataContext is SupplyStationPositionViewModel p && p.PositionId == recentInputPosition && p.SupplyEnabled);
-    SupplyStationPosition? PreferredLane() => RecentPosition() ?? ActiveLanes.FirstOrDefault(lane =>
+    StationLaneControl? PreferredLane() => RecentPosition() ?? ActiveLanes.FirstOrDefault(lane =>
         lane.DataContext is SupplyStationPositionViewModel { SupplyEnabled: true });
 
     internal void RefreshEnabledPositionFocus()

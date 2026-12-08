@@ -1,16 +1,9 @@
-using System.Collections.Concurrent;
 using Ipc.Application.Contracts;
 using Ipc.Platform;
 namespace Ipc.Application.ParcelFlow;
 
 public sealed partial class ParcelRuntime : IStationHeartbeatOwner, ISmRemoteRecovery
 {
-    sealed record ArrivalCapture(string Generation, string Epoch, bool Ready, DateTimeOffset Until, string? Failure = null, long MinimumCaptureTicks = 0, string? BoundaryId = null);
-    readonly ConcurrentDictionary<string, ArrivalCapture> arrivalCaptures = new();
-    readonly Dictionary<string, StationVehicleState> arrivalConfirmations = [];
-    readonly Dictionary<string, (string Generation, string Epoch, string Reference)> arrivalVisualBaselines = [];
-    readonly Dictionary<string, (long Revision, bool Included)> membershipConfirmations = [];
-    readonly HashSet<string> arrivalBoundaryWorkers = [];
     string SmHeartbeatConfiguration => Wire.Hash(Wire.Encode(positions.Keys.Select(p => SmHeartbeatPositionConfiguration(p)).ToArray()));
     string SmHeartbeatPositionConfiguration(string position, ParcelConfiguration? candidate = null)
     {
@@ -21,7 +14,7 @@ public sealed partial class ParcelRuntime : IStationHeartbeatOwner, ISmRemoteRec
             Bcr = effective.Wcs?.Parameters.GetValueOrDefault(position + "-bcr-code")
         }));
     }
-    bool SmHeartbeatChangeUnconfirmed(ParcelConfiguration candidate) => smCycles.Values.Any(c =>
+    bool SmHeartbeatChangeUnconfirmed(ParcelConfiguration candidate) => sm.Cycles.Values.Any(c =>
         (c.HeartbeatPending is not null || c.UncertainMembership is not null || c.HeartbeatMaintenanceLease) &&
         c.HeartbeatConfiguration != SmHeartbeatPositionConfiguration(c.PositionId, candidate));
     bool UsesSmArrival(string position) => definition.UsesStationHeartbeat(Effective);
@@ -29,9 +22,9 @@ public sealed partial class ParcelRuntime : IStationHeartbeatOwner, ISmRemoteRec
     void StoreSmCycle(SmPositionCycle cycle, string reason)
     {
         repository!.Commit(null, reason, Wire.Encode(cycle), cycle: cycle);
-        smCycles[cycle.PositionId] = cycle;
-        if (cycle.RecoveryReason is not null && arrivalCaptures.TryGetValue(positions[cycle.PositionId].ReaderDeviceId, out var closed))
-            arrivalCaptures[positions[cycle.PositionId].ReaderDeviceId] = closed with { Until = DateTimeOffset.MinValue };
+        sm.Cycles[cycle.PositionId] = cycle;
+        if (cycle.RecoveryReason is not null && sm.ArrivalCaptures.TryGetValue(positions[cycle.PositionId].ReaderDeviceId, out var closed))
+            sm.ArrivalCaptures[positions[cycle.PositionId].ReaderDeviceId] = closed with { Until = DateTimeOffset.MinValue };
         WriteRuntimeLog("小车到位", reason, cycle);
     }
     void BindSmHeartbeat(ICapabilityPort? port)
@@ -39,10 +32,10 @@ public sealed partial class ParcelRuntime : IStationHeartbeatOwner, ISmRemoteRec
         if (definition.UsesArrivalRounds && port is IStationHeartbeatControl control) control.SetHeartbeatOwner(this);
     }
     void RefreshSmHeartbeat() { if (ports?.Wcs is IStationHeartbeatControl control) control.RefreshHeartbeat(); }
-    bool SmMembershipConfirmed(string position, bool included) => membershipConfirmations.TryGetValue(position, out var confirmation) &&
+    bool SmMembershipConfirmed(string position, bool included) => sm.MembershipConfirmations.TryGetValue(position, out var confirmation) &&
         confirmation == (PositionControl(position).Revision, included);
     bool SmArrivalConfirmed(string position) => PositionSupplyEnabled(position) && SmMembershipConfirmed(position, true) &&
-        arrivalConfirmations.TryGetValue(position, out var vehicle) && vehicle.VehicleNo == SmCycle(position).VehicleNo &&
+        sm.ArrivalConfirmations.TryGetValue(position, out var vehicle) && vehicle.VehicleNo == SmCycle(position).VehicleNo &&
         vehicle.ReceivedAt <= DateTimeOffset.UtcNow && vehicle.ValidUntil > DateTimeOffset.UtcNow;
     string? SmTargetBlock(string position, string? exceptOperation = null, bool debug = false)
     {
@@ -98,7 +91,7 @@ public sealed partial class ParcelRuntime : IStationHeartbeatOwner, ISmRemoteRec
                 static SmPositionCycle MembershipFacts(SmPositionCycle value) => value with
                 { HeartbeatPending = null, Presence = TrayPresence.Unknown, Epoch = null, Sequence = 0, Evidence = null };
                 if (durable?.HeartbeatPending is not null && MembershipFacts(durable) == MembershipFacts(next))
-                    smCycles[position] = next;
+                    sm.Cycles[position] = next;
                 else StoreSmCycle(next, "HeartbeatIntentPrepared");
                 if (included) members.Add(new(position, Effective.StationCode!, Effective.Wcs!.Parameters[position + "-bcr-code"], PositionControl(position).Revision));
             }
@@ -143,30 +136,30 @@ public sealed partial class ParcelRuntime : IStationHeartbeatOwner, ISmRemoteRec
                     UncertainMembership = confirmation.ProtocolConfirmed ? cycle.UncertainMembership : cycle.UncertainMembership ?? included
                 };
                 if (!confirmation.ProtocolConfirmed) StoreSmCycle(cycle, "HeartbeatUnconfirmed");
-                else smCycles[position] = cycle;
+                else sm.Cycles[position] = cycle;
                 var current = included == (UsesSmArrival(position) && HeartbeatIncludes(position)) &&
                     intent.Controls.GetValueOrDefault(position, -1) == PositionControl(position).Revision;
                 if (!confirmation.ProtocolConfirmed || !current)
                 {
-                    arrivalConfirmations.Remove(position);
-                    if (arrivalCaptures.TryGetValue(positions[position].ReaderDeviceId, out var stale))
-                        arrivalCaptures[positions[position].ReaderDeviceId] = stale with { Until = DateTimeOffset.MinValue };
+                    sm.ArrivalConfirmations.Remove(position);
+                    if (sm.ArrivalCaptures.TryGetValue(positions[position].ReaderDeviceId, out var stale))
+                        sm.ArrivalCaptures[positions[position].ReaderDeviceId] = stale with { Until = DateTimeOffset.MinValue };
                     continue;
                 }
                 var wasConfirmed = SmArrivalConfirmed(position);
-                membershipConfirmations[position] = (PositionControl(position).Revision, included);
-                if (!included) { arrivalConfirmations.Remove(position); continue; }
+                sm.MembershipConfirmations[position] = (PositionControl(position).Revision, included);
+                if (!included) { sm.ArrivalConfirmations.Remove(position); continue; }
                 var vehicle = confirmation.Vehicles.SingleOrDefault(v => v.StationCode == member!.StationCode && v.CameraCode == member.BcrCode);
                 if (vehicle is null)
                 {
-                    arrivalConfirmations.Remove(position);
-                    if (arrivalCaptures.TryGetValue(positions[position].ReaderDeviceId, out var stale))
-                        arrivalCaptures[positions[position].ReaderDeviceId] = stale with { Until = DateTimeOffset.MinValue };
+                    sm.ArrivalConfirmations.Remove(position);
+                    if (sm.ArrivalCaptures.TryGetValue(positions[position].ReaderDeviceId, out var stale))
+                        sm.ArrivalCaptures[positions[position].ReaderDeviceId] = stale with { Until = DateTimeOffset.MinValue };
                     continue;
                 }
                 if (!wasConfirmed && cycle.VehicleNo == vehicle.VehicleNo)
-                    arrivalCaptures.TryRemove(positions[position].ReaderDeviceId, out _);
-                arrivalConfirmations[position] = vehicle;
+                    sm.ArrivalCaptures.TryRemove(positions[position].ReaderDeviceId, out _);
+                sm.ArrivalConfirmations[position] = vehicle;
                 if (definition.RequiresNewArrival(cycle, vehicle))
                 {
                     var next = definition.NewArrival(ReleaseSmPlacementClaim(cycle), vehicle, intent.RequestId, Wire.Id(), Wire.Id());
@@ -175,12 +168,12 @@ public sealed partial class ParcelRuntime : IStationHeartbeatOwner, ISmRemoteRec
                     else
                     {
                         repository!.Commit(null, "VehicleArrived", Wire.Encode(new { Cycle = next, PreviousOperation = cycle.TargetOperation ?? cycle.SubmittedOperation, Proof = "Confirmed vehicle change ends the previous placement; original request outcome is independent" }), cycle: next);
-                        smCycles[position] = next;
+                        sm.Cycles[position] = next;
                         WriteRuntimeLog("小车到位", "新车到位，上一件已结束", new { Position = position, Cycle = next, PreviousOperation = cycle.TargetOperation ?? cycle.SubmittedOperation });
                     }
-                    arrivalVisualBaselines.Remove(position);
-                    smPresenceTimes.Remove(position); smPresenceCaptureTicks.Remove(position); blockedInputs.TryRemove(position, out _); blockedInputPictures.Remove(position);
-                    arrivalCaptures.TryRemove(positions[position].ReaderDeviceId, out _);
+                    sm.ArrivalVisualBaselines.Remove(position);
+                    sm.PresenceTimes.Remove(position); sm.PresenceCaptureTicks.Remove(position); blockedInputs.TryRemove(position, out _); blockedInputPictures.Remove(position);
+                    sm.ArrivalCaptures.TryRemove(positions[position].ReaderDeviceId, out _);
                     InvalidatePresentation();
                 }
             }
@@ -197,18 +190,18 @@ public sealed partial class ParcelRuntime : IStationHeartbeatOwner, ISmRemoteRec
             var reader = readers[positions[position].ReaderDeviceId];
             var generation = SmCycle(position).Generation;
             if (!SmArrivalConfirmed(position) || SmCycle(position).RecoveryReason is not null) continue;
-            var until = arrivalConfirmations[position].ValidUntil;
-            if (arrivalCaptures.TryGetValue(reader.Source.DeviceId, out var current) && current.Generation == generation && current.Epoch == reader.Epoch)
+            var until = sm.ArrivalConfirmations[position].ValidUntil;
+            if (sm.ArrivalCaptures.TryGetValue(reader.Source.DeviceId, out var current) && current.Generation == generation && current.Epoch == reader.Epoch)
             {
-                arrivalCaptures[reader.Source.DeviceId] = current with { Until = until };
+                sm.ArrivalCaptures[reader.Source.DeviceId] = current with { Until = until };
                 if (current.Ready || current.Failure is null || current.MinimumCaptureTicks > 0 && System.Diagnostics.Stopwatch.GetElapsedTime(current.MinimumCaptureTicks) < TimeSpan.FromSeconds(1)) continue;
             }
             if (reader.Health?.IsValid(DateTimeOffset.UtcNow) != true || reader.Source is not IProductionArrivalSource source ||
-                !arrivalBoundaryWorkers.Add(reader.Source.DeviceId)) continue;
+                !sm.ArrivalBoundaryWorkers.Add(reader.Source.DeviceId)) continue;
             var boundaryTicks = System.Diagnostics.Stopwatch.GetTimestamp();
             // Reapply only the same local cache-cutover identity, never an RCS request.
             var boundary = new ProductionArrivalCapture(generation, current?.Generation == generation && current.Epoch == reader.Epoch ? current.BoundaryId! : Wire.Id());
-            arrivalCaptures[reader.Source.DeviceId] = new(generation, reader.Epoch, false, until, MinimumCaptureTicks: boundaryTicks, BoundaryId: boundary.BoundaryId);
+            sm.ArrivalCaptures[reader.Source.DeviceId] = new(generation, reader.Epoch, false, until, MinimumCaptureTicks: boundaryTicks, BoundaryId: boundary.BoundaryId);
             var epoch = reader.Epoch;
             auxiliary.Add(Task.Run(async () =>
             {
@@ -221,10 +214,10 @@ public sealed partial class ParcelRuntime : IStationHeartbeatOwner, ISmRemoteRec
                 {
                     if (SmCycle(position).Generation == generation && reader.Epoch == epoch && ReferenceEquals(readers[reader.Source.DeviceId], reader) &&
                         SmArrivalConfirmed(position) && SmCycle(position).RecoveryReason is null &&
-                        arrivalCaptures.TryGetValue(reader.Source.DeviceId, out var pending) && pending.BoundaryId == boundary.BoundaryId)
+                        sm.ArrivalCaptures.TryGetValue(reader.Source.DeviceId, out var pending) && pending.BoundaryId == boundary.BoundaryId)
                     {
-                        arrivalCaptures[reader.Source.DeviceId] = new(generation, epoch, failure is null, arrivalConfirmations[position].ValidUntil, failure?.Message, boundaryTicks, boundary.BoundaryId);
-                        smPresenceTimes.Remove(position); smPresenceCaptureTicks.Remove(position); smContinuousPresence.Remove(position);
+                        sm.ArrivalCaptures[reader.Source.DeviceId] = new(generation, epoch, failure is null, sm.ArrivalConfirmations[position].ValidUntil, failure?.Message, boundaryTicks, boundary.BoundaryId);
+                        sm.PresenceTimes.Remove(position); sm.PresenceCaptureTicks.Remove(position); sm.ContinuousPresence.Remove(position);
                         var cycle = SmCycle(position);
                         StoreSmCycle(cycle with { Presence = TrayPresence.Unknown, Epoch = epoch, Sequence = 0, Evidence = null },
                             failure is null ? "ArrivalCaptureReady" : "ArrivalCaptureFailed");
@@ -232,12 +225,12 @@ public sealed partial class ParcelRuntime : IStationHeartbeatOwner, ISmRemoteRec
                     WriteRuntimeLog("小车到位", failure is null ? "相机到位边界完成" : "相机到位边界未确认", new
                     { Position = position, Generation = generation, Epoch = epoch, ElapsedMs = System.Diagnostics.Stopwatch.GetElapsedTime(started).TotalMilliseconds, Error = failure?.ToString() }, failure is null ? "信息" : "警告");
                 }
-                finally { arrivalBoundaryWorkers.Remove(reader.Source.DeviceId); gate.Release(); }
+                finally { sm.ArrivalBoundaryWorkers.Remove(reader.Source.DeviceId); gate.Release(); }
             }));
         }
     }
     bool SmCameraArrivalCurrent(string position, Observation observation) => !UsesSmArrival(position) ||
-        PositionSupplyEnabled(position) && arrivalCaptures.TryGetValue(observation.DeviceId, out var capture) && capture.Ready && capture.Epoch == observation.Epoch &&
+        PositionSupplyEnabled(position) && sm.ArrivalCaptures.TryGetValue(observation.DeviceId, out var capture) && capture.Ready && capture.Epoch == observation.Epoch &&
         capture.Generation == observation.ArrivalGeneration && capture.Generation == SmCycle(position).Generation &&
         capture.BoundaryId == observation.CaptureBoundaryId && observation.CaptureTicks >= capture.MinimumCaptureTicks &&
         (observation.TrayPresence is not null || capture.Until > DateTimeOffset.UtcNow);
@@ -245,7 +238,7 @@ public sealed partial class ParcelRuntime : IStationHeartbeatOwner, ISmRemoteRec
     {
         if (!definition.UsesArrivalRounds) return null;
         var cycle = SmCycle(position);
-        arrivalCaptures.TryGetValue(positions[position].ReaderDeviceId, out var capture);
+        sm.ArrivalCaptures.TryGetValue(positions[position].ReaderDeviceId, out var capture);
         return new(cycle.VehicleNo, cycle.Generation, !UsesSmArrival(position) || SmArrivalConfirmed(position), cycle.SubmittedOperation is not null,
             SmArrivalConfirmed(position) && capture is { Ready: true } && capture.Generation == cycle.Generation &&
                 capture.Epoch == readers[positions[position].ReaderDeviceId].Epoch && capture.Until > DateTimeOffset.UtcNow,
@@ -280,12 +273,12 @@ public sealed partial class ParcelRuntime : IStationHeartbeatOwner, ISmRemoteRec
                 cycle.Generation != request.ExpectedGeneration || cycle.TargetOperation != request.ExpectedTargetOperation ||
                 cycle.RecoveryToken != request.ExpectedRecoveryToken || PositionControl(request.PositionId).Revision != request.ExpectedControlRevision || related.Any(p =>
                 PositionControl(p).Mode != StationPositionMode.Disabled || !SmMembershipConfirmed(p, false) ||
-                PositionDrainRequired(p) || SmCycle(p).HeartbeatPending is not null || arrivalBoundaryWorkers.Contains(positions[p].ReaderDeviceId)))
+                PositionDrainRequired(p) || SmCycle(p).HeartbeatPending is not null || sm.ArrivalBoundaryWorkers.Contains(positions[p].ReaderDeviceId)))
                 return new("Rejected", "先停用本位并等实际成员移除确认、调用及回执收口，再核对客户RCS。", repository.Revision);
             var next = related.Select(p => SmCycle(p) with { RecoveryCause = SmRemoteRecoveryCause.None, TargetOperation = null, UncertainMembership = null, RecoveryToken = Wire.Id() }).ToArray();
             var receipt = new BusinessReceipt("Accepted", "已记录原请求及心跳成员核对；启用并等待本位小车确认后可继续。", repository.Revision + 1);
             repository.Commit(null, "RemoteTargetRecoveryConfirmed", Wire.Encode(new { request, Actor = ManagementEvidence }), command: command, commandResult: receipt, cycles: next);
-            foreach (var confirmed in next) smCycles[confirmed.PositionId] = confirmed;
+            foreach (var confirmed in next) sm.Cycles[confirmed.PositionId] = confirmed;
             return receipt;
         }
         catch (Exception error) when (IsStorageError(error)) { StorageFailed(error, "RemoteTargetRecovery"); throw; }

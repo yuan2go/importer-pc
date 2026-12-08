@@ -85,7 +85,7 @@ public sealed partial class ParcelRuntime : IRuntimeProgress
             RcsDispatch = (ports?.Wcs as IWcsDispatchResources)?.DispatchProgress,
             Execution = new
             {
-                ManagedExecutions = smExecutions.Count, BeforeAttemptWaits = smSendWaits.Count,
+                ManagedExecutions = sm.ManagedExecutionCount, BeforeAttemptWaits = sm.PendingSendWaitCount,
                 ActiveStageOwners = activeStages.Count, RetainedAuxiliaryTasks = auxiliary.Count,
                 Meaning = "Independently sampled local owners, including retained completed tasks; not remote acceptance or parcel counts"
             },

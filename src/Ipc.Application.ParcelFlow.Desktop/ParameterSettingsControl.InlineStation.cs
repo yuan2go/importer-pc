@@ -1,4 +1,3 @@
-using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
 using Ipc.Application.Contracts;
@@ -15,10 +14,19 @@ public sealed partial class ParameterSettingsControl
     {
         if (inlineStation is { } former)
         {
+            former.Station.Loaded -= ResumeForm;
+            former.Station.Unloaded -= SuspendForm;
             foreach (var panel in new[] { former.Summary, former.Station, former.Left, former.Right })
                 panel.Children.Clear();
         }
         inlineStation = summary is null ? null : new(summary, station!, left!, right!);
+        if (inlineStation is { } hosts)
+        {
+            // The inline form can be visible while this editor is outside the window's tree.
+            hosts.Station.Loaded += ResumeForm;
+            hosts.Station.Unloaded += SuspendForm;
+        }
+        subscriptions.Active = inlineStation is not null || IsLoaded;
         Render();
     }
 
@@ -67,12 +75,7 @@ public sealed partial class ParameterSettingsControl
                 SmParameterOwnership.StationCameraAdvancedKeys);
         }
 
-        foreach (var draft in model.Readers.Concat(model.Components))
-        {
-            PropertyChangedEventHandler changed = (_, args) => { if (args.PropertyName == nameof(CapabilityDraft.Provider)) Render(); };
-            draft.PropertyChanged += changed;
-            unsubscribe.Add(() => draft.PropertyChanged -= changed);
-        }
+        WatchProviders(model);
         ShowIssues(this, EventArgs.Empty);
     }
 

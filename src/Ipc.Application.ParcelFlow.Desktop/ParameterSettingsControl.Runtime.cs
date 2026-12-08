@@ -21,7 +21,7 @@ public sealed partial class ParameterSettingsControl
     }
     void RuntimeChanged(object? sender, PropertyChangedEventArgs e)
     { if (e.PropertyName is nameof(ParcelViewModel.Snapshot) or nameof(ParcelViewModel.Fresh)) RefreshRuntime(); }
-    void RefreshRuntime() { foreach (var update in runtimeUpdates) update(); }
+    void RefreshRuntime() { if (subscriptions.Active) foreach (var update in runtimeUpdates) update(); }
     void RuntimeSummary(ObjectPage page, CapabilityDraft draft)
     {
         if (FirstConfiguration || Audience == Ipc.Application.Contracts.SmParameterAudience.Field) return;
@@ -52,9 +52,7 @@ public sealed partial class ParameterSettingsControl
             diagnostic.ToolTip = UiText.Get(diagnostic.IsEnabled ? "Runtime.DiagnosticTooltip" : "Runtime.CheckAfterStart");
             ToolTipService.SetShowOnDisabled(diagnostic, true);
         }
-        EventHandler<PropertyChangedEventArgs> localize = (_, _) => Update();
-        PropertyChangedEventManager.AddHandler(UiText.Current, localize, "Item[]");
-        unsubscribe.Add(() => PropertyChangedEventManager.RemoveHandler(UiText.Current, localize, "Item[]"));
+        subscriptions.WatchLanguage(Update);
         runtimeUpdates.Add(Update); Update(); var status = Card(row); status.Margin = new(0, 8, 0, 4); page.Body.Children.Add(status);
     }
 }

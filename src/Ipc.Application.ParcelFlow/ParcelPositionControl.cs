@@ -81,7 +81,7 @@ public sealed partial class ParcelRuntime : IStationPositionControl
         return operations.Values.Any(op => op.Wcs?.Attempts > 0 &&
             (cycle.TargetOperation == op.Id || op.PositionId == position &&
                 (op.ArrivalGeneration == cycle.Generation || roundOperation == op.Id)) &&
-            (smExecutions.Contains(op.Id) || StageRunning(op) || repository!.HasPendingReceipt(op.Id)));
+            (sm.Executions.Contains(op.Id) || StageRunning(op) || repository!.HasPendingReceipt(op.Id)));
     }
     void MaintainPositionControls()
     {
@@ -102,7 +102,7 @@ public sealed partial class ParcelRuntime : IStationPositionControl
                 {
                     var cycle = ReleaseSmPlacementClaim(SmCycle(state.PositionId));
                     repository.Commit(null, "PositionSupplyChanged", "", positionControl: completed, cycle: cycle);
-                    smCycles[state.PositionId] = cycle;
+                    sm.Cycles[state.PositionId] = cycle;
                 }
                 positionControls[state.PositionId] = completed;
                 RefreshSmHeartbeat();
@@ -196,12 +196,12 @@ public sealed partial class ParcelRuntime : IStationPositionControl
             {
                 var cycle = state.Mode == StationPositionMode.Disabled ? ReleaseSmPlacementClaim(SmCycle(request.PositionId)) : null;
                 repository.Commit(null, "PositionSupplyChanged", "", command: command, commandResult: receipt, positionControl: state, cycle: cycle);
-                if (cycle is not null) smCycles[request.PositionId] = cycle;
+                if (cycle is not null) sm.Cycles[request.PositionId] = cycle;
             }
             positionControls[request.PositionId] = state;
-            membershipConfirmations.Remove(request.PositionId);
-            arrivalConfirmations.Remove(request.PositionId);
-            arrivalCaptures.TryRemove(positions[request.PositionId].ReaderDeviceId, out _);
+            sm.MembershipConfirmations.Remove(request.PositionId);
+            sm.ArrivalConfirmations.Remove(request.PositionId);
+            sm.ArrivalCaptures.TryRemove(positions[request.PositionId].ReaderDeviceId, out _);
             RefreshSmHeartbeat();
             WriteRuntimeLog("投递位启停", "投递位启停已记录", new { CommandId = request.CommandId, PreviousMode = previous.Mode.ToString(), State = state });
             WriteStationState("PositionSupplyChanged:" + request.CommandId, force: true);

@@ -14,7 +14,7 @@ public sealed partial class ParameterSettingsControl : UserControl
 {
     SmParameterAudience audience;
     public SmParameterAudience Audience { get => audience; set { if (audience == value) return; audience = value; Render(); } }
-    public static readonly DependencyProperty ModelProperty = DependencyProperty.Register(nameof(Model), typeof(ParameterEditorModel), typeof(ParameterSettingsControl), new PropertyMetadata(null, ModelChanged));
+    public static readonly DependencyProperty ModelProperty = DependencyProperty.Register(nameof(Model), typeof(ParameterEditorModel), typeof(ParameterSettingsControl), new PropertyMetadata(null, (d, _) => ((ParameterSettingsControl)d).Render()));
     public ParameterEditorModel? Model { get => (ParameterEditorModel?)GetValue(ModelProperty); set => SetValue(ModelProperty, value); }
     public bool FirstConfiguration { get; set; }
     bool SectionLayout => BusinessDesktopCatalog.For(Model?.ApplicationId).UsesWorkstationSettingsFlow;
@@ -29,7 +29,6 @@ public sealed partial class ParameterSettingsControl : UserControl
     readonly Dictionary<string, Location> locations = [];
     readonly Dictionary<UIElement, Border> reconnectBadges = [];
     readonly List<Action> groupActivationLabels = [];
-    readonly List<Action> unsubscribe = [];
     readonly List<ObjectPage> pages = [];
     ICollectionView? directoryView;
     ObjectPage? reviewPage;
@@ -55,7 +54,7 @@ public sealed partial class ParameterSettingsControl : UserControl
         public int TaskOrder => TaskGroup switch { "本站接入" => 0, "相机" => 1, "分拣规则" => 2, "系统维护" => 3, _ => 4 };
         int issueCount;
         public string PageHeading => UiText.Authored(Title);
-        public void RefreshLanguage(object? sender = null, PropertyChangedEventArgs? args = null)
+        public void RefreshLanguage()
         {
             PropertyChanged?.Invoke(this, new(nameof(PageHeading)));
             PropertyChanged?.Invoke(this, new(nameof(DisplayTitle)));
@@ -105,13 +104,14 @@ public sealed partial class ParameterSettingsControl : UserControl
         railBorder.SetResourceReference(Border.BackgroundProperty, "Surface"); railBorder.SetResourceReference(Border.BorderBrushProperty, "Line");
         Grid.SetColumn(pageHost, 1); root.Children.Add(pageHost);
         directory.ItemTemplate = (DataTemplate)Resources["ParameterObjectTemplate"];
-        PropertyChangedEventManager.AddHandler(UiText.Current, RefreshStepLanguage, "Item[]");
+        subscriptions.WatchLanguage(RefreshStepBar);
         directory.GroupStyle.Add((GroupStyle)Resources["ParameterDirectoryGroup"]);
         ScrollViewer.SetHorizontalScrollBarVisibility(directory, ScrollBarVisibility.Disabled);
         AutomationProperties.SetName(directory, "设置目录");
         AutomationProperties.SetHelpText(directory, "系统、业务模块、驱动、组件。使用上下方向键选择页面，制表键进入表单。");
         directory.SelectionChanged += DirectorySelectionChanged;
-        Unloaded += (_, _) => navigationGeneration++;
+        Loaded += ResumeForm;
+        Unloaded += SuspendForm;
         root.SizeChanged += (_, _) => UpdateDirectoryVisibility();
         Content = root;
         PreviewKeyDown += (_, e) =>
@@ -221,13 +221,6 @@ public sealed partial class ParameterSettingsControl : UserControl
         else UpdateLayout();
         location.Control.BringIntoView(); location.Control.Focus(); return true;
     }
-    static void ModelChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
-    {
-        var view = (ParameterSettingsControl)d;
-        if (e.OldValue is ParameterEditorModel old) old.ValidationChanged -= view.ShowIssues;
-        if (e.NewValue is ParameterEditorModel next) next.ValidationChanged += view.ShowIssues;
-        view.Render();
-    }
     static TextBlock Text(string value, bool heading = false) => Themed(new TextBlock
     {
         Text = value,
@@ -244,8 +237,6 @@ public sealed partial class ParameterSettingsControl : UserControl
         card.SetResourceReference(Border.BackgroundProperty, "Surface"); card.SetResourceReference(Border.BorderBrushProperty, "Line");
         return card;
     }
-    void RefreshStepLanguage(object? sender, PropertyChangedEventArgs e) => RefreshStepBar();
-
     ObjectPage Page(int category, string title, string guidance)
     {
         var body = new StackPanel { Margin = new(32, 24, 32, 32), MaxWidth = 960, HorizontalAlignment = HorizontalAlignment.Left };
@@ -258,22 +249,28 @@ public sealed partial class ParameterSettingsControl : UserControl
         AutomationProperties.SetLiveSetting(page.Summary, AutomationLiveSetting.Polite);
         body.Children.Add(page.Summary);
         heading.SetBinding(TextBlock.TextProperty, new Binding(nameof(ObjectPage.PageHeading)) { Source = page });
-        PropertyChangedEventManager.AddHandler(UiText.Current, page.RefreshLanguage, "Item[]");
+        subscriptions.WatchLanguage(page.RefreshLanguage);
         pages.Add(page); return page;
     }
+    ParameterFormPanel NewForm(ObjectPage page) => new() { TwoColumns = SectionLayout && page.Category != 2 };
     ParameterFormPanel Form(ObjectPage page, string? title = null)
     {
-        if (title is not null) { var heading = Text(title, true); WorkstationLocalizationManager.BindAuthored(heading, TextBlock.TextProperty, title); if (page.Body.Children.Count <= 3) heading.Margin = new(0, 16, 0, 8); page.Body.Children.Add(heading); }
-        var form = new ParameterFormPanel { TwoColumns = SectionLayout && page.Category != 2 }; page.Body.Children.Add(form); return form;
+        if (title is not null) return Section(page, title, compact: page.Body.Children.Count <= 3).Form;
+        var form = NewForm(page);
+        page.Body.Children.Add(form);
+        return form;
     }
-    (TextBlock Heading, ParameterFormPanel Form) Section(ObjectPage page, string title)
+    (TextBlock Heading, ParameterFormPanel Form) Section(ObjectPage page, string title, bool compact = false)
     {
-        var heading = Text(title, true); WorkstationLocalizationManager.BindAuthored(heading, TextBlock.TextProperty, title); page.Body.Children.Add(heading);
-        var form = new ParameterFormPanel { TwoColumns = SectionLayout && page.Category != 2 }; page.Body.Children.Add(form); return (heading, form);
+        var heading = Text(title, true);
+        WorkstationLocalizationManager.BindAuthored(heading, TextBlock.TextProperty, title);
+        if (compact) heading.Margin = new(0, 16, 0, 8);
+        page.Body.Children.Add(heading);
+        return (heading, Form(page));
     }
     ParameterFormPanel AdvancedForm(ObjectPage page, string title = "高级设置")
     {
-        var form = new ParameterFormPanel { TwoColumns = SectionLayout && page.Category != 2 };
+        var form = NewForm(page);
         var expander = new Expander { Content = form, Margin = new(0, 24, 0, 4), Padding = new(0, 4, 0, 0) };
         WorkstationLocalizationManager.BindAuthored(expander, HeaderedContentControl.HeaderProperty, title);
         page.Body.Children.Add(expander); return form;
@@ -360,8 +357,8 @@ public sealed partial class ParameterSettingsControl : UserControl
         if (draft is not null && path != draft.InstanceId + "/ConfigureLater")
         {
             void RefreshRequirement() => SetCaption(!draft.ConfigureLater && label.EndsWith('*'));
-            PropertyChangedEventHandler changed = (_, e) => { if (e.PropertyName is nameof(CapabilityDraft.ConfigureLater) or nameof(CapabilityDraft.Bound)) RefreshRequirement(); };
-            draft.PropertyChanged += changed; unsubscribe.Add(() => draft.PropertyChanged -= changed); RefreshRequirement();
+            subscriptions.Watch(draft, (_, e) => { if (e.PropertyName is nameof(CapabilityDraft.ConfigureLater) or nameof(CapabilityDraft.Bound)) RefreshRequirement(); });
+            RefreshRequirement();
         }
         if (SectionLayout)
         {
@@ -459,10 +456,12 @@ public sealed partial class ParameterSettingsControl : UserControl
     }
     void Render()
     {
+        subscriptions.Clear();
+        subscriptions.WatchLanguage(RefreshStepBar);
+        if (Model is { } model) subscriptions.WatchValidation(model, ShowIssues);
         var selected = directory.SelectedItem as ObjectPage;
         navigationGeneration++; currentPage = null;
         var offsets = pages.ToDictionary(p => (p.Category, p.Title), p => p.Scroll.VerticalOffset);
-        foreach (var action in unsubscribe) action(); unsubscribe.Clear();
         runtimeUpdates.Clear();
         directory.ItemsSource = null; pageHost.Content = null; locations.Clear(); errors.Children.Clear(); pages.Clear();
         reconnectBadges.Clear(); groupActivationLabels.Clear();
@@ -528,11 +527,7 @@ public sealed partial class ParameterSettingsControl : UserControl
         {
             if (offsets.TryGetValue((page.Category, page.Title), out var offset)) page.Scroll.ScrollToVerticalOffset(offset);
         }
-        foreach (var draft in m.Readers.Concat(m.Components))
-        {
-            PropertyChangedEventHandler handler = (_, e) => { if (e.PropertyName == nameof(CapabilityDraft.Provider)) Render(); };
-            draft.PropertyChanged += handler; unsubscribe.Add(() => draft.PropertyChanged -= handler);
-        }
+        WatchProviders(m);
         if (FirstConfiguration || m.Issues.Count > 0 || reviewContent is not null) { EnsureReviewPage(); if (reviewContent is not null) reviewPage!.Body.Children.Add(reviewContent); }
         directoryView = new ListCollectionView(pages);
         if (FirstConfiguration) directoryView.SortDescriptions.Add(new SortDescription(nameof(ObjectPage.Order), ListSortDirection.Ascending));
@@ -622,38 +617,5 @@ public sealed partial class ParameterSettingsControl : UserControl
                 if (original.StartsWith(draft.Role + " · ", StringComparison.Ordinal)) original = original[(draft.Role.Length + 3)..];
         }
         return ChineseInterfaceText.ParameterMessage(original, Ipc.Platform.DiagnosticText.Protect(original));
-    }
-}
-
-// Rows share the tallest visible field, including its validation feedback.
-public sealed class ParameterFormPanel : Panel
-{
-    internal FrameworkElement? SectionHeader { get; set; }
-    public bool TwoColumns { get; init; }
-    int Columns => TwoColumns ? 2 : 1;
-    protected override Size MeasureOverride(Size available)
-    {
-        var children = InternalChildren.Cast<UIElement>().Where(child => child.Visibility != Visibility.Collapsed).ToArray();
-        var columns = Columns; var width = double.IsFinite(available.Width) ? available.Width : 640; double height = 0;
-        for (var i = 0; i < children.Length; i += columns)
-        {
-            double row = 0;
-            for (var j = i; j < Math.Min(i + columns, children.Length); j++) { children[j].Measure(new(width / columns, double.PositiveInfinity)); row = Math.Max(row, children[j].DesiredSize.Height); }
-            height += row;
-        }
-        return new(width, height);
-    }
-    protected override Size ArrangeOverride(Size final)
-    {
-        var children = InternalChildren.Cast<UIElement>().Where(child => child.Visibility != Visibility.Collapsed).ToArray();
-        var columns = Columns; double y = 0;
-        for (var i = 0; i < children.Length; i += columns)
-        {
-            var count = Math.Min(columns, children.Length - i); double height = 0;
-            for (var j = 0; j < count; j++) height = Math.Max(height, children[i + j].DesiredSize.Height);
-            for (var j = 0; j < count; j++) children[i + j].Arrange(new Rect(j * final.Width / columns, y, final.Width / columns, height));
-            y += height;
-        }
-        return final;
     }
 }

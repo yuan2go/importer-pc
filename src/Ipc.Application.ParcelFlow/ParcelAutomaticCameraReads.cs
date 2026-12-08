@@ -25,7 +25,7 @@ public sealed partial class ParcelRuntime
             return "RcsRemoteConfirmationUnavailable";
         var position = positions.Values.SingleOrDefault(p => p.ReaderDeviceId == device)?.Id;
         if (position is not null && UsesSmArrival(position) &&
-            (!arrivalCaptures.TryGetValue(device, out var capture) || !capture.Ready || capture.Until <= now || capture.Epoch != readers[device].Epoch))
+            (!sm.ArrivalCaptures.TryGetValue(device, out var capture) || !capture.Ready || capture.Until <= now || capture.Epoch != readers[device].Epoch))
             return "CameraArrivalBoundaryUnconfirmed";
         return null;
     }
@@ -34,12 +34,12 @@ public sealed partial class ParcelRuntime
         if (!definition.RequiresArrivalHeartbeatForAutomaticRead) return registration;
         if (registration is null)
             return new(automaticCameraReadScope, false, _ => true, false) { DecodeAllowed = AutomaticCameraReadsAllowed,
-                MinimumDecodeIntervalMs = device => smReadIntervals.GetValueOrDefault(device) };
+                MinimumDecodeIntervalMs = device => sm.ReadIntervals.GetValueOrDefault(device) };
         // Explicit diagnostic rounds remain available without RCS. Their own
         // selected-frame predicate and explicit send guard remain authoritative.
         if (registration.CutoverKey is not null) return registration;
         var previous = registration.DecodeAllowed;
         return registration with { DecodeAllowed = device => AutomaticCameraReadsAllowed(device) && previous?.Invoke(device) != false,
-            MinimumDecodeIntervalMs = device => smReadIntervals.GetValueOrDefault(device) };
+            MinimumDecodeIntervalMs = device => sm.ReadIntervals.GetValueOrDefault(device) };
     }
 }

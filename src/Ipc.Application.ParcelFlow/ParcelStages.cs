@@ -37,7 +37,7 @@ public sealed partial class ParcelRuntime
                 reservedRequest = Wire.Decode<FrozenRequest>(Wire.Encode(stage.Request));
                 using var wait = CancellationTokenSource.CreateLinkedTokenSource(stopping.Token, IsDebugRequest(op) ? Management.Require() : CancellationToken.None);
                 wait.CancelAfter(definition.RequestTimeoutMs(op, kind));
-                if (op.RoundId is not null) smSendWaits.Add(op.Id, wait);
+                if (op.RoundId is not null) sm.SendWaits.Add(op.Id, wait);
                 var waitingAt = System.Diagnostics.Stopwatch.GetTimestamp();
                 WriteRuntimeLog("RCS请求", "等待发送资源", new { OperationId = op.Id, op.RoundId, op.PositionId, RequestId = stage.Request.Id, AttemptStarted = false });
                 try
@@ -53,7 +53,7 @@ public sealed partial class ParcelRuntime
                     Save(op, "SendResourcesUnavailable", Wire.Encode(new { RuntimeId = runtimeId, OperationId = op.Id, op.RoundId, RequestId = stage.Request.Id, AttemptStarted = false, Error = error.ToString() }));
                     return op;
                 }
-                finally { if (op.RoundId is not null) smSendWaits.Remove(op.Id); }
+                finally { if (op.RoundId is not null) sm.SendWaits.Remove(op.Id); }
             }
             CapabilityHealth health;
             try { health = await ExternalPortAsync(port, () => ProbeHealthAsync(port, stopping.Token)).ConfigureAwait(false); }

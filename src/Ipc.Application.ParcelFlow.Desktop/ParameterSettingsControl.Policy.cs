@@ -159,15 +159,10 @@ public sealed partial class ParameterSettingsControl
         void Refresh() { field.Visibility = Applicable() ? Visibility.Visible : Visibility.Collapsed; RefreshSearch(); }
         PropertyChangedEventHandler changed = (_, _) => Refresh();
         if (m.OperatorLoginRole is { } role)
-        {
-            role.PropertyChanged += changed; unsubscribe.Add(() => role.PropertyChanged -= changed);
-        }
+            subscriptions.Watch(role, changed);
         else foreach (var draft in m.Components.Where(c => c.Role == "operator-login"))
-        {
-            draft.PropertyChanged += changed; unsubscribe.Add(() => draft.PropertyChanged -= changed);
-        }
-        EventHandler validated = (_, _) => Refresh();
-        m.ValidationChanged += validated; unsubscribe.Add(() => m.ValidationChanged -= validated);
+            subscriptions.Watch(draft, changed);
+        subscriptions.WatchValidation(m, (_, _) => Refresh());
         Refresh();
     }
     // Translate the visible choice only; role binding and the original instance identity remain intact.
@@ -196,9 +191,7 @@ public sealed partial class ParameterSettingsControl
                 selector.SelectedValue = current;
             }
             LocalizeChoices();
-            EventHandler<PropertyChangedEventArgs> localize = (_, _) => LocalizeChoices();
-            PropertyChangedEventManager.AddHandler(UiText.Current, localize, "Item[]");
-            unsubscribe.Add(() => PropertyChangedEventManager.RemoveHandler(UiText.Current, localize, "Item[]"));
+            subscriptions.WatchLanguage(LocalizeChoices);
             selector.SelectionChanged += (_, _) =>
             {
                 if (selector.SelectedValue is string id) m.Policy.WorkstationPage = id.Length == 0 ? null : id;
@@ -247,7 +240,7 @@ public sealed partial class ParameterSettingsControl
                 void SyncSeparator() => separatorRow.Visibility = m.Policy.RejectMultipleCodes ? Visibility.Collapsed : Visibility.Visible;
                 SyncSeparator();
                 PropertyChangedEventHandler separatorChanged = (_, e) => { if (e.PropertyName == "RejectMultipleCodes") SyncSeparator(); };
-                m.Policy.PropertyChanged += separatorChanged; unsubscribe.Add(() => m.Policy.PropertyChanged -= separatorChanged);
+                subscriptions.Watch(m.Policy, separatorChanged);
             }
             var timing = Text(""); timing.SetResourceReference(TextBlock.ForegroundProperty, "Warning");
             void TimingRisk()
@@ -258,9 +251,9 @@ public sealed partial class ParameterSettingsControl
                 timing.Visibility = risky.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
             }
             PropertyChangedEventHandler timingChanged = (_, _) => TimingRisk();
-            m.Policy.PropertyChanged += timingChanged; unsubscribe.Add(() => m.Policy.PropertyChanged -= timingChanged);
+            subscriptions.Watch(m.Policy, timingChanged);
             foreach (var parameter in m.Readers.SelectMany(r => r.Parameters).Where(p => p.Field.Key == "motion.still-ms"))
-            { parameter.PropertyChanged += timingChanged; unsubscribe.Add(() => parameter.PropertyChanged -= timingChanged); }
+                subscriptions.Watch(parameter, timingChanged);
             TimingRisk(); page.Body.Children.Add(timing);
             Preview(page, m);
         }
@@ -303,7 +296,7 @@ public sealed partial class ParameterSettingsControl
         void Invalidate() { diagnostic.Clear(); if (tested) result.Text = "输入已改变，原测试结果已过期；请重新测试。"; }
         sample.TextChanged += (_, _) => Invalidate();
         PropertyChangedEventHandler handler = (_, e) => { if (e.PropertyName is "BarcodePattern" or "BarcodeExclusionPattern" or "RejectMultipleCodes" or "MultiCodeSeparator") Invalidate(); };
-        m.Policy.PropertyChanged += handler; unsubscribe.Add(() => m.Policy.PropertyChanged -= handler);
+        subscriptions.Watch(m.Policy, handler);
         test.Click += (_, _) =>
         UiAsyncGuard.Run(async () =>
         {

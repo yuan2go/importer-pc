@@ -24,8 +24,8 @@ public partial class SupplyStationWindow
         var earlier = new Button { MinHeight = 44, Margin = new Thickness(0, 0, 0, 4) };
         WorkstationLocalizationManager.Bind(refresh, ContentControl.ContentProperty, "HistoryRounds.Recent");
         WorkstationLocalizationManager.Bind(earlier, ContentControl.ContentProperty, "History.More");
-        refresh.Click += async (_, _) => await ViewModel.RunAsync(() => ViewModel.LoadSupplyHistoryAsync(), UiText.Get("HistoryRounds.ReadSupply"));
-        earlier.Click += async (_, _) => await ViewModel.RunAsync(() => ViewModel.LoadSupplyHistoryAsync(true), UiText.Get("HistoryRounds.ReadEarlierSupply"));
+        refresh.Click += (_, _) => UiAsyncGuard.Run(() => ViewModel.RunAsync(() => ViewModel.LoadSupplyHistoryAsync(), UiText.Get("HistoryRounds.ReadSupply")), "SupplyStationWindow.refresh.Click");
+        earlier.Click += (_, _) => UiAsyncGuard.Run(() => ViewModel.RunAsync(() => ViewModel.LoadSupplyHistoryAsync(true), UiText.Get("HistoryRounds.ReadEarlierSupply")), "SupplyStationWindow.earlier.Click");
         actions.Children.Add(refresh); actions.Children.Add(earlier); DockPanel.SetDock(actions, Dock.Top); panel.Children.Add(actions);
         var table = new DataGrid { IsReadOnly = true, AutoGenerateColumns = false, CanUserAddRows = false, RowHeight = 44 };
         foreach (var (key, path, minWidth) in new[] { ("Common.Time", "Time", 160), ("HistoryRounds.Position", "Position", 100),
@@ -43,11 +43,12 @@ public partial class SupplyStationWindow
         positionHistory.Items.Add(jobs);
         positionHistory.Items.Add(rounds);
         positionHistory.Items.Add(supply);
-        positionHistory.SelectionChanged += async (sender, args) =>
+        positionHistory.SelectionChanged += (sender, args) =>
+        UiAsyncGuard.Run(async () =>
         {
             if (ReferenceEquals(args.Source, sender) && ReferenceEquals(positionHistory.SelectedItem, supply))
                 await ViewModel.RunAsync(() => ViewModel.LoadSupplyHistoryAsync(), UiText.Get("HistoryRounds.ReadSupply"));
-        };
+        }, "SupplyStationWindow.positionHistory.SelectionChanged");
         positionHistory.SelectedIndex = 0;
         return positionHistory;
     }

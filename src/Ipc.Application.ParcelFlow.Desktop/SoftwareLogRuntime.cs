@@ -54,25 +54,27 @@ public sealed partial class SoftwareLogControl
         actions.Children.Add(liveFollow); actions.Children.Add(pauseDisplay);
         AutomationProperties.SetName(debugMode, "调试模式（立即生效）"); AutomationProperties.SetAutomationId(debugMode, "DebugLoggingMode");
         AutomationProperties.SetName(liveFollow, "实时跟随日志"); AutomationProperties.SetAutomationId(pauseDisplay, "PauseLogDisplay");
-        debugMode.Checked += async (_, _) => { if (!updatingDebugControl) await SetDebugMode(true); };
-        debugMode.Unchecked += async (_, _) => { if (!updatingDebugControl) await SetDebugMode(false); };
-        liveFollow.Checked += async (_, _) => { if (!updatingFollowControl) await StartLive(); };
+        debugMode.Checked += (_, _) => UiAsyncGuard.Run(async () => { if (!updatingDebugControl) await SetDebugMode(true); }, "SoftwareLogControl.debugMode.Checked");
+        debugMode.Unchecked += (_, _) => UiAsyncGuard.Run(async () => { if (!updatingDebugControl) await SetDebugMode(false); }, "SoftwareLogControl.debugMode.Unchecked");
+        liveFollow.Checked += (_, _) => UiAsyncGuard.Run(async () => { if (!updatingFollowControl) await StartLive(); }, "SoftwareLogControl.liveFollow.Checked");
         liveFollow.Unchecked += (_, _) => { if (!updatingFollowControl) { StopLive(true); UpdateActions(); } };
-        pauseDisplay.Click += async (_, _) =>
+        pauseDisplay.Click += (_, _) =>
+        UiAsyncGuard.Run(async () =>
         {
             if (!liveActive) return;
             displayPaused = !displayPaused;
             if (displayPaused) { liveVersion++; liveCancellation?.Cancel(); status.Text = "画面已暂停，可选中复制；日志仍在记录，继续显示后会补上。"; }
             UpdateActions();
             if (!displayPaused) await PollLive();
-        };
-        Loaded += async (_, _) => { diagnosticsClosed = false; diagnosticTimer.Start(); await RefreshDiagnosticSettings(); };
-        diagnosticTimer.Tick += async (_, _) =>
+        }, "SoftwareLogControl.pauseDisplay.Click");
+        Loaded += (_, _) => UiAsyncGuard.Run(async () => { diagnosticsClosed = false; diagnosticTimer.Start(); await RefreshDiagnosticSettings(); }, "SoftwareLogControl.Loaded");
+        diagnosticTimer.Tick += (_, _) =>
+        UiAsyncGuard.Run(async () =>
         {
             if (diagnosticsClosed || !IsVisible || settingApplying) return;
             if (liveActive && !displayPaused && !busy) await PollLive();
             else if (++diagnosticTicks % 5 == 0) await RefreshDiagnosticSettings();
-        };
+        }, "SoftwareLogControl.diagnosticTimer.Tick");
     }
     void ApplyDiagnosticSettings(RuntimeDiagnosticSettings settings)
     {

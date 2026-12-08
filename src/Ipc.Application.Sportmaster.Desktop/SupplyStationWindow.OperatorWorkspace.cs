@@ -175,11 +175,11 @@ public partial class SupplyStationWindow
             catch (Exception error) { last = null; ViewModel.SetPace(null); PaceBadge.ToolTip = ChineseInterfaceText.ParameterMessage(error.Message, UiText.Get("Work.PaceReadInterrupted")); }
             finally { reading = false; }
         }
-        paceTimer.Tick += async (_, _) => await Read();
-        Loaded += async (_, _) => { lifetime = new(); paceTimer.Start(); await Read(); };
+        paceTimer.Tick += (_, _) => UiAsyncGuard.Run(() => Read(), "SupplyStationWindow.paceTimer.Tick");
+        Loaded += (_, _) => UiAsyncGuard.Run(async () => { lifetime = new(); paceTimer.Start(); await Read(); }, "SupplyStationWindow.Loaded");
         Closed += (_, _) => { paceTimer.Stop(); lifetime?.Cancel(); lifetime?.Dispose(); lifetime = null; };
         var menu = new ContextMenu(); var hide = new MenuItem { Header = UiText.Get("Work.HidePace"), ToolTip = UiText.Get("Work.HidePaceUserHelp") };
-        hide.Click += async (_, _) => { try { await ViewModel.RequireManagementModeAsync(); Ipc.Platform.PresentationPreferences.Save("sportmaster", "pace", false); ViewModel.SetPaceVisibility(false); } catch (Exception error) { ViewModel.Message = error.Message; } }; menu.Items.Add(hide); PaceBadge.ContextMenu = menu;
+        hide.Click += (_, _) => UiAsyncGuard.Run(async () => { try { await ViewModel.RequireManagementModeAsync(); Ipc.Platform.PresentationPreferences.Save("sportmaster", "pace", false); ViewModel.SetPaceVisibility(false); } catch (Exception error) { ViewModel.Message = error.Message; } }, "SupplyStationWindow.hide.Click"); menu.Items.Add(hide); PaceBadge.ContextMenu = menu;
     }
     bool CanRestoreBarcodeFocus => IsLoaded && IsActive && IsEnabled && !closing && !closed &&
         ViewModel.SelectedPage == "workstation" && ViewModel.ViewportReady && !OwnedWindows.OfType<Window>().Any(w => w.IsVisible && w.IsActive);

@@ -62,7 +62,7 @@ public sealed partial class StationHelpWindow : Window
         layout.Children.Add(tabs); Content = layout;
         AutomationProperties.SetName(details, "版本详情"); AutomationProperties.SetName(result, "诊断导出结果");
         AutomationProperties.SetLiveSetting(status, AutomationLiveSetting.Polite);
-        Loaded += async (_, _) => { RefreshAuthority(); authorityRefresh.Start(); await LoadInformation(); };
+        Loaded += (_, _) => UiAsyncGuard.Run(async () => { RefreshAuthority(); authorityRefresh.Start(); await LoadInformation(); }, "StationHelpWindow.Loaded");
         PreviewKeyDown += (_, e) => { if (e.Key == Key.Escape) { e.Handled = true; Close(); } };
         authorityRefresh.Tick += (_, _) => RefreshAuthority();
         Closed += (_, _) => { closed = true; authorityRefresh.Stop(); lifetime.Cancel(); exporting?.Cancel(); lifetime.Dispose(); };
@@ -73,7 +73,7 @@ public sealed partial class StationHelpWindow : Window
     {
         var button = new Button { Content = label, MinHeight = 44, Margin = new(0, 4, 10, 8), Padding = new(12, 4, 12, 4), HorizontalAlignment = HorizontalAlignment.Left };
         button.SetResourceReference(StyleProperty, "StationButton");
-        button.Click += async (_, _) => { try { await run(); } catch (Exception error) { if (!closed) status.Text = Error(error); } };
+        button.Click += (_, _) => UiAsyncGuard.Run(async () => { try { await run(); } catch (Exception error) { if (!closed) status.Text = Error(error); } }, "StationHelpWindow.button.Click");
         return button;
     }
     void RefreshAuthority()

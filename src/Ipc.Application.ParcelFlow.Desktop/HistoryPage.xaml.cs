@@ -50,8 +50,9 @@ public partial class HistoryPage : UserControl
     { if (DetailsOpen && e.Key == Key.Escape) { DetailsOpen = false; e.Handled = true; HistoryRows.Focus(); } }
     public event EventHandler<string>? LogsRequested;
     void Logs_Click(object sender, RoutedEventArgs e) { if (DataContext is ParcelViewModel { IsManagementMode: true, Selected: { } op }) LogsRequested?.Invoke(this, op.Id); }
-    async void BarcodeQuery_KeyDown(object sender, System.Windows.Input.KeyEventArgs e)
-    { if (e.Key == System.Windows.Input.Key.Enter && DataContext is ParcelViewModel vm && !vm.Busy) { e.Handled = true; await vm.RunAsync(() => vm.LoadHistoryAsync(), UiText.Get("History.SearchBarcode")); } }
+    void BarcodeQuery_KeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+    => UiAsyncGuard.Run(async () =>
+    { if (e.Key == System.Windows.Input.Key.Enter && DataContext is ParcelViewModel vm && !vm.Busy) { e.Handled = true; await vm.RunAsync(() => vm.LoadHistoryAsync(), UiText.Get("History.SearchBarcode")); } }, ReportUnhandledAction);
     public HistoryPage()
     {
         InitializeComponent();
@@ -158,24 +159,37 @@ public partial class HistoryPage : UserControl
             selected.SetResourceReference(AutomationProperties.ItemStatusProperty, "History.Selected");
         }
     }
-    async void Copy_Click(object s, RoutedEventArgs e)
+    void Copy_Click(object s, RoutedEventArgs e)
+    => UiAsyncGuard.Run(async () =>
     {
         if (DataContext is not ParcelViewModel vm) return;
         try { await vm.RequireManagementModeAsync(); Clipboard.SetText(await vm.FullDetailsAsync()); vm.Message = UiText.Get("History.CopiedComplete"); }
         catch (Exception error) { vm.Message = UiText.Format("History.CopyFailure", ChineseInterfaceText.Notice(error.Message)); }
-    }
-    async void Refresh_Click(object s, RoutedEventArgs e) { if (DataContext is ParcelViewModel vm) await vm.RunAsync(() => vm.LoadHistoryAsync(), UiText.Get("History.LastFifty")); }
-    async void First_Click(object s, RoutedEventArgs e) { if (DataContext is ParcelViewModel vm) await vm.RunAsync(vm.FirstHistoryAsync, UiText.Get("History.FirstPageSameScope")); }
-    async void Previous_Click(object s, RoutedEventArgs e) { if (DataContext is ParcelViewModel vm) await vm.RunAsync(vm.PreviousHistoryAsync, UiText.Get("History.PreviousPage")); }
-    async void Next_Click(object s, RoutedEventArgs e) { if (DataContext is ParcelViewModel vm) await vm.RunAsync(() => vm.LoadHistoryAsync(true), UiText.Get("History.NextPage")); }
-    async void Export_Click(object s, RoutedEventArgs e)
+    }, ReportUnhandledAction);
+    void Refresh_Click(object s, RoutedEventArgs e) => UiAsyncGuard.Run(async () =>
+    { if (DataContext is ParcelViewModel vm) await vm.RunAsync(() => vm.LoadHistoryAsync(), UiText.Get("History.LastFifty")); }, ReportUnhandledAction);
+    void First_Click(object s, RoutedEventArgs e) => UiAsyncGuard.Run(async () =>
+    { if (DataContext is ParcelViewModel vm) await vm.RunAsync(vm.FirstHistoryAsync, UiText.Get("History.FirstPageSameScope")); }, ReportUnhandledAction);
+    void Previous_Click(object s, RoutedEventArgs e) => UiAsyncGuard.Run(async () =>
+    { if (DataContext is ParcelViewModel vm) await vm.RunAsync(vm.PreviousHistoryAsync, UiText.Get("History.PreviousPage")); }, ReportUnhandledAction);
+    void Next_Click(object s, RoutedEventArgs e) => UiAsyncGuard.Run(async () =>
+    { if (DataContext is ParcelViewModel vm) await vm.RunAsync(() => vm.LoadHistoryAsync(true), UiText.Get("History.NextPage")); }, ReportUnhandledAction);
+    void Export_Click(object s, RoutedEventArgs e)
+    => UiAsyncGuard.Run(async () =>
     {
         if (DataContext is not ParcelViewModel vm) return;
         var picker = new Microsoft.Win32.SaveFileDialog { FileName = "operation-history.csv", Filter = UiText.Get("History.CsvFile") + "|*.csv" };
         if (picker.ShowDialog(Window.GetWindow(this)) == true) await vm.RunAsync(() => vm.ExportHistoryAsync(picker.FileName), UiText.Get("History.ExportFiltered"));
-    }
+    }, ReportUnhandledAction);
     void CancelExport_Click(object s, RoutedEventArgs e) { if (DataContext is ParcelViewModel vm) vm.CancelHistoryExport(); }
     void CancelQuery_Click(object s, RoutedEventArgs e) { if (DataContext is ParcelViewModel vm) vm.CancelHistoryRead(); }
-    async void Query_Click(object s, RoutedEventArgs e) { if (DataContext is ParcelViewModel vm) await vm.RunAsync(vm.QuerySelectedAsync, UiText.Get("History.QueryTask")); }
-    async void Continue_Click(object s, RoutedEventArgs e) { if (DataContext is ParcelViewModel vm) await vm.RunAsync(vm.ContinueSelectedAsync, UiText.Get("History.ContinueTask")); }
+    void Query_Click(object s, RoutedEventArgs e) => UiAsyncGuard.Run(async () =>
+    { if (DataContext is ParcelViewModel vm) await vm.RunAsync(vm.QuerySelectedAsync, UiText.Get("History.QueryTask")); }, ReportUnhandledAction);
+    void Continue_Click(object s, RoutedEventArgs e) => UiAsyncGuard.Run(async () =>
+    { if (DataContext is ParcelViewModel vm) await vm.RunAsync(vm.ContinueSelectedAsync, UiText.Get("History.ContinueTask")); }, ReportUnhandledAction);
+
+    void ReportUnhandledAction(Exception error)
+    {
+        if (IsLoaded && DataContext is ParcelViewModel vm) vm.Message = UiText.Get("Ops.ActionFailed");
+    }
 }

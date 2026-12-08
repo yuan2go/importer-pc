@@ -69,8 +69,8 @@ internal sealed class StationStatisticsControl : UserControl
         form.Children.Add(Text("清理前创建完整备份，仅清理已结且超过保留期的明细；保留统计汇总、防重及未确认请求。备份达到份数上限时停止清理。"));
         save = Button("保存时区与清理设置…", Save); form.Children.Add(save); form.Children.Add(policyState);
         editor = new Expander { Header = "目标与自动维护设置（管理模式）", Content = form, Margin = new(0, 16, 0, 0) }; body.Children.Add(editor);
-        range.SelectionChanged += async (_, _) => { if (IsLoaded && !busy) await Run(Load); };
-        Loaded += async (_, _) => { lifetime = new(); generation++; vm.PropertyChanged += Changed; UpdatePermissions(); await Run(Load); };
+        range.SelectionChanged += (_, _) => UiAsyncGuard.Run(async () => { if (IsLoaded && !busy) await Run(Load); }, "StationStatisticsControl.range.SelectionChanged");
+        Loaded += (_, _) => UiAsyncGuard.Run(async () => { lifetime = new(); generation++; vm.PropertyChanged += Changed; UpdatePermissions(); await Run(Load); }, "StationStatisticsControl.Loaded");
         Unloaded += (_, _) => { generation++; lifetime?.Cancel(); lifetime?.Dispose(); lifetime = null; vm.PropertyChanged -= Changed; editor.IsExpanded = false; };
         AutomationProperties.SetName(range, "统计时间范围"); AutomationProperties.SetName(timezone, "站点时区"); AutomationProperties.SetName(cleanupHour, "自动清理起始小时"); AutomationProperties.SetName(backupLimit, "自动维护备份上限"); AutomationProperties.SetName(target, "目标取得格口次数每小时");
     }
@@ -140,6 +140,6 @@ internal sealed class StationStatisticsControl : UserControl
         catch (Exception e) { if (IsLoaded && operationGeneration == generation) feedback.Text = "操作未完成：" + DiagnosticText.Protect(e.Message) + "；上次读取保留。"; }
         finally { if (busyGeneration == operationGeneration) { busy = false; if (IsLoaded) { refresh.IsEnabled = export.IsEnabled = range.IsEnabled = true; UpdatePermissions(); } } }
     }
-    Button Button(string label, Func<Task> action, bool serialized = true) { var b = new Button { Content = label, MinHeight = 44, Margin = new(0, 4, 8, 4), Padding = new(12, 4, 12, 4), HorizontalAlignment = HorizontalAlignment.Left }; b.Click += async (_, _) => { if (serialized) await Run(action); else await action(); }; return b; }
+    Button Button(string label, Func<Task> action, bool serialized = true) { var b = new Button { Content = label, MinHeight = 44, Margin = new(0, 4, 8, 4), Padding = new(12, 4, 12, 4), HorizontalAlignment = HorizontalAlignment.Left }; b.Click += (_, _) => UiAsyncGuard.Run(async () => { if (serialized) await Run(action); else await action(); }, "StationStatisticsControl.b.Click"); return b; }
     static TextBlock Text(string value) => new() { Text = value, TextWrapping = TextWrapping.Wrap, Margin = new(0, 4, 0, 4) };
 }

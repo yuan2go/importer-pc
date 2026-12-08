@@ -94,7 +94,7 @@ public sealed partial class ParameterSettingsControl : UserControl
             firstStepBar.ColumnDefinitions.Add(new());
             var button = new Button { Content = (step + 1).ToString(), Tag = names[step] }.Themed(StyleProperty, "WizardStep");
             AutomationProperties.SetName(button, "首次配置第" + (step + 1) + "步：" + names[step]);
-            button.Click += async (_, _) => { var target = OrderedPages().FirstOrDefault(p => p.Category == FirstCategories[index]); if (target is not null) await RequestPageAsync(target); };
+            button.Click += (_, _) => UiAsyncGuard.Run(async () => { var target = OrderedPages().FirstOrDefault(p => p.Category == FirstCategories[index]); if (target is not null) await RequestPageAsync(target); }, "ParameterSettingsControl.button.Click");
             Grid.SetColumn(button, step * 2); firstStepBar.Children.Add(button);
         }
         DockPanel.SetDock(remainingSteps, Dock.Bottom); rail.Children.Add(remainingSteps);

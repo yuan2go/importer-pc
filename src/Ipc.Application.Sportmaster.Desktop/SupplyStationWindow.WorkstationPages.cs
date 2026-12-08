@@ -24,7 +24,7 @@ public partial class SupplyStationWindow
 
     internal bool IsActiveToteCode(string code) => ShowingTote && toteWorkstation?.MatchesContainer(code) == true;
 
-    async void CheckRcs_Click(object sender, RoutedEventArgs e) => await CheckRcsConnectionAsync();
+    void CheckRcs_Click(object sender, RoutedEventArgs e) => UiAsyncGuard.Run(() => CheckRcsConnectionAsync(), _ => ViewModel.Message = UiText.Get("Ops.ActionFailed"));
 
     internal async Task CheckRcsConnectionAsync()
     {

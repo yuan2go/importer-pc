@@ -104,14 +104,15 @@ public sealed partial class OperationsWorkspaceControl
             }
             finally { processing = false; disable.IsEnabled = true; }
         }
-        disable.Click += async (_, _) => await RefreshReview(requestDisable: true);
-        timer.Tick += async (_, _) => await RefreshReview(requestDisable: false);
+        disable.Click += (_, _) => UiAsyncGuard.Run(() => RefreshReview(requestDisable: true), "OperationsWorkspaceControl.disable.Click");
+        timer.Tick += (_, _) => UiAsyncGuard.Run(() => RefreshReview(requestDisable: false), "OperationsWorkspaceControl.timer.Tick");
         dialog.Closed += (_, _) => timer.Stop();
         Update(lane, snapshot);
         layout.Children.Add(new ScrollViewer { Content = body, VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
         dialog.Content = layout;
         ConfirmSmRemoteRecovery? command = null;
-        confirm.Click += async (_, _) =>
+        confirm.Click += (_, _) =>
+        UiAsyncGuard.Run(async () =>
         {
             if (processing) return;
             if (string.IsNullOrWhiteSpace(evidence.Text))
@@ -144,7 +145,7 @@ public sealed partial class OperationsWorkspaceControl
             }
             catch (Exception error) { feedback.Text = DiagnosticText.Protect(error.Message); }
             finally { if (dialog.IsVisible) confirm.IsEnabled = original && currentControl.Mode == StationPositionMode.Disabled; }
-        };
+        }, "OperationsWorkspaceControl.confirm.Click");
         dialog.Loaded += (_, _) => cancel.Focus();
         if (dialog.ShowDialog() != true || command is null) return;
         var receipt = await service.ConfirmRemoteRecoveryAsync(command, CancellationToken.None);

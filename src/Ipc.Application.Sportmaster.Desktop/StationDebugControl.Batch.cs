@@ -33,12 +33,13 @@ internal sealed partial class StationDebugControl
         batchSummary = Text("连续试扫只采集本窗选择相机的样本，不计入生产，不额外发送RCS请求。");
         AutomationProperties.SetLiveSetting(batchSummary, AutomationLiveSetting.Polite);
         actions.Children.Add(batchStart); actions.Children.Add(batchStop); body.Children.Add(actions); body.Children.Add(batchSummary);
-        batchStart.Click += async (_, _) => await Run(StartBatchAsync);
-        batchStop.Click += async (_, _) =>
+        batchStart.Click += (_, _) => UiAsyncGuard.Run(() => Run(StartBatchAsync), "StationDebugControl.batchStart.Click");
+        batchStop.Click += (_, _) =>
+        UiAsyncGuard.Run(async () =>
         {
             try { await StopBatchAsync(); }
             catch (Exception error) { vm.Message = Ipc.Application.ParcelFlow.Desktop.ChineseInterfaceText.ParameterMessage(error.Message, UiText.Get("Debug.VerifyScanSessionBeforeRetry")); }
-        };
+        }, "StationDebugControl.batchStop.Click");
         UpdateBatchButtons();
     }
     void UpdateBatchButtons()

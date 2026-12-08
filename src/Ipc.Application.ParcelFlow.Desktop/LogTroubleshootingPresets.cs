@@ -20,7 +20,7 @@ public static class LogTroubleshootingPresets
             button.SetResourceReference(FrameworkElement.StyleProperty, "SegmentedToggleOption");
             WorkstationLocalizationManager.Bind(button, ContentControl.ContentProperty, "Ops.LogPreset." + key);
             AutomationProperties.SetAutomationId(button, "Operations.LogPreset." + key);
-            button.Click += async (_, _) => await apply(preset);
+            button.Click += (_, _) => UiAsyncGuard.Run(() => apply(preset), "LogTroubleshootingPresets.button.Click");
             bar.Children.Add(button);
         }
     }

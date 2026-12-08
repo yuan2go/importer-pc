@@ -1,5 +1,5 @@
-using System.Text;
 using System.Text.Json;
+using System.Text.Json.Serialization.Metadata;
 using Ipc.Application.Contracts;
 using Ipc.Platform;
 
@@ -46,7 +46,19 @@ public sealed partial class ParcelRuntime
     long operationProjectionRevision = -1;
     bool operationProjectionAuthorized;
     string? operationProjectionJson, snapshotHeaderJson, snapshotEncodedJson;
-    string EncodeSnapshot(ParcelSnapshot projection)
+    static readonly JsonSerializerOptions snapshotHeaderOptions = new(Wire.Json)
+    {
+        TypeInfoResolver = new DefaultJsonTypeInfoResolver
+        {
+            Modifiers = { type =>
+            {
+                if (type.Type != typeof(ParcelSnapshot)) return;
+                type.Properties.Single(p => p.Name == nameof(ParcelSnapshot.Operations)).ShouldSerialize = static (_, _) => false;
+            } }
+        }
+    };
+
+    string EncodeSnapshot(ParcelSnapshot projection, out ParcelInputSnapshot[] inputs)
     {
         var authorized = Management.Status().Authorized;
         if (operationProjectionJson is null || operationProjectionRevision != projection.Revision || operationProjectionAuthorized != authorized)
@@ -58,22 +70,15 @@ public sealed partial class ParcelRuntime
         }
         // Health expiry, operator authority, workers and diagnostics are rebuilt on
         // every read; only the expensive immutable business originals share revision.
-        var header = Wire.Encode(OperatorSnapshot(projection with { Operations = [] }, authorized));
+        var visible = OperatorSnapshot(projection with { Operations = [] }, authorized);
+        inputs = visible.Inputs ?? [];
+        var header = JsonSerializer.Serialize(visible, snapshotHeaderOptions);
         if (header == snapshotHeaderJson && snapshotEncodedJson is not null) return snapshotEncodedJson;
-        using var document = JsonDocument.Parse(header);
-        using var buffer = new MemoryStream();
-        using (var writer = new Utf8JsonWriter(buffer, new JsonWriterOptions { Indented = true }))
-        {
-            writer.WriteStartObject();
-            foreach (var property in document.RootElement.EnumerateObject())
-            {
-                if (property.NameEquals(nameof(ParcelSnapshot.Operations)))
-                { writer.WritePropertyName(property.Name); writer.WriteRawValue(operationProjectionJson, skipInputValidation: true); }
-                else property.WriteTo(writer);
-            }
-            writer.WriteEndObject();
-        }
-        snapshotHeaderJson = header; snapshotEncodedJson = Encoding.UTF8.GetString(buffer.GetBuffer(), 0, checked((int)buffer.Length));
+        // Both inputs come directly from the serializer. Keep the cached array as
+        // JSON and splice it before the header's closing object delimiter.
+        var fields = header.AsSpan(0, header.Length - 1).TrimEnd();
+        snapshotEncodedJson = string.Concat(fields, ",\n  \"Operations\": ", operationProjectionJson, "\n}");
+        snapshotHeaderJson = header;
         return snapshotEncodedJson;
     }
 }

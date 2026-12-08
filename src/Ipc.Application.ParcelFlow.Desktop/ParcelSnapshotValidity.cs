@@ -8,6 +8,7 @@ public partial class ParcelViewModel
     string? readFailure, readFailureMessage;
     Exception? lastReadError;
     bool fresh;
+    DateTimeOffset validityStart = DateTimeOffset.MinValue, validityEnd = DateTimeOffset.MaxValue;
     long appliedReadId, failedReadId;
     long lastReadTick;
     readonly HashSet<Guid> retiredRuntimeIds = [];
@@ -24,7 +25,7 @@ public partial class ParcelViewModel
         readFailureMessage = reason == UiText.Get("Work.StatusReadTimeout")
             ? reason : UiText.Get("Work.StateExpired");
         Message = readFailureMessage;
-        RefreshFreshness();
+        PublishFreshness();
     }
     void SnapshotReadApplied(long id, long publishedTicks)
     {
@@ -33,7 +34,7 @@ public partial class ParcelViewModel
         lastRead = DateTimeOffset.UtcNow - System.Diagnostics.Stopwatch.GetElapsedTime(lastReadTick);
         readFailure = null; lastReadError = null;
         if (Message == readFailureMessage) Message = "";
-        readFailureMessage = null; RefreshFreshness();
+        readFailureMessage = null; PublishFreshness();
     }
     bool CanApplySnapshot(long id) => id > Volatile.Read(ref failedReadId);
     void SnapshotReadFailed(long id, Exception error)
@@ -52,12 +53,54 @@ public partial class ParcelViewModel
         }
         return false;
     }
-    public void RefreshFreshness(DateTimeOffset? at = null)
+    public void RefreshFreshness(DateTimeOffset? at = null) => UpdateFreshness(at ?? DateTimeOffset.UtcNow, force: false);
+    void PublishFreshness() => UpdateFreshness(DateTimeOffset.UtcNow, force: true);
+
+    void UpdateFreshness(DateTimeOffset now, bool force)
     {
-        var now = at ?? DateTimeOffset.UtcNow;
+        var prior = fresh;
         fresh = MonotonicFresh && lastRead is { } read && now >= read && now - read < TimeSpan.FromSeconds(3) && readFailure is null;
+        if (!force && prior == fresh && now >= validityStart && now < validityEnd)
+        {
+            RefreshTimedPresentation();
+            return;
+        }
+
+        validityStart = DateTimeOffset.MinValue;
+        validityEnd = DateTimeOffset.MaxValue;
+        if (fresh && Snapshot is { } snapshot)
+        {
+            foreach (var health in snapshot.Health)
+                if (health.ValidUntil > health.ConfirmedAt)
+                    AddValidityWindow(now, health.ConfirmedAt, health.ValidUntil);
+            AddPresentationValidityWindows(now, snapshot);
+        }
+        if (!force && prior == fresh)
+        {
+            Changed(nameof(Health));
+            SnapshotValidityChanged(now);
+            return;
+        }
+
         foreach (var name in new[] { nameof(Fresh), nameof(CanStartFreshOperation), nameof(UpdatedAt), nameof(ReadStatus), nameof(Status), nameof(Health), nameof(BlockingReasons), nameof(CanAdmit), nameof(CanResume), nameof(CanConfigure), nameof(CanContinue), nameof(CanContinueUpload), nameof(CanAbandon), nameof(ParameterConfigurationSummary) }) Changed(name);
         NotifyTargets(); SnapshotValidityChanged(now);
     }
+    protected void AddValidityWindow(DateTimeOffset now, DateTimeOffset starts, DateTimeOffset ends)
+    {
+        Include(starts);
+        Include(ends);
+
+        void Include(DateTimeOffset at)
+        {
+            if (at > now)
+            {
+                if (at < validityEnd) validityEnd = at;
+            }
+            else if (at > validityStart) validityStart = at;
+        }
+    }
+
+    protected virtual void AddPresentationValidityWindows(DateTimeOffset now, ParcelSnapshot snapshot) { }
+    protected virtual void RefreshTimedPresentation() { }
     protected virtual void SnapshotValidityChanged(DateTimeOffset now) { }
 }

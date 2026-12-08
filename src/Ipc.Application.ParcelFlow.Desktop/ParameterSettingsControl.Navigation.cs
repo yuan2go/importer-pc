@@ -86,7 +86,8 @@ public sealed partial class ParameterSettingsControl
         }
         RefreshSearch(); SelectedPageChanged?.Invoke(this, EventArgs.Empty);
     }
-    async void DirectorySelectionChanged(object sender, SelectionChangedEventArgs e)
+    void DirectorySelectionChanged(object sender, SelectionChangedEventArgs e)
+    => UiAsyncGuard.Run(async () =>
     {
         if (selectingPage || directory.SelectedItem is not ObjectPage destination) return;
         if (currentPage is null) { SelectPageCore(destination); return; }
@@ -94,7 +95,7 @@ public sealed partial class ParameterSettingsControl
         try { directory.SelectedItem = currentPage; }
         finally { selectingPage = false; }
         await RequestPageAsync(destination);
-    }
+    }, nameof(DirectorySelectionChanged));
     public void MovePrevious()
     {
         if (navigating) return;

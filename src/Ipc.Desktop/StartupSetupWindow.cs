@@ -116,7 +116,7 @@ public sealed class StartupSetupWindow : StartupWorkflowWindow
             button.MinHeight = 44;
             button.Margin = new(10, 16, 0, 0);
         }
-        Render(); Loaded += async (_, _) => await Run(Next);
+        Render(); Loaded += (_, _) => UiAsyncGuard.Run(() => Run(Next), "StartupSetupWindow.Loaded");
         Closed += (_, _) =>
         {
             if (CanCleanPreparation && preparedConfigurationDirectory is { } directory && Directory.Exists(directory))

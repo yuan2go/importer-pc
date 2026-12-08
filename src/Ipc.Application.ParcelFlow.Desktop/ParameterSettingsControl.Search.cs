@@ -47,16 +47,18 @@ public sealed partial class ParameterSettingsControl
         AutomationProperties.SetAutomationId(clear, "ParameterSearch.Clear");
         clear.Click += (_, _) => { search.Clear(); search.Focus(); };
         search.TextChanged += (_, _) => { hint.Visibility = search.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed; clear.Visibility = search.Text.Length == 0 ? Visibility.Collapsed : Visibility.Visible; RefreshSearch(); };
-        search.KeyDown += async (_, e) =>
+        search.KeyDown += (_, e) =>
+        UiAsyncGuard.Run(async () =>
         {
             if (e.Key == Key.Enter && searchResults.Items.OfType<SearchHit>().FirstOrDefault() is { } first) { e.Handled = true; await NavigateSearchAsync(first.Path); }
             else if (e.Key == Key.Down && searchResults.Items.Count > 0) { searchResults.SelectedIndex = 0; ((ListBoxItem?)searchResults.ItemContainerGenerator.ContainerFromIndex(0))?.Focus(); e.Handled = true; }
-        };
-        searchResults.PreviewKeyDown += async (_, e) => { if (e.Key == Key.Enter && searchResults.SelectedItem is SearchHit hit) { e.Handled = true; await NavigateSearchAsync(hit.Path); } };
-        searchResults.PreviewMouseLeftButtonUp += async (_, e) =>
+        }, "ParameterSettingsControl.search.KeyDown");
+        searchResults.PreviewKeyDown += (_, e) => UiAsyncGuard.Run(async () => { if (e.Key == Key.Enter && searchResults.SelectedItem is SearchHit hit) { e.Handled = true; await NavigateSearchAsync(hit.Path); } }, "ParameterSettingsControl.searchResults.PreviewKeyDown");
+        searchResults.PreviewMouseLeftButtonUp += (_, e) =>
+        UiAsyncGuard.Run(async () =>
         {
             if (ItemsControl.ContainerFromElement(searchResults, e.OriginalSource as DependencyObject) is ListBoxItem { Content: SearchHit hit }) { e.Handled = true; await NavigateSearchAsync(hit.Path); }
-        };
+        }, "ParameterSettingsControl.searchResults.PreviewMouseLeftButtonUp");
         bar.Children.Add(input); bar.Children.Add(clear); bar.Children.Add(searchCount); return bar;
     }
     void RefreshSearch()

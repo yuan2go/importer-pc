@@ -23,7 +23,10 @@ public partial class App : System.Windows.Application
     const string ApplicationId = "sportmaster";
     static ProductDeploymentProfile DeploymentProfile { get; } = ProductDeploymentCatalog.Require(ApplicationId);
 
-    protected override async void OnStartup(StartupEventArgs e)
+    protected override void OnStartup(StartupEventArgs e)
+    => UiAsyncGuard.Run(() => StartAsync(e), error => Shutdown(2));
+
+    async Task StartAsync(StartupEventArgs e)
     {
         if (DeploymentProfile.SupportsStandaloneOperationsTool && e.Args.Contains(InstallationIdentity.OperationsArgument, StringComparer.Ordinal))
         {
@@ -308,7 +311,7 @@ public partial class App : System.Windows.Application
     {
         if (runtime is not null) throw new InvalidOperationException("原实例尚未释放，不能重开");
         ShutdownMode = ShutdownMode.OnExplicitShutdown; startup = new ParcelStartupWindow(); MainWindow = startup;
-        Dispatcher.BeginInvoke(new Action(async () => await StartSelected()));
+        Dispatcher.BeginInvoke(new Action(() => UiAsyncGuard.Run(() => StartSelected(), "App.Dispatcher")));
         return Task.CompletedTask;
     }
     async Task StopAsync()

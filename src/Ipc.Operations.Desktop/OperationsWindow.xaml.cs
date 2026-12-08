@@ -172,7 +172,7 @@ public partial class OperationsWindow : Window
         if (MessageBox.Show(this, UiText.Get("Ops.OfflineConfirm"), UiText.Get("Ops.OfflineMaintenanceTitle"),
             MessageBoxButton.OKCancel, MessageBoxImage.Information, MessageBoxResult.Cancel) != MessageBoxResult.OK) return;
         await workspace.CloseAsync(activeHandoff: true);
-        try { await Task.Run(() => WindowsDeploymentSetup.LaunchOperationsMaintenance("sportmaster")); }
+        try { await Task.Run(() => WindowsDeploymentSetup.LaunchOperationsMaintenance(installation.Location.ApplicationId)); }
         catch { workspace.ResumeAfterFailedHandoff(); throw; }
         _ = Dispatcher.BeginInvoke(new Action(Close));
     }
@@ -365,9 +365,9 @@ public partial class OperationsWindow : Window
         await RunQuery(0, fresh: true);
     }
 
-    async void QueryClick(object sender, RoutedEventArgs e) => await RunQuery(0, fresh: true);
-    async void PreviousClick(object sender, RoutedEventArgs e) => await RunQuery(Math.Max(0, offset - 200), fresh: false);
-    async void NextClick(object sender, RoutedEventArgs e) => await RunQuery(offset + 200, fresh: false);
+    void QueryClick(object sender, RoutedEventArgs e) => UiAsyncGuard.Run(() => RunQuery(0, fresh: true), ReportUnhandledAction);
+    void PreviousClick(object sender, RoutedEventArgs e) => UiAsyncGuard.Run(() => RunQuery(Math.Max(0, offset - 200), fresh: false), ReportUnhandledAction);
+    void NextClick(object sender, RoutedEventArgs e) => UiAsyncGuard.Run(() => RunQuery(offset + 200, fresh: false), ReportUnhandledAction);
     void CancelClick(object sender, RoutedEventArgs e) => queryStop?.Cancel();
     void FiltersChanged(object sender, RoutedEventArgs e)
     {
@@ -435,7 +435,8 @@ public partial class OperationsWindow : Window
         try { Clipboard.SetText(LogDetail.Text); }
         catch (System.Runtime.InteropServices.COMException) { LogStatus.Text = UiText.Get("Work.ClipboardUnavailable"); }
     }
-    async void ClosingWindow(object? sender, CancelEventArgs e)
+    void ClosingWindow(object? sender, CancelEventArgs e)
+    => UiAsyncGuard.Run(async () =>
     {
         if (canClose) return;
         e.Cancel = true; if (closing) return;
@@ -461,5 +462,10 @@ public partial class OperationsWindow : Window
             Invalidate("Ops.ReadStopped", "Ops.ReleaseUnconfirmed");
             TechnicalText.Text = DiagnosticText.Protect(error.ToString());
         }
+    }, ReportUnhandledAction);
+
+    void ReportUnhandledAction(Exception error)
+    {
+        if (!closing) LogStatus.Text = UiText.Get("Ops.ActionFailed");
     }
 }

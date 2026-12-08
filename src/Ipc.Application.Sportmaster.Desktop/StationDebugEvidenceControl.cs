@@ -87,7 +87,7 @@ internal sealed class StationDebugEvidenceControl : UserControl
         var actions = Wrap(left, right); header.Children.Add(actions); header.Children.Add(new ScrollViewer { Content = feedback, MaxHeight = 76, VerticalScrollBarVisibility = ScrollBarVisibility.Auto }); DockPanel.SetDock(header, Dock.Top); root.Children.Add(header);
         left.Click += (_, _) => SelectPosition("left"); right.Click += (_, _) => SelectPosition("right");
         var body = new StackPanel { Margin = new(24, 0, 24, 16) };
-        var parameter = Button("本相机参数"); parameter.Click += async (_, _) => await Run(_ => settings(Position.ReaderId)); body.Children.Add(Wrap(parameter, identity));
+        var parameter = Button("本相机参数"); parameter.Click += (_, _) => UiAsyncGuard.Run(() => Run(_ => settings(Position.ReaderId)), "StationDebugEvidenceControl.parameter.Click"); body.Children.Add(Wrap(parameter, identity));
         var workspace = new WrapPanel(); var visual = new StackPanel { Margin = new(0, 0, 20, 0) }; var records = new StackPanel(); workspace.Children.Add(visual); workspace.Children.Add(records);
         workspace.SizeChanged += (_, _) => { var split = workspace.ActualWidth >= 760; visual.Width = Math.Max(240, split ? workspace.ActualWidth * .48 - 20 : workspace.ActualWidth - 20); records.Width = Math.Max(240, split ? workspace.ActualWidth * .52 : workspace.ActualWidth); };
         imageLayer.Children.Add(image); imageLayer.Children.Add(marks); viewport.Content = imageLayer; visual.Children.Add(Title("对应原图与识别位置")); visual.Children.Add(viewport); visual.Children.Add(caption);
@@ -96,39 +96,39 @@ internal sealed class StationDebugEvidenceControl : UserControl
         visual.Children.Add(Wrap(fitButton, actual, less, more, zoomText, overlay)); visual.Children.Add(symbols); visual.Children.Add(saveImage);
         overlay.Checked += (_, _) => RenderMarks(); overlay.Unchecked += (_, _) => RenderMarks(); symbols.SelectionChanged += (_, _) => RenderMarks(); viewport.SizeChanged += (_, _) => { if (fit) ApplyZoom(); };
         viewport.PreviewMouseWheel += (_, e) => { if ((Keyboard.Modifiers & ModifierKeys.Control) != 0) { Zoom(e.Delta > 0 ? 1.25 : .8); e.Handled = true; } };
-        saveImage.Click += async (_, _) => await Run(async t =>
+        saveImage.Click += (_, _) => UiAsyncGuard.Run(() => Run(async t =>
         {
             if (selectedFrame is not { } frame) throw new InvalidOperationException("请选择可用原图。");
             var dialog = new SaveFileDialog { Title = "导出对应原图及身份JSON", Filter = "无损PNG原图|*.png", InitialDirectory = "D:\\", FileName = frame.Id + ".png", OverwritePrompt = false };
             if (dialog.ShowDialog(Window.GetWindow(this)) == true) { var value = await Api.ExportCameraOriginalAsync(frame.Id, dialog.FileName, t); Say("原图已导出：" + dialog.FileName); }
-        });
+        }), "StationDebugEvidenceControl.saveImage.Click");
         business.ItemsSource = businessRows; frames.ItemsSource = frameRows; tabs.Items.Add(new TabItem { Header = "业务扫描（原审计）", Content = business }); tabs.Items.Add(new TabItem { Header = "关联帧 / 未读码", Content = frames }); tabs.SelectedIndex = 0;
-        tabs.SelectionChanged += async (_, e) => { if (!ReferenceEquals(e.Source, tabs)) return; generation++; selection = null; selectionGeneration++; business.SelectedItem = frames.SelectedItem = null; ClearImage(); inputEvidence.Clear(); requestEvidence.Clear(); result.Text = ""; await PollAsync(); };
-        business.SelectionChanged += async (_, _) => await SelectRow(business.SelectedItem as Row); frames.SelectionChanged += async (_, _) => await SelectRow(frames.SelectedItem as Row);
+        tabs.SelectionChanged += (_, e) => UiAsyncGuard.Run(async () => { if (!ReferenceEquals(e.Source, tabs)) return; generation++; selection = null; selectionGeneration++; business.SelectedItem = frames.SelectedItem = null; ClearImage(); inputEvidence.Clear(); requestEvidence.Clear(); result.Text = ""; await PollAsync(); }, "StationDebugEvidenceControl.tabs.SelectionChanged");
+        business.SelectionChanged += (_, _) => UiAsyncGuard.Run(() => SelectRow(business.SelectedItem as Row), "StationDebugEvidenceControl.business.SelectionChanged"); frames.SelectionChanged += (_, _) => UiAsyncGuard.Run(() => SelectRow(frames.SelectedItem as Row), "StationDebugEvidenceControl.frames.SelectionChanged");
         records.Children.Add(Title("连续扫描与请求结果")); records.Children.Add(tabs); records.Children.Add(coverage); records.Children.Add(Wrap(older, newer, latest, follow, pause)); records.Children.Add(result); records.Children.Add(record);
         pause.Click += (_, _) => { follow.IsChecked = follow.IsChecked != true; pause.Content = follow.IsChecked == true ? "暂停画面" : "继续画面"; };
-        older.Click += async (_, _) => await Page(true); newer.Click += async (_, _) => await Page(false); latest.Click += async (_, _) => { historical = false; historicalSession = false; viewedSession = ""; lastSessionState = ""; follow.IsChecked = true; if (tabs.SelectedIndex == 0) businessInitialized = false; else framesInitialized = false; await PollAsync(); };
-        record.Click += async (_, _) => await Run(_ => selection?.OperationId is { } id ? details(id) : Task.CompletedTask);
+        older.Click += (_, _) => UiAsyncGuard.Run(() => Page(true), "StationDebugEvidenceControl.older.Click"); newer.Click += (_, _) => UiAsyncGuard.Run(() => Page(false), "StationDebugEvidenceControl.newer.Click"); latest.Click += (_, _) => UiAsyncGuard.Run(async () => { historical = false; historicalSession = false; viewedSession = ""; lastSessionState = ""; follow.IsChecked = true; if (tabs.SelectedIndex == 0) businessInitialized = false; else framesInitialized = false; await PollAsync(); }, "StationDebugEvidenceControl.latest.Click");
+        record.Click += (_, _) => UiAsyncGuard.Run(() => Run(_ => selection?.OperationId is { } id ? details(id) : Task.CompletedTask), "StationDebugEvidenceControl.record.Click");
         var originals = new TabControl(); originals.Items.Add(new TabItem { Header = "原输入预览", Content = inputEvidence }); originals.Items.Add(new TabItem { Header = "请求与返回预览", Content = requestEvidence });
         records.Children.Add(new Expander { Header = "原始输入与请求证据（只读）", Content = originals }); body.Children.Add(workspace);
         sessions.SelectionChanged += (_, _) => { if (sessions.SelectedItem is CameraInspectionSession item && item.Id != viewedSession) ChangeSession(item.Id); };
-        var loadSession = Button("读取会话ID"); loadSession.Click += async (_, _) => { ChangeSession(sessionId.Text.Trim()); tabs.SelectedIndex = 1; await PollAsync(); };
+        var loadSession = Button("读取会话ID"); loadSession.Click += (_, _) => UiAsyncGuard.Run(async () => { ChangeSession(sessionId.Text.Trim()); tabs.SelectedIndex = 1; await PollAsync(); }, "StationDebugEvidenceControl.loadSession.Click");
         body.Children.Add(new Expander { Header = "会话历史与证据导出", Content = Wrap(sessions, sessionId, loadSession, saveSession, purge), Margin = new(0, 8, 0, 8) });
-        saveSession.Click += async (_, _) => await Run(async t =>
+        saveSession.Click += (_, _) => UiAsyncGuard.Run(() => Run(async t =>
         {
             var id = viewedSession.Length == 0 ? status?.SessionId : viewedSession; if (id is null) throw new InvalidOperationException("请先选择会话。");
             var dialog = new SaveFileDialog { Title = "导出原图、识别记录与覆盖清单", Filter = "诊断证据ZIP|*.zip", InitialDirectory = "D:\\", FileName = "camera-inspection-" + id + ".zip", OverwritePrompt = false };
             if (dialog.ShowDialog(Window.GetWindow(this)) == true) { var value = await Api.ExportCameraInspectionAsync(id, dialog.FileName, t); Say($"已导出 {value.Frames} 帧记录" + (value.MissingImages > 0 ? $"，其中 {value.MissingImages} 张原图已被覆盖或缺失" : "") + "。"); }
-        });
-        purge.Click += async (_, _) => await Run(async t =>
+        }), "StationDebugEvidenceControl.saveSession.Click");
+        purge.Click += (_, _) => UiAsyncGuard.Run(() => Run(async t =>
         {
             if (viewedSession.Length == 0) throw new InvalidOperationException("请先选择已结束会话。");
             if (MessageBox.Show(Window.GetWindow(this), "将清理该调试会话的图片和帧记录，审计记录和业务数据保留。如需保留图片请先导出。", "清理诊断会话", MessageBoxButton.OKCancel, MessageBoxImage.Warning) != MessageBoxResult.OK) return;
             await Api.PurgeCameraInspectionAsync(viewedSession, HistoryMaintenanceReason, t); if (PublishCommand) { frameRows.Clear(); framesInitialized = false; ClearImage(); Say("调试图片已清理，业务数据保留。"); }
-        });
+        }), "StationDebugEvidenceControl.purge.Click");
         var test = Button("测试当前运行筛选规则"); var local = new StackPanel(); local.Children.Add(sample); local.Children.Add(test); local.Children.Add(sampleResult);
         sample.TextChanged += (_, _) => sampleResult.Text = "条码已变化，请重新测试。此操作不会发送请求。";
-        test.Click += async (_, _) => await Run(async t =>
+        test.Click += (_, _) => UiAsyncGuard.Run(() => Run(async t =>
         {
             if (!vm.Fresh || vm.Snapshot is not { } snapshot) throw new InvalidOperationException("等待当前运行规则读取成功后再测试。"); var text = sample.Text; var policy = snapshot.Configuration.Effective.BarcodeFilter;
             // Null is the production strict raw-candidate policy, not an empty filter.
@@ -136,16 +136,16 @@ internal sealed class StationDebugEvidenceControl : UserControl
             var candidates = text.Split(new[] { "\r\n", "\n", "\r" }, StringSplitOptions.None);
             var value = await Task.Run(() => vm.Application.TestBarcodeFilterAsync(policy, candidates), t);
             if (PublishCommand && sample.Text == text && vm.Snapshot?.Configuration.Effective.BarcodeFilter == policy) sampleResult.Text = value.Detail + "\n选中条码：" + (value.SelectedCode ?? "无") + " · 命中 " + value.Matches;
-        });
+        }), "StationDebugEvidenceControl.test.Click");
         body.Children.Add(new Expander { Header = "本地筛选测试（不外呼）", Content = local });
         var synthetic = new StackPanel(); synthetic.Children.Add(Label(UiText.Get("Debug.SimulateBarcodeHelp"))); synthetic.Children.Add(simulationCode); synthetic.Children.Add(emit); simulation.Content = synthetic; body.Children.Add(simulation);
-        emit.Click += async (_, _) => await Run(async _ =>
+        emit.Click += (_, _) => UiAsyncGuard.Run(() => Run(async _ =>
         {
             if (!vm.Fresh || vm.Snapshot?.Configuration.Effective.Mode != RunMode.Simulation) throw new InvalidOperationException("当前不是可用的Simulation输入模式。");
             var p = Position; p.ParcelCode = simulationCode.Text; p.NewParcel(); await vm.EmitPositionAsync(p);
-        });
+        }), "StationDebugEvidenceControl.emit.Click");
         root.Children.Add(new ScrollViewer { Content = body, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled }); Content = root;
-        timer.Tick += async (_, _) => await PollAsync(); Loaded += async (_, _) => { active = true; lifetime = new(); timer.Start(); await PollAsync(); }; Unloaded += (_, _) => Deactivate(false); SelectPosition("left");
+        timer.Tick += (_, _) => UiAsyncGuard.Run(() => PollAsync(), "StationDebugEvidenceControl.timer.Tick"); Loaded += (_, _) => UiAsyncGuard.Run(async () => { active = true; lifetime = new(); timer.Start(); await PollAsync(); }, "StationDebugEvidenceControl.Loaded"); Unloaded += (_, _) => Deactivate(false); SelectPosition("left");
     }
     ICameraInspection Api => api ?? throw new InvalidOperationException("当前版本不支持关联调试。");
     const string HistoryMaintenanceReason = "管理模式下可清理已结束的调试记录，业务数据不受影响";

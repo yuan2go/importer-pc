@@ -366,7 +366,10 @@
         }
       },
       "ipc.presentation.wpf": {
-        "type": "Project"
+        "type": "Project",
+        "dependencies": {
+          "Ipc.Platform": "[1.0.0, )"
+        }
       },
       "ipc.product": {
         "type": "Project",

@@ -131,12 +131,12 @@ public partial class ParcelViewModel
         var entered = viewportFits && !fits; viewportFits = fits;
         if (!DesktopProfile.UsesClassicViewportGuard) viewportRecoveryRequired = false;
         else if (!fits) viewportRecoveryRequired = true;
-        RefreshFreshness(); return entered;
+        PublishFreshness(); return entered;
     }
     public void AcknowledgeViewport()
     {
         if (!CanAcknowledgeViewport) { Message = "先恢复有效客户区并确认应用已暂停；读取失败时不能解除视图保护。"; return; }
-        viewportRecoveryRequired = false; RefreshFreshness();
+        viewportRecoveryRequired = false; PublishFreshness();
         Message = "已确认当前状态。供包仍处于暂停，确认现场无误后点击“恢复供包”。";
     }
     public ParcelInputSnapshot? InputAt(string position) => Snapshot?.Inputs?.SingleOrDefault(x => x.PositionId == position);

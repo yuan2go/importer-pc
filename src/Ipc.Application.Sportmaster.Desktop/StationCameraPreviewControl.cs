@@ -45,10 +45,10 @@ internal sealed class StationCameraPreviewControl : UserControl
         WorkstationLocalizationManager.Bind(screen, ToolTipProperty, "Debug.PreviewHelp");
         WorkstationLocalizationManager.Bind(screen, AutomationProperties.NameProperty, "Debug.PreviewName");
         Content = body;
-        timer.Tick += async (_, _) => await PollAsync();
-        Loaded += async (_, _) => { lifetime = new(); timer.Start(); await PollAsync(); };
+        timer.Tick += (_, _) => UiAsyncGuard.Run(() => PollAsync(), "StationCameraPreviewControl.timer.Tick");
+        Loaded += (_, _) => UiAsyncGuard.Run(async () => { lifetime = new(); timer.Start(); await PollAsync(); }, "StationCameraPreviewControl.Loaded");
         Unloaded += (_, _) => Revoke();
-        IsVisibleChanged += async (_, _) => { generation++; ClearLocalized("Debug.PreviewWaitingCurrent"); if (IsVisible) await PollAsync(); };
+        IsVisibleChanged += (_, _) => UiAsyncGuard.Run(async () => { generation++; ClearLocalized("Debug.PreviewWaitingCurrent"); if (IsVisible) await PollAsync(); }, "StationCameraPreviewControl.IsVisibleChanged");
     }
     internal event Action<ObservationDiagnostics?>? TelemetryChanged;
     internal Expander CreateDiagnostics() => new Expander { Content = counters, Margin = new(0, 4, 0, 0) }

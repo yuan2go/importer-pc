@@ -97,8 +97,8 @@ sealed class StartupRepairWindow : StartupWorkflowWindow
             catch (Exception error) { Message("管理模式操作未完成：" + error.Message + " 已填写的内容保留。"); }
             finally { administratorLogin.IsEnabled = true; managementMenu.IsEnabled = true; }
         }
-        administratorLogin.Click += async (_, _) => await ManagementAction();
-        managementMenu.ModeActionRequested += async (_, _) => await ManagementAction();
+        administratorLogin.Click += (_, _) => UiAsyncGuard.Run(() => ManagementAction(), "StartupRepairWindow.administratorLogin.Click");
+        managementMenu.ModeActionRequested += (_, _) => UiAsyncGuard.Run(() => ManagementAction(), "StartupRepairWindow.managementMenu.ModeActionRequested");
         gateActions.Children.Insert(0, administratorLogin);
         if (!initialConfiguration)
         {
@@ -197,7 +197,8 @@ sealed class StartupRepairWindow : StartupWorkflowWindow
         editEvents.AddHandler(CheckBox.CheckedEvent, new RoutedEventHandler((_, _) => Changed()));
         editEvents.AddHandler(CheckBox.UncheckedEvent, new RoutedEventHandler((_, _) => Changed()));
         editEvents.AddHandler(PasswordBox.PasswordChangedEvent, new RoutedEventHandler((_, _) => Changed()));
-        Closing += async (_, e) =>
+        Closing += (_, e) =>
+        UiAsyncGuard.Run(async () =>
         {
             if (e.Cancel || maintenanceReleased) return;
             e.Cancel = true;
@@ -210,7 +211,7 @@ sealed class StartupRepairWindow : StartupWorkflowWindow
                 if (maintenanceReleased) Close();
             }
             finally { maintenanceClosing = false; }
-        };
+        }, "StartupRepairWindow.Closing");
         var authorizationTimer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
         async Task RefreshAuthorization()
         {
@@ -242,9 +243,9 @@ sealed class StartupRepairWindow : StartupWorkflowWindow
             catch (Exception error) { authorityAllowed = false; managementMenu.Status = new(false, false, null, Available: false); WorkflowBody.Visibility = Visibility.Collapsed; FooterHost.Visibility = Visibility.Collapsed; if (initialConfiguration && headerImport is not null) headerImport.Visibility = Visibility.Collapsed; AuthorizationGate.Visibility = Visibility.Visible; gateTitle.Text = "管理授权状态无法读取"; gateDescription.Text = "已填写的内容暂存在本窗口。" + error.Message; }
             finally { checkingAuthority = false; }
         }
-        authorizationTimer.Tick += async (_, _) => await RefreshAuthorization();
+        authorizationTimer.Tick += (_, _) => UiAsyncGuard.Run(() => RefreshAuthorization(), "StartupRepairWindow.authorizationTimer.Tick");
         Loaded += (_, _) => authorizationTimer.Start(); Closed += (_, _) => { authorizationTimer.Stop(); if (observedPreferences is { } preferences) preferences.PropertyChanged -= PreferencesChanged; };
-        Loaded += async (_, _) => { await RefreshAuthorization(); if (authorityAllowed) await Run(Read); };
+        Loaded += (_, _) => UiAsyncGuard.Run(async () => { await RefreshAuthorization(); if (authorityAllowed) await Run(Read); }, "StartupRepairWindow.Loaded");
     }
     async Task ValidateBarcodeRule()
     {

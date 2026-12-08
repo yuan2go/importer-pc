@@ -130,7 +130,8 @@ public sealed class ParcelRoundHistoryControl : UserControl
         panel.Children.Add(table);
         AutomationProperties.SetAutomationId(load, "PositionHistory.QueryRounds");
         AutomationProperties.SetAutomationId(table, "PositionHistory.RoundRows");
-        load.Click += async (_, _) =>
+        load.Click += (_, _) =>
+        UiAsyncGuard.Run(async () =>
         {
             load.IsEnabled = false;
             var generation = queryVersion;
@@ -150,7 +151,7 @@ public sealed class ParcelRoundHistoryControl : UserControl
             }
             catch (Exception) { if (generation == queryVersion) model.Message = UiText.Get("HistoryRounds.LoadFailure"); }
             finally { load.IsEnabled = true; }
-        };
+        }, "ParcelRoundHistoryControl.load.Click");
         return panel;
     }
 

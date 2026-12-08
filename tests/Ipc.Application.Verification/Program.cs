@@ -80,6 +80,7 @@ if (args.Contains("--management-status-ownership")) { await StabilityRemediation
 if (args.Contains("--last-good-configuration")) { await LastGoodConfigurationChecks.Run(root); return; }
 if (args.Contains("--retention-cleanup")) { await StabilityRemediation.Retention(workspace, root); return; }
 if (args.Contains("--state-journal")) { await StateJournalChecks.Run(workspace, root); return; }
+if (args.Contains("--snapshot-publication")) { await SnapshotPublicationChecks.Run(workspace, root); return; }
 if (args.Contains("--read-cadence")) { await ReadCadenceChecks.Run(workspace, root); return; }
 if (args.Contains("--interrupted-scan-skip")) { await InterruptedScanSkipChecks.Run(workspace, root); return; }
 if (args.Contains("--management-workspace")) { await ManagementWorkspaceChecks.Run(workspace, root); return; }

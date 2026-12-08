@@ -23,7 +23,7 @@ public sealed partial class ParcelRuntime
             token.ThrowIfCancellationRequested();
             await RefreshArchiveCountAsync(token).ConfigureAwait(false);
             await gate.WaitAsync(token).ConfigureAwait(false);
-            if (archiveCount?.Revision == repository?.ArchiveRevision) break;
+            if (snapshotCache.Archived?.Revision == repository?.ArchiveRevision) break;
             gate.Release(); // Archive changed while the independent count was read.
         }
         try

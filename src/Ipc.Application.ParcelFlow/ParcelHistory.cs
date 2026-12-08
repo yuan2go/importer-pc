@@ -266,11 +266,11 @@ public sealed partial class ParcelRuntime
     bool ArchiveEligible(ParcelOperation op, HashSet<string> pending) => op.OriginalFrame?.State != "Pending" && IsSettled(op) && !activeStages.Any(x => x.StartsWith(op.Id + ":", StringComparison.Ordinal)) &&
         !pending.Contains(op.Id) && op.Upload?.State is not (StageState.Prepared or StageState.Dispatching or StageState.Unknown or StageState.Conflict);
     int? projectedCapacity;
-    long HistoricalUnknownCount => (archiveCount?.HistoricalUnknown ?? 0);
+    long HistoricalUnknownCount => (snapshotCache.Archived?.HistoricalUnknown ?? 0);
     int UnresolvedCapacity => definition.CountsCurrentRoundCapacity ? smCurrentRounds.Count : projectedCapacity ?? operations.Values.Count(x => !ArchiveEligible(x));
     bool CapacityAvailable => storageCapacityFailure is null && !fatalStorage.Task.IsCompleted &&
         (definition.CountsCurrentRoundCapacity || UnresolvedCapacity < Effective.MaximumOperations);
-    ParcelCapacity Capacity() => new(UnresolvedCapacity, operations.Count, archiveCount?.Count ?? 0,
+    ParcelCapacity Capacity() => new(UnresolvedCapacity, operations.Count, snapshotCache.Archived?.Count ?? 0,
         definition.CountsCurrentRoundCapacity ? int.MaxValue : Effective.MaximumOperations, CapacityAvailable,
         definition.CapacityPolicyDescription, freeStorageBytes, Retention.MinimumFreeBytes)
     {
@@ -294,8 +294,8 @@ public sealed partial class ParcelRuntime
 
     void RemoveArchivedFromRuntime(string[] candidates, int unknowns = 0)
     {
-        if (archiveCount is { } count && count.Revision + 1 == repository!.ArchiveRevision)
-            Volatile.Write(ref archiveCount, new(repository.ArchiveRevision, count.Count + candidates.Length, count.HistoricalUnknown + unknowns));
+        if (snapshotCache.Archived is { } count && count.Revision + 1 == repository!.ArchiveRevision)
+            snapshotCache.PublishArchiveCount(repository.ArchiveRevision, count.Count + candidates.Length, count.HistoricalUnknown + unknowns);
         foreach (var id in candidates)
         {
             admissionPositions.TryRemove(operations[id].AdmissionId, out _);

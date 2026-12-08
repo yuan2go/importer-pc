@@ -229,7 +229,7 @@ public partial class ParcelViewModel(IParcelApplication application, string titl
     {
         Busy = value;
         foreach (var name in new[] { nameof(Busy), nameof(CanStartOperation), nameof(CanStartFreshOperation), nameof(OperationStatus), nameof(Feedback) }) Changed(name);
-        RefreshFreshness();
+        PublishFreshness();
     }
     public Task RunAsync(Func<Task> action, string operation = "操作") => Own(RunCoreAsync(action, operation));
     async Task RunCoreAsync(Func<Task> action, string operation)

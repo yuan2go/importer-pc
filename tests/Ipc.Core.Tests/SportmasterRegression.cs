@@ -26,6 +26,7 @@ public sealed class SportmasterRegression : CoreRegression
     [DataRow("--sm-automatic-rcs")]
     [DataRow("--sm-field-p1")]
     [DataRow("--read-cadence")]
+    [DataRow("--snapshot-publication")]
     [DataRow("--interrupted-scan-skip")]
     [DataRow("--camera-rounds")]
     [DataRow("--manual-rcs-debug")]

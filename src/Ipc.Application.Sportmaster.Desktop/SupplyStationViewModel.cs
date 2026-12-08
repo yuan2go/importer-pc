@@ -144,6 +144,22 @@ public sealed partial class SupplyStationViewModel : ParcelViewModel
         Right.RefreshLanguage();
     }
 
+    protected override void AddPresentationValidityWindows(DateTimeOffset now, ParcelSnapshot snapshot)
+    {
+        foreach (var device in snapshot.Devices ?? [])
+            if (device is { Health: DeviceHealth.Ready, ConfirmedAt: { } confirmed, ValidUntil: { } expires } && expires > confirmed)
+                AddValidityWindow(now, confirmed, expires);
+        foreach (var position in snapshot.Positions ?? [])
+            if (position.Vehicle is { } vehicle && vehicle.ValidUntil > vehicle.ReceivedAt)
+                AddValidityWindow(now, vehicle.ReceivedAt, vehicle.ValidUntil);
+    }
+
+    protected override void RefreshTimedPresentation()
+    {
+        Left.RefreshTimedSlotDisplay();
+        Right.RefreshTimedSlotDisplay();
+    }
+
     protected override void SnapshotValidityChanged(DateTimeOffset now)
     {
         Left.Update(Snapshot, now, Fresh, ViewportReady); Right.Update(Snapshot, now, Fresh, ViewportReady);

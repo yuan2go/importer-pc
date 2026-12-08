@@ -61,12 +61,12 @@ public sealed partial class ParcelRuntime : IParcelPresentationSource
                 lock (presentationGate) if (presentationSubscribers.Count == 0) continue;
                 try
                 {
-                    var snapshot = await SnapshotAsync().ConfigureAwait(false);
-                    var encoded = Wire.Encode(snapshot); stopping.Token.ThrowIfCancellationRequested();
+                    var snapshot = await BuildSnapshotAsync(stopping.Token).ConfigureAwait(false);
+                    stopping.Token.ThrowIfCancellationRequested();
                     lock (presentationGate)
                     {
-                        presentationSnapshotJson = encoded; presentationSnapshotTicks = snapshot.PublishedTicks;
-                        presentationSnapshotInputs = snapshot.Inputs ?? [];
+                        presentationSnapshotJson = snapshot.EncodedJson; presentationSnapshotTicks = snapshot.PublishedTicks;
+                        presentationSnapshotInputs = snapshot.Inputs;
                         presentationFailure = fatalStorage.Task.IsCompleted ? Volatile.Read(ref failure) : null;
                         OfferPresentation();
                     }
@@ -108,15 +108,14 @@ public sealed partial class ParcelRuntime : IParcelPresentationSource
         }
         public async ValueTask<ParcelPresentationUpdate> ReadAsync(CancellationToken token)
         {
-            if (Interlocked.CompareExchange(ref reading, 1, 0) != 0) throw new InvalidOperationException("Only one presentation read per subscriber may be in flight");
+            BeginRead();
             try
             {
                 await ready.Reader.ReadAsync(token).ConfigureAwait(false);
                 string? json, error; long id, published; ParcelReadFeedback[] feedback; DeviceState[] devices; ParcelCameraReadFeedback[] camera;
                 lock (sync)
                 {
-                    ObjectDisposedException.ThrowIf(closed, this);
-                    json = ticks != deliveredTicks ? encoded : null; deliveredTicks = ticks;
+                    json = TakeSnapshotJson();
                     error = failure; id = version; published = ticks;
                     feedback = (ParcelReadFeedback[])reads.Clone(); devices = (DeviceState[])readers.Clone();
                     camera = cameraReads.Select(c => c with { Frame = c.Frame with { Codes = c.Frame.Codes?.ToArray(), Formats = c.Frame.Formats?.ToArray() } }).ToArray();
@@ -128,6 +127,31 @@ public sealed partial class ParcelRuntime : IParcelPresentationSource
             }
             finally { Volatile.Write(ref reading, 0); }
         }
+        public async ValueTask<ParcelSnapshotPublication> ReadSnapshotAsync(CancellationToken token)
+        {
+            BeginRead();
+            try
+            {
+                await ready.Reader.ReadAsync(token).ConfigureAwait(false);
+                lock (sync) return new(owner.runtimeId, ticks, TakeSnapshotJson(), null, failure);
+            }
+            finally { Volatile.Write(ref reading, 0); }
+        }
+
+        void BeginRead()
+        {
+            if (Interlocked.CompareExchange(ref reading, 1, 0) != 0)
+                throw new InvalidOperationException("Only one presentation read per subscriber may be in flight");
+        }
+
+        string? TakeSnapshotJson()
+        {
+            ObjectDisposedException.ThrowIf(closed, this);
+            var json = ticks != deliveredTicks ? encoded : null;
+            deliveredTicks = ticks;
+            return json;
+        }
+
         public void Dispose()
         {
             lock (owner.presentationGate)

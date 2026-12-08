@@ -146,6 +146,15 @@ public sealed partial class SupplyStationPositionViewModel
         if (snapshot?.ReadFeedbacks.SingleOrDefault(r => r.PositionId == PositionId) is { } read) ApplyReadFeedback(read);
         RetireRecentResultForNewRead(); // A newer stream cue may precede this snapshot's round ending.
     }
+    internal void RefreshTimedSlotDisplay()
+    {
+        // These two cues expire against the monotonic clock independently of
+        // snapshot freshness and the wall-clock device/arrival validity windows.
+        if (published.GetValueOrDefault(nameof(ShowRecentChute)) is not bool shown || shown != ShowRecentChute ||
+            published.GetValueOrDefault(nameof(CameraReadFeedback)) as string != CameraReadFeedback)
+            NotifySlotDisplay();
+    }
+
     void NotifySlotDisplay()
     {
         foreach (var (name, value) in new (string, object?)[] {

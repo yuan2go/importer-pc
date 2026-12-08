@@ -130,9 +130,16 @@ public partial class SupplyStationWindow : Window
             RestoreBarcodeFocus();
         }
     }
+    long shownClockSecond = long.MinValue;
+    TimeSpan shownClockOffset;
+
     void UpdateStationClock()
     {
         var now = DateTimeOffset.Now;
+        var second = now.Ticks / TimeSpan.TicksPerSecond;
+        if (second == shownClockSecond && now.Offset == shownClockOffset) return;
+        shownClockSecond = second;
+        shownClockOffset = now.Offset;
         StationClock.Text = now.ToString("yyyy-MM-dd HH:mm:ss");
         StationClock.ToolTip = now.ToString("yyyy-MM-dd HH:mm:ss zzz");
     }

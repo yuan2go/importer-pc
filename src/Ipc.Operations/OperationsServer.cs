@@ -21,14 +21,11 @@ public sealed class OperationsServer : IAsyncDisposable
     readonly Guid runtime;
     readonly int processId = Environment.ProcessId;
     readonly long startedTicks = Process.GetCurrentProcess().StartTime.ToUniversalTime().Ticks;
-    sealed record Published(OperationsOverview Overview, long Ticks);
-    Published? latest;
+    readonly OperationsPublicationCache publications;
     string? failure;
     readonly object disposalGate = new();
     Task? disposal;
     readonly OperationsControlServer? control;
-    readonly OperationsLaneChainProjector? projectChains;
-    readonly Func<ParcelSnapshot, string, string>? deviceName;
 
     public OperationsServer(OperationsInstallation installation, IParcelPresentationSource source, ParcelSnapshot initial, IParcelApplication? application = null)
         : this(installation.Location.ApplicationId, installation, source, initial, application)
@@ -38,8 +35,7 @@ public sealed class OperationsServer : IAsyncDisposable
         IParcelApplication? application = null, OperationsLaneChainProjector? projectChains = null,
         Func<ParcelSnapshot, string, string>? deviceName = null)
     {
-        this.projectChains = projectChains;
-        this.deviceName = deviceName;
+        publications = new((snapshot, at) => OperationsProtocol.Project(snapshot, at, projectChains, deviceName));
         this.installation = installation; installation.RequireRead(); runtime = initial.RuntimeId;
         if (ProductDeploymentCatalog.Find(expectedApplicationId)?.SupportsStandaloneOperationsTool != true ||
             installation.Location.ApplicationId != expectedApplicationId || initial.ApplicationId != expectedApplicationId || runtime == Guid.Empty)
@@ -54,21 +50,12 @@ public sealed class OperationsServer : IAsyncDisposable
             selected = source.SubscribePresentation();
             subscription = selected; pipes = created.ToArray();
             // Initial is already the detached snapshot obtained by the host.
-            latest = Capture(initial);
+            publications.Publish(new(runtime, initial.PublishedTicks, null, initial, null));
             if (application is not null) control = new(installation, application, runtime);
             publisher = Task.Run(Publish);
             workers = pipes.Select(p => Task.Run(() => Serve(p))).ToArray();
         }
         catch { selected?.Dispose(); foreach (var pipe in created) pipe.Dispose(); stopping.Dispose(); throw; }
-    }
-
-    Published? Capture(ParcelSnapshot snapshot)
-    {
-        // Preserve the Application's publication age. Draining a delayed subscription
-        // or serving another client must never renew stale business evidence.
-        var ticks = snapshot.PublishedTicks;
-        if (ticks <= 0 || ticks > Stopwatch.GetTimestamp()) return null;
-        return new(OperationsProtocol.Project(snapshot, DateTimeOffset.UtcNow - Stopwatch.GetElapsedTime(ticks), projectChains, deviceName), ticks);
     }
 
     async Task Publish()
@@ -77,16 +64,14 @@ public sealed class OperationsServer : IAsyncDisposable
         {
             while (!stopping.IsCancellationRequested)
             {
-                var update = await subscription.ReadAsync(stopping.Token).ConfigureAwait(false);
-                if (update.RuntimeId != runtime || update.Failure is not null)
-                { Volatile.Write(ref latest, null); continue; }
-                if (update.Snapshot is { } snapshot)
-                    Volatile.Write(ref latest, Capture(snapshot));
+                var update = await subscription.ReadSnapshotAsync(stopping.Token).ConfigureAwait(false);
+                if (update.RuntimeId != runtime || update.Failure is not null) publications.Clear();
+                else publications.Publish(update);
             }
         }
         catch (OperationCanceledException) when (stopping.IsCancellationRequested) { }
         catch (Exception error) { Volatile.Write(ref failure, error.ToString()); Trace.TraceError("Operations snapshot stopped: {0}", error); }
-        finally { Volatile.Write(ref latest, null); }
+        finally { publications.Clear(); }
     }
 
     async Task Serve(NamedPipeServerStream pipe)
@@ -110,12 +95,15 @@ public sealed class OperationsServer : IAsyncDisposable
                         request.Installation != installation.Identity ? "安装身份不一致，请重新打开当前安装。" :
                         request.Permission != OperationsProtocol.Permission || request.RequestId == Guid.Empty ? "未授予此操作权限。" :
                         request.RuntimeId != Guid.Empty && request.RuntimeId != runtime ? "运行实例已变化，请重新读取。" : null;
-                    var value = Volatile.Read(ref latest);
-                    if (error is null && (value is null || Volatile.Read(ref failure) is not null ||
-                        Stopwatch.GetElapsedTime(value.Ticks) > OperationsProtocol.Freshness)) error = "工作站连接已中断，请稍候自动重连。";
+                    OperationsOverview? value = null;
+                    if (error is null)
+                    {
+                        if (Volatile.Read(ref failure) is null) value = publications.Read();
+                        if (value is null) error = "工作站连接已中断，请稍候自动重连。";
+                    }
                     await OperationsPipe.Write(pipe, new OperationsReply(OperationsProtocol.Version, installation.Identity,
                         OperationsProtocol.Permission, request.RequestId, runtime, processId, startedTicks,
-                        error is null ? value!.Overview : null, error), budget.Token).ConfigureAwait(false);
+                        value, error), budget.Token).ConfigureAwait(false);
                     // DisconnectNamedPipe discards unread output. Await a bounded receipt
                     // instead of blocking a thread in WaitForPipeDrain.
                     var acknowledgment = new byte[1]; await pipe.ReadExactlyAsync(acknowledgment, budget.Token).ConfigureAwait(false);

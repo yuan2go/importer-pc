@@ -8,7 +8,16 @@ public sealed partial class ParcelRuntime
     public Task<ParcelSnapshot> SnapshotAsync() => SnapshotAsync(CancellationToken.None);
     internal async Task<ParcelSnapshot> SnapshotAsync(CancellationToken token)
     {
+        var publication = await BuildSnapshotAsync(token).ConfigureAwait(false);
+        // Subscribers share only encoded state. Each caller still gets a detached graph.
+        Boundary?.Invoke("SnapshotDecoding");
+        return Wire.Decode<ParcelSnapshot>(publication.EncodedJson) with { PublishedTicks = publication.PublishedTicks };
+    }
+
+    async Task<(string EncodedJson, long PublishedTicks, ParcelInputSnapshot[] Inputs)> BuildSnapshotAsync(CancellationToken token)
+    {
         string encoded;
+        ParcelInputSnapshot[] publishedInputs;
         while (true)
         {
             token.ThrowIfCancellationRequested();
@@ -92,7 +101,7 @@ public sealed partial class ParcelRuntime
                 AutomaticCleanup = definition.SupportsAutomaticHistoryCleanup ? CleanupStatusSnapshot() : null
             };
             token.ThrowIfCancellationRequested();
-            encoded = EncodeSnapshot(WithReadFeedbackSnapshot(projection));
+            encoded = EncodeSnapshot(WithReadFeedbackSnapshot(projection), out publishedInputs);
         }
         finally
         {
@@ -100,9 +109,8 @@ public sealed partial class ParcelRuntime
             try { repository?.EndReceiptProjection(); Boundary?.Invoke("SnapshotGateReleasing"); }
             finally { gate.Release(); }
         }
-        // Deserialize the detached UI copy after releasing the business gate.
         token.ThrowIfCancellationRequested();
-        return Wire.Decode<ParcelSnapshot>(encoded) with { PublishedTicks = System.Diagnostics.Stopwatch.GetTimestamp() };
+        return (encoded, System.Diagnostics.Stopwatch.GetTimestamp(), publishedInputs);
     }
     public async Task<BusinessProjection> QueryAsync()
     {

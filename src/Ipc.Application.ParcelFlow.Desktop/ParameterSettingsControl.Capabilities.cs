@@ -36,7 +36,7 @@ public sealed partial class ParameterSettingsControl
                         if (lastPages.GetValueOrDefault(page.Category) == previous) lastPages[page.Category] = page.Title;
                         RefreshAvailablePages();
                     };
-                    role.PropertyChanged += renamed; unsubscribe.Add(() => role.PropertyChanged -= renamed);
+                    subscriptions.Watch(role, renamed);
                 }
             Capability(page, component);
             if (!ParameterOwnership.IsRcs(component)) continue;
@@ -138,7 +138,7 @@ public sealed partial class ParameterSettingsControl
                 finally { restoringSelection = false; }
             };
             PropertyChangedEventHandler proposed = (_, e) => { if (e.PropertyName == nameof(CapabilityDraft.ProviderChangePending)) RefreshProposal(); };
-            draft.PropertyChanged += proposed; unsubscribe.Add(() => draft.PropertyChanged -= proposed); RefreshProposal();
+            subscriptions.Watch(draft, proposed); RefreshProposal();
             locations[draft.InstanceId] = locations[draft.InstanceId + "/Provider"];
         }
         if (draft.Provider is null)
@@ -163,7 +163,7 @@ public sealed partial class ParameterSettingsControl
         foreach (var dependency in draft.Parameters.Where(p => dependencies.Contains(p.Field.Key)))
         {
             PropertyChangedEventHandler changed = (_, e) => { if (e.PropertyName == nameof(CapabilityParameter.Value)) Render(); };
-            dependency.PropertyChanged += changed; unsubscribe.Add(() => dependency.PropertyChanged -= changed);
+            subscriptions.Watch(dependency, changed);
         }
         foreach (var p in draft.Parameters.Where(p => ParameterOwnership.Category(draft, p.Field.Key) == page.Category))
         {
@@ -267,7 +267,7 @@ public sealed partial class ParameterSettingsControl
             var box = new PasswordBox { Password = p.Value, MaxLength = p.EditorMaximumLength, MinHeight = 38, MaxWidth = 400, FontSize = UiTypography.Body, VerticalContentAlignment = VerticalAlignment.Center };
             box.PasswordChanged += (_, _) => { if (p.Value != box.Password) p.Value = box.Password; };
             PropertyChangedEventHandler changed = (_, e) => { if (e.PropertyName == nameof(p.Value) && box.Password != p.Value) box.Password = p.Value; };
-            p.PropertyChanged += changed; unsubscribe.Add(() => p.PropertyChanged -= changed);
+            subscriptions.Watch(p, changed);
             Field(form, label, box, "敏感内容已隐藏。" + (p.Field.ReadOnly ? "此字段只读。" : ""), path, page);
         }
         else if (p.Field.Type == "boolean")
@@ -301,7 +301,7 @@ public sealed partial class ParameterSettingsControl
             locations[path] = locations[path] with { Applicable = Visible };
             void Update() { row.Visibility = Visible() ? Visibility.Visible : Visibility.Collapsed; RefreshSearch(); }
             PropertyChangedEventHandler changed = (_, e) => { if (e.PropertyName == nameof(chuteMode.Value)) Update(); };
-            chuteMode.PropertyChanged += changed; unsubscribe.Add(() => chuteMode.PropertyChanged -= changed);
+            subscriptions.Watch(chuteMode, changed);
             Update();
         }
     }

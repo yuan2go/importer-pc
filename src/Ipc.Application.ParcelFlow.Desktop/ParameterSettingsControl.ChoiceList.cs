@@ -58,7 +58,7 @@ public partial class ParameterSettingsControl
             check.Checked += Changed; check.Unchecked += Changed;
         }
         PropertyChangedEventHandler changed = (_, args) => { if (!updating && args.PropertyName == nameof(parameter.Value)) Refresh(); };
-        parameter.PropertyChanged += changed; unsubscribe.Add(() => parameter.PropertyChanged -= changed);
+        subscriptions.Watch(parameter, changed);
         Refresh(); Field(form, label, section, help, path, page);
     }
 }

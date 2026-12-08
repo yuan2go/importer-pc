@@ -193,7 +193,7 @@ public partial class SupplyStationWindow
 
 }
 
-public partial class SupplyStationPosition
+public abstract partial class StationLaneControl
 {
     [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     [DllImport("dwmapi.dll", ExactSpelling = true)] static extern int DwmFlush();
@@ -219,6 +219,12 @@ public partial class SupplyStationPosition
     EventHandler? compositionWaiter;
     internal string? CompositionFailure { get; private set; }
     long presentationGeneration;
+    void ResetCompositionFeedback()
+    {
+        presentationGeneration++;
+        feedbackShown = readMeasured = slotMeasured = rejectionShown = successShown = null;
+    }
+
     void InitializeCompositionFeedback()
     {
         soundRetry.Tick += (_, _) => TryPlayPendingSound();
@@ -258,7 +264,7 @@ public partial class SupplyStationPosition
         if (id is null || measuring) return;
         measuring = true; var generation = presentationGeneration;
         EventHandler? rendered = null;
-        rendered = async (_, _) =>
+        rendered = (_, _) => UiAsyncGuard.Run(async () =>
         {
             CompositionTarget.Rendering -= rendered; compositionWaiter = null;
             try
@@ -287,7 +293,7 @@ public partial class SupplyStationPosition
                 // current identity once; showing its cue again is independently deduped.
                 if (generation == presentationGeneration && readKey != p.ReadFeedbackKey) ObservePresentation();
             }
-        };
+        }, "StationLaneControl.Rendering");
         compositionWaiter = rendered; CompositionTarget.Rendering += rendered;
         InvalidateVisual();
     }

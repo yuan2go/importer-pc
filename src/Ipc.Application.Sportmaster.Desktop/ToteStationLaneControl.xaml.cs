@@ -5,7 +5,7 @@ using Ipc.Application.ParcelFlow.Desktop;
 
 namespace Ipc.Application.Sportmaster.Desktop;
 
-public partial class ToteStationLaneControl : UserControl
+public partial class ToteStationLaneControl : StationLaneControl
 {
     readonly SupplyStationWindow host;
     readonly SupplyStationPositionViewModel lane;
@@ -18,6 +18,7 @@ public partial class ToteStationLaneControl : UserControl
         this.host = host;
         this.lane = lane;
         InitializeComponent();
+        InitializeLaneInput(BarcodeEntry, SubmitBarcode, RebaseInput, CurrentBarcode, InputFeedback, isTote: true);
         ScanEntry.IsKeyboardFocusWithinChanged += (_, _) =>
         {
             if (ScanEntry.IsKeyboardFocusWithin) LaneScroll.ScrollToTop();

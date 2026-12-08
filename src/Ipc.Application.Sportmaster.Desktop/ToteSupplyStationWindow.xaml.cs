@@ -13,7 +13,6 @@ public partial class ToteSupplyStationWindow : UserControl
 {
     readonly SupplyStationWindow host;
     readonly IToteSessionController tote;
-    readonly ToteStationLaneControl leftLane, rightLane;
     string? noticeKey;
     bool editingContainer, userSelectedLaneWithoutTote, updatingInputs;
     const uint RapidPlanInputMs = 35, PlanTerminatorGapMs = 100, PlanBurstGapMs = 250;
@@ -25,8 +24,8 @@ public partial class ToteSupplyStationWindow : UserControl
     bool ContainerHasScans => tote.ContainerCode.Length != 0 &&
         (tote.LeftHistory.Count != 0 || tote.RightHistory.Count != 0);
 
-    internal SupplyStationPosition Left { get; }
-    internal SupplyStationPosition Right { get; }
+    internal ToteStationLaneControl Left { get; }
+    internal ToteStationLaneControl Right { get; }
 
     internal ToteSupplyStationWindow(SupplyStationWindow host, IToteSessionController tote)
     {
@@ -34,10 +33,8 @@ public partial class ToteSupplyStationWindow : UserControl
         this.tote = tote;
         InitializeComponent();
         DataContext = host.ViewModel;
-        leftLane = new(host, host.ViewModel.Left);
-        rightLane = new(host, host.ViewModel.Right);
-        Left = new(leftLane) { DataContext = host.ViewModel.Left, Margin = new(0, 0, 4, 0) };
-        Right = new(rightLane) { DataContext = host.ViewModel.Right, Margin = new(4, 0, 0, 0) };
+        Left = new(host, host.ViewModel.Left) { Margin = new(0, 0, 4, 0) };
+        Right = new(host, host.ViewModel.Right) { Margin = new(4, 0, 0, 0) };
         Grid.SetColumn(Right, 1);
         Lanes.Children.Add(Left);
         Lanes.Children.Add(Right);
@@ -105,8 +102,8 @@ public partial class ToteSupplyStationWindow : UserControl
         ToteProgress.Value = plan is { } total ? Math.Min(total, assigned) : 0;
         ToteProgress.Visibility = plan is null ? Visibility.Collapsed : Visibility.Visible;
         SessionFeedback.Text = noticeKey is null ? "" : UiText.Get(noticeKey);
-        leftLane.Refresh(tote.LeftHistory);
-        rightLane.Refresh(tote.RightHistory);
+        Left.Refresh(tote.LeftHistory);
+        Right.Refresh(tote.RightHistory);
     }
 
     internal void FocusPreferredInput()
@@ -302,8 +299,8 @@ public partial class ToteSupplyStationWindow : UserControl
         }
         userSelectedLaneWithoutTote = false;
         RestoreInputs();
-        leftLane.ResetHistory();
-        rightLane.ResetHistory();
+        Left.ResetHistory();
+        Right.ResetHistory();
         ShowNotice("Tote.Ended");
         Refresh();
         FocusPreferredInput();

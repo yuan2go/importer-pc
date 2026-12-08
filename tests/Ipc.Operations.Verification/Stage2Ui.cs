@@ -24,6 +24,40 @@ internal static partial class Program
         for (var i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
             foreach (var node in Visuals(VisualTreeHelper.GetChild(root, i))) yield return node;
     }
+    static async Task WaitForCalibrationPreview(ICameraDiagnostics camera, string device, Func<string> describe)
+    {
+        using var budget = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+        ObservationPreview? previous = null;
+        var consecutive = 0;
+        try
+        {
+            while (consecutive < 3)
+            {
+                var preview = await camera.ReadCameraPreviewAsync(device, budget.Token);
+                var now = DateTimeOffset.UtcNow;
+                if (preview.Frame is { } frame && frame.DeviceId == device && frame.CapturedAt <= now &&
+                    now - frame.CapturedAt <= TimeSpan.FromMilliseconds(500) &&
+                    (previous is null || frame.Epoch != previous.Epoch || frame.FrameNumber != previous.FrameNumber))
+                {
+                    var continuing = previous is not null && frame.Epoch == previous.Epoch &&
+                        frame.FrameNumber > previous.FrameNumber && frame.CapturedAt > previous.CapturedAt &&
+                        frame.CapturedAt - previous.CapturedAt <= TimeSpan.FromMilliseconds(500);
+                    consecutive = continuing ? consecutive + 1 : 1;
+                    previous = frame;
+                }
+                if (consecutive < 3) await Task.Delay(40, budget.Token);
+            }
+        }
+        catch (OperationCanceledException error) when (budget.IsCancellationRequested)
+        {
+            throw new TimeoutException($"Calibration preview never warmed for {device}. Live frames={consecutive}/3, last frame={previous?.FrameNumber}. {describe()}", error);
+        }
+        Console.WriteLine($"PASS OPERATIONS warmed calibration preview with {consecutive} distinct live frames for {device}");
+    }
+
+    static bool IsCalibrationContinuityFailure(string? status) =>
+        status is "校准失败，画面不连续。请保持空托盘后重试。" or "校准失败，未连续收到画面。请检查相机连接后重试。";
+
     static void ControlUi(bool loseOwner, bool smoke)
     {
         // Same isolated personal-storage boundary as the existing native UI
@@ -403,9 +437,42 @@ internal static partial class Program
                     var debugView = Visuals(window).OfType<UserControl>().Single(c => c.GetType().Name == "StationDebugControl");
                     var calibration = Visuals(debugView).OfType<Button>().Single(button => AutomationProperties.GetAutomationId(button) == "CameraPreview.CalibrateEmptyTray");
                     var calibrationStatus = Visuals(debugView).OfType<TextBlock>().Single(text => AutomationProperties.GetAutomationId(text) == "Debug.CalibrationStatus");
-                    await Until(() => calibration.IsEnabled && calibrationStatus.Text == UiText.Get("Debug.Uncalibrated"));
-                    Press(calibration);
-                    await Until(() => calibrationStatus.Text == UiText.Get("Debug.TrayConfirmed"));
+                    PositionSnapshot? LeftPosition() => model.Snapshot?.Positions?.SingleOrDefault(p => p.Id == "left");
+                    TrayPresenceModelSnapshot? Tray() => LeftPosition()?.TrayPresence;
+                    string DescribeCalibration()
+                    {
+                        var tray = Tray();
+                        return $"Calibration label='{calibrationStatus.Text}', tray status='{tray?.Status}', " +
+                            $"continuous frames={tray?.StableFrames}, spanMs={tray?.CandidateSpanMs}, " +
+                            $"calibrating={tray?.Calibrating}, calibrated={tray?.Calibrated}, presence={tray?.Presence}.";
+                    }
+                    bool Confirmed() => calibrationStatus.Text == UiText.Get("Debug.TrayConfirmed") &&
+                        Tray() is { Calibrated: true, Calibrating: false, Presence: TrayPresence.Absent };
+
+                    await Until(() => calibration.IsEnabled && calibrationStatus.Text == UiText.Get("Debug.Uncalibrated"), DescribeCalibration);
+                    var device = LeftPosition()!.ReaderDeviceId;
+                    for (var attempt = 1; attempt <= 2; attempt++)
+                    {
+                        await WaitForCalibrationPreview((ICameraDiagnostics)model.Application, device, DescribeCalibration);
+                        await Until(() => calibration.IsEnabled, DescribeCalibration);
+                        var previousFailure = Tray()?.Status;
+                        var observedTeaching = false;
+                        Press(calibration);
+                        await Until(() =>
+                        {
+                            var tray = Tray();
+                            observedTeaching |= tray?.Calibrating == true;
+                            return Confirmed() || tray is { Calibrating: false, Status: var status } &&
+                                status.StartsWith("校准失败", StringComparison.Ordinal) &&
+                                (observedTeaching || status != previousFailure);
+                        }, DescribeCalibration);
+                        if (Confirmed()) break;
+
+                        if (attempt != 1 || !IsCalibrationContinuityFailure(Tray()?.Status))
+                            throw new InvalidOperationException(DescribeCalibration());
+                        Console.WriteLine("RETRY OPERATIONS calibration stopped for a discontinuous frame stream. " + DescribeCalibration());
+                    }
+                    Check(Confirmed(), "the real driver confirms an empty tray after explicit calibration");
                     var surface = (FrameworkElement)window.Content;
                     Check(calibration.TranslatePoint(new Point(0, calibration.ActualHeight), surface).Y <= surface.ActualHeight - 48,
                         "calibration action fits below the live picture without scrolling");

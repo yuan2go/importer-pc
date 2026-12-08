@@ -25,7 +25,13 @@ public sealed partial class SportmasterFlow : FlowDefinition
     }
     public override string[] PositionRoles => ["left", "right"];
     public override BarcodeFilterResult SelectBarcode(ParcelConfiguration c, Observation o) => BarcodeFiltering.Select(c.BarcodeFilter ?? new BarcodeFilterPolicy(""), o.Codes, o.CandidateIssue);
-    public override string[] ValidateBusiness(ParcelConfiguration c) => [.. c.Wcs is null || c.Plc is not null ? new[] { "Sportmaster capability dependencies do not match its flow" } : [], .. BarcodeFiltering.Validate(c.BarcodeFilter) is { } error ? new[] { error } : []];
+    public override string[] ValidateBusiness(ParcelConfiguration c) =>
+    [
+        .. c.Wcs is null || c.Plc is not null ? new[] { "Sportmaster capability dependencies do not match its flow" } : [],
+        .. c.Wcs is { } wcs && ParcelConnectionSetup.IsDeferred(c, wcs.InstanceId) && wcs.Contract != RcsRequestPolicy.Contract
+            ? new[] { "延后配置的RCS仍须使用当前已支持的精确实现和合同。" } : [],
+        .. BarcodeFiltering.Validate(c.BarcodeFilter) is { } error ? new[] { error } : []
+    ];
     public override bool PredecessorsAccepted(ParcelOperation op, ParcelStage stage) => stage == ParcelStage.Wcs;
     public override ParcelStage[] ReconciliationStages(ParcelOperation op) =>
         op.Wcs?.State == StageState.Unknown ? [ParcelStage.Wcs] : [];

@@ -134,8 +134,8 @@ public sealed partial class ParcelRuntime
                     {
                         if (definition.SupportsInspectionCapture && session.Source is IObservationInspectionSource startedSource)
                             await ApplyInspectionAsync(startedSource, null, connect.Token).ConfigureAwait(false);
-                        if (!ReaderCaptureActive(session)) { supplySuspendedReaders.Add(id); continue; }
-                        supplySuspendedReaders.Remove(id);
+                        if (!ReaderCaptureActive(session)) { positionControlState.SuspendedReaders.Add(id); continue; }
+                        positionControlState.SuspendedReaders.Remove(id);
                         await DeviceCallAsync(id, () => session.StartAsync(Enqueue, ReaderHealthChanged, connect.Token), connect.Token).ConfigureAwait(false);
                     }
                     catch (Exception error) when (error is not OperationCanceledException || !stopping.IsCancellationRequested)

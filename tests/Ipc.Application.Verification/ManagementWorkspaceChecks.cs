@@ -1,4 +1,5 @@
 using Ipc.Application.Contracts;
+using Ipc.Application.ParcelFlow;
 using Ipc.Platform;
 
 static class ManagementWorkspaceChecks
@@ -46,10 +47,11 @@ static class ManagementWorkspaceChecks
             shownInputs.All(input => input.Observation.Id == originalInput.ObservationId),
             "the debug read preserves the original production input and cannot replace it on the parcel card");
         // Force expiry cleanup to queue behind the window close, without timing
-        // sleeps: close owns inspectionControl while waiting for the runtime gate.
+        // sleeps: close owns the inspection transition lock while waiting for the runtime gate.
         var fields = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
         var runtimeGate = (SemaphoreSlim)h.App.GetType().GetField("gate", fields)!.GetValue(h.App)!;
-        var inspectionControl = (SemaphoreSlim)h.App.GetType().GetField("inspectionControl", fields)!.GetValue(h.App)!;
+        var inspection = (CameraInspectionState)h.App.GetType().GetFields(fields)
+            .Single(field => field.FieldType == typeof(CameraInspectionState)).GetValue(h.App)!;
         var auxiliary = (List<Task>)h.App.GetType().GetField("auxiliary", fields)!.GetValue(h.App)!;
         async Task CloseWithQueuedExpiry(string window, string reason)
         {
@@ -60,7 +62,7 @@ static class ManagementWorkspaceChecks
             try
             {
                 close = h.App.SetManagementWorkspaceAsync(window, false, default);
-                await CameraRoundHarness.Until(() => Task.FromResult(inspectionControl.CurrentCount == 0));
+                await CameraRoundHarness.Until(() => Task.FromResult(inspection.Control.CurrentCount == 0));
                 await h.App.ExitManagementModeAsync();
                 var previous = auxiliary.Count;
                 h.App.GetType().GetMethod("CheckCameraInspectionLease", fields)!.Invoke(h.App, null);

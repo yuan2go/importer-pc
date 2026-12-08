@@ -15,6 +15,7 @@ public sealed class DriversRegression : CoreRegression
     [DataRow("--mvs-stop-reconnect")]
     [DataRow("--startup-camera-dependencies")]
     [DataRow("--mvs-presence")]
+    [DataRow("--mvs-calibration-gap")]
     [DataRow("--mvs-still-frames")]
     [DataRow("--acquisition-lifecycle")]
     public Task Contracts(string selector) => RunSuite(selector);

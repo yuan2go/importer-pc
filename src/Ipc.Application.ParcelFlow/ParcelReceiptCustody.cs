@@ -75,7 +75,7 @@ public sealed partial class ParcelRuntime
         if (failure is not null) return ParcelInputBlockReason.RuntimeFault;
         if (activeStages.Count != 0 || attachedRunning.Count != 0) return ParcelInputBlockReason.PreviousResultPending;
         if (maintenanceOperations.Count != 0 || !maintainedResources.IsEmpty ||
-            pendingLiveDeviceCleanup.Count != 0 || Volatile.Read(ref readRound) is not null || Volatile.Read(ref collectingInspection) is not null)
+            pendingLiveDeviceCleanup.Count != 0 || Volatile.Read(ref readRound) is not null || Volatile.Read(ref cameraInspection.Collecting) is not null)
             return ParcelInputBlockReason.StationMaintenance;
         if (configuration?.Current.Pending is { } pending && SmHeartbeatChangeUnconfirmed(pending)) return ParcelInputBlockReason.PreviousResultUnconfirmed;
         if (sm.Cycles.Values.Any(c => c.TargetOperation is not null || c.RecoveryReason is not null)) return ParcelInputBlockReason.PreviousResultUnconfirmed;

@@ -32,7 +32,7 @@ public sealed partial class ParcelRuntime : IManagementWorkspace
         if (!Guid.TryParseExact(windowId, "N", out _)) throw new ArgumentException("管理窗口身份无效。");
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(token, owned);
         WriteRuntimeLog("管理中心", "管理窗口切换开始", new { WindowId = windowId, Open = open });
-        await inspectionControl.WaitAsync(linked.Token).ConfigureAwait(false);
+        await cameraInspection.Control.WaitAsync(linked.Token).ConfigureAwait(false);
         try
         {
             string? closingSession = null;
@@ -43,12 +43,12 @@ public sealed partial class ParcelRuntime : IManagementWorkspace
                 if (open) Management.Require();
                 if (managementWorkspace is { } current && current != windowId) throw new InvalidOperationException("另一个管理窗口尚未关闭。");
                 if (open && managementWorkspace == windowId) return new BusinessReceipt("Opened", "原管理窗口已打开。", repository?.Revision ?? 0);
-                if (open && collectingInspection is not null) throw new InvalidOperationException("请先结束原调试采集，再打开管理窗口。");
+                if (open && cameraInspection.Collecting is not null) throw new InvalidOperationException("请先结束原调试采集，再打开管理窗口。");
                 if (!open && managementWorkspace is null) return new BusinessReceipt("Restored", "管理窗口已关闭。", repository?.Revision ?? 0);
                 // Close needs the original window identity, not a still-valid
                 // password lease; expiry must never strand a production fence.
                 if (open) Volatile.Write(ref managementWorkspace, windowId);
-                else closingSession = collectingInspection?.Id ?? readRound?.Session ?? "";
+                else closingSession = cameraInspection.Collecting?.Id ?? readRound?.Session ?? "";
                 InvalidatePresentation();
             }
             finally { gate.Release(); }
@@ -61,9 +61,9 @@ public sealed partial class ParcelRuntime : IManagementWorkspace
                 await gate.WaitAsync(linked.Token).ConfigureAwait(false);
                 try
                 {
-                    if (collectingInspection is { } collection)
-                        inspectionStore?.State(collection.Id, "Stopped", "管理中心已关闭。", close: true);
-                    Volatile.Write(ref collectingInspection, null);
+                    if (cameraInspection.Collecting is { } collection)
+                        cameraInspection.Store?.State(collection.Id, "Stopped", "管理中心已关闭。", close: true);
+                    Volatile.Write(ref cameraInspection.Collecting, null);
                 }
                 finally { gate.Release(); }
             }
@@ -122,6 +122,6 @@ public sealed partial class ParcelRuntime : IManagementWorkspace
             WriteRuntimeLog("管理中心", "管理窗口切换未完成", new { WindowId = windowId, Open = open, Error = error.ToString() }, "错误");
             throw;
         }
-        finally { inspectionControl.Release(); }
+        finally { cameraInspection.Control.Release(); }
     });
 }

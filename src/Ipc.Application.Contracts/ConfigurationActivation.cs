@@ -11,14 +11,14 @@ public sealed record LiveDeviceChange(string[] Readers, bool Integration);
 public static class ConfigurationActivation
 {
     public static bool RulesOnly(string application, ParcelConfiguration effective, ParcelConfiguration? pending, ParcelConfiguration candidate)
-        => RulesOnly(application == WorkstationPages.StationConfigurationId, effective, pending, candidate);
+        => RulesOnly(ProductDeploymentCatalog.Find(application)?.SupportsLiveConfiguration == true, effective, pending, candidate);
 
     public static bool RulesOnly(bool supported, ParcelConfiguration effective, ParcelConfiguration? pending, ParcelConfiguration candidate)
         => supported && pending is null &&
            Wire.Encode(candidate with { BarcodeFilter = effective.BarcodeFilter, WorkstationPage = effective.WorkstationPage }) == Wire.Encode(effective);
 
     public static bool WorkstationPageOnly(string application, ParcelConfiguration effective, ParcelConfiguration? pending, ParcelConfiguration candidate)
-        => WorkstationPageOnly(application == WorkstationPages.StationConfigurationId, effective, pending, candidate);
+        => WorkstationPageOnly(ProductDeploymentCatalog.Find(application)?.SupportsLiveConfiguration == true, effective, pending, candidate);
 
     public static bool WorkstationPageOnly(bool supported, ParcelConfiguration effective, ParcelConfiguration? pending, ParcelConfiguration candidate)
         => supported && pending is null && candidate.WorkstationPage != effective.WorkstationPage &&
@@ -26,7 +26,7 @@ public static class ConfigurationActivation
 
     // A live swap preserves logical device IDs, roles and drivers. A configured camera may change IP or serial.
     public static LiveDeviceChange? LiveDevices(string application, ParcelConfiguration effective, ParcelConfiguration? pending, ParcelConfiguration candidate)
-        => LiveDevices(application == WorkstationPages.StationConfigurationId, effective, pending, candidate);
+        => LiveDevices(ProductDeploymentCatalog.Find(application)?.SupportsLiveConfiguration == true, effective, pending, candidate);
 
     public static LiveDeviceChange? LiveDevices(bool supported, ParcelConfiguration effective, ParcelConfiguration? pending, ParcelConfiguration candidate)
     {

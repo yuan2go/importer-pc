@@ -384,7 +384,7 @@ public sealed partial class ParcelRuntime
         await ingressDrain.WaitAsync(token).ConfigureAwait(false);
         overloadWrites.Writer.TryComplete();
         await DrainTerminalWorkerAsync(overloadWorker, token).ConfigureAwait(false);
-        await DrainTerminalWorkerAsync(presentationPublisher, token).ConfigureAwait(false);
+        await DrainTerminalWorkerAsync(presentationState.Publisher, token).ConfigureAwait(false);
         await DrainReadOperations(token).ConfigureAwait(false);
         await DrainTerminalWorkerAsync(worker, token).ConfigureAwait(false);
         await DrainTerminalWorkerAsync(maintenanceWorker, token).ConfigureAwait(false);
@@ -455,7 +455,7 @@ public sealed partial class ParcelRuntime
             if (disposalFailures.Count != 0) throw new AggregateException("Capability disposal failures; shared factory/package/database leases retained", disposalFailures);
         }
         await factory.DisposeAsync().ConfigureAwait(false);
-        if (inspectionStore is { } inspection) await inspection.DisposeAsync().ConfigureAwait(false);
+        await cameraInspection.DisposeStoreAsync().ConfigureAwait(false);
         if (parcelPictures is { } pictures) await pictures.DisposeAsync().ConfigureAwait(false);
         readRound?.Cancel.Dispose();
         logReader?.Dispose();

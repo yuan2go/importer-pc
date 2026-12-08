@@ -109,7 +109,7 @@ public sealed partial class ParcelRuntime
             BarcodeInput = manual is null ? null : new(camera, manualReady, manual),
             Vehicle = PositionVehicle(p.Id, DateTimeOffset.UtcNow),
             SupplyControl = definition.UsesIndependentPositionControl ? PositionControl(p.Id) : null,
-            CameraConnectionSuspended = supplySuspendedReaders.Contains(p.ReaderDeviceId),
+            CameraConnectionSuspended = positionControlState.SuspendedReaders.Contains(p.ReaderDeviceId),
             TrayPresence = readers.GetValueOrDefault(p.ReaderDeviceId) is { Health: { } readerHealth, Source: ITrayPresenceSource tray } &&
                 readerHealth.IsValid(DateTimeOffset.UtcNow) ? tray.ReadTrayPresenceModel() : null,
             CurrentRoundId = CurrentRound(p.Id)?.Id,

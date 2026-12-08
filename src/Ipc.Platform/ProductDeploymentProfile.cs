@@ -20,6 +20,10 @@ public sealed class ProductDeploymentProfile
     public bool RequiresBundledCameraDependencies { get; init; }
     public bool RequiresBundledMvidVcRuntime { get; init; }
     public bool SupportsStandaloneOperationsTool { get; init; }
+    public bool SupportsSupplyStationPages { get; init; }
+    public bool SupportsDeferredConnections { get; init; }
+    public bool SupportsLiveConfiguration { get; init; }
+    public bool SupportsStationParameterTemplates { get; init; }
     public bool PreservesInstallationConfiguration { get; init; }
     public bool UsesInlineInstallationReview { get; init; }
     public string? MissingReleaseRepairVersion { get; init; }
@@ -46,6 +50,10 @@ public static class ProductDeploymentCatalog
         RequiresBundledCameraDependencies = true,
         RequiresBundledMvidVcRuntime = true,
         SupportsStandaloneOperationsTool = true,
+        SupportsSupplyStationPages = true,
+        SupportsDeferredConnections = true,
+        SupportsLiveConfiguration = true,
+        SupportsStationParameterTemplates = true,
         PreservesInstallationConfiguration = true,
         UsesInlineInstallationReview = true,
         MissingReleaseRepairVersion = "1.0.0",

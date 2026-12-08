@@ -7,10 +7,11 @@ public sealed record WorkstationPageDescriptor(string Id, string TitleKey, strin
 
 public sealed record BusinessDesktopProfile(string ApplicationId, string BusinessDisplayName)
 {
+    internal const string ClassicPage = "classic";
     public string DefaultDesktopUi => DefaultWorkstationPage;
-    public string DefaultWorkstationPage { get; init; } = WorkstationPages.Classic;
+    public string DefaultWorkstationPage { get; init; } = ClassicPage;
     public IReadOnlyList<WorkstationPageDescriptor> SupportedWorkstationPages { get; init; } =
-        Array.AsReadOnly(new WorkstationPageDescriptor[] { new(WorkstationPages.Classic, "Page.Classic", "Page.ClassicDescription") });
+        Array.AsReadOnly(new WorkstationPageDescriptor[] { new(ClassicPage, "Page.Classic", "Page.ClassicDescription") });
     public string InstallerVersionPrefix { get; init; } = "";
     public string FirstUseGuidance { get; init; } = "首次打开后，请完成设备与服务配置，再按检查结果启动。";
     public bool UsesStationDisplayPreferences { get; init; }

@@ -44,14 +44,12 @@ public sealed partial class ParcelRepository
 
 public sealed partial class ParcelRuntime : IStationPositionControl
 {
-    readonly System.Collections.Concurrent.ConcurrentDictionary<string, StationPositionState> positionControls = new(StringComparer.Ordinal);
-    readonly HashSet<string> supplySuspendedReaders = new(StringComparer.Ordinal);
+    readonly PositionControlState positionControlState = new();
     bool ReaderSupplyActive(string reader) => !definition.UsesIndependentPositionControl || !positions.Values.Any(p => p.ReaderDeviceId == reader && PositionControl(p.Id).Mode == StationPositionMode.Disabled);
     bool ReaderCaptureActive(ObservationSession reader) => ReaderSupplyActive(reader.Source.DeviceId) ||
         reader.Source is ITrayPresenceSource && positions.Values.Any(position => position.ReaderDeviceId == reader.Source.DeviceId &&
             PositionHasRcsCode(position.Id));
-    StationPositionState PositionControl(string position) => positionControls.GetValueOrDefault(position)
-        ?? new(position, StationPositionMode.Enabled, 0, null, null, null, null);
+    StationPositionState PositionControl(string position) => positionControlState.Get(position);
     bool PositionSupplyEnabled(string position) => !definition.UsesIndependentPositionControl || PositionControl(position).Mode == StationPositionMode.Enabled;
     bool PositionHasRcsCode(string position) => !definition.UsesArrivalRounds ||
         definition.IsAutomaticReadTarget(Effective, position);
@@ -60,7 +58,7 @@ public sealed partial class ParcelRuntime : IStationPositionControl
         if (!definition.UsesIndependentPositionControl) return;
         foreach (var position in positions.Keys)
             if (repository!.ReadPositionControl(position) is { } state)
-                positionControls[position] = state;
+                positionControlState.Controls[position] = state;
         DisableUnconfiguredPositions();
     }
     void DisableUnconfiguredPositions()
@@ -71,7 +69,7 @@ public sealed partial class ParcelRuntime : IStationPositionControl
             var state = new StationPositionState(position, StationPositionMode.Disabled, repository!.Revision + 1,
                 StationTime.GetUtcNow(), "configuration", null, null, null);
             repository.Commit(null, "PositionSupplyChanged", "相机编码留空，本位停用；填写后可启用。", positionControl: state);
-            positionControls[position] = state;
+            positionControlState.Controls[position] = state;
         }
     }
     bool PositionDrainRequired(string position)
@@ -86,7 +84,7 @@ public sealed partial class ParcelRuntime : IStationPositionControl
     void MaintainPositionControls()
     {
         if (!definition.UsesIndependentPositionControl || repository is null) return;
-        foreach (var state in positionControls.Values.Where(s => s.Mode == StationPositionMode.Disabling).ToArray())
+        foreach (var state in positionControlState.Controls.Values.Where(s => s.Mode == StationPositionMode.Disabling).ToArray())
             if (!maintainedResources.ContainsKey(positions[state.PositionId].ReaderDeviceId) && !PositionDrainRequired(state.PositionId))
             {
                 var completed = state with
@@ -104,7 +102,7 @@ public sealed partial class ParcelRuntime : IStationPositionControl
                     repository.Commit(null, "PositionSupplyChanged", "", positionControl: completed, cycle: cycle);
                     sm.Cycles[state.PositionId] = cycle;
                 }
-                positionControls[state.PositionId] = completed;
+                positionControlState.Controls[state.PositionId] = completed;
                 RefreshSmHeartbeat();
                 WriteRuntimeLog("投递位启停", "本轮请求及结果保存结束，投递位已停用", completed);
                 WriteStationState("PositionDrainCompleted", force: true);
@@ -198,7 +196,7 @@ public sealed partial class ParcelRuntime : IStationPositionControl
                 repository.Commit(null, "PositionSupplyChanged", "", command: command, commandResult: receipt, positionControl: state, cycle: cycle);
                 if (cycle is not null) sm.Cycles[request.PositionId] = cycle;
             }
-            positionControls[request.PositionId] = state;
+            positionControlState.Controls[request.PositionId] = state;
             sm.MembershipConfirmations.Remove(request.PositionId);
             sm.ArrivalConfirmations.Remove(request.PositionId);
             sm.ArrivalCaptures.TryRemove(positions[request.PositionId].ReaderDeviceId, out _);

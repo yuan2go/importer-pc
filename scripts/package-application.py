@@ -2,6 +2,7 @@
 """Build a selected Application, its real WPF presentation, and its exact dependency closure."""
 import argparse
 import os
+import re
 from mvid_runtime import publish as publish_mvid
 from sm_vc_runtime import publish as publish_vc_runtime
 import hashlib
@@ -20,6 +21,7 @@ from composition import resolve
 from application_compatibility import read_business, read_storage_format, read_deployment_compatibility
 from release_documents import SOURCE_PATHS, publish as publish_guides
 from release_dependencies import publish as publish_dependencies
+from runtime_layout import program_directories
 from release_provenance import capture as capture_provenance, publish as publish_provenance
 
 from application_compatibility import APPLICATIONS
@@ -80,39 +82,48 @@ business, compatibility_source = read_business(build_source, a.application, sele
 database_format = read_storage_format(build_source)
 provenance['BusinessVersion'] = business['BusinessVersion']
 frozen_properties = build_properties(source, build_source, artifacts, a.test_instance, default_page)
-for project, destination in [('Ipc.Assembly', 'app'), *([('Ipc.Desktop', 'desktop')] if a.target == 'win-x64' else [])]:
-    command = [a.dotnet, 'publish', f'src/{project}/{project}.csproj', '-c', 'Release', '-m:1', '-nr:false',
-               '-p:EnableWindowsTargeting=true', '-p:RestoreLockedMode=true',
-               *frozen_properties, *properties,
-               '--artifacts-path', str(artifacts), '--self-contained', 'true' if a.target == 'win-x64' else 'false', '-o', str(output / destination)]
-    if a.target == 'win-x64': command += ['-r', 'win-x64']
-    subprocess.run(command, cwd=build_source, check=True)
-    if project == 'Ipc.Desktop' and a.test_instance:
-        (output / destination / 'Ipc.Desktop.exe').rename(output / destination / desktop_executable)
-    published = json.loads((output / destination / (project + '.deps.json')).read_bytes())
+windows = a.target == 'win-x64'
+project, destination = ('Ipc.Desktop', 'desktop') if windows else ('Ipc.Assembly', 'app')
+runtime_path = output / destination
+command = [a.dotnet, 'publish', f'src/{project}/{project}.csproj', '-c', 'Release', '-m:1', '-nr:false',
+           '-p:EnableWindowsTargeting=true', '-p:RestoreLockedMode=true',
+           *frozen_properties, *properties,
+           '--artifacts-path', str(artifacts), '--self-contained', 'true' if a.target == 'win-x64' else 'false', '-o', str(output / destination)]
+if a.target == 'win-x64': command += ['-r', 'win-x64']
+subprocess.run(command, cwd=build_source, check=True)
+if project == 'Ipc.Desktop' and a.test_instance:
+    (output / destination / 'Ipc.Desktop.exe').rename(output / destination / desktop_executable)
+for entry in ('Ipc.Assembly', 'Ipc.Desktop') if windows else ('Ipc.Assembly',):
+    published = json.loads((runtime_path / (entry + '.deps.json')).read_bytes())
     contract_version = next(c['version'] for c in selection['components'] if c['id'] == 'application-contracts')
     if 'Ipc.Application.Contracts/' + contract_version not in published['libraries']:
-        raise ValueError('Published Application contract differs from composition version')
-    shutil.copytree(build_source / 'config' / a.application, output / destination / 'config')
-if a.target == 'portable':
-    compiled = json.loads(subprocess.check_output([a.dotnet, str(output / 'app/Ipc.Assembly.dll'), '--action', 'business-identity'], text=True))
+        raise ValueError('Published Application contract differs from composition version: ' + entry)
+shutil.copytree(build_source / 'config' / a.application, runtime_path / 'config')
+
+console = [a.dotnet, str(runtime_path / 'Ipc.Assembly.dll')]
+if windows:
+    # The runtime pack includes a version-qualified debugger alias of the same
+    # DAC. Keep the canonical DAC and never remove a different binary.
+    for alias in runtime_path.glob('mscordaccore_amd64_amd64_*.dll'):
+        if re.fullmatch(r'mscordaccore_amd64_amd64_[\d.]+\.dll', alias.name) and alias.read_bytes() == (runtime_path / 'mscordaccore.dll').read_bytes():
+            alias.unlink()
+    for name in ('Ipc.Assembly.exe', 'Ipc.Assembly.runtimeconfig.json', desktop_executable, 'coreclr.dll', 'hostfxr.dll'):
+        if not (runtime_path / name).is_file():
+            raise ValueError('Shared self-contained runtime is missing ' + name)
+    console = [str(runtime_path / 'Ipc.Assembly.exe')] if os.name == 'nt' else []
+if console:
+    compiled = json.loads(subprocess.check_output(console + ['--action', 'business-identity'], text=True))
     if compiled['ApplicationId'] != a.application or any(compiled[key] != value for key, value in business.items()):
         raise ValueError('Compiled business version/declaration differs from publication inputs')
 if a.target == 'win-x64' and not (output / 'desktop' / f'Ipc.Application.{module}.Desktop.dll').is_file():
     raise ValueError('Selected WPF presentation was not delivered')
-if a.target == 'win-x64':
-    for binary in (output / 'app').glob('Ipc.*.dll'):
-        peer = output / 'desktop' / binary.name
-        if peer.exists() and hashlib.sha256(binary.read_bytes()).digest() != hashlib.sha256(peer.read_bytes()).digest():
-            raise ValueError('Console/helper and desktop bytes differ: ' + binary.name)
 if a.application == 'sportmaster' and a.target == 'win-x64':
     provenance['MvidRuntime'] = publish_mvid(build_source, output, a.mvid_runtime, a.verification_without_vendor_runtime)
     if a.vc_redist:
         provenance['VcRuntimeInstallers'] = publish_vc_runtime(build_source, output, a.vc_redist)
 publish_provenance(output, provenance)
 selection.update(business)
-for directory in [output / 'app', output / 'desktop']:
-    if not directory.exists(): continue
+for directory in program_directories(output):
     shutil.copyfile(compatibility_source, directory / 'application-compatibility.json')
     files = {f.relative_to(directory).as_posix(): hashlib.sha256(f.read_bytes()).hexdigest().upper()
              for f in sorted(directory.rglob('*')) if f.is_file()}
@@ -122,13 +133,13 @@ for directory in [output / 'app', output / 'desktop']:
     release = dict(SchemaVersion=2, RecoverySecurityEpoch=1, ApplicationId=a.application, SourceCommit=source, **business,
                    Views=selection['product']['views'], Layouts=selection['product']['layouts'], Files=files)
     (directory / 'application-release.json').write_text(json.dumps(release, indent=2) + '\n')
-selection.update(ApplicationId=a.application, SourceCommit=source, Target=a.target, ApplicationContractVersion=next(c['version'] for c in selection['components'] if c['id'] == 'application-contracts'), DatabaseFormat=database_format, EntryPoint='app/Ipc.Assembly.dll',
+selection.update(ApplicationId=a.application, SourceCommit=source, Target=a.target, ApplicationContractVersion=next(c['version'] for c in selection['components'] if c['id'] == 'application-contracts'), DatabaseFormat=database_format, EntryPoint=destination + '/Ipc.Assembly.dll',
                  DesktopEntryPoint='desktop/' + desktop_executable if a.target == 'win-x64' else None,
                  OperationsArguments=['--operations'] if a.application == 'sportmaster' and a.target == 'win-x64' else None,
                  OperationsEntryPoint='desktop/' + desktop_executable if a.application == 'sportmaster' and a.target == 'win-x64' else None,
                  Windows='NOT_RUN', PhysicalIntegration='BLOCKED',
                  Binaries={str(f.relative_to(output)): hashlib.sha256(f.read_bytes()).hexdigest()
-                           for directory in [output / 'app', output / 'desktop'] if directory.exists()
+                           for directory in program_directories(output)
                            for f in sorted(directory.rglob('Ipc.*.dll'))})
 (output / 'composition.lock.json').write_text(json.dumps(selection, indent=2) + '\n')
 (output / 'ASSEMBLY.json').write_text(json.dumps(selection, indent=2) + '\n')
@@ -155,7 +166,8 @@ if a.target == 'win-x64':
 cleanup(build_source, extraction, artifacts, workspace)
 (output / 'APPLICATION-START.txt').write_text(
     ('Sportmaster: current Production SDK configuration; cameras/RCS remain deferred until explicitly configured. Synthetic verification uses its separate test fixture.\n' if a.application == 'sportmaster' else 'Use the selected Application configuration.\n')
-    + 'Console: dotnet app/Ipc.Assembly.dll --config app/config --data-root <new-isolated-root>\n'
+    + (f'Console: {destination}/Ipc.Assembly.exe --config {destination}/config --data-root <new-isolated-root>\n' if windows
+       else 'Console: dotnet app/Ipc.Assembly.dll --config app/config --data-root <new-isolated-root>\n')
     + ('Windows: double-click Setup.cmd; first launch from an unpacked package also opens the native installation wizard (no PowerShell required).\nChoose install/data folders and shortcuts; review then approve Windows UAC. Camera drivers and RCS are included in the verified medium. Program files are installed side by side and data is retained.\nStart from the installed Start Menu shortcut. Offline startup repair: Maintenance.cmd or the installed startup-repair shortcut; business/devices do not need to start.\nNew SM stations default to D:\\CainiaoSupplyStation for programs and D:\\ProgramData\\ImporterPc\\data for business data. Same-format updates retain the registered program and data roots and configuration. Non-current data formats are refused before writing. See PARCEL14-OPERATIONS.md for current-format backup and restore.\n' if a.target == 'win-x64' else '')
     + (f'Sportmaster default native UI: desktop/Ipc.Desktop.exe ({default_page})\nUse LIFECYCLE-OPERATIONS.md for current native workflows and validation boundaries.\n' if a.target == 'win-x64' and a.application == 'sportmaster' else '')
     )

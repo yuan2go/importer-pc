@@ -124,7 +124,7 @@ public static partial class WindowsDeploymentSetup
         request.Recovery?.Validate();
         var media = DeploymentMedia.Inspect(request.MediaRoot, request.ApplicationId, execution?.Token ?? CancellationToken.None);
         if (media.SourceCommit != request.SourceCommit) throw new InvalidDataException("Selected media changed");
-        RecoverySecurityPolicy.RequireRelease(Path.Combine(media.Root, "app"));
+        RecoverySecurityPolicy.RequireRelease(DeploymentMedia.ConsoleDirectory(media.Root));
         validateConfiguration(request);
         var sourceFiles = ConfigurationFiles(request.ConfigurationSource);
         if (request.ConfigurationHashes is null || !sourceFiles.Select(Path.GetFileName).Order().SequenceEqual(request.ConfigurationHashes.Keys.Order()) ||
@@ -169,8 +169,8 @@ public static partial class WindowsDeploymentSetup
             throw new InvalidOperationException("本站数据永久删除尚未完成，不能安装；请先核对并继续原次删除。");
         if (!request.CleanOverwrite && before is { LifecycleState: "Installed" })
         {
-            var candidateRelease = Wire.Decode<ApplicationRelease>(File.ReadAllText(Path.Combine(media.Root, "app", "application-release.json")));
-            RequireInstallationVersion(candidateRelease, Path.Combine(before.ReleaseRoot, "app", "application-release.json"));
+            var candidateRelease = Wire.Decode<ApplicationRelease>(File.ReadAllText(Path.Combine(DeploymentMedia.ConsoleDirectory(media.Root), "application-release.json")));
+            RequireInstallationVersion(candidateRelease, Path.Combine(DeploymentMedia.ConsoleDirectory(before.ReleaseRoot), "application-release.json"));
         }
         if ((before is null ? null : Wire.FileHash(Registration(request.ApplicationId))) != request.ExpectedRegistrationHash)
             throw new InvalidOperationException("部署登记在计划审阅后变化；重新审阅，不覆盖并行安装");
@@ -242,7 +242,7 @@ public static partial class WindowsDeploymentSetup
             location = CacheMaintenance(location, media, sid);
             // Older peer installations read the shared registration with strict JSON keys.
             WriteProtected(Path.Combine(releaseRoot, "deployment-location.json"), location with { InstallationOperationId = request.OperationId }, sid);
-            MachineRuntimePolicy.RequireProtectedApplicationInstaller(Path.Combine(releaseRoot, "app"), ["Ipc.Assembly.exe", "Ipc.Assembly.dll", "Ipc.Platform.dll"]);
+            MachineRuntimePolicy.RequireProtectedApplicationInstaller(DeploymentMedia.ConsoleDirectory(releaseRoot), ["Ipc.Assembly.exe", "Ipc.Assembly.dll", "Ipc.Platform.dll"]);
             progress?.Invoke(WindowsInstallationStage.PreparingManagementPassword);
             if (profile?.UsesProtectedManagementPassword == true) LocalManagementMode.Provision(data);
             progress?.Invoke(WindowsInstallationStage.CommittingInstallation);

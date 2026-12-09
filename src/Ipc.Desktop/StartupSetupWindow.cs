@@ -553,7 +553,7 @@ public sealed class StartupSetupWindow : StartupWorkflowWindow
         {
             CaptureInputs(); preflightError = ""; Render(); var current = CurrentInstallation(ApplicationId);
             var selectedAccount = current?.RuntimeAccountSid ?? MachineRuntimePolicy.SharedUsersSid;
-            var configPath = current?.ConfigurationDirectory ?? Path.Combine(media!.Root, "app", "config");
+            var configPath = current?.ConfigurationDirectory ?? Path.Combine(DeploymentMedia.ConsoleDirectory(media!.Root), "config");
             if (deploymentProfile.PreservesInstallationConfiguration)
             {
                 if (preparedConfigurationDirectory is { } previous && Directory.Exists(previous)) { File.Delete(Path.Combine(previous, "business.json")); Directory.Delete(previous); }

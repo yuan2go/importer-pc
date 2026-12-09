@@ -69,6 +69,33 @@ class InstallerPackageTests(unittest.TestCase):
         self.assertEqual(descriptor['BusinessModuleShortName'], 'SM')
         self.assertEqual(descriptor['ZipBytes'], self.path.stat().st_size)
 
+    def use_shared_layout(self):
+        self.files = {name: value for name, value in self.files.items() if not name.startswith('app/')}
+        for name in ('Ipc.Assembly.exe', 'Ipc.Assembly.dll', 'Ipc.Assembly.runtimeconfig.json',
+                     'Ipc.Assembly.deps.json', 'coreclr.dll', 'hostfxr.dll', 'config/business.json'):
+            self.files['desktop/' + name] = ('SYNTHETIC ' + name).encode()
+
+    def test_shared_runtime_includes_both_entries_and_only_one_dll_copy(self):
+        self.use_shared_layout()
+        self.write()
+        self.assertEqual(installer.inspect_medium(self.path, self.source)['SourceCommit'], self.source)
+        self.files['desktop/runtime-copy.dll'] = self.files['desktop/coreclr.dll']
+        self.write()
+        with self.assertRaisesRegex(ValueError, 'Duplicate DLL bytes'):
+            installer.inspect_medium(self.path, self.source)
+
+    def test_shared_runtime_refuses_missing_cli_closure_or_extra_vendor_copy(self):
+        self.use_shared_layout()
+        host = self.files.pop('desktop/Ipc.Assembly.exe')
+        self.write()
+        with self.assertRaisesRegex(ValueError, 'Shared self-contained runtime'):
+            installer.inspect_medium(self.path, self.source)
+        self.files['desktop/Ipc.Assembly.exe'] = host
+        self.files['other/vendor/hikrobot-mvid/camera.dll'] = b'SYNTHETIC copy'
+        self.write()
+        with self.assertRaisesRegex(ValueError, 'single Windows runtime directory'):
+            installer.inspect_medium(self.path, self.source)
+
     def test_different_runtime_source_is_rejected(self):
         self.write()
         with self.assertRaisesRegex(ValueError, 'same frozen source'):

@@ -70,10 +70,10 @@ New-Item -ItemType Directory -Path $probeRoot | Out-Null
 & dotnet build (Join-Path $probeRoot 'Probe.csproj') --nologo *> (Join-Path $evidence 'vc90-probe-build.log')
 if($LASTEXITCODE){throw 'Could not build the read-only actual activation probe'}
 $activationManifest=Join-Path $verificationRoot 'media/prerequisites/vc90-probe.manifest'
-$availability=& dotnet (Join-Path $probeRoot 'bin/Debug/net10.0/Probe.dll') (Join-Path $verificationRoot 'media/app/Ipc.Platform.dll') $activationManifest
+$availability=& dotnet (Join-Path $probeRoot 'bin/Debug/net10.0/Probe.dll') (Join-Path $verificationRoot 'media/desktop/Ipc.Platform.dll') $activationManifest
 if($LASTEXITCODE -ne 0 -or $availability -notin 'Available','Missing'){throw 'Actual VC90 activation probe failed'}
 $expectedVc90=if($availability -eq 'Available'){'AlreadyAvailable'}else{'Installed'}
-[ordered]@{Expected=$expectedVc90;ActualActivation=$availability;ManifestSha256=(Get-FileHash -LiteralPath $activationManifest).Hash;PlatformSha256=(Get-FileHash -LiteralPath (Join-Path $verificationRoot 'media/app/Ipc.Platform.dll')).Hash}|ConvertTo-Json|Set-Content -LiteralPath (Join-Path $evidence 'vc90-activation.json')
+[ordered]@{Expected=$expectedVc90;ActualActivation=$availability;ManifestSha256=(Get-FileHash -LiteralPath $activationManifest).Hash;PlatformSha256=(Get-FileHash -LiteralPath (Join-Path $verificationRoot 'media/desktop/Ipc.Platform.dll')).Hash}|ConvertTo-Json|Set-Content -LiteralPath (Join-Path $evidence 'vc90-activation.json')
 Write-Output "PASS baseline: VC++ 2010 absent; exact packaged VC90 activation=$availability; expected=$expectedVc90."
 
 $installer = (Get-ChildItem -LiteralPath "$verificationRoot/installer" -File -Filter '*.exe' | Select-Object -First 1).FullName
@@ -109,7 +109,7 @@ $registration = 'D:/ImporterPc/Machine/deployments/sportmaster.json'
 $deployment = Get-Content -LiteralPath $registration -Raw | ConvertFrom-Json
 $probeRoot = Join-Path $verificationRoot 'dependency-probe'
 New-Item -ItemType Directory -Path $probeRoot | Out-Null
-$platformReference = [Security.SecurityElement]::Escape((Join-Path $deployment.ReleaseRoot 'app/Ipc.Platform.dll'))
+$platformReference = [Security.SecurityElement]::Escape((Join-Path $deployment.ReleaseRoot 'desktop/Ipc.Platform.dll'))
 @"
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net10.0-windows</TargetFramework><ImplicitUsings>enable</ImplicitUsings></PropertyGroup>
@@ -246,7 +246,7 @@ Console.WriteLine("PASS INSTALLED-OPERATIONS " + InstallationIdentity.DisplayNam
 function Verify-InstalledOperations([string]$mediaRoot, [string]$name) {
     $probe = Join-Path $evidence "installed-operations-$name"
     New-Item -ItemType Directory -Path $probe | Out-Null
-    $platform = Join-Path $mediaRoot 'app/Ipc.Platform.dll'
+    $platform = Join-Path $mediaRoot 'desktop/Ipc.Platform.dll'
     Copy-Item -LiteralPath "$PSScriptRoot/../src/Ipc.Platform/ShellLinkFile.cs" -Destination $probe
     "<Project Sdk=`"Microsoft.NET.Sdk`"><PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net10.0-windows</TargetFramework><ImplicitUsings>enable</ImplicitUsings></PropertyGroup><ItemGroup><Reference Include=`"Ipc.Platform`"><HintPath>$platform</HintPath></Reference></ItemGroup></Project>" | Set-Content -LiteralPath "$probe/Probe.csproj"
     $operationsProbeSource | Set-Content -LiteralPath "$probe/Program.cs"
@@ -380,7 +380,7 @@ $clean = Get-Content -LiteralPath $testRegistration -Raw | ConvertFrom-Json
 $freshSeed = Join-Path $clean.ConfigurationDirectory 'business.json'
 if ($clean.LifecycleState -ne 'Installed' -or $clean.PreviousDeployment -or
     [IO.Path]::GetFullPath($clean.DataRoot) -ne [IO.Path]::GetFullPath($replacement) -or
-    (Get-FileHash -LiteralPath $freshSeed).Hash -ne (Get-FileHash -LiteralPath "$verificationRoot/test-media/app/config/business.json").Hash -or
+    (Get-FileHash -LiteralPath $freshSeed).Hash -ne (Get-FileHash -LiteralPath "$verificationRoot/test-media/desktop/config/business.json").Hash -or
     (Get-ChildItem -LiteralPath $replacement -Force) -or (Get-Content -LiteralPath $foreign) -ne 'outside data') {
     throw 'Clean overwrite did not commit a fresh seed and empty data directory'
 }

@@ -5,10 +5,12 @@ import os
 from pathlib import Path
 import shutil
 import xml.etree.ElementTree as ET
+from runtime_layout import console_directory, program_directories
 
 
 def publish(root, output, source):
-    deps = output / 'app/Ipc.Assembly.deps.json'
+    console = console_directory(output)
+    deps = console / 'Ipc.Assembly.deps.json'
     libraries = json.loads(deps.read_text(encoding='utf-8'))['libraries']
     desktop = output / 'desktop/Ipc.Desktop.deps.json'
     if desktop.exists():
@@ -46,10 +48,10 @@ def publish(root, output, source):
         shutil.copyfile(font_root / 'OFL.txt', licenses / 'NotoSansCJKSC-OFL.txt')
         shutil.copyfile(font_notice, licenses / 'NotoSansCJKSC-NOTICE.json')
         fonts.append(notice)
-    reader_sdk = output / 'app/vendor/hikrobot-mvid/SDK-BUNDLE.json'
+    reader_sdk = console / 'vendor/hikrobot-mvid/SDK-BUNDLE.json'
     reader_record = json.loads(reader_sdk.read_text()) if reader_sdk.is_file() else None
     record = dict(SchemaVersion=1, SourceCommit=source, Source='Resolved app deps.json and restored NuGet nuspec metadata',
-                  Packages=records, BundledFonts=fonts, RuntimeNoticeFiles=[p.relative_to(output).as_posix() for area in ('app', 'desktop') for p in (output / area).rglob('*')
+                  Packages=records, BundledFonts=fonts, RuntimeNoticeFiles=[p.relative_to(output).as_posix() for area in program_directories(output) for p in area.rglob('*')
                       if p.is_file() and p.name.lower() in ('license.txt', 'thirdpartynotices.txt')],
                   ExternalPrerequisites=['PowerShell 7 only for explicit advanced .ps1 scripts; native Setup/Run/Maintenance do not require it', 'Optional diagnose-camera-network.ps1 supports Windows PowerShell 5.1; read-only by default', 'Approved vendor SDK/driver/runtime only for a qualified real combination'],
                   VendorBarcodeSdkRedistribution=reader_record or 'Not included in this verification medium',

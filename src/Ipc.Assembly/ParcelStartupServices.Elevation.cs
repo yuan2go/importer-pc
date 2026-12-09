@@ -102,9 +102,9 @@ public static partial class ParcelStartupServices
         var helper = Path.Combine(directory, "Ipc.Assembly.exe");
         if (!File.Exists(helper)) helper = Path.GetFullPath(Path.Combine(directory, "..", "app", "Ipc.Assembly.exe"));
         if (request.Action == "InstallWithPreflight") helper = Path.Combine(request.Deployment!.MediaRoot, "desktop", InstallationIdentity.DesktopExecutable);
-        if (request.Action == "MediaUninstall") helper = Path.Combine(request.Deployment!.MediaRoot, "app", "Ipc.Assembly.exe");
+        if (request.Action == "MediaUninstall") helper = Path.Combine(DeploymentMedia.ConsoleDirectory(request.Deployment!.MediaRoot), "Ipc.Assembly.exe");
         if (!MediaCommand(request.Action) && WindowsDeploymentSetup.Current(ApplicationId) is { } installed)
-            helper = Path.Combine(installed.MaintenanceRoot ?? installed.ReleaseRoot, "app", "Ipc.Assembly.exe");
+            helper = Path.Combine(DeploymentMedia.ConsoleDirectory(installed.MaintenanceRoot ?? installed.ReleaseRoot), "Ipc.Assembly.exe");
         DeploymentPaths.RequireOrdinaryAncestors(helper);
         foreach (var assembly in new[] { typeof(ParcelStartupServices).Assembly, typeof(MachineRuntimeSetup).Assembly })
             if (Wire.FileHash(Path.Combine(Path.GetDirectoryName(helper)!, Path.GetFileName(assembly.Location))) != Wire.FileHash(assembly.Location))

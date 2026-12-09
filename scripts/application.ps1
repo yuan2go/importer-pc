@@ -43,7 +43,7 @@ foreach ($line in Get-Content -LiteralPath (Join-Path $Release 'SHA256SUMS')) {
     Ordinary $path
     if ((Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash -ne $hash) { throw "Release file changed: $relative" }
 }
-foreach ($required in @('ASSEMBLY.json','app/Ipc.Assembly.exe','app/application-release.json','desktop/Ipc.Desktop.exe','desktop/application-release.json','desktop/config/business.json','application.ps1')) {
+foreach ($required in @('ASSEMBLY.json','desktop/Ipc.Assembly.exe','desktop/Ipc.Desktop.exe','desktop/application-release.json','desktop/config/business.json','application.ps1')) {
     if (-not $seen.Contains([IO.Path]::GetFullPath((Join-Path $Release $required)))) { throw "Required Application file missing from checksums: $required" }
 }
 foreach ($item in Get-ChildItem -LiteralPath $Release -Recurse -Force) {
@@ -51,7 +51,7 @@ foreach ($item in Get-ChildItem -LiteralPath $Release -Recurse -Force) {
     if (-not $item.PSIsContainer -and $item.Name -ne 'SHA256SUMS' -and $item.FullName -ne (Join-Path $Release 'deployment-location.json') -and -not $seen.Contains($item.FullName)) { throw "Unlisted release file: $($item.FullName)" }
 }
 $assembly = Get-Content -LiteralPath (Join-Path $Release 'ASSEMBLY.json') -Raw | ConvertFrom-Json
-$app = Join-Path $Release 'app/Ipc.Assembly.exe'
+$app = Join-Path $Release 'desktop/Ipc.Assembly.exe'
 function Invoke-App([string[]]$Arguments) {
     & $app @Arguments
     if ($LASTEXITCODE -ne 0) { throw "Application maintenance failed ($LASTEXITCODE). Original data, release and incomplete output are retained." }

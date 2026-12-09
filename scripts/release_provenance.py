@@ -3,6 +3,7 @@ import datetime
 import json
 import re
 import subprocess
+from runtime_layout import program_directories
 
 MODULE_SHORT_NAMES = {'sportmaster': 'SM'}
 
@@ -50,7 +51,7 @@ def publish(output, record):
                         if name in record)
             + '\n\nDiagnostic record only. The protected deployment registration remains authoritative.\n')
     encoded = json.dumps(record, ensure_ascii=False, indent=2) + '\n'
-    for directory in [output, output / 'app', *([output / 'desktop'] if (output / 'desktop').exists() else [])]:
+    for directory in [output, *program_directories(output)]:
         (directory / 'BUILD-INFO.json').write_text(encoded, encoding='utf-8', newline='\n')
         (directory / 'BUILD-INFO.txt').write_text(text, encoding='utf-8', newline='\n')
 

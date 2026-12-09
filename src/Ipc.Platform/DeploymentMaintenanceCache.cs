@@ -59,8 +59,8 @@ public static partial class WindowsDeploymentSetup
         var location = Current(application);
         var full = Path.GetFullPath(directory).TrimEnd(Path.DirectorySeparatorChar);
         var cache = location?.MaintenanceRoot;
-        var area = cache is null ? null : new[] { "app", "desktop" }.FirstOrDefault(name =>
-            full.Equals(Path.Combine(cache, name), StringComparison.OrdinalIgnoreCase));
+        var area = cache is null ? null : new[] { DeploymentMedia.ConsoleDirectory(cache), Path.Combine(cache, "desktop") }.FirstOrDefault(path =>
+            full.Equals(path, StringComparison.OrdinalIgnoreCase));
         if (area is null)
         {
             MachineRuntimePolicy.RequireProtectedApplicationInstaller(directory, requiredFiles);
@@ -76,7 +76,7 @@ public static partial class WindowsDeploymentSetup
         foreach (var name in requiredFiles)
         {
             if (!ProductValidation.IsSafeRelativeFile(full, name, out var path) ||
-                !files.TryGetProperty(area + "/" + name.Replace('\\', '/'), out var expected))
+                !files.TryGetProperty(Path.GetFileName(area) + "/" + name.Replace('\\', '/'), out var expected))
                 throw new InvalidDataException("维护程序文件不属于本次安装清单。");
             MachineRuntimePolicy.RequireProtectedEvidence(path);
             if (!Wire.FileHash(path).Equals(expected.GetString(), StringComparison.OrdinalIgnoreCase))

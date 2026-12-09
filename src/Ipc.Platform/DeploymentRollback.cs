@@ -68,8 +68,8 @@ public static partial class WindowsDeploymentSetup
                     targetMedia.Files.Any(f => !expected.TryGetProperty(f.Key, out var value) || !string.Equals(value.GetString(), f.Value, StringComparison.OrdinalIgnoreCase)))
                     return Denied("上一版本文件与安装清单不一致。");
             }
-            var left = RuntimeCompatibility(Path.Combine(current.ReleaseRoot, "app"));
-            var right = RuntimeCompatibility(Path.Combine(target.ReleaseRoot, "app"));
+            var left = RuntimeCompatibility(DeploymentMedia.ConsoleDirectory(current.ReleaseRoot));
+            var right = RuntimeCompatibility(DeploymentMedia.ConsoleDirectory(target.ReleaseRoot));
             var currentDesktop = RuntimeCompatibility(Path.Combine(current.ReleaseRoot, "desktop"));
             var targetDesktop = RuntimeCompatibility(Path.Combine(target.ReleaseRoot, "desktop"));
             if ((left.Compatibility with { DependencyInventorySha256 = "" }) != (currentDesktop.Compatibility with { DependencyInventorySha256 = "" }) ||

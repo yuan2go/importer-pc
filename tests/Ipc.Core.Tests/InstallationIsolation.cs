@@ -62,6 +62,7 @@ public sealed class InstallationIsolation
         Assert.AreEqual(0, DeploymentShortcuts.Plan(location with { Shortcuts = new(false, false) }, @"D:\TestMenu", @"D:\TestDesktop").Length);
         var recovery = DesktopRecoverySupervisor.DesktopStart(location, ["--recovery-child"]);
         Assert.AreEqual(Path.Combine(location.ReleaseRoot, "desktop", InstallationIdentity.DesktopExecutable), recovery.FileName);
+        Assert.AreEqual(Path.GetDirectoryName(recovery.FileName), DeploymentMedia.ConsoleDirectory(location.ReleaseRoot));
         CollectionAssert.AreEqual(new[] { "--recovery-child" }, recovery.ArgumentList.ToArray());
     }
 }

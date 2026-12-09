@@ -81,11 +81,13 @@ class MvidRuntimeDelivery(unittest.TestCase):
     def test_exact_closure_and_disabled_native_logs(self):
         result = publish(self.source, self.output, self.runtime)
         self.assertFalse(result['BusinessReady'])
-        for area in ('app', 'desktop'):
-            for item in self.inventory['Files']:
-                data = (self.output / area / 'vendor/hikrobot-mvid' / item['Path']).read_bytes()
-                self.assertEqual(hashlib.sha256(data).hexdigest().upper(), item['Sha256'])
-            self.assertEqual((self.output / area / 'MVIDCodeReaderConfig.ini').read_bytes(), (self.output / 'MVIDCodeReaderConfig.ini').read_bytes())
+        bundles = list(self.output.rglob('vendor/hikrobot-mvid'))
+        self.assertEqual(bundles, [self.output / 'desktop/vendor/hikrobot-mvid'])
+        for item in self.inventory['Files']:
+            data = (bundles[0] / item['Path']).read_bytes()
+            self.assertEqual(hashlib.sha256(data).hexdigest().upper(), item['Sha256'])
+        self.assertEqual((self.output / 'desktop/MVIDCodeReaderConfig.ini').read_bytes(), (self.output / 'MVIDCodeReaderConfig.ini').read_bytes())
+        self.assertFalse((self.output / 'app').exists())
 
     def test_missing_dependency(self):
         (self.runtime / 'synthetic-transport.dll').unlink()

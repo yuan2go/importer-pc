@@ -15,7 +15,8 @@ public static partial class WindowsDeploymentSetup
 
     internal static bool MatchesPackagedSeed(DeploymentMedia media, IReadOnlyDictionary<string, string> seed)
     {
-        const string prefix = "app/config/";
+        var area = media.Files.Keys.Any(name => name.StartsWith("app/", StringComparison.OrdinalIgnoreCase)) ? "app" : "desktop";
+        var prefix = area + "/config/";
         var packaged = media.Files.Where(file => file.Key.StartsWith(prefix, StringComparison.Ordinal)).ToArray();
         return packaged.Length == seed.Count && packaged.All(file => seed.TryGetValue(file.Key[prefix.Length..], out var hash) &&
             string.Equals(hash, file.Value, StringComparison.OrdinalIgnoreCase));

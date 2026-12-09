@@ -18,7 +18,7 @@ public static class InstallationConfiguration
     }
     internal static void ValidateCleanSeed(FlowDefinition definition, WindowsDeploymentRequest request, ParcelConfiguration seed)
     {
-        var packaged = Path.Combine(request.MediaRoot, "app", "config", "business.json");
+        var packaged = Path.Combine(DeploymentMedia.ConsoleDirectory(request.MediaRoot), "config", "business.json");
         DeploymentPaths.RequireOrdinaryAncestors(packaged);
         if (Wire.FileHash(packaged) != Wire.FileHash(Path.Combine(request.ConfigurationSource, "business.json")))
             throw new InvalidDataException("全新覆盖安装须使用安装包内置的初始配置。");
@@ -42,7 +42,7 @@ public static class InstallationConfiguration
     public static string Prepare(ParcelConfiguration initial, DeploymentLocation? installed, string destination, string? dataRoot = null,
         DeploymentMedia? cleanOverwriteMedia = null)
     {
-        if (cleanOverwriteMedia is not null) return Path.Combine(cleanOverwriteMedia.Root, "app", "config");
+        if (cleanOverwriteMedia is not null) return Path.Combine(DeploymentMedia.ConsoleDirectory(cleanOverwriteMedia.Root), "config");
         if (installed is not null)
         {
             if (installed.ApplicationId != initial.ApplicationId) throw new InvalidDataException("安装记录属于其他软件，原配置已保留。");

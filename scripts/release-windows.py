@@ -147,7 +147,9 @@ def verify_package(directory, application, target, source):
     if components['application.' + application] != identity['BusinessVersion']:
         raise ValueError('Business version and composition differ')
     result['ApplicationContractVersion'] = components['application-contracts']
-    for area in ('app', 'desktop') if target == 'win-x64' else ('app',):
+    legacy_windows = target == 'win-x64' and (directory / 'app').is_dir()
+    areas = ('app', 'desktop') if legacy_windows else ('desktop',) if target == 'win-x64' else ('app',)
+    for area in areas:
         base = directory / area
         release = read(base / 'application-release.json')
         if release['SourceCommit'] != source or release['ApplicationId'] != application:
@@ -162,11 +164,14 @@ def verify_package(directory, application, target, source):
                 raise ValueError('Executable release hash differs')
         if sha(base / 'application-compatibility.json') != release['CompatibilitySha256']:
             raise ValueError('Compatibility identity differs')
-        deps = read(base / ('Ipc.Assembly.deps.json' if area == 'app' else 'Ipc.Desktop.deps.json'))
-        if 'Ipc.Application.Contracts/' + components['application-contracts'] not in deps['libraries'] or 'Ipc.Application.' + APPLICATIONS[application] + '/' + identity['BusinessVersion'] not in deps['libraries']:
-            raise ValueError('Compiled deps business/contract differs')
+        projects = ['Ipc.Assembly'] if area == 'app' else ['Ipc.Desktop'] if legacy_windows else ['Ipc.Assembly', 'Ipc.Desktop']
+        for project in projects:
+            deps = read(base / (project + '.deps.json'))
+            if 'Ipc.Application.Contracts/' + components['application-contracts'] not in deps['libraries'] or 'Ipc.Application.' + APPLICATIONS[application] + '/' + identity['BusinessVersion'] not in deps['libraries']:
+                raise ValueError('Compiled deps business/contract differs: ' + project)
     if target == 'win-x64':
-        for name in ('Setup.cmd', 'Maintenance.cmd', 'application.cmd', 'app/Ipc.Assembly.exe', 'desktop/Ipc.Desktop.exe'):
+        cli = 'app' if legacy_windows else 'desktop'
+        for name in ('Setup.cmd', 'Maintenance.cmd', 'application.cmd', cli + '/Ipc.Assembly.exe', 'desktop/Ipc.Desktop.exe'):
             if name not in inventory:
                 raise ValueError('Missing native entry: ' + name)
         if '--setup' not in (directory / 'Setup.cmd').read_text(encoding='utf-8') or '--maintenance' not in (directory / 'Maintenance.cmd').read_text(encoding='utf-8'):

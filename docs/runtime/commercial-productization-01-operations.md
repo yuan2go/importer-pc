@@ -76,8 +76,8 @@ COMM-00～10的当前操作机制适用于本次完整同源发布。当前版�
 高级集成使用 `DeploymentBatch.Freeze` 固化现有 `ParcelStartupServices.Review` 的审阅结果；普通向导不提供导出计划按钮。计划固定介质、种子/包/信任散列、原登记 CAS、维护计划及 OperationId。计划只引用输入路径，不复制数据库；仍应保护实际配置及计划文件。明确的管理员部署会话中执行（不隐藏提权）：
 
 ```powershell
-.\app\Ipc.Assembly.exe --deployment-plan D:\delivery\site-plan.json --receipt D:\delivery\new-preflight.json --preflight
-.\app\Ipc.Assembly.exe --deployment-plan D:\delivery\site-plan.json --receipt D:\delivery\new-install.json
+.\desktop\Ipc.Assembly.exe --deployment-plan D:\delivery\site-plan.json --receipt D:\delivery\new-preflight.json --preflight
+.\desktop\Ipc.Assembly.exe --deployment-plan D:\delivery\site-plan.json --receipt D:\delivery\new-install.json
 ```
 
 退出0为 PreflightPassed/Installed/同一计划 AlreadyInstalled，2为无效格式/输入或原登记变化/LegacyPlanNeedsReview，5为缺维护权限，10为IO失败/OriginalOperationNeedsInspection。逐站回执必须用新文件，原 Reviewing/成功/失败回执均不覆盖。相同计划多次预检保留原 OperationId 和 PlanSha256；完整请求比较和登记 CAS 不省略。原记录存在即禁止再次提交，Unknown 只沿原计划调用既有 InspectInstallation 核对；明确 Failed/NotCommitted 后才能显式审阅新动作。无 OperationId 的 Schema1 旧计划允许原哈希只读预检及原提交的 AlreadyInstalled 核对，未提交计划执行须重新显式审阅，不自动补身份。成功重入只核验原已提交计划，不重置站点。预检不安装/启动，不替代正常部署验证；输入变化须重新审阅。资格、真实 SDK/协议/实体及现场授权未获得时逐项 BLOCKED，不生成生产默认或虚假商业许可。

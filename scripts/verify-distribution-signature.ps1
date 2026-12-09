@@ -110,7 +110,7 @@ try {
         }
     }
     if ($files.Count -lt 4) { throw 'Missing complete product PE inventory' }
-    foreach ($required in @('app/Ipc.Assembly.exe', 'app/Ipc.Platform.dll', 'desktop/Ipc.Desktop.exe')) {
+    foreach ($required in @('desktop/Ipc.Assembly.exe', 'desktop/Ipc.Platform.dll', 'desktop/Ipc.Desktop.exe')) {
         if (-not (Test-Path -LiteralPath (Join-Path $root $required) -PathType Leaf)) { throw "Missing product entry: $required" }
     }
     Assert-OrdinaryPath $Installer

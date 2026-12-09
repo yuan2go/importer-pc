@@ -65,11 +65,26 @@ def inspect_medium(path, source, test_instance=False, default_page=None):
             with archive.open(names[name]) as stream:
                 if hashlib.file_digest(stream, 'sha256').hexdigest() != expected:
                     raise ValueError('Payload hash mismatch: ' + name)
-        releases = [json.loads(archive.read(area + '/application-release.json')) for area in ('app', 'desktop')]
-        if any(r['SourceCommit'] != source for r in releases) or any(releases[0][key] != releases[1][key] for key in ('ApplicationId', 'BusinessVersion')):
+        areas = ('app', 'desktop') if any(name.startswith('app/') for name in names) else ('desktop',)
+        releases = [json.loads(archive.read(area + '/application-release.json')) for area in areas]
+        if any(r['SourceCommit'] != source or any(r[key] != releases[0][key] for key in ('ApplicationId', 'BusinessVersion')) for r in releases):
             raise ValueError('Installer and embedded medium must use the same frozen source')
         if releases[0]['ApplicationId'] not in APPLICATIONS or ('desktop/ipc.desktop.test.exe' if test_instance else 'desktop/ipc.desktop.exe') not in names:
             raise ValueError('Expected a complete supported Windows Application')
+        if areas == ('desktop',):
+            required = ('ipc.assembly.exe', 'ipc.assembly.dll', 'ipc.assembly.deps.json',
+                        'ipc.assembly.runtimeconfig.json', 'coreclr.dll', 'hostfxr.dll', 'config/business.json')
+            if any('desktop/' + name not in names for name in required):
+                raise ValueError('Shared self-contained runtime or seed is incomplete')
+            if any('vendor/hikrobot-mvid/' in name and not name.startswith('desktop/vendor/hikrobot-mvid/') for name in names):
+                raise ValueError('MVID must be in the single Windows runtime directory')
+            dlls = {}
+            for name, digest in hashes.items():
+                if not name.endswith('.dll'):
+                    continue
+                if digest in dlls:
+                    raise ValueError(f'Duplicate DLL bytes in Windows payload: {dlls[digest]} and {name}')
+                dlls[digest] = name
         if 'build-info.json' not in names or archive.getinfo(names['build-info.json']).file_size > 65536:
             raise ValueError('Expected the packaged BUILD-INFO source record')
         provenance_bytes = archive.read(names['build-info.json'])
@@ -87,7 +102,7 @@ def inspect_medium(path, source, test_instance=False, default_page=None):
                 or not provenance.get('SourceBranch') or provenance.get('SourceBranchVerified') is not True
                 or provenance.get('FrozenGitExport') is not True):
             raise ValueError('Packaged build source record differs from this release')
-        for area in ('app', 'desktop'):
+        for area in areas:
             if archive.read(area + '/BUILD-INFO.json') != provenance_bytes:
                 raise ValueError('Packaged build source records disagree')
         with Path(path).open('rb') as stream:

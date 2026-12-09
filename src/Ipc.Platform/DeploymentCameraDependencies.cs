@@ -12,6 +12,8 @@ public sealed record CameraDependencyInspection(string[] Files, string[] Runtime
 
 public static partial class WindowsDeploymentSetup
 {
+    // Repair the exact inventory of the installed release. Legacy caches can
+    // contain both areas, whereas a shared runtime registers only desktop files.
     internal static bool IsCameraDependency(string name) => name is "MVIDCodeReaderConfig.ini" or "app/MVIDCodeReaderConfig.ini" or "desktop/MVIDCodeReaderConfig.ini" or
         "app/Ipc.Drivers.Hikrobot.Mvs.dll" or "desktop/Ipc.Drivers.Hikrobot.Mvs.dll" || new[] { "app/", "desktop/" }.Any(area =>
         name.StartsWith(area + "vendor/hikrobot-mvid/", StringComparison.Ordinal));

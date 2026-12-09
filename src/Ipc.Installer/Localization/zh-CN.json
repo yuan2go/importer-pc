@@ -1,0 +1,15 @@
+{
+  "Setup.Preparing": "准备安装",
+  "Setup.VerifyFiles": "正在校验安装文件",
+  "Setup.PrepareFiles": "正在准备安装文件",
+  "Setup.RecheckFiles": "正在复核安装文件",
+  "Setup.FilesReady": "安装文件已就绪",
+  "Setup.MissingPayload": "内嵌安装文件缺失，请使用完整发布的安装程序",
+  "Setup.MissingMetadata": "安装包说明缺失",
+  "Setup.PreparingBusy": "安装准备目录已被占用",
+  "Setup.UnownedFolder": "拒绝清理不属于本次安装的目录",
+  "Setup.LinkInPreparation": "准备目录出现链接，保留目录：",
+  "Setup.PackageUnavailable": "安装包不可用",
+  "Setup.CleanupFailed": "安装准备文件清理未完成",
+  "Setup.CancelPreparing": "正在取消安装文件准备，请稍候…"
+}

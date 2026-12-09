@@ -17,7 +17,7 @@ public static partial class WindowsDeploymentSetup
         using var key = machine.CreateSubKey(SystemKey(location.ApplicationId), true);
         var executable = DeploymentShortcuts.UninstallTarget(location);
         var displayIcon = Path.Combine(location.ReleaseRoot, "desktop", InstallationIdentity.DesktopExecutable);
-        var release = Wire.Decode<ApplicationRelease>(File.ReadAllText(Path.Combine(location.ReleaseRoot, "app", "application-release.json")));
+        var release = Wire.Decode<ApplicationRelease>(File.ReadAllText(Path.Combine(DeploymentMedia.ConsoleDirectory(location.ReleaseRoot), "application-release.json")));
         key.SetValue("DisplayName", ProductDeploymentCatalog.Find(location.ApplicationId)?.DisplayName ?? "菜鸟供包台 · " + location.ApplicationId);
         key.SetValue("DisplayVersion", release.BusinessVersion ?? "reference");
         key.SetValue("QuietUninstallString", "\"" + executable + "\" /quiet /uninstall /norestart");

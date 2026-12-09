@@ -1,0 +1,15 @@
+{
+  "Setup.Preparing": "Preparing setup",
+  "Setup.VerifyFiles": "Checking installation files",
+  "Setup.PrepareFiles": "Preparing installation files",
+  "Setup.RecheckFiles": "Rechecking installation files",
+  "Setup.FilesReady": "Installation files are ready",
+  "Setup.MissingPayload": "Embedded setup files are missing. Use the complete installer.",
+  "Setup.MissingMetadata": "Missing installer information",
+  "Setup.PreparingBusy": "The setup preparation folder is in use",
+  "Setup.UnownedFolder": "The folder does not belong to this installation and was kept.",
+  "Setup.LinkInPreparation": "The setup folder contains a link and was kept: ",
+  "Setup.PackageUnavailable": "Installer unavailable",
+  "Setup.CleanupFailed": "Setup files could not all be removed",
+  "Setup.CancelPreparing": "Stopping media preparation. Please wait…"
+}

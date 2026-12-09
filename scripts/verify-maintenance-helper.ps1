@@ -5,7 +5,7 @@ if(-not $IsWindows -or $env:GITHUB_ACTIONS -ne 'true' -or $env:RUNNER_ENVIRONMEN
 $Media=(Resolve-Path -LiteralPath $Media).Path; $Output=[IO.Path]::GetFullPath($Output)
 if(-not $Output.StartsWith('D:\',[StringComparison]::OrdinalIgnoreCase) -or (Test-Path -LiteralPath $Output)){throw 'A new D evidence directory is required'}
 $repo=Split-Path $PSScriptRoot -Parent
-$release=Get-Content -LiteralPath (Join-Path $Media 'app/application-release.json') -Raw | ConvertFrom-Json
+$release=Get-Content -LiteralPath (Join-Path $Media 'desktop/application-release.json') -Raw | ConvertFrom-Json
 $head=(& git -C $repo rev-parse HEAD).Trim()
 if($LASTEXITCODE -ne 0 -or $release.SourceCommit -notmatch '^[0-9a-f]{40}$' -or $release.SourceCommit -ne $head){throw 'Current frozen source identity required'}
 $inventory=@{}
@@ -24,7 +24,7 @@ foreach($entry in @(@('tests/Ipc.Application.Verification/MaintenanceHelperWindo
 [IO.File]::WriteAllText((Join-Path $Output 'Program.cs'),'if(!OperatingSystem.IsWindows()) throw new PlatformNotSupportedException(); await MaintenanceHelperWindows.Run(args[0],args[1],args[2]);')
 $references=@(Get-ChildItem -LiteralPath (Join-Path $Media 'app') -Filter 'Ipc.*.dll')+@(Get-ChildItem -LiteralPath (Join-Path $Media 'app') -Filter 'Microsoft.Extensions.*.dll')+@(Get-ChildItem -LiteralPath (Join-Path $Media 'app') -Filter 'Microsoft.Data.Sqlite*.dll')+@(Get-ChildItem -LiteralPath (Join-Path $Media 'app') -Filter 'SQLitePCLRaw*.dll')
 $xml=($references|Sort-Object FullName -Unique|ForEach-Object{'<Reference Include="'+$_.BaseName+'"><HintPath>'+[Security.SecurityElement]::Escape($_.FullName)+'</HintPath><Private>true</Private></Reference>'}) -join "`n"
-$native=[Security.SecurityElement]::Escape((Join-Path $Media 'app/e_sqlite3.dll'))
+$native=[Security.SecurityElement]::Escape((Join-Path $Media 'desktop/e_sqlite3.dll'))
 $project='<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net10.0-windows</TargetFramework><UseWPF>true</UseWPF><Nullable>enable</Nullable><ImplicitUsings>enable</ImplicitUsings><DefineConstants>FROZEN_MAINTENANCE_BOUNDARY</DefineConstants><AssemblyName>Ipc.Application.Verification</AssemblyName><TreatWarningsAsErrors>true</TreatWarningsAsErrors></PropertyGroup><ItemGroup>'+$xml+'<Content Include="'+$native+'" Link="e_sqlite3.dll" CopyToOutputDirectory="Always"/></ItemGroup></Project>'
 [IO.File]::WriteAllText((Join-Path $Output 'MaintenanceBoundary.csproj'),$project)
 & $Dotnet run --project (Join-Path $Output 'MaintenanceBoundary.csproj') -- $Media (Join-Path $Output 'synthetic') (Join-Path $Output 'synthetic.json') *> (Join-Path $Output 'RUN.log')

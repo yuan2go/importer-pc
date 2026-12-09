@@ -22,6 +22,14 @@ public sealed record DeploymentLocation(string ApplicationId, string SourceCommi
 }
 public sealed record DeploymentMedia(string Root, string ApplicationId, string SourceCommit, Dictionary<string, string> Files)
 {
+    public static string ConsoleDirectory(string root)
+    {
+        var legacy = Path.Combine(root, "app");
+        DeploymentPaths.RequireOrdinaryAncestors(legacy);
+        if (File.Exists(legacy)) throw new InvalidDataException("Deployment app area must be a directory.");
+        return Directory.Exists(legacy) ? legacy : Path.Combine(root, "desktop");
+    }
+
     public static string InventoryIdentity(DeploymentMedia media) => Wire.Hash(string.Join("\n",
         media.Files.OrderBy(p => p.Key, StringComparer.Ordinal).Select(p => p.Key + "\t" + p.Value.ToUpperInvariant())));
     // A byte inventory is integrity evidence, not publisher trust. The maintainer selects trusted media.
@@ -32,7 +40,8 @@ public sealed record DeploymentMedia(string Root, string ApplicationId, string S
         root = Path.GetFullPath(root); DeploymentPaths.RequireOrdinaryAncestors(root);
         var files = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         string? source = null;
-        foreach (var area in new[] { "app", "desktop" })
+        var consoleArea = Path.GetFileName(ConsoleDirectory(root));
+        foreach (var area in new[] { consoleArea, "desktop" }.Distinct(StringComparer.Ordinal))
         {
             var directory = Path.Combine(root, area);
             var registration = Path.Combine(directory, "application-release.json");
@@ -58,10 +67,17 @@ public sealed record DeploymentMedia(string Root, string ApplicationId, string S
                     throw new InvalidDataException("Unregistered media file: " + path);
             }
         }
-        foreach (var required in new[] { "app/Ipc.Assembly.exe", "desktop/" + InstallationIdentity.DesktopExecutable, "app/config/business.json", "desktop/config/business.json" })
+        foreach (var required in new[] { consoleArea + "/Ipc.Assembly.exe", "desktop/" + InstallationIdentity.DesktopExecutable,
+            consoleArea + "/config/business.json", "desktop/config/business.json" })
             if (!files.ContainsKey(required)) throw new InvalidDataException("Incomplete Windows media: " + required);
+        if (consoleArea == "desktop")
+            foreach (var required in new[] { "desktop/Ipc.Assembly.dll", "desktop/Ipc.Assembly.deps.json",
+                "desktop/Ipc.Assembly.runtimeconfig.json", "desktop/coreclr.dll", "desktop/hostfxr.dll" })
+                if (!files.ContainsKey(required)) throw new InvalidDataException("Incomplete shared Windows runtime: " + required);
         // Shipped operating guides, launchers and optional offline bundles stay with the installed release.
         var inventory = Path.Combine(root, "SHA256SUMS");
+        if (consoleArea == "desktop" && !File.Exists(inventory))
+            throw new InvalidDataException("The shared runtime requires its complete outer media inventory.");
         if (File.Exists(inventory))
         {
             DeploymentPaths.RequireOrdinaryAncestors(inventory);
@@ -123,7 +139,7 @@ public sealed record DeploymentMedia(string Root, string ApplicationId, string S
     {
         var file = Path.GetFullPath(Path.Combine(directory, "..", "deployment-location.json"));
         if (OperatingSystem.IsWindows() && WindowsDeploymentSetup.Current(application) is { } current &&
-            (string.Equals(Path.GetFullPath(directory).TrimEnd(Path.DirectorySeparatorChar), Path.Combine(current.ReleaseRoot, "app"), StringComparison.OrdinalIgnoreCase) ||
+            (string.Equals(Path.GetFullPath(directory).TrimEnd(Path.DirectorySeparatorChar), ConsoleDirectory(current.ReleaseRoot), StringComparison.OrdinalIgnoreCase) ||
              string.Equals(Path.GetFullPath(directory).TrimEnd(Path.DirectorySeparatorChar), Path.Combine(current.ReleaseRoot, "desktop"), StringComparison.OrdinalIgnoreCase)))
         {
             if (current.LifecycleState != "Installed") throw new InvalidOperationException("本发布已退役；从可信介质继续维护，原数据保留");
@@ -144,7 +160,7 @@ public sealed record DeploymentMedia(string Root, string ApplicationId, string S
             throw new InvalidOperationException("本发布已卸载/退役；原数据保留，请从可信介质重新安装后运行");
         if (requireReady) WindowsDeploymentSetup.RequireInstalledReady(location);
         if (location.ApplicationId != application || !string.Equals(Path.GetFullPath(directory).TrimEnd(Path.DirectorySeparatorChar), Path.Combine(location.ReleaseRoot, "desktop"), StringComparison.OrdinalIgnoreCase) &&
-            !string.Equals(Path.GetFullPath(directory).TrimEnd(Path.DirectorySeparatorChar), Path.Combine(location.ReleaseRoot, "app"), StringComparison.OrdinalIgnoreCase))
+            !string.Equals(Path.GetFullPath(directory).TrimEnd(Path.DirectorySeparatorChar), ConsoleDirectory(location.ReleaseRoot), StringComparison.OrdinalIgnoreCase))
             throw new InvalidDataException("Deployment location differs from the selected executable");
         return location;
     }

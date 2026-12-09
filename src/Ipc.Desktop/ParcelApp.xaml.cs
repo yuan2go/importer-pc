@@ -28,6 +28,14 @@ public partial class App : System.Windows.Application
 
     async Task StartAsync(StartupEventArgs e)
     {
+        if (e.Args.SequenceEqual([InstallationIdentity.InstallerHandoffArgument]))
+        {
+            UiTypography.UseSystemInterfaceFont();
+            base.OnStartup(e);
+            ShutdownMode = ShutdownMode.OnExplicitShutdown;
+            ShowInstallerWizard();
+            return;
+        }
         if (DeploymentProfile.SupportsStandaloneOperationsTool && e.Args.Contains(InstallationIdentity.OperationsArgument, StringComparer.Ordinal))
         {
             base.OnStartup(e);
@@ -148,6 +156,18 @@ public partial class App : System.Windows.Application
         }
         catch (Exception ex) { await Failed(ex); }
     }
+    void ShowInstallerWizard()
+    {
+        var language = InstallerLanguageWindow.Choose(Resources);
+        if (language is null) { Shutdown(1602); return; }
+        // The shell retains verified media until the wizard exits with a known outcome.
+        var launch = new BusinessLaunch("", InstallationIdentity.DefaultLaunchDataRoot, null, null);
+        var wizard = new StartupSetupWindow(launch, initialLanguage: language);
+        MainWindow = wizard;
+        wizard.ShowDialog();
+        Shutdown(wizard.CanCleanPreparation ? 0 : 3);
+    }
+
     async Task OpenUninstaller(string[] arguments)
     {
         startup.BeginAttempt(); startup.Phase(UiText.Get("Startup.OpenUninstaller"), UiText.Get("Startup.VerifyMaintenance")); startup.Show();

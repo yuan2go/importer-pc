@@ -9,7 +9,7 @@ $Output = [IO.Path]::GetFullPath($Output)
 if ($Output.TrimEnd('\','/').Equals($Media.TrimEnd('\','/'), [StringComparison]::OrdinalIgnoreCase) -or
     $Output.StartsWith($Media.TrimEnd('\','/') + [IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase)) { throw 'Evidence output must be outside the frozen medium.' }
 if (Test-Path -LiteralPath $Output) { throw 'Choose a new evidence directory' }
-$release = Get-Content -LiteralPath (Join-Path $Media 'app/application-release.json') -Raw | ConvertFrom-Json
+$release = Get-Content -LiteralPath (Join-Path $Media 'desktop/application-release.json') -Raw | ConvertFrom-Json
 if ($release.ApplicationId -ne 'sportmaster' -or $release.SourceCommit -notmatch '^[0-9a-f]{40}$') { throw 'Expected a frozen Sportmaster Windows medium' }
 $FixtureCommit = (& git -C $repository rev-parse HEAD).Trim()
 if ($LASTEXITCODE -ne 0 -or $release.SourceCommit -ne $FixtureCommit) { throw 'Only media built from the current commit can be verified; historical evidence remains frozen' }
@@ -71,16 +71,16 @@ DeploymentBatchVerification.Run(inventory, Path.Combine(evidence, "batch-regress
 Console.WriteLine("PASS frozen native batch preflight and duplicate receipt refusal; no installation/device startup");
 '@
 [IO.File]::WriteAllText((Join-Path $Output 'Program.cs'), $entry)
-$references = @(Get-ChildItem -LiteralPath (Join-Path $Media 'app') -Filter 'Ipc.*.dll') + @(Get-Item -LiteralPath (Join-Path $Media 'desktop/Ipc.Application.ParcelFlow.Desktop.dll'))
+$references = @(Get-ChildItem -LiteralPath (Join-Path $Media 'desktop') -Filter 'Ipc.*.dll')
 $xmlReferences = ($references | ForEach-Object { '<Reference Include="' + [Security.SecurityElement]::Escape($_.BaseName) + '"><HintPath>' + [Security.SecurityElement]::Escape($_.FullName) + '</HintPath><Private>true</Private></Reference>' }) -join "`n"
 $sqlite = @(@(Get-ChildItem -LiteralPath (Join-Path $Media 'app') -Filter 'Microsoft.Data.Sqlite*.dll') + @(Get-ChildItem -LiteralPath (Join-Path $Media 'app') -Filter 'SQLitePCLRaw*.dll') | Sort-Object FullName -Unique)
 $xmlReferences += ($sqlite | ForEach-Object { '<Reference Include="' + $_.BaseName + '"><HintPath>' + [Security.SecurityElement]::Escape($_.FullName) + '</HintPath><Private>true</Private></Reference>' }) -join "`n"
-$nativeSqlite = [Security.SecurityElement]::Escape((Join-Path $Media 'app/e_sqlite3.dll'))
+$nativeSqlite = [Security.SecurityElement]::Escape((Join-Path $Media 'desktop/e_sqlite3.dll'))
 $project = '<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net10.0-windows</TargetFramework><UseWPF>true</UseWPF><Nullable>enable</Nullable><ImplicitUsings>enable</ImplicitUsings><AssemblyName>Ipc.Application.Verification</AssemblyName><TreatWarningsAsErrors>true</TreatWarningsAsErrors></PropertyGroup><ItemGroup><Using Include="System.IO"/>' + $xmlReferences + '<Content Include="' + $nativeSqlite + '" Link="e_sqlite3.dll" CopyToOutputDirectory="Always"/></ItemGroup></Project>'
 [IO.File]::WriteAllText((Join-Path $Output 'MediaVerification.csproj'), $project)
 $fixtureWorkspace = Join-Path $Output 'workspace'
 New-Item -ItemType Directory -Path (Join-Path $fixtureWorkspace 'config/sportmaster') | Out-Null
-Copy-Item -LiteralPath (Join-Path $Media 'app/config/business.json') -Destination (Join-Path $fixtureWorkspace 'config/sportmaster/business.json')
+Copy-Item -LiteralPath (Join-Path $Media 'desktop/config/business.json') -Destination (Join-Path $fixtureWorkspace 'config/sportmaster/business.json')
 $syntheticConfiguration = & git -C $repository show ($FixtureCommit + ':tests/Ipc.Application.Verification/sportmaster.synthetic.json')
 if ($LASTEXITCODE -ne 0) { throw 'Exact synthetic current execution fixture unavailable' }
 $syntheticFixtureRoot = Join-Path $fixtureWorkspace 'tests/Ipc.Application.Verification'

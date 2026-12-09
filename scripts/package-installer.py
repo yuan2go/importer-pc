@@ -17,16 +17,18 @@ from application_compatibility import APPLICATIONS
 ROOT = Path(__file__).resolve().parents[1]
 
 def verify_shared_binaries(media, binaries):
-    """The UI is reused in-process; every shared DLL must equal the verified medium."""
+    """Keep the shell independent and verify any shared product assemblies."""
+    allowed = {'Ipc.Installer.dll', 'Ipc.Platform.dll'}
+    extras = {file.name for file in binaries.glob('Ipc.*.dll')} - allowed
+    if extras:
+        raise ValueError('Unexpected workstation assemblies in installer shell: ' + ', '.join(sorted(extras)))
+    name = 'desktop/Ipc.Platform.dll'
     with zipfile.ZipFile(media) as archive:
-        selected = [name for name in archive.namelist() if name.startswith('desktop/Ipc.') and name.endswith('.dll')]
-        if not selected:
-            raise ValueError('Missing selected desktop assembly closure')
-        for name in selected:
-            file = binaries / Path(name).name
-            if not file.is_file() or hashlib.sha256(file.read_bytes()).digest() != hashlib.sha256(archive.read(name)).digest():
-                raise ValueError('Installer UI and embedded desktop bytes differ: ' + name)
-        return len(selected)
+        file = binaries / 'Ipc.Platform.dll'
+        if name not in archive.namelist() or not file.is_file() or \
+                hashlib.sha256(file.read_bytes()).digest() != hashlib.sha256(archive.read(name)).digest():
+            raise ValueError('Installer shell and embedded workstation bytes differ: ' + name)
+    return 1
 
 
 def safe_name(name):
@@ -65,11 +67,26 @@ def inspect_medium(path, source, test_instance=False, default_page=None):
             with archive.open(names[name]) as stream:
                 if hashlib.file_digest(stream, 'sha256').hexdigest() != expected:
                     raise ValueError('Payload hash mismatch: ' + name)
-        releases = [json.loads(archive.read(area + '/application-release.json')) for area in ('app', 'desktop')]
-        if any(r['SourceCommit'] != source for r in releases) or any(releases[0][key] != releases[1][key] for key in ('ApplicationId', 'BusinessVersion')):
+        areas = ('app', 'desktop') if any(name.startswith('app/') for name in names) else ('desktop',)
+        releases = [json.loads(archive.read(area + '/application-release.json')) for area in areas]
+        if any(r['SourceCommit'] != source or any(r[key] != releases[0][key] for key in ('ApplicationId', 'BusinessVersion')) for r in releases):
             raise ValueError('Installer and embedded medium must use the same frozen source')
         if releases[0]['ApplicationId'] not in APPLICATIONS or ('desktop/ipc.desktop.test.exe' if test_instance else 'desktop/ipc.desktop.exe') not in names:
             raise ValueError('Expected a complete supported Windows Application')
+        if areas == ('desktop',):
+            required = ('ipc.assembly.exe', 'ipc.assembly.dll', 'ipc.assembly.deps.json',
+                        'ipc.assembly.runtimeconfig.json', 'coreclr.dll', 'hostfxr.dll', 'config/business.json')
+            if any('desktop/' + name not in names for name in required):
+                raise ValueError('Shared self-contained runtime or seed is incomplete')
+            if any('vendor/hikrobot-mvid/' in name and not name.startswith('desktop/vendor/hikrobot-mvid/') for name in names):
+                raise ValueError('MVID must be in the single Windows runtime directory')
+            dlls = {}
+            for name, digest in hashes.items():
+                if not name.endswith('.dll'):
+                    continue
+                if digest in dlls:
+                    raise ValueError(f'Duplicate DLL bytes in Windows payload: {dlls[digest]} and {name}')
+                dlls[digest] = name
         if 'build-info.json' not in names or archive.getinfo(names['build-info.json']).file_size > 65536:
             raise ValueError('Expected the packaged BUILD-INFO source record')
         provenance_bytes = archive.read(names['build-info.json'])
@@ -87,7 +104,7 @@ def inspect_medium(path, source, test_instance=False, default_page=None):
                 or not provenance.get('SourceBranch') or provenance.get('SourceBranchVerified') is not True
                 or provenance.get('FrozenGitExport') is not True):
             raise ValueError('Packaged build source record differs from this release')
-        for area in ('app', 'desktop'):
+        for area in areas:
             if archive.read(area + '/BUILD-INFO.json') != provenance_bytes:
                 raise ValueError('Packaged build source records disagree')
         with Path(path).open('rb') as stream:

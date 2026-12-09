@@ -63,7 +63,7 @@ public static partial class ParcelStartupServices
         if (!ExtensionSchema.IsId(station) || !Enum.IsDefined(mode)) throw new InvalidDataException("填写合法新工位标识并明确选择Simulation/Production");
         var verified = DeploymentMedia.Inspect(media.Root, ApplicationId);
         if (verified.SourceCommit != media.SourceCommit) throw new InvalidDataException("通用首配模板介质发生变化");
-        var source = Wire.Decode<ParcelConfiguration>(File.ReadAllText(Path.Combine(media.Root, "app", "config", "business.json")));
+        var source = Wire.Decode<ParcelConfiguration>(File.ReadAllText(Path.Combine(DeploymentMedia.ConsoleDirectory(media.Root), "config", "business.json")));
         var c = (mode == RunMode.Production ? ParcelAssembly.Definition().InitialConfiguration() : source) with { StationId = station, Mode = mode };
         var errors = ParcelAssembly.Definition().Validate(c); if (errors.Length != 0 && !IsInitialDraft(c)) throw new InvalidDataException(string.Join("; ", errors));
         DeploymentPaths.RequireOrdinaryAncestors(destination);
@@ -289,7 +289,7 @@ public static partial class ParcelStartupServices
         token.ThrowIfCancellationRequested();
         if (request.ApplicationId != ApplicationId) throw new InvalidDataException("介质不属于本Application");
         foreach (var assembly in new[] { typeof(ParcelStartupServices).Assembly, typeof(MachineRuntimePolicy).Assembly, typeof(IParcelApplication).Assembly, typeof(ParcelRuntime).Assembly, ParcelAssembly.Definition().GetType().Assembly })
-            if (Wire.FileHash(Path.Combine(request.MediaRoot, "app", Path.GetFileName(assembly.Location)), token) != Wire.FileHash(assembly.Location, token))
+            if (Wire.FileHash(Path.Combine(DeploymentMedia.ConsoleDirectory(request.MediaRoot), Path.GetFileName(assembly.Location)), token) != Wire.FileHash(assembly.Location, token))
                 throw new InvalidDataException("安装helper/公共契约/业务与所选介质不匹配；使用同一完整介质");
     }
     static void ValidateSeed(WindowsDeploymentRequest request) => ValidateSeed(request, WindowsDeploymentSetup.Current(request.ApplicationId));
@@ -364,9 +364,7 @@ public static partial class ParcelStartupServices
             DeploymentShortcuts.Remove(previous, programs, desktop, startup);
     }
     [System.Runtime.Versioning.SupportedOSPlatform("windows")]
-    static void RemoveShortcuts(DeploymentLocation location) => DeploymentShortcuts.Remove(location,
-        Environment.GetFolderPath(Environment.SpecialFolder.CommonPrograms), Environment.GetFolderPath(Environment.SpecialFolder.CommonDesktopDirectory),
-        DeploymentShortcuts.CurrentUserStartupDirectory());
+    static void RemoveShortcuts(DeploymentLocation location) => DeploymentShortcuts.RemoveFromSystemFolders(location);
     static bool MediaCommand(string action) => action is "Install" or "InstallWithPreflight" or "MediaUninstall";
     static void RequireProtectedHelper(string directory)
     {

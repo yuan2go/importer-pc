@@ -70,10 +70,10 @@ New-Item -ItemType Directory -Path $probeRoot | Out-Null
 & dotnet build (Join-Path $probeRoot 'Probe.csproj') --nologo *> (Join-Path $evidence 'vc90-probe-build.log')
 if($LASTEXITCODE){throw 'Could not build the read-only actual activation probe'}
 $activationManifest=Join-Path $verificationRoot 'media/prerequisites/vc90-probe.manifest'
-$availability=& dotnet (Join-Path $probeRoot 'bin/Debug/net10.0/Probe.dll') (Join-Path $verificationRoot 'media/app/Ipc.Platform.dll') $activationManifest
+$availability=& dotnet (Join-Path $probeRoot 'bin/Debug/net10.0/Probe.dll') (Join-Path $verificationRoot 'media/desktop/Ipc.Platform.dll') $activationManifest
 if($LASTEXITCODE -ne 0 -or $availability -notin 'Available','Missing'){throw 'Actual VC90 activation probe failed'}
 $expectedVc90=if($availability -eq 'Available'){'AlreadyAvailable'}else{'Installed'}
-[ordered]@{Expected=$expectedVc90;ActualActivation=$availability;ManifestSha256=(Get-FileHash -LiteralPath $activationManifest).Hash;PlatformSha256=(Get-FileHash -LiteralPath (Join-Path $verificationRoot 'media/app/Ipc.Platform.dll')).Hash}|ConvertTo-Json|Set-Content -LiteralPath (Join-Path $evidence 'vc90-activation.json')
+[ordered]@{Expected=$expectedVc90;ActualActivation=$availability;ManifestSha256=(Get-FileHash -LiteralPath $activationManifest).Hash;PlatformSha256=(Get-FileHash -LiteralPath (Join-Path $verificationRoot 'media/desktop/Ipc.Platform.dll')).Hash}|ConvertTo-Json|Set-Content -LiteralPath (Join-Path $evidence 'vc90-activation.json')
 Write-Output "PASS baseline: VC++ 2010 absent; exact packaged VC90 activation=$availability; expected=$expectedVc90."
 
 $installer = (Get-ChildItem -LiteralPath "$verificationRoot/installer" -File -Filter '*.exe' | Select-Object -First 1).FullName
@@ -109,7 +109,7 @@ $registration = 'D:/ImporterPc/Machine/deployments/sportmaster.json'
 $deployment = Get-Content -LiteralPath $registration -Raw | ConvertFrom-Json
 $probeRoot = Join-Path $verificationRoot 'dependency-probe'
 New-Item -ItemType Directory -Path $probeRoot | Out-Null
-$platformReference = [Security.SecurityElement]::Escape((Join-Path $deployment.ReleaseRoot 'app/Ipc.Platform.dll'))
+$platformReference = [Security.SecurityElement]::Escape((Join-Path $deployment.ReleaseRoot 'desktop/Ipc.Platform.dll'))
 @"
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net10.0-windows</TargetFramework><ImplicitUsings>enable</ImplicitUsings></PropertyGroup>
@@ -246,7 +246,7 @@ Console.WriteLine("PASS INSTALLED-OPERATIONS " + InstallationIdentity.DisplayNam
 function Verify-InstalledOperations([string]$mediaRoot, [string]$name) {
     $probe = Join-Path $evidence "installed-operations-$name"
     New-Item -ItemType Directory -Path $probe | Out-Null
-    $platform = Join-Path $mediaRoot 'app/Ipc.Platform.dll'
+    $platform = Join-Path $mediaRoot 'desktop/Ipc.Platform.dll'
     Copy-Item -LiteralPath "$PSScriptRoot/../src/Ipc.Platform/ShellLinkFile.cs" -Destination $probe
     "<Project Sdk=`"Microsoft.NET.Sdk`"><PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net10.0-windows</TargetFramework><ImplicitUsings>enable</ImplicitUsings></PropertyGroup><ItemGroup><Reference Include=`"Ipc.Platform`"><HintPath>$platform</HintPath></Reference></ItemGroup></Project>" | Set-Content -LiteralPath "$probe/Probe.csproj"
     $operationsProbeSource | Set-Content -LiteralPath "$probe/Program.cs"
@@ -268,8 +268,9 @@ if (!(Test-Path -LiteralPath 'D:/ProgramData')) {
 New-Item -ItemType Directory -Path "$testArea/DeploymentLogs" -Force | Out-Null
 Set-Acl -LiteralPath $testArea -AclObject $protected
 Set-Acl -LiteralPath "$testArea/DeploymentLogs" -AclObject $protected
-# Exercise a real same-version quiet upgrade from the supported single-apphost baseline.
-$previousSha = '493e488ecd2bcb76d3be75f6dfcfa6a40b0ce92b'
+# Exercise a real same-version quiet upgrade and rollback across the layout change.
+# The Wave 3.5 baseline already retired ZXing. Its runtime policy matches this release.
+$previousSha = '598263a895158122cb3438bf377a608dc8e5f007'
 $previousSource = Join-Path $verificationRoot 'previous-source'
 git fetch --no-tags origin $previousSha
 if ($LASTEXITCODE) { throw 'Cannot fetch the pinned single-apphost baseline' }
@@ -330,6 +331,69 @@ $original = Get-Content -LiteralPath $testRegistration -Raw | ConvertFrom-Json
 if (!$original.PreviousDeployment -or !(Test-Path -LiteralPath $original.PreviousDeployment.ReleaseRoot)) {
     throw 'Clean overwrite fixture requires a previous release after the ordinary upgrade'
 }
+function Measure-InstalledVersion($Location) {
+    $release = Get-ChildItem -LiteralPath $Location.ReleaseRoot -File -Recurse -Force | Measure-Object -Property Length -Sum
+    $cache = Get-ChildItem -LiteralPath $Location.MaintenanceRoot -File -Recurse -Force | Measure-Object -Property Length -Sum
+    [ordered]@{
+        SourceCommit = $Location.SourceCommit
+        ReleaseBytes = [long]$release.Sum
+        MaintenanceBytes = [long]$cache.Sum
+        TotalBytes = [long]$release.Sum + [long]$cache.Sum
+    }
+}
+$diskLayout = [ordered]@{
+    Previous = (Measure-InstalledVersion $original.PreviousDeployment)
+    Shared = (Measure-InstalledVersion $original)
+}
+$diskLayout | ConvertTo-Json | Set-Content -LiteralPath "$evidence/disk-layout.json"
+Write-Output ("Installed logical bytes: " + ($diskLayout | ConvertTo-Json -Compress))
+$rollbackRoot = Join-Path $verificationRoot 'test-rollback-probe'
+New-Item -ItemType Directory -Path $rollbackRoot | Out-Null
+$testPlatform = [Security.SecurityElement]::Escape((Join-Path $verificationRoot 'test-media/desktop/Ipc.Platform.dll'))
+@"
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net10.0-windows</TargetFramework><ImplicitUsings>enable</ImplicitUsings></PropertyGroup>
+  <ItemGroup><Reference Include="Ipc.Platform"><HintPath>$testPlatform</HintPath></Reference></ItemGroup>
+</Project>
+"@ | Set-Content -LiteralPath "$rollbackRoot/Probe.csproj"
+@'
+using Ipc.Platform;
+var plan = WindowsDeploymentSetup.PlanRollback("sportmaster");
+if (!InstallationIdentity.IsTest || !plan.Allowed || plan.Target is not { } target ||
+    Directory.Exists(Path.Combine(plan.Current.ReleaseRoot, "app")) ||
+    !Directory.Exists(Path.Combine(target.ReleaseRoot, "app")))
+    throw new InvalidOperationException("Cannot roll back the shared runtime to the protected legacy layout: " + plan.Reason);
+var file = Path.Combine(plan.Current.DataRoot, "rollback-data-marker");
+File.WriteAllText(file, "original test data");
+var seed = Wire.FileHash(Path.Combine(plan.Current.ConfigurationDirectory, "business.json"));
+var restored = WindowsDeploymentSetup.Rollback(plan, location =>
+{
+    var programs = Environment.GetFolderPath(Environment.SpecialFolder.CommonPrograms);
+    var desktop = Environment.GetFolderPath(Environment.SpecialFolder.CommonDesktopDirectory);
+    var startup = DeploymentShortcuts.CurrentUserStartupDirectory();
+    DeploymentShortcuts.Create(location, programs, desktop, location.PreviousDeployment, startup);
+    if (location.PreviousDeployment is { } previous)
+        DeploymentShortcuts.Remove(previous, programs, desktop, startup);
+});
+if (restored.ReleaseRoot != target.ReleaseRoot || restored.DataRoot != plan.Current.DataRoot ||
+    Wire.FileHash(Path.Combine(restored.ConfigurationDirectory, "business.json")) != seed ||
+    File.ReadAllText(file) != "original test data")
+    throw new InvalidOperationException("Rollback changed site data, configuration, or selected release.");
+Console.WriteLine("PASS Windows elevated rollback from the shared runtime to the previous dual-runtime release.");
+'@ | Set-Content -LiteralPath "$rollbackRoot/Program.cs"
+dotnet build "$rollbackRoot/Probe.csproj" -c Release -m:1 -nr:false *> "$evidence/test-rollback-build.log"
+if ($LASTEXITCODE) { Get-Content "$evidence/test-rollback-build.log"; throw 'Rollback probe build failed' }
+dotnet "$rollbackRoot/bin/Release/net10.0-windows/Probe.dll" *> "$evidence/test-rollback.log"
+$rollbackExit = $LASTEXITCODE
+Get-Content "$evidence/test-rollback.log"
+if ($rollbackExit -or (Read-OperationsLink).Target -ne $beforeLink.Target) { throw 'Rollback did not restore the previous native operations shortcut' }
+$reinstall = Start-Process -FilePath $testInstaller -ArgumentList @('/quiet', '/norestart', "/operationid=$([Guid]::NewGuid().ToString('N'))",
+    "/log=$testArea/DeploymentLogs/reinstall.jsonl") -PassThru -Wait -WindowStyle Hidden
+if ($reinstall.ExitCode) { throw "Could not reinstall the shared release after exercising rollback: $($reinstall.ExitCode)" }
+$original = Get-Content -LiteralPath $testRegistration -Raw | ConvertFrom-Json
+if (!(Test-Path -LiteralPath (Join-Path $original.DataRoot 'rollback-data-marker')) -or !$original.PreviousDeployment) {
+    throw 'Reinstall did not preserve the data marker and previous deployment'
+}
 $station = Join-Path $original.DataRoot 'Production/site-fixture/sportmaster'
 New-Item -ItemType Directory -Path $station | Out-Null
 Set-Content -LiteralPath "$station/configuration.json" -Value '{ corrupt old configuration'
@@ -380,7 +444,7 @@ $clean = Get-Content -LiteralPath $testRegistration -Raw | ConvertFrom-Json
 $freshSeed = Join-Path $clean.ConfigurationDirectory 'business.json'
 if ($clean.LifecycleState -ne 'Installed' -or $clean.PreviousDeployment -or
     [IO.Path]::GetFullPath($clean.DataRoot) -ne [IO.Path]::GetFullPath($replacement) -or
-    (Get-FileHash -LiteralPath $freshSeed).Hash -ne (Get-FileHash -LiteralPath "$verificationRoot/test-media/app/config/business.json").Hash -or
+    (Get-FileHash -LiteralPath $freshSeed).Hash -ne (Get-FileHash -LiteralPath "$verificationRoot/test-media/desktop/config/business.json").Hash -or
     (Get-ChildItem -LiteralPath $replacement -Force) -or (Get-Content -LiteralPath $foreign) -ne 'outside data') {
     throw 'Clean overwrite did not commit a fresh seed and empty data directory'
 }
@@ -390,11 +454,17 @@ foreach ($removedPath in @($original.DataRoot, $credential, $original.ReleaseRoo
 }
 if ((Get-FileHash -LiteralPath $registration).Hash -ne $formalRegistrationHash) { throw 'Clean overwrite touched the formal deployment' }
 Write-Output 'PASS CLEAN-OVERWRITE rejects external links, reports locks, replaces damaged data and credentials, and preserves the formal instance.'
+$uninstallData = Join-Path $clean.DataRoot 'uninstall-data-marker'
+Set-Content -LiteralPath $uninstallData -Value 'test data kept by uninstall'
 $testProcess = Start-Process -FilePath $testInstaller -ArgumentList @('/quiet', '/uninstall', '/norestart', "/operationid=$([Guid]::NewGuid().ToString('N'))", "/log=$testArea/DeploymentLogs/uninstall.jsonl") -PassThru -Wait -WindowStyle Hidden
 if (Test-Path -LiteralPath "$testArea/DeploymentLogs/uninstall.jsonl") { Copy-Item -LiteralPath "$testArea/DeploymentLogs/uninstall.jsonl" -Destination "$evidence/test-uninstall.jsonl" }
 if ($testProcess.ExitCode) {
     if (Test-Path -LiteralPath "$evidence/test-uninstall.jsonl") { Get-Content -LiteralPath "$evidence/test-uninstall.jsonl" -Tail 12 }
     throw "Independent test uninstall failed: $($testProcess.ExitCode)"
+}
+if ((Get-Content -LiteralPath $uninstallData -Raw).Trim() -ne 'test data kept by uninstall' -or
+    (Get-Content -LiteralPath $foreign -Raw).Trim() -ne 'outside data') {
+    throw 'Quiet uninstall deleted or changed site data or an unregistered file'
 }
 if ((Get-FileHash -LiteralPath $registration).Hash -ne $formalRegistrationHash -or !(Test-Path -LiteralPath (Join-Path $deployment.ReleaseRoot 'desktop/Ipc.Desktop.exe'))) {
     throw 'Independent test uninstall changed the ordinary installation'

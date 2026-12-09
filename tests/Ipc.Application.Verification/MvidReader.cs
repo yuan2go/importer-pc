@@ -147,8 +147,15 @@ internal static class MvidReader
         Check(vm.Left.ShowConfirmedTask, "changed no-code frames alone cannot release a native current round");
         await h.TrayAsync(h.Left, TrayPresence.Absent); await SmRoundFixture.NextVehicleAsync(h.App, "left"); await vm.RefreshAsync();
         Check(!vm.Left.ShowConfirmedTask && !vm.Left.CanViewCurrentPicture, "qualified removal releases the native current projection and picture");
-        await Show(h.Left, parcel, [Symbol("SYNTH-NATIVE-A")]);
-        await CameraRoundHarness.Until(async () => (await h.App.SnapshotAsync()).Operations.Count(o => o.State == ParcelState.SlotResolved) == 3);
+        await h.WaitForCameraAdmissionAsync(h.Left);
+        // Keep feeding the resting parcel until the new round resolves. Each
+        // frame is observed through the synthetic camera's delivery trace.
+        await CameraRoundHarness.Until(async () =>
+        {
+            if ((await h.App.SnapshotAsync()).Operations.Count(o => o.State == ParcelState.SlotResolved) == 3) return true;
+            await Frame(h.Left, parcel, [Symbol("SYNTH-NATIVE-A")]);
+            return false;
+        });
         Check(h.Peer.Requests.Count == 3, "replacing the same native-read parcel requests exactly once again");
         Check(h.Factory.Sources[h.Left].ReadDiagnostics().DecodeMedianMs == 12.5, "native SDK recognition time is reported instead of a zero software-decode time");
         var api = h.Api(h.Left); api.DestroyError = unchecked((int)0x80000003);

@@ -8,6 +8,7 @@ import threading
 import uuid
 import xml.etree.ElementTree as ET
 from urllib.parse import urlsplit
+from runtime_layout import console_directory
 
 APPLICATIONS = {'sportmaster': 'Sportmaster'}
 
@@ -243,13 +244,14 @@ class CombinationRun:
     def bind(self, root, identity, initial_config):
         self.root = root
         self.initial_config = initial_config
-        release = json.loads((root / 'app/application-release.json').read_bytes())
-        declaration = json.loads((root / 'app/application-compatibility.json').read_bytes())
-        if release['SchemaVersion'] != 2 or identity['BusinessVersion'] != release['BusinessVersion'] or identity['SourceCommit'] != release['SourceCommit'] or identity['CompatibilitySha256'] != sha(root / 'app/application-compatibility.json') or release.get('CompatibilitySha256') != identity['CompatibilitySha256']:
+        console = console_directory(root)
+        release = json.loads((console / 'application-release.json').read_bytes())
+        declaration = json.loads((console / 'application-compatibility.json').read_bytes())
+        if release['SchemaVersion'] != 2 or identity['BusinessVersion'] != release['BusinessVersion'] or identity['SourceCommit'] != release['SourceCommit'] or identity['CompatibilitySha256'] != sha(console / 'application-compatibility.json') or release.get('CompatibilitySha256') != identity['CompatibilitySha256']:
             raise ValueError('Combination evidence requires matching business release schema2')
         self.declaration = declaration
         self.record.update(Application=release['ApplicationId'], BusinessVersion=release['BusinessVersion'], SourceCommit=release['SourceCommit'],
-            Target=identity['Target'], CandidateFilesSha256=sha(root / 'SHA256SUMS'), ReleaseSha256=sha(root / 'app/application-release.json'),
+            Target=identity['Target'], CandidateFilesSha256=sha(root / 'SHA256SUMS'), ReleaseSha256=sha(console / 'application-release.json'),
             AssemblyManifestSha256=sha(root / 'ASSEMBLY.json'), CompatibilitySha256=release['CompatibilitySha256'],
             InputConfiguration=initial_config, InputConfigurationSha256=object_sha(initial_config))
         checks, extra = journey_checks(release['ApplicationId'], self.record['OptionalFeatures'], self.record['AttachedUpload'])
@@ -284,11 +286,12 @@ class CombinationRun:
 
 def verify_record(record_path, root, effective_configuration=None):
     record_path, root = Path(record_path), Path(root)
+    console = console_directory(root)
     r = json.loads(record_path.read_bytes())
     if r.get('SchemaVersion') != 3: raise ValueError('Current qualification requires schema3; historical media are unsupported')
     if r.get('Status') != 'PASS': raise ValueError('Combination was not verified PASS')
-    for key, path in [('CandidateFilesSha256', root/'SHA256SUMS'), ('ReleaseSha256', root/'app/application-release.json'),
-                      ('AssemblyManifestSha256', root/'ASSEMBLY.json'), ('CompatibilitySha256', root/'app/application-compatibility.json')]:
+    for key, path in [('CandidateFilesSha256', root/'SHA256SUMS'), ('ReleaseSha256', console/'application-release.json'),
+                      ('AssemblyManifestSha256', root/'ASSEMBLY.json'), ('CompatibilitySha256', console/'application-compatibility.json')]:
         if r[key] != sha(path): raise ValueError('Record belongs to another/changed candidate: ' + key)
     for line in (root/'SHA256SUMS').read_text().splitlines():
         expected, name = line.split('  ', 1)
@@ -300,16 +303,16 @@ def verify_record(record_path, root, effective_configuration=None):
         raise ValueError('Recorded configuration changed')
     if effective_configuration is not None and object_sha(effective_configuration) != r['EffectiveConfigurationSha256']:
         raise ValueError('Record belongs to a different effective configuration')
-    release = json.loads((root/'app/application-release.json').read_bytes())
+    release = json.loads((console/'application-release.json').read_bytes())
     if (r['Application'], r['BusinessVersion'], r['SourceCommit']) != (release['ApplicationId'], release['BusinessVersion'], release['SourceCommit']):
         raise ValueError('Record business release identity differs')
     identity = json.loads((root/'ASSEMBLY.json').read_bytes())
-    if release.get('CompatibilitySha256') != sha(root/'app/application-compatibility.json') or identity.get('CompatibilitySha256') != release.get('CompatibilitySha256'):
+    if release.get('CompatibilitySha256') != sha(console/'application-compatibility.json') or identity.get('CompatibilitySha256') != release.get('CompatibilitySha256'):
         raise ValueError('Release and assembly compatibility policy hashes differ')
     if identity.get('Target') != r['Target'] or identity.get('SourceCommit') != r['SourceCommit'] or identity.get('BusinessVersion') != r['BusinessVersion']:
         raise ValueError('Record execution target/business differs from actual candidate identity')
     providers = selected_providers(config)
-    declaration = json.loads((root/'app/application-compatibility.json').read_bytes())
+    declaration = json.loads((console/'application-compatibility.json').read_bytes())
     if providers != r['Providers'] or require_combination(declaration, providers) != r['CompatibilitySet']: raise ValueError('Recorded provider combination differs')
     verify_run_events(r, record_path.parent/r['EventsFile'])
     return r

@@ -7,7 +7,7 @@ $Media=(Resolve-Path -LiteralPath $Media).Path
 $Output=[IO.Path]::GetFullPath($Output)
 if(Test-Path -LiteralPath $Output){throw 'New evidence directory required'}
 $repo=Split-Path $PSScriptRoot -Parent
-$release=Get-Content -LiteralPath (Join-Path $Media 'app/application-release.json') -Raw | ConvertFrom-Json
+$release=Get-Content -LiteralPath (Join-Path $Media 'desktop/application-release.json') -Raw | ConvertFrom-Json
 if ($release.ApplicationId -ne 'sportmaster' -or $release.SourceCommit -notmatch '^[0-9a-f]{40}$') { throw 'Expected a frozen Sportmaster Windows medium' }
 $fixtureSource=(& git -C $repo rev-parse HEAD).Trim()
 if($LASTEXITCODE -ne 0 -or $release.SourceCommit -ne $fixtureSource){throw 'Only media built from the current commit can be verified; historical evidence remains frozen'}

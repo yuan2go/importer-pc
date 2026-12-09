@@ -7,6 +7,7 @@ import urllib.request
 import hashlib
 import json
 from pathlib import Path
+from runtime_layout import console_directory
 import queue
 import subprocess
 import tempfile
@@ -59,10 +60,10 @@ def run(evidence):
             time.sleep(.05)
         else: raise TimeoutError('Independent reference service did not start')
         peer_evidence = dict(Status='ReferencePeerStarted', ProcessId=peer_process.pid, Fixture=str(a.peer_fixture.resolve()), FixtureSha256=hashlib.sha256(a.peer_fixture.read_bytes()).hexdigest().upper(), Endpoint=peer_url+'parcel-reference/', Health='PARCEL-REFERENCE-v1')
-    config = root / 'app/config'
+    config = console_directory(root) / 'config'
     if a.optional_features:
         config = data / 'config'; config.mkdir()
-        c = json.loads((root / 'app/config/business.json').read_text())
+        c = json.loads((console_directory(root) / 'config/business.json').read_text())
         def binding(kind):
             return dict(Kind=kind, Implementation='reference-'+kind, Version='1.0.0', InstanceId=kind+'.smoke', Target='reference://'+kind+'/smoke', Contract='PARCEL-REFERENCE-v1', Parameters={})
         c['Login'] = binding('login'); c['Login']['Parameters'] = {'subjects':'alice,bob'}
@@ -92,7 +93,7 @@ def run(evidence):
     def start():
         stderr_path = data / ('application-stderr-' + uuid.uuid4().hex + '.log')
         with stderr_path.open('xb') as stderr_file:
-            process = subprocess.Popen([a.dotnet, str(root / 'app/Ipc.Assembly.dll'), '--config', str(config), '--data-root', str(data)], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=stderr_file, text=True)
+            process = subprocess.Popen([a.dotnet, str(console_directory(root) / 'Ipc.Assembly.dll'), '--config', str(config), '--data-root', str(data)], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=stderr_file, text=True)
         process.ipc_stderr_path = stderr_path
         messages = queue.Queue()
         def read():

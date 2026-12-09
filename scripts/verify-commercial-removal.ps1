@@ -6,7 +6,7 @@ if (-not $IsWindows) { throw 'Real Windows sharing-violation verification requir
 $Media=(Resolve-Path -LiteralPath $Media).Path
 $Output=[IO.Path]::GetFullPath($Output)
 if(Test-Path -LiteralPath $Output){throw 'New evidence directory required'}
-$release=Get-Content -LiteralPath (Join-Path $Media 'app/application-release.json') -Raw|ConvertFrom-Json
+$release=Get-Content -LiteralPath (Join-Path $Media 'desktop/application-release.json') -Raw|ConvertFrom-Json
 if($release.SourceCommit -notmatch '^[0-9a-f]{40}$'){throw 'Frozen source identity required'}
 $inventory=@{}
 foreach($line in Get-Content -LiteralPath (Join-Path $Media 'SHA256SUMS')){
@@ -22,7 +22,7 @@ $source=& git -C (Split-Path $PSScriptRoot -Parent) show ($release.SourceCommit+
 if($LASTEXITCODE -ne 0){throw 'Frozen fixture unavailable'}
 [IO.File]::WriteAllLines((Join-Path $Output 'CommercialRemovalVerification.cs'),[string[]]$source)
 [IO.File]::WriteAllText((Join-Path $Output 'Program.cs'),'CommercialRemovalVerification.Run(Path.Combine(AppContext.BaseDirectory,"synthetic-removal"));')
-$dll=Join-Path $Media 'app/Ipc.Platform.dll'
+$dll=Join-Path $Media 'desktop/Ipc.Platform.dll'
 $project='<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net10.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable><TreatWarningsAsErrors>true</TreatWarningsAsErrors><AssemblyName>Ipc.Verification</AssemblyName></PropertyGroup><ItemGroup><Reference Include="Ipc.Platform"><HintPath>'+[Security.SecurityElement]::Escape($dll)+'</HintPath></Reference></ItemGroup></Project>'
 [IO.File]::WriteAllText((Join-Path $Output 'Removal.csproj'),$project)
 & $Dotnet run --project (Join-Path $Output 'Removal.csproj') *> (Join-Path $Output 'RUN.log')

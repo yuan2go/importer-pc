@@ -107,14 +107,21 @@ public static class InstallerPayload
                 throw new InvalidDataException("安装文件校验失败：" + name);
         }
         if (inventory.Count + 1 != hashes.Count) throw new InvalidDataException("安装包存在清单外文件");
-        foreach (var area in new[] { "app", "desktop" })
+        var consoleArea = Path.GetFileName(DeploymentMedia.ConsoleDirectory(target));
+        foreach (var area in new[] { consoleArea, "desktop" }.Distinct(StringComparer.Ordinal))
         {
             using var release = JsonDocument.Parse(await File.ReadAllTextAsync(Path.Combine(target, area, "application-release.json"), cancellationToken));
             if (release.RootElement.GetProperty("SourceCommit").GetString() != descriptor.SourceCommit || release.RootElement.GetProperty("ApplicationId").GetString() != descriptor.ApplicationId || release.RootElement.GetProperty("BusinessVersion").GetString() != descriptor.BusinessVersion)
                 throw new InvalidDataException("安装包的程序版本不一致");
         }
+        if (consoleArea == "desktop")
+            foreach (var required in new[] { "Ipc.Assembly.exe", "Ipc.Assembly.dll", "Ipc.Assembly.deps.json",
+                "Ipc.Assembly.runtimeconfig.json", "coreclr.dll", "hostfxr.dll", "config/business.json" })
+                if (!inventory.Contains("desktop/" + required))
+                    throw new InvalidDataException("共享安装运行库文件缺失：" + required);
         var executable = Path.Combine(target, "desktop", InstallationIdentity.DesktopExecutable);
-        if (!File.Exists(executable)) throw new InvalidDataException("安装向导程序缺失");
+        if (!inventory.Contains("desktop/" + InstallationIdentity.DesktopExecutable))
+            throw new InvalidDataException("安装向导程序缺失");
         progress?.Report(new("安装文件已就绪", "", 100));
         return executable;
     }

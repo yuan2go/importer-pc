@@ -7,7 +7,7 @@ $Package=(Resolve-Path -LiteralPath $Package).Path
 $Trust=(Resolve-Path -LiteralPath $Trust).Path
 $Output=[IO.Path]::GetFullPath($Output)
 if(Test-Path -LiteralPath $Output){throw 'New evidence directory required'}
-$release=Get-Content -LiteralPath (Join-Path $Media 'app/application-release.json') -Raw | ConvertFrom-Json
+$release=Get-Content -LiteralPath (Join-Path $Media 'desktop/application-release.json') -Raw | ConvertFrom-Json
 if($release.ApplicationId -ne 'sportmaster' -or $release.SourceCommit -notmatch '^[0-9a-f]{40}$'){throw 'Expected frozen Sportmaster medium'}
 $inventory=@{}
 foreach($line in Get-Content -LiteralPath (Join-Path $Media 'SHA256SUMS')){

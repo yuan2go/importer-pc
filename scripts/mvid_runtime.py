@@ -51,13 +51,13 @@ def publish(source, output, runtime, verification_only=False):
                   ExternalPrerequisites=['Matching camera transport driver'],
                   BusinessBoundary='Native recognition only; Application owns filtering, placement and RCS guards')
     # Validate every byte before writing anything, including the working-directory config.
-    for area in ('app', 'desktop'):
-        destination = output / area / 'vendor/hikrobot-mvid'
-        destination.mkdir(parents=True)
-        for name, data in inputs.items():
-            (destination / name).write_bytes(data)
-        shutil.copyfile(notice, destination / 'SDK-NOTICE.txt')
-        (destination / 'SDK-BUNDLE.json').write_text(json.dumps(record, indent=2)+'\n', encoding='utf-8')
-        (output / area / 'MVIDCodeReaderConfig.ini').write_bytes(inputs['MVIDCodeReaderConfig.ini'])
+    runtime_area = output / 'desktop'
+    destination = runtime_area / 'vendor/hikrobot-mvid'
+    destination.mkdir(parents=True)
+    for name, data in inputs.items():
+        (destination / name).write_bytes(data)
+    shutil.copyfile(notice, destination / 'SDK-NOTICE.txt')
+    (destination / 'SDK-BUNDLE.json').write_text(json.dumps(record, indent=2)+'\n', encoding='utf-8')
+    (runtime_area / 'MVIDCodeReaderConfig.ini').write_bytes(inputs['MVIDCodeReaderConfig.ini'])
     (output / 'MVIDCodeReaderConfig.ini').write_bytes(inputs['MVIDCodeReaderConfig.ini'])
     return record

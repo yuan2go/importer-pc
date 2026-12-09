@@ -69,6 +69,33 @@ class InstallerPackageTests(unittest.TestCase):
         self.assertEqual(descriptor['BusinessModuleShortName'], 'SM')
         self.assertEqual(descriptor['ZipBytes'], self.path.stat().st_size)
 
+    def use_shared_layout(self):
+        self.files = {name: value for name, value in self.files.items() if not name.startswith('app/')}
+        for name in ('Ipc.Assembly.exe', 'Ipc.Assembly.dll', 'Ipc.Assembly.runtimeconfig.json',
+                     'Ipc.Assembly.deps.json', 'coreclr.dll', 'hostfxr.dll', 'config/business.json'):
+            self.files['desktop/' + name] = ('SYNTHETIC ' + name).encode()
+
+    def test_shared_runtime_includes_both_entries_and_only_one_dll_copy(self):
+        self.use_shared_layout()
+        self.write()
+        self.assertEqual(installer.inspect_medium(self.path, self.source)['SourceCommit'], self.source)
+        self.files['desktop/runtime-copy.dll'] = self.files['desktop/coreclr.dll']
+        self.write()
+        with self.assertRaisesRegex(ValueError, 'Duplicate DLL bytes'):
+            installer.inspect_medium(self.path, self.source)
+
+    def test_shared_runtime_refuses_missing_cli_closure_or_extra_vendor_copy(self):
+        self.use_shared_layout()
+        host = self.files.pop('desktop/Ipc.Assembly.exe')
+        self.write()
+        with self.assertRaisesRegex(ValueError, 'Shared self-contained runtime'):
+            installer.inspect_medium(self.path, self.source)
+        self.files['desktop/Ipc.Assembly.exe'] = host
+        self.files['other/vendor/hikrobot-mvid/camera.dll'] = b'SYNTHETIC copy'
+        self.write()
+        with self.assertRaisesRegex(ValueError, 'single Windows runtime directory'):
+            installer.inspect_medium(self.path, self.source)
+
     def test_different_runtime_source_is_rejected(self):
         self.write()
         with self.assertRaisesRegex(ValueError, 'same frozen source'):
@@ -125,23 +152,26 @@ class InstallerPackageTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             installer.inspect_medium(self.path, self.source, True)
 
-    def test_reused_ui_closure_must_equal_payload_bytes(self):
-        self.files['desktop/Ipc.Desktop.dll'] = b'SYNTHETIC selected desktop'
-        self.files['desktop/Ipc.Assembly.dll'] = b'SYNTHETIC composition'
-        self.files['desktop/Ipc.Operations.Desktop.dll'] = b'SYNTHETIC independent observer entry'
-        self.files['desktop/Ipc.Presentation.Wpf.dll'] = b'SYNTHETIC shared native theme'
+    def test_lightweight_shell_requires_identical_platform_without_workstation_assemblies(self):
+        self.files['desktop/Ipc.Platform.dll'] = b'SYNTHETIC shared deployment platform'
         self.write()
-        binaries = self.path.parent / 'binaries'; binaries.mkdir()
-        for name in ('Ipc.Desktop.dll', 'Ipc.Assembly.dll', 'Ipc.Presentation.Wpf.dll', 'Ipc.Operations.Desktop.dll'):
-            (binaries / name).write_bytes(self.files['desktop/' + name])
-        installer.verify_shared_binaries(self.path, binaries)
-        (binaries / 'Ipc.Presentation.Wpf.dll').write_bytes(b'OTHER THEME')
-        with self.assertRaisesRegex(ValueError, 'bytes differ'): installer.verify_shared_binaries(self.path, binaries)
-        (binaries / 'Ipc.Presentation.Wpf.dll').write_bytes(self.files['desktop/Ipc.Presentation.Wpf.dll'])
-        (binaries / 'Ipc.Assembly.dll').write_bytes(b'OTHER SOURCE')
-        with self.assertRaisesRegex(ValueError, 'bytes differ'): installer.verify_shared_binaries(self.path, binaries)
-        (binaries / 'Ipc.Assembly.dll').unlink()
-        with self.assertRaisesRegex(ValueError, 'bytes differ'): installer.verify_shared_binaries(self.path, binaries)
+        binaries = self.path.parent / 'binaries'
+        binaries.mkdir()
+        platform = binaries / 'Ipc.Platform.dll'
+        platform.write_bytes(self.files['desktop/Ipc.Platform.dll'])
+        self.assertEqual(installer.verify_shared_binaries(self.path, binaries), 1)
+        for name in ('Ipc.Desktop.dll', 'Ipc.Assembly.dll', 'Ipc.Operations.Desktop.dll', 'Ipc.Presentation.Wpf.dll'):
+            extra = binaries / name
+            extra.write_bytes(b'EXTRA WORKSTATION ASSEMBLY')
+            with self.assertRaisesRegex(ValueError, 'Unexpected workstation assemblies'):
+                installer.verify_shared_binaries(self.path, binaries)
+            extra.unlink()
+        platform.write_bytes(b'OTHER SOURCE')
+        with self.assertRaisesRegex(ValueError, 'bytes differ'):
+            installer.verify_shared_binaries(self.path, binaries)
+        platform.unlink()
+        with self.assertRaisesRegex(ValueError, 'bytes differ'):
+            installer.verify_shared_binaries(self.path, binaries)
 
     def test_missing_detached_or_different_provenance_refused(self):
         original = dict(self.files)

@@ -1,0 +1,15 @@
+{
+  "Setup.Preparing": "Подготовка к установке",
+  "Setup.VerifyFiles": "Проверяем файлы установки",
+  "Setup.PrepareFiles": "Подготавливаем файлы установки",
+  "Setup.RecheckFiles": "Повторно проверяем файлы установки",
+  "Setup.FilesReady": "Файлы установки готовы",
+  "Setup.MissingPayload": "Встроенные файлы установки отсутствуют. Используйте полный установщик.",
+  "Setup.MissingMetadata": "Отсутствуют сведения об установщике",
+  "Setup.PreparingBusy": "Папка подготовки установки занята",
+  "Setup.UnownedFolder": "Папка не относится к этой установке и сохранена.",
+  "Setup.LinkInPreparation": "Папка подготовки содержит ссылку и сохранена: ",
+  "Setup.PackageUnavailable": "Установщик недоступен",
+  "Setup.CleanupFailed": "Не удалось очистить все файлы установки",
+  "Setup.CancelPreparing": "Подготовка прерывается. Подождите…"
+}

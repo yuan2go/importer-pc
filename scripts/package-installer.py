@@ -17,16 +17,18 @@ from application_compatibility import APPLICATIONS
 ROOT = Path(__file__).resolve().parents[1]
 
 def verify_shared_binaries(media, binaries):
-    """The UI is reused in-process; every shared DLL must equal the verified medium."""
+    """Keep the shell independent and verify any shared product assemblies."""
+    allowed = {'Ipc.Installer.dll', 'Ipc.Platform.dll'}
+    extras = {file.name for file in binaries.glob('Ipc.*.dll')} - allowed
+    if extras:
+        raise ValueError('Unexpected workstation assemblies in installer shell: ' + ', '.join(sorted(extras)))
+    name = 'desktop/Ipc.Platform.dll'
     with zipfile.ZipFile(media) as archive:
-        selected = [name for name in archive.namelist() if name.startswith('desktop/Ipc.') and name.endswith('.dll')]
-        if not selected:
-            raise ValueError('Missing selected desktop assembly closure')
-        for name in selected:
-            file = binaries / Path(name).name
-            if not file.is_file() or hashlib.sha256(file.read_bytes()).digest() != hashlib.sha256(archive.read(name)).digest():
-                raise ValueError('Installer UI and embedded desktop bytes differ: ' + name)
-        return len(selected)
+        file = binaries / 'Ipc.Platform.dll'
+        if name not in archive.namelist() or not file.is_file() or \
+                hashlib.sha256(file.read_bytes()).digest() != hashlib.sha256(archive.read(name)).digest():
+            raise ValueError('Installer shell and embedded workstation bytes differ: ' + name)
+    return 1
 
 
 def safe_name(name):

@@ -213,6 +213,8 @@ jobs:
           dotnet $ui --typography
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           dotnet $ui --smoke-screenshots
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          dotnet $ui --installer-screenshots
           exit $LASTEXITCODE
       - name: Verify read-only operations processes and native windows
         if: needs.repository-checks.outputs.core == 'true'

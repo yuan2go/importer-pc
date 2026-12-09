@@ -364,9 +364,7 @@ public static partial class ParcelStartupServices
             DeploymentShortcuts.Remove(previous, programs, desktop, startup);
     }
     [System.Runtime.Versioning.SupportedOSPlatform("windows")]
-    static void RemoveShortcuts(DeploymentLocation location) => DeploymentShortcuts.Remove(location,
-        Environment.GetFolderPath(Environment.SpecialFolder.CommonPrograms), Environment.GetFolderPath(Environment.SpecialFolder.CommonDesktopDirectory),
-        DeploymentShortcuts.CurrentUserStartupDirectory());
+    static void RemoveShortcuts(DeploymentLocation location) => DeploymentShortcuts.RemoveFromSystemFolders(location);
     static bool MediaCommand(string action) => action is "Install" or "InstallWithPreflight" or "MediaUninstall";
     static void RequireProtectedHelper(string directory)
     {

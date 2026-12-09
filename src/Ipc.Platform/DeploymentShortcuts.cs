@@ -119,6 +119,11 @@ public static class DeploymentShortcuts
     }
 
     [SupportedOSPlatform("windows")]
+    public static void RemoveFromSystemFolders(DeploymentLocation location) => Remove(location,
+        Environment.GetFolderPath(Environment.SpecialFolder.CommonPrograms),
+        Environment.GetFolderPath(Environment.SpecialFolder.CommonDesktopDirectory), CurrentUserStartupDirectory());
+
+    [SupportedOSPlatform("windows")]
     public static void Remove(DeploymentLocation location, string programs, string desktop, string? startup = null)
     {
         RemoveOwned(OwnedCandidates(location, programs, desktop, startup));

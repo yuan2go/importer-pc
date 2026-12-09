@@ -40,6 +40,8 @@ public static class InstallationIdentity
         RequireIndependentPath(path);
     }
 
+    public const string InstallerHandoffArgument = "--installer-handoff";
+
     // Backups, exports and logs have their own test area. They cannot select a
     // production original or a shared backup, even when no WAL or owner remains.
     public static void RequireExternalFilePath(string path)

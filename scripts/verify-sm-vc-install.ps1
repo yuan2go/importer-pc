@@ -330,6 +330,53 @@ $original = Get-Content -LiteralPath $testRegistration -Raw | ConvertFrom-Json
 if (!$original.PreviousDeployment -or !(Test-Path -LiteralPath $original.PreviousDeployment.ReleaseRoot)) {
     throw 'Clean overwrite fixture requires a previous release after the ordinary upgrade'
 }
+$rollbackRoot = Join-Path $verificationRoot 'test-rollback-probe'
+New-Item -ItemType Directory -Path $rollbackRoot | Out-Null
+$testPlatform = [Security.SecurityElement]::Escape((Join-Path $verificationRoot 'test-media/desktop/Ipc.Platform.dll'))
+@"
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net10.0-windows</TargetFramework><ImplicitUsings>enable</ImplicitUsings></PropertyGroup>
+  <ItemGroup><Reference Include="Ipc.Platform"><HintPath>$testPlatform</HintPath></Reference></ItemGroup>
+</Project>
+"@ | Set-Content -LiteralPath "$rollbackRoot/Probe.csproj"
+@'
+using Ipc.Platform;
+var plan = WindowsDeploymentSetup.PlanRollback("sportmaster");
+if (!InstallationIdentity.IsTest || !plan.Allowed || plan.Target is not { } target ||
+    Directory.Exists(Path.Combine(plan.Current.ReleaseRoot, "app")) ||
+    !Directory.Exists(Path.Combine(target.ReleaseRoot, "app")))
+    throw new InvalidOperationException("Cannot roll back the shared runtime to the protected legacy layout: " + plan.Reason);
+var file = Path.Combine(plan.Current.DataRoot, "rollback-data-marker");
+File.WriteAllText(file, "original test data");
+var seed = Wire.FileHash(Path.Combine(plan.Current.ConfigurationDirectory, "business.json"));
+var restored = WindowsDeploymentSetup.Rollback(plan, location =>
+{
+    var programs = Environment.GetFolderPath(Environment.SpecialFolder.CommonPrograms);
+    var desktop = Environment.GetFolderPath(Environment.SpecialFolder.CommonDesktopDirectory);
+    var startup = DeploymentShortcuts.CurrentUserStartupDirectory();
+    DeploymentShortcuts.Create(location, programs, desktop, location.PreviousDeployment, startup);
+    if (location.PreviousDeployment is { } previous)
+        DeploymentShortcuts.Remove(previous, programs, desktop, startup);
+});
+if (restored.ReleaseRoot != target.ReleaseRoot || restored.DataRoot != plan.Current.DataRoot ||
+    Wire.FileHash(Path.Combine(restored.ConfigurationDirectory, "business.json")) != seed ||
+    File.ReadAllText(file) != "original test data")
+    throw new InvalidOperationException("Rollback changed site data, configuration, or selected release.");
+Console.WriteLine("PASS Windows elevated rollback from the shared runtime to the previous dual-runtime release.");
+'@ | Set-Content -LiteralPath "$rollbackRoot/Program.cs"
+dotnet build "$rollbackRoot/Probe.csproj" -c Release -m:1 -nr:false *> "$evidence/test-rollback-build.log"
+if ($LASTEXITCODE) { Get-Content "$evidence/test-rollback-build.log"; throw 'Rollback probe build failed' }
+dotnet "$rollbackRoot/bin/Release/net10.0-windows/Probe.dll" *> "$evidence/test-rollback.log"
+$rollbackExit = $LASTEXITCODE
+Get-Content "$evidence/test-rollback.log"
+if ($rollbackExit -or (Read-OperationsLink).Target -ne $beforeLink.Target) { throw 'Rollback did not restore the previous native operations shortcut' }
+$reinstall = Start-Process -FilePath $testInstaller -ArgumentList @('/quiet', '/norestart', "/operationid=$([Guid]::NewGuid().ToString('N'))",
+    "/log=$testArea/DeploymentLogs/reinstall.jsonl") -PassThru -Wait -WindowStyle Hidden
+if ($reinstall.ExitCode) { throw "Could not reinstall the shared release after exercising rollback: $($reinstall.ExitCode)" }
+$original = Get-Content -LiteralPath $testRegistration -Raw | ConvertFrom-Json
+if (!(Test-Path -LiteralPath (Join-Path $original.DataRoot 'rollback-data-marker')) -or !$original.PreviousDeployment) {
+    throw 'Reinstall did not preserve the data marker and previous deployment'
+}
 $station = Join-Path $original.DataRoot 'Production/site-fixture/sportmaster'
 New-Item -ItemType Directory -Path $station | Out-Null
 Set-Content -LiteralPath "$station/configuration.json" -Value '{ corrupt old configuration'
@@ -390,11 +437,17 @@ foreach ($removedPath in @($original.DataRoot, $credential, $original.ReleaseRoo
 }
 if ((Get-FileHash -LiteralPath $registration).Hash -ne $formalRegistrationHash) { throw 'Clean overwrite touched the formal deployment' }
 Write-Output 'PASS CLEAN-OVERWRITE rejects external links, reports locks, replaces damaged data and credentials, and preserves the formal instance.'
+$uninstallData = Join-Path $clean.DataRoot 'uninstall-data-marker'
+Set-Content -LiteralPath $uninstallData -Value 'test data kept by uninstall'
 $testProcess = Start-Process -FilePath $testInstaller -ArgumentList @('/quiet', '/uninstall', '/norestart', "/operationid=$([Guid]::NewGuid().ToString('N'))", "/log=$testArea/DeploymentLogs/uninstall.jsonl") -PassThru -Wait -WindowStyle Hidden
 if (Test-Path -LiteralPath "$testArea/DeploymentLogs/uninstall.jsonl") { Copy-Item -LiteralPath "$testArea/DeploymentLogs/uninstall.jsonl" -Destination "$evidence/test-uninstall.jsonl" }
 if ($testProcess.ExitCode) {
     if (Test-Path -LiteralPath "$evidence/test-uninstall.jsonl") { Get-Content -LiteralPath "$evidence/test-uninstall.jsonl" -Tail 12 }
     throw "Independent test uninstall failed: $($testProcess.ExitCode)"
+}
+if ((Get-Content -LiteralPath $uninstallData -Raw).Trim() -ne 'test data kept by uninstall' -or
+    (Get-Content -LiteralPath $foreign -Raw).Trim() -ne 'outside data') {
+    throw 'Quiet uninstall deleted or changed site data or an unregistered file'
 }
 if ((Get-FileHash -LiteralPath $registration).Hash -ne $formalRegistrationHash -or !(Test-Path -LiteralPath (Join-Path $deployment.ReleaseRoot 'desktop/Ipc.Desktop.exe'))) {
     throw 'Independent test uninstall changed the ordinary installation'

@@ -120,7 +120,8 @@ public static class InstallerPayload
                 if (!inventory.Contains("desktop/" + required))
                     throw new InvalidDataException("共享安装运行库文件缺失：" + required);
         var executable = Path.Combine(target, "desktop", InstallationIdentity.DesktopExecutable);
-        if (!File.Exists(executable)) throw new InvalidDataException("安装向导程序缺失");
+        if (!inventory.Contains("desktop/" + InstallationIdentity.DesktopExecutable))
+            throw new InvalidDataException("安装向导程序缺失");
         progress?.Report(new("安装文件已就绪", "", 100));
         return executable;
     }

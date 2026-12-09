@@ -268,8 +268,9 @@ if (!(Test-Path -LiteralPath 'D:/ProgramData')) {
 New-Item -ItemType Directory -Path "$testArea/DeploymentLogs" -Force | Out-Null
 Set-Acl -LiteralPath $testArea -AclObject $protected
 Set-Acl -LiteralPath "$testArea/DeploymentLogs" -AclObject $protected
-# Exercise a real same-version quiet upgrade from the supported single-apphost baseline.
-$previousSha = '493e488ecd2bcb76d3be75f6dfcfa6a40b0ce92b'
+# Exercise a real same-version quiet upgrade and rollback across the layout change.
+# The Wave 3.5 baseline already retired ZXing. Its runtime policy matches this release.
+$previousSha = '598263a895158122cb3438bf377a608dc8e5f007'
 $previousSource = Join-Path $verificationRoot 'previous-source'
 git fetch --no-tags origin $previousSha
 if ($LASTEXITCODE) { throw 'Cannot fetch the pinned single-apphost baseline' }
@@ -330,6 +331,22 @@ $original = Get-Content -LiteralPath $testRegistration -Raw | ConvertFrom-Json
 if (!$original.PreviousDeployment -or !(Test-Path -LiteralPath $original.PreviousDeployment.ReleaseRoot)) {
     throw 'Clean overwrite fixture requires a previous release after the ordinary upgrade'
 }
+function Measure-InstalledVersion($Location) {
+    $release = Get-ChildItem -LiteralPath $Location.ReleaseRoot -File -Recurse -Force | Measure-Object -Property Length -Sum
+    $cache = Get-ChildItem -LiteralPath $Location.MaintenanceRoot -File -Recurse -Force | Measure-Object -Property Length -Sum
+    [ordered]@{
+        SourceCommit = $Location.SourceCommit
+        ReleaseBytes = [long]$release.Sum
+        MaintenanceBytes = [long]$cache.Sum
+        TotalBytes = [long]$release.Sum + [long]$cache.Sum
+    }
+}
+$diskLayout = [ordered]@{
+    Previous = (Measure-InstalledVersion $original.PreviousDeployment)
+    Shared = (Measure-InstalledVersion $original)
+}
+$diskLayout | ConvertTo-Json | Set-Content -LiteralPath "$evidence/disk-layout.json"
+Write-Output ("Installed logical bytes: " + ($diskLayout | ConvertTo-Json -Compress))
 $rollbackRoot = Join-Path $verificationRoot 'test-rollback-probe'
 New-Item -ItemType Directory -Path $rollbackRoot | Out-Null
 $testPlatform = [Security.SecurityElement]::Escape((Join-Path $verificationRoot 'test-media/desktop/Ipc.Platform.dll'))

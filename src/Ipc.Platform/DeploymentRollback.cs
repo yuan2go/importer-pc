@@ -68,15 +68,28 @@ public static partial class WindowsDeploymentSetup
                     targetMedia.Files.Any(f => !expected.TryGetProperty(f.Key, out var value) || !string.Equals(value.GetString(), f.Value, StringComparison.OrdinalIgnoreCase)))
                     return Denied("上一版本文件与安装清单不一致。");
             }
-            var left = RuntimeCompatibility(DeploymentMedia.ConsoleDirectory(current.ReleaseRoot));
-            var right = RuntimeCompatibility(DeploymentMedia.ConsoleDirectory(target.ReleaseRoot));
-            var currentDesktop = RuntimeCompatibility(Path.Combine(current.ReleaseRoot, "desktop"));
-            var targetDesktop = RuntimeCompatibility(Path.Combine(target.ReleaseRoot, "desktop"));
+            var currentConsole = DeploymentMedia.ConsoleDirectory(current.ReleaseRoot);
+            var targetConsole = DeploymentMedia.ConsoleDirectory(target.ReleaseRoot);
+            var left = RuntimeCompatibility(currentConsole);
+            var right = RuntimeCompatibility(targetConsole);
+            var currentIsShared = Path.GetFileName(currentConsole) == "desktop";
+            var targetIsShared = Path.GetFileName(targetConsole) == "desktop";
+            var currentDesktop = currentIsShared ? left : RuntimeCompatibility(Path.Combine(current.ReleaseRoot, "desktop"));
+            var targetDesktop = targetIsShared ? right : RuntimeCompatibility(Path.Combine(target.ReleaseRoot, "desktop"));
             if ((left.Compatibility with { DependencyInventorySha256 = "" }) != (currentDesktop.Compatibility with { DependencyInventorySha256 = "" }) ||
                 (right.Compatibility with { DependencyInventorySha256 = "" }) != (targetDesktop.Compatibility with { DependencyInventorySha256 = "" }))
                 return Denied("桌面与维护程序的兼容声明不一致。");
-            var reason = DeploymentRuntimeCompatibility.Incompatibility(left.Compatibility, right.Compatibility) ??
-                DeploymentRuntimeCompatibility.Incompatibility(currentDesktop.Compatibility, targetDesktop.Compatibility);
+            var targetCompatibility = right.Compatibility;
+            var targetDesktopCompatibility = targetDesktop.Compatibility;
+            if (currentIsShared != targetIsShared && (currentIsShared
+                ? DeploymentRuntimeCompatibility.MatchesSharedWindowsLayout(left.Release, right.Release, targetDesktop.Release)
+                : DeploymentRuntimeCompatibility.MatchesSharedWindowsLayout(right.Release, left.Release, currentDesktop.Release)))
+            {
+                targetCompatibility = targetCompatibility with { DependencyInventorySha256 = left.Compatibility.DependencyInventorySha256 };
+                targetDesktopCompatibility = targetDesktopCompatibility with { DependencyInventorySha256 = currentDesktop.Compatibility.DependencyInventorySha256 };
+            }
+            var reason = DeploymentRuntimeCompatibility.Incompatibility(left.Compatibility, targetCompatibility) ??
+                DeploymentRuntimeCompatibility.Incompatibility(currentDesktop.Compatibility, targetDesktopCompatibility);
             if (reason is not null) return Denied(reason);
             if (!RollbackVersionAllowed(application, left.Release, right.Release))
                 return Denied("上一构建不符合版本回退要求。");

@@ -79,22 +79,36 @@ static class SnapshotPublicationChecks
                 Health = [],
                 Positions = projected.Positions?.Select(p => p with { Vehicle = null }).ToArray()
             });
-            var fullProjections = 0;
+            var lane = view.Left.ReaderId == device.DeviceId ? view.Left : view.Right;
+            var ready = lane.DevicePresentation;
+            var initialRcs = view.RcsState;
+            var cameraNotifications = 0;
+            var rcsNotifications = 0;
             var freshnessNotifications = 0;
+            lane.PropertyChanged += (_, args) =>
+            {
+                if (args.PropertyName == nameof(lane.DevicePresentation)) cameraNotifications++;
+            };
             view.PropertyChanged += (_, args) =>
             {
-                if (args.PropertyName == nameof(view.RcsState)) fullProjections++;
+                if (args.PropertyName == nameof(view.RcsState)) rcsNotifications++;
                 if (args.PropertyName == nameof(view.Fresh)) freshnessNotifications++;
             };
             view.RefreshFreshness(now.AddMilliseconds(300));
             view.RefreshFreshness(now.AddMilliseconds(600));
-            Check(fullProjections == 0 && freshnessNotifications == 0, "two unchanged timer ticks skip both lane projections");
+            Check(cameraNotifications == 0 && freshnessNotifications == 0 && rcsNotifications == 0,
+                "two unchanged timer ticks publish no camera, freshness or RCS changes");
             view.RefreshFreshness(ends);
             view.RefreshFreshness(ends.AddMilliseconds(100));
-            Check(fullProjections == 1 && freshnessNotifications == 0, "a device expiry triggers exactly one lane refresh");
+            var expired = lane.DevicePresentation;
+            Check(cameraNotifications == 1 && expired != ready && freshnessNotifications == 0 &&
+                view.RcsState == initialRcs && rcsNotifications == 0,
+                "a device expiry changes its own lane once without publishing unchanged RCS state");
             view.RefreshFreshness(now.AddSeconds(4));
             view.RefreshFreshness(now.AddSeconds(5));
-            Check(fullProjections == 2 && freshnessNotifications == 1, "snapshot expiry retracts the original presentation exactly once");
+            Check(cameraNotifications == 2 && lane.DevicePresentation != expired && freshnessNotifications == 1 &&
+                !view.Fresh && rcsNotifications == (view.RcsState == initialRcs ? 0 : 1),
+                "snapshot expiry retracts the original presentation exactly once");
         }
         finally { h.App.Boundary = null; }
     }

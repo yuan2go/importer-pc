@@ -3,12 +3,56 @@ import argparse
 import json
 import os
 from pathlib import Path
+import re
 import subprocess
+import sys
 
 
 ROOT = Path(__file__).resolve().parents[1]
 DESKTOPS = ['Sportmaster']
 ROOT_GUIDES = {'AGENTS.md', 'README.md', 'CHANGELOG.md'}
+
+# Short, deterministic regression contracts only. Never start a field collector.
+SHORT_SUITES = {'test_dual_camera_performance.py': 25, 'test_stability_qualification.py': 10,
+                'test_qualification_cli_contract.py': 1}
+SHORT_SELECTORS = {'--dual-camera-performance': ('PASS PERF33 ', 21),
+                   '--win11-stability': ('PASS STABILITY01', 49)}
+
+
+def check_short_result(name, code, output):
+    lines = output.splitlines()
+    if code or any(line.startswith('FAIL ') for line in lines):
+        raise ValueError(f'{name}: verification failed, exit={code}')
+    if name in SHORT_SELECTORS:
+        prefix, expected = SHORT_SELECTORS[name]
+        passed = [line for line in lines if line.startswith('PASS ')]
+        if len(passed) != expected or any(not line.startswith(prefix) for line in passed):
+            raise ValueError(f'{name}: expected {expected} matching results, got {len(passed)}')
+        if name == '--win11-stability' and not passed[-1].startswith('PASS STABILITY01 COMPLETE;'):
+            raise ValueError('Missing stability completion evidence')
+    else:
+        expected = SHORT_SUITES[name]
+        if re.findall(r'^Ran (\d+) tests? in ', output, re.MULTILINE) != [str(expected)] or 'OK' not in lines:
+            raise ValueError(f'{name}: expected {expected} successful tests without skips')
+        if name == 'test_qualification_cli_contract.py':
+            cases = [line for line in lines if line.startswith('PASS QualificationCliContract_EndToEnd ')]
+            if (len(cases) != 14 or len({line.split()[2] for line in cases}) != 14 or
+                    'PASS QualificationCliContract_EndToEnd valid BackupVerified ANALYZED_REVIEW_REQUIRED' not in cases or
+                    'PASS QualificationCliContract_EndToEnd unsupported exit 2' not in cases):
+                raise ValueError('Incomplete Release CLI contract matrix')
+
+
+def qualification_preflight():
+    verification = ROOT / 'tests/Ipc.Application.Verification/bin/Release/net10.0/Ipc.Application.Verification.dll'
+    for name in (*SHORT_SUITES, *SHORT_SELECTORS):
+        args = ([sys.executable, '-B', '-X', 'utf8', '-m', 'unittest', 'discover', '-s', 'scripts', '-p', name, '-v']
+                if name in SHORT_SUITES else ['dotnet', str(verification), str(ROOT), name])
+        result = subprocess.run(args, cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                encoding='utf-8-sig', timeout=200)
+        print(result.stdout, flush=True)
+        check_short_result(name, result.returncode, result.stdout)
+        print(f'PASS short regression {name} exit={result.returncode}', flush=True)
+    print('SHORT_ONLY: 24/72 h field qualification NOT_GRANTED')
 
 
 def changed_paths(root, event_name, event):
@@ -96,7 +140,11 @@ def main():
     commands = parser.add_subparsers(dest='command', required=True)
     commands.add_parser('plan')
     commands.add_parser('gate')
+    commands.add_parser('qualification-preflight')
     args = parser.parse_args()
+    if args.command == 'qualification-preflight':
+        qualification_preflight()
+        return
     if args.command == 'plan':
         event_name = os.environ['GITHUB_EVENT_NAME']
         event = json.loads(Path(os.environ['GITHUB_EVENT_PATH']).read_text(encoding='utf-8'))

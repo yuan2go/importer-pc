@@ -1,6 +1,7 @@
 """CI selection must keep build inputs and cannot turn incomplete work green."""
 import json
 from pathlib import Path
+import re
 import subprocess
 import tempfile
 import unittest
@@ -9,6 +10,43 @@ import industrial_ci as ci
 
 
 class IndustrialCiTests(unittest.TestCase):
+    def test_short_gates_reject_missing_mixed_failed_and_skipped_results(self):
+        self.assertEqual(set(ci.SHORT_SELECTORS), {'--dual-camera-performance', '--win11-stability'})
+        for selector, (prefix, expected) in ci.SHORT_SELECTORS.items():
+            lines = [prefix + str(n) for n in range(expected)]
+            if selector == '--win11-stability':
+                lines[-1] = 'PASS STABILITY01 COMPLETE; synthetic'
+            ci.check_short_result(selector, 0, '\n'.join(lines))
+            for code, log in [(2, lines), (0, []), (0, lines[:-1]), (0, lines + ['FAIL late']),
+                              (0, ['PASS wrong suite', *lines[1:]])]:
+                with self.subTest(selector=selector, code=code), self.assertRaises(ValueError):
+                    ci.check_short_result(selector, code, '\n'.join(log))
+        for name, count in ci.SHORT_SUITES.items():
+            for summary in ['Ran 0 tests in 0s\nOK', f'Ran {count} tests in 1s\nOK (skipped=1)']:
+                with self.assertRaises(ValueError):
+                    ci.check_short_result(name, 0, summary)
+        with self.assertRaisesRegex(ValueError, 'contract matrix'):
+            ci.check_short_result('test_qualification_cli_contract.py', 0, 'Ran 1 test in 1s\nOK')
+
+    def test_qualification_entry_points_and_documented_selectors(self):
+        workflow = (ci.ROOT / '.github/workflows/industrial-core.yml').read_text(encoding='utf-8')
+        self.assertIn('scripts/industrial_ci.py qualification-preflight', workflow)
+        self.assertNotIn('stability-qualification.py collect', workflow)
+        for path in ['scripts/stability-qualification.py', 'src/Ipc.Assembly/ParcelCli.cs',
+                     'scripts/test_qualification_cli_contract.py', 'tests/Ipc.Desktop.UiVerification/Program.cs']:
+            self.assertTrue(ci.plan([path])['core'])
+        docs = ci.ROOT / 'docs/runtime'
+        text = (docs / 'latency-capacity-01.md').read_text(encoding='utf-8')
+        commands = '\n'.join(re.findall(r'```powershell(.*?)```', text, re.S))
+        self.assertNotIn('--latency-', commands)
+        ui = (ci.ROOT / 'tests/Ipc.Desktop.UiVerification/Program.cs').read_text(encoding='utf-8')
+        allowed = set(re.findall(r'"(--[a-z0-9-]+)"', ui.split('Console.Error.WriteLine')[0]))
+        documented = re.findall(r'Ipc.Desktop.UiVerification.dll\s+(--[a-z0-9-]+)', commands)
+        self.assertTrue(documented and set(documented) <= allowed)
+        for selector in ci.SHORT_SELECTORS:
+            self.assertIn(selector, commands)
+        self.assertIn('qualification-preflight', (docs / 'win11-24x7-stability-remediation-01.md').read_text(encoding='utf-8'))
+
     def test_current_desktop_selection(self):
         self.assertEqual(['Sportmaster'], ci.DESKTOPS)
 

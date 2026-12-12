@@ -96,14 +96,20 @@ jobs:
           python scripts/verify_product_coverage.py --results .artifacts/core
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           Get-Content -LiteralPath .artifacts/core/product-coverage/summary.md | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
-      - name: Performance, stability and local RCS simulator regression
+      - name: Release CLI and short performance/stability regression (no 24/72 h qualification)
         shell: pwsh
         run: |
           . ./scripts/project-environment.ps1
-          python -m unittest discover -s scripts -p test_dual_camera_performance.py -v
+          dotnet build src/Ipc.Assembly -c Release -p:BusinessModule=Sportmaster -p:RestoreLockedMode=true
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          python -m unittest discover -s scripts -p test_stability_qualification.py -v
+          dotnet build tests/Ipc.Application.Verification -c Release -p:BusinessModule=Sportmaster -p:RestoreLockedMode=true
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -B -X utf8 scripts/industrial_ci.py qualification-preflight
+          exit $LASTEXITCODE
+      - name: Local RCS simulator regression
+        shell: pwsh
+        run: |
+          . ./scripts/project-environment.ps1
           python -m unittest discover -s scripts -p test_rcs_local_simulator.py -v
           exit $LASTEXITCODE
       - name: Release policy unit boundaries (no publisher qualification)

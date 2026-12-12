@@ -8,13 +8,28 @@
 
 Unknown 保留原请求、原目标、原报文及尝试，不盲重发。确认离位且调用及回执责任收口后进入历史，不占当前放置。新请求默认由 RCS 分配格口，也可按左右位共用设置指定格口；Application 自动持久分配请求编号，重启不复用；不配置编号范围。永久编号所有权及原始回执不能通过清理、恢复或新建目录绕过。
 
-业务库、原请求、必要回执损坏或实际存储不可用继续阻断业务。SQLite 备份复制错误可能来自目标盘，不能仅凭异常类型判定业务库已损坏；复制失败后在原操作预算内独立只读核验源库，只有源库自身的读取或完整性失败才进入业务存储致命守卫，目标失败保留失败回执与残件、不发布完整集。源库核验因本次取消而未完成时保留未确认事实，不伪报源库损坏或备份成功。备份计划状态是辅助信息，其读取、解析、写回失败时停止该计划并告警，保留原文件，其他维护和合法供包在业务存储正常时继续。未启用计划不读取残留辅助文件。恢复方法见[实施手册](../operator/implementation-guide.md)。上次运行中断、结果尚未核对时保留原目标，不自动再次备份。
+业务库、原请求及已登记的持久回执必须保留。历史原件缺失时，核对原请求和外部证据可以解除本位目标责任，缺失事实仍在。不得为了分析通过而补造回执、清空未决责任或修改哈希。
 
-完整备份包含数据库和同名 `.recovery` 目录，只有 `COMPLETED.json` 发布且全部文件校验成功才可使用。在线备份的枚举、快照和文件复制共用现有围栏，期间不删除依赖的原件；文件复制不长期占用业务锁，成功、失败和取消均释放围栏。只有 `BackupCreated` 更新最近成功信息，拒绝、取消、失败及结果未确认保留完整回执和真实原因。
+当前发行版没有整库备份生成、计划备份或还原入口。本文的核验只读取已有的完整离线证据集，不执行清理前自动备份。现场开始长稳前，先确认有经批准的完整证据来源、足够的存储空间和同源核验程序。如果无法提供完整集，应记录缺项，不能将活动库直接传给分析器。配置恢复见[实施手册](../operator/implementation-guide.md)。
 
-文件复制按源打开/读取/流哈希、目标打开/写入/刷新/哈希及最终恢复集清单记录故障阶段。复制时读出的源字节必须先匹配已冻结哈希；源流正确而目标哈希不符属于目标故障，不触发业务存储致命停机。源流已不匹配或源读取确实失败仍执行存储保护。回调或其他无法归属的失败明确为未核实，不当作已证实目标故障；取消也不伪报源库损坏。发布完成标记前再次核对目标文件集合和源清单，目标损坏或多出文件不发布完整集。
+## PR 短测和现场预检
 
-备份份数到限停止新增，不自动删除旧集；完整集和恢复工作区单独规划容量，64MiB 技术保留值不代表现场充足。恢复到新隔离目录，核对机器身份、原根退役和外部效果后才能启用；不能撤销已经发送的请求。到期维护继续保留永久身份、历史 Unknown 和未收口责任，具体入口见[生命周期维护](lifecycle-ux-current-guidance-01.md)。
+在 Windows 的 D 盘源码目录执行以下命令。两个 Release 工程必须来自同一提交。使用测试程序集生成独立的模拟站、采集窗口和真实 DB14 回执。测试生成器不接受外部数据库。
+
+```powershell
+. ./scripts/project-environment.ps1
+$env:IPC_VERIFICATION_WITHOUT_VENDOR_RUNTIME = '1'
+dotnet build src/Ipc.Assembly -c Release -p:BusinessModule=Sportmaster -p:RestoreLockedMode=true
+if ($LASTEXITCODE) { throw 'CLI 构建失败' }
+dotnet build tests/Ipc.Application.Verification -c Release -p:BusinessModule=Sportmaster -p:RestoreLockedMode=true
+if ($LASTEXITCODE) { throw '验证程序集构建失败' }
+python -B -X utf8 scripts/industrial_ci.py qualification-preflight
+if ($LASTEXITCODE) { throw '长稳预检失败' }
+```
+
+只复核分析链时，构建后执行 `python -B -X utf8 -m unittest discover -s scripts -p test_qualification_cli_contract.py -v`。该用例调用实际的 `analyze` 和 `Ipc.Assembly.dll`。成功路径要求一次发起、一次原件落盘和只读分析报告。缺件、格式损坏、哈希或来源不符、活动侧文件及未知动作都必须失败。测试还比较核验前后的文件集合、内容和修改时间。
+
+预检通过只表明这些入口和短测结果符合约定。24 或 72 小时现场采集按独立计划运行，不得把预检用时计入现场时长。
 
 ## 采集
 
@@ -31,7 +46,13 @@ python scripts/stability-qualification.py collect --plan D:/stability/plan.json 
 
 ## 完整离线分析
 
-先通过同源应用生成完整备份，停止或等待备份完成，不接受活动库、WAL/SHM/journal侧文件、缺件集合或仅改版本号的伪 DB14。`--verifier` 指向同源介质中的 `desktop/Ipc.Assembly.exe`（开发可用同一入口的 DLL）。核验复用 Application 的 ParcelRecovery 和 Repository，检查完成标记、路径及完整文件集合/哈希、配置与应用身份、当前数据库基线/真实结构和完整性。分析前后各核验一次，SQLite 用不可变只读方式打开，不创建侧文件。
+只使用已封存的数据库和同路径加 `.recovery` 后缀的原件目录，例如 `完整备份.db.recovery`。沿用既有 `COMPLETED.json`，记录 `Application`、`Database`、`DatabaseHash`、`Files`、`At` 和 `Recovery`。文件清单采用相对路径及 SHA-256，包含 `configuration.json` 和全部随附原件。禁止修改现场清单来迁就核验。
+
+核验程序使用同源发布介质的 `desktop/Ipc.Assembly.exe`，开发可用同源 Release 的 `Ipc.Assembly.dll`。程序以 SQLite 不可变只读模式检查实际 DB14 结构、迁移基线、完整性、配置身份、原件清单和数据库引用的回执及图像。出现 WAL、SHM、回滚日志、未完成交付、删除中标记或未封存的回执时拒绝核验。保留全部证据并核对来源，禁止手删侧文件。
+
+可先单独运行 `dotnet src/Ipc.Assembly/bin/Release/net10.0/Ipc.Assembly.dll --action verify-analysis-backup --file D:/backups/完整备份.db`。成功时退出 0，并输出 `BackupVerified`、来源提交、DB 版本、数据库和清单哈希及最低剩余空间。证据拒绝返回非零及 `BackupRefused`。未知动作返回非零及 `UnsupportedAction`。分析器在读取前后各调用一次核验程序，要求来源提交与采集记录一致，且两次结果相同。输出应放在采集目录和证据集以外。
+
+新采集的 `identity.json` 还保存发布清单中已核验的 `desktop/Ipc.Assembly.dll` 的 `VerifierSha256`。分析必须使用这一份 DLL 或配套的 EXE。即使来源提交相同，文件哈希不同也会拒绝。旧采集未保存该字段时只能比对来源提交，不能据此声称已核验原始二进制。
 
 ```powershell
 python scripts/stability-qualification.py analyze --collection D:/stability/新24h目录 --database D:/backups/完整备份.db --verifier D:/releases/固定候选/desktop/Ipc.Assembly.exe --output D:/stability/分析.json
@@ -47,7 +68,7 @@ python scripts/stability-qualification.py analyze --collection D:/stability/新2
 
 排队、处理和 UI 各自统计。输入排队加处理的 P95/P99 是逐条相加后再排序，仍不等于曝光至格口显示；阶段 P95 不相加。相机主机交付至格口结果的同观察端到端统计见[双相机性能](../design/sm-dual-camera-performance.md)，MVID 调用耗时包含等待图像。
 
-输出新文件，不覆盖先前分析。容量、路径、格式、原件哈希或关联身份校验失败不发布成功报告。报告始终为 `ANALYZED_REVIEW_REQUIRED`，保留采集状态、来源提交、运行实例、实际时长及缺项，不签发生产资格，不恢复已退出的运行时资格门禁。烟测、合成验证及重启分段不能累计为连续24/72小时现场运行。
+输出新文件，不覆盖先前分析。容量、路径、格式、原件哈希或关联身份校验失败时不发布成功报告。成功报告始终为 `ANALYZED_REVIEW_REQUIRED`，保留采集状态、来源提交、运行实例、实际时长及缺项，资格字段为 `NOT_GRANTED`。烟测、合成验证及重启分段不能累计为连续 24 或 72 小时现场运行。
 
 历史保管仍有轮次身份，但作业或冻结请求明细已移除、无法核对发送时，`SendAttemptsInWindow` 必须为未知，并列出缺失身份；不能因可枚举请求为空报告为0。图片采集/上传的尝试审计属于各自阶段，不混入 RCS 尝试或误报为 RCS 缺项。
 

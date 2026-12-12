@@ -12,6 +12,24 @@ static class ParcelCli
         if (map.Keys.Any(x => x is not ("--action" or "--file" or "--sha256" or "--destination" or "--data-root"))) throw new ArgumentException("Unknown maintenance option");
         if (map["--action"].StartsWith("extension-", StringComparison.Ordinal))
             throw new NotSupportedException("SM当前全部使用内置驱动和组件，外置扩展已停用。");
+        if (map["--action"] == "verify-analysis-backup")
+        {
+            using var budget = new CancellationTokenSource(TimeSpan.FromMinutes(5));
+            try
+            {
+                if (map.Count != 2 || !map.TryGetValue("--file", out var file) || string.IsNullOrWhiteSpace(file))
+                    throw new ArgumentException("Expected --action verify-analysis-backup --file <offline database>");
+                Console.WriteLine(Wire.Encode(ParcelAnalysisBackup.Verify(file, ParcelAssembly.Definition(), budget.Token)));
+            }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidDataException or
+                Microsoft.Data.Sqlite.SqliteException or System.Text.Json.JsonException or OperationCanceledException or
+                ArgumentException or InvalidOperationException or FormatException or OverflowException)
+            {
+                Console.Error.WriteLine(Wire.Encode(new { Status = "BackupRefused", Reason = error.Message }));
+                Environment.ExitCode = 2;
+            }
+            return true;
+        }
         if (map["--action"] == "installed-location")
         {
             Console.WriteLine(Wire.Encode(DeploymentMedia.ReadInstalled(AppContext.BaseDirectory, ParcelAssembly.Definition().Id)));
@@ -78,7 +96,9 @@ static class ParcelCli
                 ? ParcelRepository.ExportDiagnostics(database, map["--destination"], definition) : ParcelRepository.InspectMaintenance(database, definition)));
             return true;
         }
-        throw new ArgumentException("Unsupported parcel maintenance action");
+        Console.Error.WriteLine(Wire.Encode(new { Status = "UnsupportedAction", Reason = "Unsupported parcel maintenance action" }));
+        Environment.ExitCode = 2;
+        return true;
     }
     static BusinessReceipt EmitAt(IParcelApplication app, BusinessCommand command)
     {

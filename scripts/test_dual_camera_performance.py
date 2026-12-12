@@ -47,6 +47,16 @@ def sample(n, runtime='runtime-1', epoch='epoch-1', frames=None, events=None, pr
 
 
 class Performance(unittest.TestCase):
+    def test_missing_capture_cannot_publish_a_performance_result(self):
+        with tempfile.TemporaryDirectory() as work:
+            out = Path(work) / 'report'
+            result = subprocess.run([sys.executable, '-B', str(Path(p.__file__)), 'analyze',
+                                     '--capture', str(Path(work) / 'missing'), '--output', str(out)],
+                                    capture_output=True, timeout=15)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertFalse((out / 'summary.json').exists())
+            self.assertNotIn(b'PASS ', result.stdout)
+
     def setUp(self):
         self.a = p.Analysis(':memory:', dict(left='camera-L', right='camera-R'))
 

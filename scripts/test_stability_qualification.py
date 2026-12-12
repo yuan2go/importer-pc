@@ -13,6 +13,30 @@ q = importlib.util.module_from_spec(spec); spec.loader.exec_module(q)
 
 
 class QualificationChecks(unittest.TestCase):
+    def test_release_requires_cli_and_current_database_identity(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / 'desktop').mkdir()
+            (root / 'desktop/Ipc.Desktop.exe').write_bytes(b'synthetic desktop')
+            (root / 'desktop/Ipc.Assembly.dll').write_bytes(b'synthetic verifier')
+            for version, include_cli in [(14, True), (14, False), (13, True)]:
+                with self.subTest(version=version, include_cli=include_cli):
+                    manifest = dict(ApplicationId='sportmaster', DatabaseFormat=version, SourceCommit='a' * 40)
+                    (root / 'ASSEMBLY.json').write_text(json.dumps(manifest))
+                    names = ['ASSEMBLY.json', 'desktop/Ipc.Desktop.exe'] + (['desktop/Ipc.Assembly.dll'] if include_cli else [])
+                    (root / 'SHA256SUMS').write_text(''.join(f'{q.sha(root / n)}  {n}\n' for n in names))
+                    if version == 14 and include_cli:
+                        self.assertEqual(q.verify_release(root), dict(manifest, VerifierSha256=q.sha(root / names[-1]).upper()))
+                    else:
+                        with self.assertRaisesRegex(ValueError, 'frozen desktop'):
+                            q.verify_release(root)
+
+    def test_zero_exit_with_unrelated_or_incomplete_result_is_refused(self):
+        for stdout in ['{}', '[]', '{"Status":"IdentityOnly"}', 'not JSON']:
+            with self.subTest(stdout=stdout), patch.object(q.subprocess, 'run', return_value=SimpleNamespace(
+                    returncode=0, stdout=stdout, stderr='')), self.assertRaises(ValueError):
+                q.verify_backup('analysis.db', 'Ipc.Assembly.dll')
+
     def test_normal_summary_must_match_persisted_endpoints(self):
         import copy
         samples = [dict(Normal=True, CollectedAt='2026-10-24T00:00:00+00:00', ElapsedSeconds=10,
@@ -58,7 +82,7 @@ class QualificationChecks(unittest.TestCase):
                 process = SimpleNamespace(executable=(release / 'desktop/Ipc.Desktop.exe').resolve(), alive=lambda: True, close=lambda: None)
                 with ExitStack() as stack:
                     for target, value in [('platform.system', lambda: 'Windows'), ('ordinary', lambda p: Path(p).resolve()),
-                                          ('validate_plan', lambda p: None), ('verify_release', lambda p: {'SourceCommit': 'a' * 40}),
+                                          ('validate_plan', lambda p: None), ('verify_release', lambda p: {'SourceCommit': 'a' * 40, 'VerifierSha256': 'B' * 64}),
                                           ('read_json', read), ('ProcessIdentity', lambda pid: process),
                                           ('time.monotonic', lambda: tick[0]), ('time.sleep', lambda seconds: tick.__setitem__(0, tick[0] + seconds))]:
                         owner, name = (q, target) if '.' not in target else (getattr(q, target.split('.')[0]), target.split('.')[1])
@@ -68,6 +92,7 @@ class QualificationChecks(unittest.TestCase):
                 result = json.loads((root / 'out/collection.json').read_text())
                 self.assertEqual(result['Status'], 'SMOKE_ONLY')
                 self.assertEqual(result['SourceCommit'], 'a' * 40)
+                self.assertEqual(json.loads((root / 'out/identity.json').read_text())['VerifierSha256'], 'B' * 64)
                 self.assertLessEqual(tick[0], 108)
                 if unreadable: self.assertIn('CollectionTimeBudgetExceeded', result['Failures'])
                 else: self.assertIn('CompletedUiDispatchStall', result['Failures'])

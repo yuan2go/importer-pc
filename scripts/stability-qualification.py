@@ -72,9 +72,11 @@ def verify_release(root):
     if files.get('assembly.json', '').lower() != hashlib.sha256(manifest_bytes).hexdigest():
         raise ValueError('Release identity must be present in the verified inventory')
     manifest = json.loads(manifest_bytes)
-    if 'desktop/ipc.desktop.exe' not in files or not re.fullmatch('[a-f0-9]{40}', manifest['SourceCommit']):
+    if (not {'desktop/ipc.desktop.exe', 'desktop/ipc.assembly.dll'} <= files.keys()
+            or manifest.get('ApplicationId') != 'sportmaster' or manifest.get('DatabaseFormat') != 14
+            or not re.fullmatch('[a-f0-9]{40}', manifest['SourceCommit'])):
         raise ValueError('A frozen desktop delivery is required')
-    return manifest
+    return dict(manifest, VerifierSha256=files['desktop/ipc.assembly.dll'].upper())
 
 
 class ProcessIdentity:
@@ -201,7 +203,8 @@ def collect(args):
     windows = {}; window_start = {}; window_last = {}; resource_start = None; resource_end = None
     resource_trends = {}; camera_states = {}
     metadata = dict(Started=utc(), RuntimeId=runtime, ProcessId=pid, Executable=str(process.executable),
-                    SourceCommit=identity['SourceCommit'], ReleaseManifestSha256=sha(release / 'SHA256SUMS'),
+                    SourceCommit=identity['SourceCommit'], VerifierSha256=identity['VerifierSha256'],
+                    ReleaseManifestSha256=sha(release / 'SHA256SUMS'),
                     Plan=plan, OS=platform.platform(), Scope='ACTUAL_SINGLE_PROCESS_OBSERVATION; no automatic business/qualification PASS')
     (output / 'identity.json').write_text(json.dumps(metadata, indent=2), encoding='utf-8')
     normal_seconds = args.smoke_seconds or plan['NormalHours'] * 3600
@@ -335,7 +338,12 @@ def verify_backup(database, verifier):
     if result.returncode:
         raise ValueError('Application backup verification refused; originals retained: ' + result.stderr[-4096:])
     verified = json.loads(result.stdout)
-    if verified.get('Status') != 'BackupVerified' or verified.get('Application') != 'sportmaster':
+    if (not isinstance(verified, dict) or verified.get('Status') != 'BackupVerified'
+            or verified.get('Application') != 'sportmaster' or verified.get('DatabaseVersion') != 14
+            or not re.fullmatch('[a-f0-9]{40}', verified.get('SourceCommit', ''))
+            or any(not re.fullmatch('[A-F0-9]{64}', verified.get(key, ''))
+                   for key in ('DatabaseSha256', 'ManifestSha256', 'VerifierSha256'))
+            or type(verified.get('MinimumFreeBytes')) is not int or verified['MinimumFreeBytes'] <= 0):
         raise ValueError('Requires current Sportmaster complete backup')
     return verified
 
@@ -443,6 +451,9 @@ def analyze(args):
     identity = read_json(collection_root / 'identity.json')
     database = ordinary(args.database); output = ordinary(args.output)
     products = [output, output.parent / (output.stem + '-input-dispositions.jsonl'), output.with_suffix('.reconciliation.db'), output.parent / (output.stem + '-business-events.jsonl')]
+    if (output.is_relative_to(Path(str(database) + '.recovery')) or output.is_relative_to(collection_root)
+            or output in {Path(str(database) + suffix) for suffix in ('-wal', '-shm', '-journal')}):
+        raise ValueError('Keep analysis output outside input evidence and SQLite sidecars')
     if len(set(products)) != len(products) or any(p.exists() for p in products):
         raise FileExistsError('Preserve prior analysis')
     if not collection.get('NormalStart') or not collection.get('NormalEnd'):
@@ -461,6 +472,12 @@ def analyze(args):
     sample_count = validate_normal_samples(collection, json_lines(sample_file))
     sample_issues = []
     verified = verify_backup(database, args.verifier)
+    if verified['SourceCommit'] != collection['SourceCommit']:
+        raise ValueError('Verifier SourceCommit differs from the collection')
+    # Older collections carry the source revision only. New ones also pin the
+    # actual managed entry assembly, identical for the apphost and DLL forms.
+    if 'VerifierSha256' in identity and verified['VerifierSha256'] != identity['VerifierSha256']:
+        raise ValueError('VerifierSha256 differs from the frozen release')
     if shutil.disk_usage(output.parent).free < verified['MinimumFreeBytes']:
         raise ValueError('Analysis volume reserve unavailable; preserve backup')
     # The verifier rejects sidecars; immutable read prevents analysis creating SHM/WAL.

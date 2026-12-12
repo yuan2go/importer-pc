@@ -18,6 +18,42 @@ static partial class StabilityRemediation
     static BusinessLaunch Launch(string root, ParcelConfiguration c)
     { Directory.CreateDirectory(root); Wire.AtomicWrite(Path.Combine(root, "business.json"), c); return new(root, Path.Combine(root, "data"), null, null); }
     static string DirectoryFor(BusinessLaunch launch, ParcelConfiguration c) => Path.Combine(launch.DataRoot, c.Mode.ToString(), c.StationId, c.ApplicationId);
+    // Single synthetic station, closed before copying. No production data root
+    // or user-supplied database is accepted by this test fixture.
+    internal static async Task AnalysisEvidence(string workspace, string root)
+    {
+        var config = Config(workspace);
+        if (config.Mode != RunMode.Simulation) throw new InvalidOperationException("Simulation fixture only");
+        var launch = Launch(root, config);
+        var station = DirectoryFor(launch, config);
+        var start = DateTimeOffset.UtcNow;
+        var clock = Stopwatch.StartNew();
+        Guid runtime;
+        await using (var app = new ParcelRuntime(launch, new SportmasterFlow(), new ParcelCapabilityFactory(launch))
+            { RuntimeIdentityPreflight = () => { } })
+        {
+            await app.StartAsync(default);
+            runtime = (await app.SnapshotAsync()).RuntimeId;
+            Check(app.EmitReferenceAt("left", "qualification", "001", "qualification-event"), "synthetic camera input admitted");
+            await CameraRoundHarness.Until(async () => (await app.SnapshotAsync()).Operations.SingleOrDefault()?.Wcs?.State == StageState.Accepted);
+        }
+        var database = Path.Combine(root, "analysis.db");
+        var originals = database + ".recovery";
+        Directory.CreateDirectory(Path.Combine(originals, "receipts"));
+        File.Copy(Path.Combine(station, config.ApplicationId + ".db"), database);
+        File.Copy(Path.Combine(station, "configuration.json"), Path.Combine(originals, "configuration.json"));
+        var raw = Directory.GetFiles(Path.Combine(station, "receipts"), "*.json").Single();
+        File.Copy(raw, Path.Combine(originals, "receipts", Path.GetFileName(raw)));
+        Wire.AtomicWrite(Path.Combine(originals, "COMPLETED.json"), new
+        {
+            Application = config.ApplicationId, Database = Path.GetFileName(database), DatabaseHash = Wire.FileHash(database),
+            Files = RecoveryFiles.Inventory(originals), At = DateTimeOffset.UtcNow, Recovery = "Synthetic qualification contract only"
+        });
+        Console.WriteLine("EVIDENCE " + JsonSerializer.Serialize(new
+        {
+            Database = database, RuntimeId = runtime, Start = start, End = DateTimeOffset.UtcNow, Seconds = clock.Elapsed.TotalSeconds
+        }));
+    }
     static long Scalar(string database, string sql)
     { using var db = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = database, Mode = SqliteOpenMode.ReadOnly, Pooling = false }.ToString()); db.Open(); using var q = db.CreateCommand(); q.CommandText = sql; return Convert.ToInt64(q.ExecuteScalar()); }
     static async Task<BusinessReceipt> Command(ParcelRuntime app, string kind, string? owner = null, string? value = null)

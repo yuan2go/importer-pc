@@ -2,7 +2,7 @@
 
 # 卡顿与容量批 · 运行与维护
 
-当前容量、投影和WAL维护沿本次精确程序集验证。维护通知使用单调节拍，备份围栏内不清理冗余原件；恢复暂停、致命存储分类及gate外历史计数继续成立。历史测量不转记本轮PASS。
+以下容量估算与既往测量保留原适用范围。当前验证入口见本文末尾，历史结果不能作为当前版本的通过记录。
 
 ## 快照与详情
 
@@ -10,11 +10,9 @@
 
 作业详情按冻结请求/回执身份及明确的可变状态组成修订键。结构化详情可见时后台生成，原JSON仅在诊断区域实际可见且有管理模式时生成；每窗最多一个生成任务，切换选择/授权后旧结果不发布。显示最多65536个UTF-16字符，截断明确提示；“复制完整快照”后台重新读取本地原件并按当前权限返回完整JSON，不向RCS发Query、不裁剪数据库原件。复制期间选择/权限变化不复制旧对象。未测出热点的其他配置文本路径不顺手重构。
 
-## 在线备份的gate与取消
+## 备份范围变更
 
-备份仍要求暂停、管理模式及外呼/阶段排空。gate只核对条件、捕获原配置/图像清单并建立备份围栏；数据库分步复制、图像核验、文件复制和哈希在gate外执行。独立SQLite源连接固定读事务，复用256页分步备份；同一个OwnedRead停止token贯穿数据库、64KiB文件复制/哈希和最后COMPLETED授权。手动和计划备份共用此路径；计划任务也受原读操作预算和Stop所有权约束。
-
-围栏期间不Resume、改配置、处置/推进作业或运行清理/图像释放；查询及独立授权退出仍可进行。原Unknown、原尝试和已接收责任不修改。取消不发布COMPLETED；残件保留为不可恢复集，原数据/租约沿既有Stop/Dispose真实结束后释放，不能因UI取消等待就清owner。单次native I/O、Flush和回滚仍可能延迟，协作取消不是操作系统硬截止。
+历史的在线整库备份和计划备份已退役，相关耗时与取消行为仅适用于当时的版本。当前的 [长稳离线分析](win11-24x7-stability-remediation-01.md) 只核验已有完整证据集。清理、核验和外部核对都不提供恢复缺失原件的能力。
 
 ## 容量阈值与估算
 
@@ -42,13 +40,24 @@ PASSIVE不强制等待所有读者；busy=0不等于全部完成，须比较log�
 
 同一窗口的新刷新不加入自己的旧请求；消费者用弱身份登记，不持有已关闭窗口。详情缓存还包括显式选择generation，普通500ms快照替换不增加该generation。
 
-## 隔离复现
+## 当前隔离复现入口
 
-Windows开发shell先执行`. ./scripts/project-environment.ps1`，用匹配SourceCommit的Release构建和全新D盘输出根。`dotnet-counters`在D盘本地tool-path安装，采集版本见回执；不改机器环境。示意命令中的路径均需指向实际匹配的本地文件，不能对生产根执行：
+历史 UI 参数 `--latency-capacity` 及其 `--latency-*` 子参数已退役。现行 UI 验证只接受一个选择器，无工作区位置参数。以下命令分别运行双相机性能、合成稳定性和原生排版检查。它们不复现历史 60 万行详情序列化测量，也不提供现场延迟上限。
 
 ```powershell
-dotnet build tests/Ipc.Desktop.UiVerification -c Release -p:BusinessModule=Sportmaster
-D:/DevCache/importer-pc/tools/dotnet-counters.exe collect --format json --output D:/DevCache/importer-pc/new-counters --counters 'EventCounters\System.Runtime[alloc-rate,loh-size,gen-2-gc-count,time-in-gc,gc-heap-size]' -- dotnet tests/Ipc.Desktop.UiVerification/bin/Release/net10.0-windows/Ipc.Desktop.UiVerification.dll . --latency-capacity --latency-rows 600000 --latency-seconds 12 --latency-assert --latency-output D:/DevCache/importer-pc/new-latency-run
+. ./scripts/project-environment.ps1
+$env:IPC_VERIFICATION_WITHOUT_VENDOR_RUNTIME = '1'
+dotnet build tests/Ipc.Application.Verification -c Release -p:BusinessModule=Sportmaster -p:RestoreLockedMode=true
+if ($LASTEXITCODE) { throw '应用验证构建失败' }
+$verification = 'tests/Ipc.Application.Verification/bin/Release/net10.0/Ipc.Application.Verification.dll'
+dotnet $verification $PWD.Path --dual-camera-performance
+if ($LASTEXITCODE) { throw '双相机短测失败' }
+dotnet $verification $PWD.Path --win11-stability
+if ($LASTEXITCODE) { throw '长稳短测失败' }
+dotnet build tests/Ipc.Desktop.UiVerification -c Release -p:BusinessModule=Sportmaster -p:RestoreLockedMode=true
+if ($LASTEXITCODE) { throw '界面验证构建失败' }
+dotnet tests/Ipc.Desktop.UiVerification/bin/Release/net10.0-windows/Ipc.Desktop.UiVerification.dll --typography
+if ($LASTEXITCODE) { throw '排版验证失败' }
 ```
 
-输出根必须不存在；夹具先检查20GiB可用空间、预置中保留12GiB，不运行2592000。先所有构建/功能测试结束，再顺序采样，完整保留MEASUREMENTS/IDENTITY和counter JSON及hash。`--latency-assert`只断言稳态不重复Details/作业序列化，不给出任意绝对延迟阈值。只对当前二进制的实际执行记录结果，不重验历史介质。
+排版检查需要可交互的 Windows 桌面。双相机分阶段测量见[双相机性能测量](../design/sm-dual-camera-performance.md)。回归门禁的检查项和结果计数见 [CI 策略](industrial-ci-policy-01.md)。

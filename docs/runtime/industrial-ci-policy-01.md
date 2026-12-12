@@ -19,6 +19,10 @@
 
 原有分析、发布策略和 Windows 进程释放测试继续自动执行；本地 RCS 模拟器的既有回环测试也在代码/工具改动时执行，核对双位到位推进、原请求重放、重启和协议拒绝。模拟器通过不等于客户 RCS 或现场通过。文档发布测试统一放在 `repository-checks`，不在 Windows 核心任务再执行一次。
 
+核心回归使用 `python -B -X utf8 scripts/industrial_ci.py qualification-preflight` 执行[长稳短测](win11-24x7-stability-remediation-01.md)。当前检查双相机脚本 25 项、稳定性脚本 10 项、同源 Release 分析契约 1 项（14 个场景）。同时运行应用验证的 `--dual-camera-performance` 和 `--win11-stability`，分别核对 21 条 PERF33 和 49 条 STABILITY01 结果，后者包含完成标记。退出非零、缺项、跳过、错误套件或计数变化都会失败。增减场景时需在同一变更中核对并更新预期。这里的计数仅用于上述短测，不代替全量 MSTest 的 TRX 发现与执行核对。
+
+PR 和 main 都不启动现场采集。24 或 72 小时长稳须另备目标机、同源介质、采集计划、完整离线证据及现场核对结果。短测成功和分析报告都不授予现场资格。
+
 各独立测试工程仍使用 locked restore；现有 `dotnet build` 使用增量构建。没有将未还原的工程直接改成 `--no-restore`，也不跨 runner 复用配置不同的二进制。真实 SDK、设备、交互 UAC、完整安装生命周期和现场长稳仍有独立边界。
 
 ## 手动专项独立选择

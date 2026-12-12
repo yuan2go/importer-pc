@@ -156,6 +156,7 @@ if (args.Contains("--storage-schema-only")) { await StorageBaseline.Run(workspac
 Console.WriteLine("EvidenceRoot=" + root);
 if (args.Contains("--parameter-guidance-startup")) { await ParameterGuidanceStartup.Run(workspace, root); return; }
 if (args.Contains("--win11-stability")) { await StabilityRemediation.Run(workspace, root); return; }
+if (args is [_, "--qualification-evidence"]) { await StabilityRemediation.AnalysisEvidence(workspace, Path.Combine(Path.GetTempPath(), Path.GetRandomFileName())); return; }
 if (args.Contains("--management-mode")) { await OperatorAdministration.Run(workspace, root); return; }
 if (args.Contains("--sm-parameters")) { await SmParameters.Run(workspace, root); return; }
 if (args.Contains("--parameter-refactor")) { await ParameterRefactor.Run(workspace, root); await ParameterInheritance.Run(workspace, root); return; }

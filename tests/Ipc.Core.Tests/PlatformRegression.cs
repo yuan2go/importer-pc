@@ -43,7 +43,7 @@ public sealed class PlatformRegression : CoreRegression
     [DataRow("--log-readable")]
     [DataRow("--state-journal")]
     [DataRow("--management-mode")]
-    [DataRow("--storage-schema-only")]
+    [DataRow("--storage-schema-only", DisplayName = "OrphanWalNeverCreatesEmptyStation (--storage-schema-only)")]
     public Task Contracts(string selector) => RunSuite(selector);
 
     [TestMethod]

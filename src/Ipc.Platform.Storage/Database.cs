@@ -3,9 +3,31 @@ namespace Ipc.Platform.Storage;
 
 public static class Database
 {
+    // Even a read-only SQLite connection may touch shared memory. Inspect names
+    // without opening SQLite, including at the last point that permits creation.
+    public static bool HasMainFile(string path)
+    {
+        static bool Present(string file)
+        {
+            FileAttributes attributes;
+            try { attributes = File.GetAttributes(file); }
+            catch (FileNotFoundException) { return false; }
+            catch (DirectoryNotFoundException) { return false; }
+            if ((attributes & (FileAttributes.Directory | FileAttributes.ReparsePoint)) != 0)
+                throw new InvalidDataException("数据库文件路径异常，请检查原目录。" + file);
+            return true;
+        }
+        var main = Present(path);
+        foreach (var suffix in new[] { "-wal", "-shm", "-journal" })
+            if (Present(path + suffix) && !main)
+                throw new InvalidDataException("数据库缺失，仍有原日志或共享内存文件。请保留原目录并检查。" + path + suffix);
+        return main;
+    }
+
     public static SqliteConnection Open(string path, bool create = true) => Open(path, create, CancellationToken.None);
     public static SqliteConnection Open(string path, bool create, CancellationToken cancellationToken)
     {
+        if (create && HasMainFile(path)) create = false;
         var db = new SqliteConnection(new SqliteConnectionStringBuilder
         {
             DataSource = path,

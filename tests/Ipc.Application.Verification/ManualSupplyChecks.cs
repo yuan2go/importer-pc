@@ -200,6 +200,7 @@ internal sealed partial class ManualSupplyHarness : IAsyncDisposable
         public Func<DeviceBinding, IControlledObservationSource>? CameraSource { get; init; }
         public TimeProvider? RcsHeartbeatSchedule { get; init; }
         public bool RcsOffline;
+        public Func<CancellationToken, Task>? BeforeHeartbeatIntent;
         public Action<StationHeartbeatIntent, StationHeartbeatConfirmation, Task>? HeartbeatCompleting;
         public bool FailDisposal { get; set; }
         public bool FailPreparation { get; set; }
@@ -234,7 +235,11 @@ internal sealed partial class ManualSupplyHarness : IAsyncDisposable
     {
         sealed class ObservedOwner(IStationHeartbeatOwner runtime, ManualFactory factory) : IStationHeartbeatOwner
         {
-            public Task<StationHeartbeatIntent?> BeginHeartbeatAsync(long id, CancellationToken token) => runtime.BeginHeartbeatAsync(id, token);
+            public async Task<StationHeartbeatIntent?> BeginHeartbeatAsync(long id, CancellationToken token)
+            {
+                if (factory.BeforeHeartbeatIntent is { } before) await before(token);
+                return await runtime.BeginHeartbeatAsync(id, token);
+            }
             public Task CompleteHeartbeatAsync(StationHeartbeatIntent intent, StationHeartbeatConfirmation confirmation)
             {
                 var completion = runtime.CompleteHeartbeatAsync(intent, confirmation);

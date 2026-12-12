@@ -147,11 +147,28 @@ internal static class ArrivalGuardChecks
         await h.App.CompleteHeartbeatAsync(intent, response);
         await Unchanged(true);
         var previous = (await h.App.BeginHeartbeatAsync(103, default))!;
-        var changed = await h.App.StageConfigurationAsync(initial.Configuration.Revision,
-            h.Config with { TimeoutMs = h.Config.TimeoutMs + 1 }, "Synthetic revision change during heartbeat");
-        if (changed.Status != "PendingRestart") throw new Exception("Revision change failed " + changed.Status);
-        await h.App.CompleteHeartbeatAsync(previous, response with { RequestId = 103, ConnectionLifetime = default });
-        await Unchanged(false);
+        // Saving requests a real refresh. Stop it before BeginHeartbeatAsync can
+        // replace the old owner, then verify both sides of the handover.
+        var refreshing = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var resume = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var refreshed = new TaskCompletionSource<Task>(TaskCreationOptions.RunContinuationsAsynchronously);
+        h.Factory.BeforeHeartbeatIntent = token => { refreshing.TrySetResult(); return resume.Task.WaitAsync(token); };
+        h.Factory.HeartbeatCompleting = (_, _, completion) => refreshed.TrySetResult(completion);
+        var stale = response with { RequestId = 103, ConnectionLifetime = default };
+        try
+        {
+            var changed = await h.App.StageConfigurationAsync(initial.Configuration.Revision,
+                h.Config with { TimeoutMs = h.Config.TimeoutMs + 1 }, "Synthetic revision change during heartbeat");
+            if (changed.Status != "PendingRestart") throw new Exception("Revision change failed " + changed.Status);
+            await refreshing.Task.WaitAsync(Budget);
+            await h.App.CompleteHeartbeatAsync(previous, stale);
+            await Unchanged(false);
+        }
+        finally { resume.TrySetResult(); }
+        await refreshed.Task.Unwrap().WaitAsync(Budget);
+        await Unchanged(true);
+        await h.App.CompleteHeartbeatAsync(previous, stale);
+        await Unchanged(true);
         Console.WriteLine("PASS B04 foreign intent, mismatched ID, disconnected session, replay and stale configuration cannot replace a vehicle");
     }
 

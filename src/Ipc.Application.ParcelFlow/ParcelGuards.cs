@@ -186,7 +186,7 @@ public sealed partial class ParcelRuntime
                     MaintainPositionControls();
                     if (resumePriorPause && CanResume() && maintenanceOperations.Count == 0)
                     { repository!.Commit(null, "AutomaticSupplyRestored", "Retired manual pause restored after startup readiness checks", paused: false); resumePriorPause = false; }
-                    ExpireWeights(); ReleaseCompletedImages(); ArchiveSettled(); repository!.RetryArchiveCleanup(); TryAutomaticCleanup(DateTimeOffset.UtcNow);
+                    ExpireWeights(); ReleaseCompletedImages(); ArchiveSettled(); repository!.RetryArchiveCleanup();
                     RefreshStorageCapacity();
                     WriteStationState("RuntimeMonitor");
                     FlushIngressTimings();
@@ -203,6 +203,7 @@ public sealed partial class ParcelRuntime
                     backgroundProgress["maintenance"] = (DateTimeOffset.UtcNow, "CompletedCycle");
                 }
                 finally { gate.Release(); }
+                await MaintainHistoryAsync().ConfigureAwait(false);
             }
         }
         catch (OperationCanceledException) when (stopping.IsCancellationRequested) { }

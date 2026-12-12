@@ -68,8 +68,9 @@ public sealed partial class ParcelRepository
     }
     void RetainOperationStatistics(ParcelOperation op, SqliteTransaction tx)
     {
+        TrackArchiveRetirement(op.Id, tx);
         RetireStationFacts("owner=$owner", op.Id, tx);
-        RetainRecognitions("json_extract(detail,'$.OperationId')=$owner", op.Id, tx);
+        RetainRecognitions("json_valid(detail) AND json_extract(detail,'$.OperationId')=$owner", op.Id, tx);
     }
     void RetainInputStatistics(string ingress, SqliteTransaction tx)
         => RetainRecognitions("seq IN (SELECT seq FROM parcel_ingress_audits WHERE input=$owner)", ingress, tx);

@@ -89,9 +89,10 @@ public sealed partial class ParcelRepository
         }
         return result.ToArray();
     }
-    public SmParcelRound? Round(string id)
+    public SmParcelRound? Round(string id) => ReadRound(db, id);
+    static SmParcelRound? ReadRound(SqliteConnection connection, string id)
     {
-        using var q = db.CreateCommand(); q.CommandText = "SELECT body,hash FROM sm_parcel_rounds WHERE id=$id"; q.Parameters.AddWithValue("$id", id);
+        using var q = connection.CreateCommand(); q.CommandText = "SELECT body,hash FROM sm_parcel_rounds WHERE id=$id"; q.Parameters.AddWithValue("$id", id);
         using var r = q.ExecuteReader(); if (!r.Read()) return null;
         var body = r.GetString(0); var round = Wire.Decode<SmParcelRound>(body);
         if (Wire.Hash(body) != r.GetString(1) || round.Id != id) throw new InvalidDataException("Round original differs");
@@ -135,22 +136,20 @@ public sealed partial class ParcelRepository
         } while (rounds.Count == 64);
     }
     // Keep round identity and outcome when expired evidence is removed.
-    void RetireSmRoundEvidence(DateTimeOffset cutoff, Action authority)
+    const string ExpiredRoundEvidence = """
+        active=0 AND julianday(json_extract(body,'$.EndedAt'))<julianday($cutoff)
+        AND (operation IS NULL OR EXISTS(SELECT 1 FROM parcel_retired_operations t WHERE t.id=item.operation))
+        AND (json_extract(body,'$.Observation') IS NOT NULL OR json_extract(body,'$.OriginalFrame.State') IN ('Saved','Failed','Interrupted'))
+        """;
+    void RetireSmRoundEvidence(string id)
     {
-        authority();
-        List<string> ids = [];
-            using (var q = db.CreateCommand())
-            {
-                q.CommandText = "SELECT id FROM sm_parcel_rounds WHERE active=0 AND julianday(json_extract(body,'$.EndedAt'))<julianday($cutoff) AND (operation IS NULL OR EXISTS(SELECT 1 FROM parcel_retired_operations t WHERE t.id=operation)) AND (json_extract(body,'$.Observation') IS NOT NULL OR json_extract(body,'$.OriginalFrame.State') IN ('Saved','Failed','Interrupted')) LIMIT 128";
-                q.Parameters.AddWithValue("$cutoff", cutoff.ToString("O"));
-                using var r = q.ExecuteReader(); while (r.Read()) ids.Add(r.GetString(0));
-            }
-            foreach (var id in ids)
-            {
-                authority(); var round = Round(id)!;
-                var compact = round with { Version = round.Version + 1, Observation = null,
-                    OriginalFrame = round.OriginalFrame is { } frame ? frame with { State = "Retired", Failure = "Image removed by retention policy" } : null };
-                Commit(null, "RoundEvidenceRetired", id, round: compact);
-            }
+        var round = Round(id)!;
+        var compact = round with
+        {
+            Version = round.Version + 1,
+            Observation = null,
+            OriginalFrame = round.OriginalFrame is { } frame ? frame with { State = "Retired", Failure = "Image removed by retention policy" } : null
+        };
+        Commit(null, "RoundEvidenceRetired", id, round: compact);
     }
 }

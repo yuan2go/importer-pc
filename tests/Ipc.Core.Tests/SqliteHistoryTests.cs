@@ -151,6 +151,71 @@ public sealed class SqliteHistoryTests
     }
 
     [TestMethod]
+    public void ArchiveRevisionOnlyChangesAfterMembershipCommit()
+    {
+        using var repo = new ParcelRepository(root, flow, CancellationToken.None);
+        using var db = Open();
+        AddOperation(db, "recover", false);
+        var original = repo.ReadOperation("recover")!;
+        var start = repo.ArchiveRevision;
+        repo.Archive([original.Id], "Synthetic archive");
+        Assert.AreEqual(start + 1, repo.ArchiveRevision);
+        repo.Boundary = point =>
+        {
+            if (point == "BeforeBusinessCommit:Reactivated") throw new IOException("Rollback archive removal");
+        };
+        Assert.ThrowsExactly<IOException>(() => repo.Commit(original, "Reactivated", "late receipt"));
+        Assert.AreEqual(start + 1, repo.ArchiveRevision);
+        Assert.AreEqual(1L, repo.ArchivedCount);
+        repo.Boundary = null;
+        repo.Commit(original, "Reactivated", "late receipt");
+        Assert.AreEqual(start + 2, repo.ArchiveRevision);
+        Assert.AreEqual(0L, repo.ArchivedCount);
+        repo.Archive([original.Id], "Synthetic rearchive");
+        // Duplicate retirement fails after the first DELETE, before COMMIT.
+        Assert.ThrowsExactly<SqliteException>(() => repo.RetireIncompatibleSmOriginals([original, original]));
+        repo.Commit(null, "Unrelated", "must not publish rolled back changes");
+        Assert.AreEqual(start + 3, repo.ArchiveRevision);
+        Assert.AreEqual(1L, repo.ArchivedCount);
+        repo.RetireIncompatibleSmOriginals([original]);
+        Assert.AreEqual(start + 4, repo.ArchiveRevision);
+        Assert.AreEqual(0L, repo.ArchivedCount);
+    }
+
+    [TestMethod]
+    public void ProtectedArchivePrefixYieldsToGateBudgetAndKeepsEveryOwner()
+    {
+        using var repo = new ParcelRepository(root, flow, CancellationToken.None);
+        using var db = Open();
+        using (var tx = db.BeginTransaction())
+        {
+            using var insert = db.CreateCommand();
+            insert.Transaction = tx;
+            insert.CommandText = "INSERT INTO parcel_archives VALUES($id,'a'||$id,'o'||$id,$body,$hash,'t')";
+            var config = flow.InitialConfiguration();
+            var hash = Wire.Hash(Wire.Encode(config));
+            for (var i = 0; i < 1024; i++)
+            {
+                var id = i.ToString();
+                var body = Wire.Encode(new ParcelOperation(id, "a" + id, "code", "o" + id, DateTimeOffset.UnixEpoch,
+                    hash, config, [], config.Weight, null, ParcelState.WcsUnknown, null, null, null, null));
+                insert.Parameters.Clear();
+                insert.Parameters.AddWithValue("$id", id);
+                insert.Parameters.AddWithValue("$body", body);
+                insert.Parameters.AddWithValue("$hash", Wire.Hash(body));
+                insert.ExecuteNonQuery();
+            }
+            tx.Commit();
+        }
+        var page = repo.RetentionPage(flow, 14, DateTimeOffset.UtcNow, new(), new(TimeProvider.System, TimeSpan.MaxValue, default), default);
+        Assert.AreEqual(RetentionBudget.Candidates, page.Examined);
+        Assert.AreEqual((long)RetentionBudget.Candidates, page.Cursor.Archives);
+        Assert.IsTrue(page.Cursor.More);
+        Assert.AreEqual(0, page.Operations);
+        Assert.AreEqual(1024L, repo.ArchivedCount);
+    }
+
+    [TestMethod]
     public void ArchiveLoadRetainsLateReceiptsOnceAndChecksOriginalHash()
     {
         using var repository = new ParcelRepository(root, flow, CancellationToken.None);

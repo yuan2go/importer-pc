@@ -85,7 +85,12 @@ if (args.Contains("--runtime-identity-boundary")) { await RuntimeIdentityBoundar
 if (args.Contains("--ordinary-runtime-startup")) { OrdinaryRuntimeStartup.Run(root); return; }
 if (args.Contains("--management-status-ownership")) { await StabilityRemediation.OwnedManagementStatus(workspace, root); return; }
 if (args.Contains("--last-good-configuration")) { await LastGoodConfigurationChecks.Run(root); return; }
-if (args.Contains("--retention-cleanup")) { await StabilityRemediation.Retention(workspace, root); return; }
+if (args.Contains("--retention-cleanup"))
+{
+    await StabilityRemediation.Retention(workspace, root);
+    await StabilityRemediation.BoundedRetention(workspace, Path.Combine(root, "bounded"));
+    return;
+}
 if (args.Contains("--state-journal")) { await StateJournalChecks.Run(workspace, root); return; }
 if (args.Contains("--snapshot-publication")) { await SnapshotPublicationChecks.Run(workspace, root); return; }
 if (args.Contains("--read-cadence")) { await ReadCadenceChecks.Run(workspace, root); return; }

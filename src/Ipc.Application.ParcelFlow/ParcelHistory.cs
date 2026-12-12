@@ -1,5 +1,6 @@
 using Ipc.Application.Contracts;
 using Ipc.Platform;
+using Microsoft.Data.Sqlite;
 using System.Security.Cryptography;
 namespace Ipc.Application.ParcelFlow;
 
@@ -97,6 +98,29 @@ public sealed partial class ParcelRepository
     { get { using var c = db.CreateCommand(); c.CommandText = "SELECT count(*) FROM parcel_archives"; return (long)c.ExecuteScalar()!; } }
     long archiveRevision;
     internal long ArchiveRevision => Interlocked.Read(ref archiveRevision);
+    void ArchiveMembershipCommitted() => Interlocked.Increment(ref archiveRevision);
+
+    // Both normal expiry and incompatible-original retirement retain statistics
+    // inside their transaction, then publish Revision only after commit. A failed
+    // transaction may leave a probe, never a published archive change.
+    string? retiringArchive;
+    void TrackArchiveRetirement(string id, SqliteTransaction tx)
+    {
+        using var query = db.CreateCommand();
+        query.Transaction = tx;
+        query.CommandText = "SELECT 1 FROM parcel_archives WHERE id=$id";
+        query.Parameters.AddWithValue("$id", id);
+        if (query.ExecuteScalar() is not null) retiringArchive = id;
+    }
+    void PublishCommittedRetirement()
+    {
+        if (retiringArchive is not { } id) return;
+        retiringArchive = null;
+        using var query = db.CreateCommand();
+        query.CommandText = "SELECT 1 FROM parcel_retired_operations WHERE id=$id AND NOT EXISTS(SELECT 1 FROM parcel_archives WHERE id=$id)";
+        query.Parameters.AddWithValue("$id", id);
+        if (query.ExecuteScalar() is not null) ArchiveMembershipCommitted();
+    }
     internal (long Total, long HistoricalUnknown) ReadArchivedCount(bool sportmaster, CancellationToken token)
     {
         Boundary?.Invoke("ArchiveCountReading");
@@ -157,13 +181,14 @@ public sealed partial class ParcelRepository
     {
         if (ids.Length == 0)
         { if (command is not null) Commit(null, "HistoryArchiveChecked", reason, command: command); return; }
+        List<string> spools = [];
         using var tx = db.BeginTransaction();
         foreach (var id in ids)
         {
             maintenanceCancellation.ThrowIfCancellationRequested();
             using var read = db.CreateCommand(); read.Transaction = tx; read.CommandText = "SELECT body FROM parcel_operations WHERE id=$id AND NOT EXISTS(SELECT 1 FROM parcel_receipts WHERE operation=$id AND state NOT IN ('Committed','NoReply'))";
             read.Parameters.AddWithValue("$id", id); var body = read.ExecuteScalar() as string ?? throw new InvalidOperationException("Archive candidate changed or has original receipt responsibility");
-            ArchiveRaw(id, tx);
+            ArchiveRaw(id, tx, spools);
             using var archive = db.CreateCommand(); archive.Transaction = tx;
             archive.CommandText = "INSERT INTO parcel_archives SELECT id,admission,observation,body,$hash,$at FROM parcel_operations WHERE id=$id; DELETE FROM parcel_operations WHERE id=$id";
             archive.Parameters.AddWithValue("$id", id); archive.Parameters.AddWithValue("$hash", Wire.Hash(body)); archive.Parameters.AddWithValue("$at", DateTimeOffset.UtcNow.ToString("O")); archive.ExecuteNonQuery();
@@ -173,9 +198,10 @@ public sealed partial class ParcelRepository
         audit.Parameters.AddWithValue("$event", auditEvent);
         audit.Parameters.AddWithValue("$at", DateTimeOffset.UtcNow.ToString("O")); audit.Parameters.AddWithValue("$detail", Wire.Encode(new { Ids = ids, Reason = reason })); audit.ExecuteNonQuery();
         if (command is not null) WriteCommand(tx, command, new("Persisted", "Application command committed", Revision + 1));
-        Boundary?.Invoke("BeforeArchiveCommit"); tx.Commit(); Revision++; Interlocked.Increment(ref archiveRevision); Boundary?.Invoke("AfterArchiveCommit"); CleanupArchivedRawFiles();
+        Boundary?.Invoke("BeforeArchiveCommit"); tx.Commit(); Revision++; ArchiveMembershipCommitted(); Boundary?.Invoke("AfterArchiveCommit");
+        CleanupArchivedRawFiles(spools);
     }
-    void ArchiveRaw(string operation, Microsoft.Data.Sqlite.SqliteTransaction tx)
+    void ArchiveRaw(string operation, Microsoft.Data.Sqlite.SqliteTransaction tx, List<string> spools)
     {
         List<(string Id, string Hash)> raw = [];
         using (var c = db.CreateCommand())
@@ -188,6 +214,7 @@ public sealed partial class ParcelRepository
             maintenanceCancellation.ThrowIfCancellationRequested();
             // Reactivated custody owners can already have immutable raw in the archive.
             // Verify and reuse it; cleanup may legitimately have removed its spool file.
+            spools.Add(Path.Combine(rawRoot, item.Id + ".json"));
             if (HasArchivedRaw(item.Id, item.Hash)) continue;
             var path = Path.Combine(rawRoot, item.Id + ".json"); var bytes = File.ReadAllBytes(path);
             if (Convert.ToHexString(SHA256.HashData(bytes)) != item.Hash) throw new InvalidDataException("Original raw changed before archive");
@@ -223,12 +250,13 @@ public sealed partial class ParcelRepository
     {
         if (!HasArchivedRaw(id, hash)) throw new InvalidDataException("Archived original raw receipt is missing or corrupt: " + id);
     }
-    void CleanupArchivedRawFiles()
+    void CleanupArchivedRawFiles(List<string>? spools = null)
     {
-        if (cleanupPending && ArchiveCleanupClock.GetElapsedTime(cleanupAttempted) < ArchiveCleanupDelay) return;
+        // A targeted archive must not restart an interrupted whole-spool retry.
+        if (cleanupPending && (spools is not null || ArchiveCleanupClock.GetElapsedTime(cleanupAttempted) < ArchiveCleanupDelay)) return;
         var pending = 0; List<string> examples = [];
         // DB custody commits before removing the redundant spool file; interrupted cleanup is idempotent.
-        foreach (var path in Directory.EnumerateFiles(rawRoot, "*.json"))
+        foreach (var path in spools is null ? Directory.EnumerateFiles(rawRoot, "*.json") : spools.Where(File.Exists))
         {
             maintenanceCancellation.ThrowIfCancellationRequested();
             var id = Path.GetFileNameWithoutExtension(path);
@@ -297,12 +325,13 @@ public sealed partial class ParcelRuntime
     {
         if (snapshotCache.Archived is { } count && count.Revision + 1 == repository!.ArchiveRevision)
             snapshotCache.PublishArchiveCount(repository.ArchiveRevision, count.Count + candidates.Length, count.HistoricalUnknown + unknowns);
-        foreach (var id in candidates)
-        {
-            admissionPositions.TryRemove(operations[id].AdmissionId, out _);
-            operations.Remove(id);
-            releasedPlacements.Remove(id);
-        }
+        foreach (var id in candidates) RemoveHistoryOwner(id);
+    }
+
+    void RemoveHistoryOwner(string id)
+    {
+        if (operations.Remove(id, out var op)) admissionPositions.TryRemove(op.AdmissionId, out _);
+        releasedPlacements.Remove(id);
     }
     public async Task<ParcelHistoryPage> HistoryAsync(long beforeSequence = long.MaxValue, int limit = 50)
     { await gate.WaitAsync().ConfigureAwait(false); try { return OperatorHistory(repository!.History(beforeSequence, limit)); } finally { gate.Release(); } }

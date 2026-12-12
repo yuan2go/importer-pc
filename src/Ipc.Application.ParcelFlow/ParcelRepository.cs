@@ -13,6 +13,7 @@ public sealed partial class ParcelRepository : IDisposable
     internal Action<string>? Boundary { get; set; }
     internal Action? ProjectionChanged { get; set; }
     readonly SqliteConnection db;
+    readonly string retentionDatabase;
     readonly string rawRoot;
     readonly CancellationToken maintenanceCancellation;
     readonly FlowDefinition? storageFlow;
@@ -81,7 +82,15 @@ public sealed partial class ParcelRepository : IDisposable
         CREATE INDEX station_recognition_time ON parcel_audit(julianday(json_extract(detail,'$.Observation.ObservedAt'))) WHERE event='InputObserved' AND json_valid(detail);
         INSERT INTO parcel_meta VALUES(1,0,0);
         """ + "\n" + StationSessionSchema;
-    public long Revision { get; private set; }
+    public long Revision
+    {
+        get;
+        private set
+        {
+            field = value;
+            PublishCommittedRetirement();
+        }
+    }
     bool paused;
     public bool Paused { get => Volatile.Read(ref paused); private set => Volatile.Write(ref paused, value); }
     public ParcelRepository(string directory, string application)
@@ -104,6 +113,7 @@ public sealed partial class ParcelRepository : IDisposable
             throw new InvalidDataException("Invalid composed flow storage identity");
         rawRoot = Path.Combine(directory, "receipts");
         var database = Path.Combine(directory, application + ".db");
+        retentionDatabase = database;
         var existing = Database.HasMainFile(database);
         if (existing)
         {
@@ -262,6 +272,7 @@ public sealed partial class ParcelRepository : IDisposable
             ack.CommandText = "INSERT INTO parcel_overload_ack VALUES($identity,$command)";
             ack.Parameters.AddWithValue("$identity", acknowledgedOverload); ack.Parameters.AddWithValue("$command", command!.Id); ack.ExecuteNonQuery();
         }
+        var reactivated = false;
         if (operation is not null)
         {
             using (var identity = db.CreateCommand())
@@ -277,7 +288,8 @@ public sealed partial class ParcelRepository : IDisposable
             {
                 using var prior = db.CreateCommand(); prior.Transaction = tx;
                 prior.CommandText = "INSERT OR IGNORE INTO parcel_archive_versions SELECT id,body_hash,body,archived_at FROM parcel_archives WHERE id=$id; DELETE FROM parcel_archives WHERE id=$id";
-                prior.Parameters.AddWithValue("$id", operation.Id); prior.ExecuteNonQuery();
+                prior.Parameters.AddWithValue("$id", operation.Id);
+                reactivated = prior.ExecuteNonQuery() > 0;
             }
             using var save = db.CreateCommand(); save.Transaction = tx;
             using var indexed = db.CreateCommand(); indexed.Transaction = tx;
@@ -347,6 +359,7 @@ public sealed partial class ParcelRepository : IDisposable
         TouchStationShift(tx);
         Boundary?.Invoke("BeforeBusinessCommit:" + eventName);
         tx.Commit();
+        if (reactivated) ArchiveMembershipCommitted();
         if (operation?.Wcs?.Request.IntegrationRequest is { } allocated) lastIntegrationRequestId = Math.Max(lastIntegrationRequestId, allocated.RequestId);
         Revision++; if (paused is not null) Paused = paused.Value;
         Boundary?.Invoke("AfterBusinessCommit:" + eventName);
@@ -521,6 +534,7 @@ public sealed partial class ParcelRepository : IDisposable
         cmd.CommandText = "INSERT INTO parcel_commands VALUES($id,$hash,$receipt) ON CONFLICT(id) DO UPDATE SET receipt=excluded.receipt WHERE hash=excluded.hash AND json_extract(receipt,'$.Status')='Pending'";
         cmd.Parameters.AddWithValue("$id", c.Id); cmd.Parameters.AddWithValue("$hash", Wire.Hash(Wire.Encode(c))); cmd.Parameters.AddWithValue("$receipt", Wire.Encode(result));
         if (cmd.ExecuteNonQuery() != 1) throw new InvalidDataException("Command identity already completed or content changed");
+        TrackPendingOwner(tx, c, result);
     }
     internal void AdmitCommand(BusinessCommand c)
     {
@@ -587,6 +601,7 @@ public sealed partial class ParcelRepository : IDisposable
     }
     public void Dispose()
     {
+        frameFiles?.Dispose();
         sparsePending?.Dispose();
         recentPending?.Dispose();
         db.Dispose();

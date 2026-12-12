@@ -55,7 +55,12 @@ public sealed partial class ParcelStartupMaintenance(BusinessLaunch launch, Flow
     }
     static string Text(byte[] bytes) { using var reader = new StreamReader(new MemoryStream(bytes)); return reader.ReadToEnd(); }
     static string Hash(byte[] bytes) => Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(bytes));
-    (ParcelConfiguration Seed, ConfigurationRevision<ParcelConfiguration>? Envelope, string Directory, string File, string Hash) ReadState(bool authorize = true)
+    sealed record StartupState(ParcelConfiguration Seed, string Directory, string File, string Hash, ParcelStationDirectory Storage)
+    {
+        public ConfigurationRevision<ParcelConfiguration>? Envelope => Storage.Envelope;
+    }
+
+    StartupState ReadState(bool authorize = true)
     {
         if (authorize) Authorize();
         if (ProductDeploymentCatalog.Find(definition.Id)?.UsesStrictWindowsStorage == true)
@@ -72,19 +77,8 @@ public sealed partial class ParcelStartupMaintenance(BusinessLaunch launch, Flow
         if (seed.ApplicationId != definition.Id || !ExtensionSchema.IsId(seed.StationId) || !Enum.IsDefined(seed.Mode))
             throw new InvalidDataException("配置身份无法定位；请检查本站启动配置");
         var directory = Path.GetFullPath(Path.Combine(launch.DataRoot, seed.Mode.ToString(), seed.StationId, definition.Id));
-        RecoveryFiles.RequireOrdinaryAncestors(directory);
-        var file = Path.Combine(directory, "configuration.json");
-        if (!File.Exists(file))
-        {
-            if (File.Exists(Path.Combine(directory, definition.Id + ".db")))
-                throw new InvalidDataException("原数据库存在但配置账缺失；请从离线维护恢复上次生效配置");
-            return (seed, null, directory, file, seedHash);
-        }
-        var bytes = ReadBytes(file);
-        var envelope = ConfigurationRevisions<ParcelConfiguration>.ReadCurrentEnvelope(Text(bytes));
-        RequireIdentity(seed, envelope.Effective);
-        if (envelope.Pending is { } pending) RequireIdentity(seed, pending);
-        return (seed, envelope, directory, file, Hash(bytes));
+        var storage = ParcelStationDirectory.Inspect(directory, definition.Id, seed);
+        return new(seed, directory, Path.Combine(directory, "configuration.json"), storage.LedgerHash ?? seedHash, storage);
     }
     (ParcelConfiguration Seed, string File) LocateRecovery()
     {
@@ -159,12 +153,8 @@ public sealed partial class ParcelStartupMaintenance(BusinessLaunch launch, Flow
         Wire.AtomicWrite(file, restored);
     }
 
-    static void RequireIdentity(ParcelConfiguration original, ParcelConfiguration candidate)
-    {
-        if (original.ApplicationId != candidate.ApplicationId || original.StationId != candidate.StationId || original.Mode != candidate.Mode)
-            throw new InvalidDataException("原Application、站和模式不能由启动修复改变");
-        if (candidate.SchemaVersion != 3) throw new InvalidDataException("不得降级或摊平原拓扑");
-    }
+    static void RequireIdentity(ParcelConfiguration original, ParcelConfiguration candidate) =>
+        ParcelStationDirectory.RequireIdentity(original, candidate);
     public Task<StartupClassification> ClassifyAsync()
     {
         // Launch routing discloses no configuration values and creates no data/accounts.
@@ -238,18 +228,16 @@ public sealed partial class ParcelStartupMaintenance(BusinessLaunch launch, Flow
         }
         // The actual application-owner lease excludes live/starting instances.
         using var owner = new ResourceLease(state.Directory, ["application-owner"]);
-        var locked = ReadState();
-        if (locked.Hash != expectedHash) throw new InvalidOperationException("配置在获取所有权时变化；保留当前草稿并重新读取");
-        var database = Path.Combine(state.Directory, definition.Id + ".db");
-        if (File.Exists(database) && ReadVersionFromCopy(database) != ParcelRepository.CurrentStorageVersion)
+        var locked = Recheck(state);
+        if (locked.Storage.DatabasePath is { } database && ReadVersionFromCopy(database) != ParcelRepository.CurrentStorageVersion)
             throw new InvalidDataException("数据库格式不受支持，请选择新的空目录。");
-        if (initialRepair) RequireInitialRepairClear(state.Directory, database);
+        if (initialRepair) RequireInitialRepairClear(locked);
         var errors = definition.Validate(candidate);
         if (errors.Length != 0) throw new InvalidDataException(string.Join("; ", errors));
         await using var ports = factory();
         candidate = ports.Normalize(candidate);
         ports.ValidateStructure(candidate);
-        ParcelMachineOrigin.EnsureNew(state.Directory, state.Seed);
+        if (locked.Envelope is null) ParcelMachineOrigin.EnsureNew(state.Directory, state.Seed);
         var operation = Path.Combine(state.Directory, "startup-maintenance", Wire.Id()); Directory.CreateDirectory(operation);
         var source = state.Envelope is null ? Seed : state.File;
         using (var before = new FileStream(Path.Combine(operation, "original-configuration.json"), FileMode.CreateNew, FileAccess.Write, FileShare.None))

@@ -21,8 +21,9 @@ internal static class ParcelMachineOrigin
     {
         var file = Path.Combine(directory, FileName);
         RecoveryFiles.RequireOrdinaryAncestors(file);
-        if (File.Exists(file)) { Require(directory, c); return; }
-        if (File.Exists(Path.Combine(directory, c.ApplicationId + ".db")) || File.Exists(Path.Combine(directory, "configuration.json"))) return;
+        // Existing ledgers must prove their own claim. Only an unclaimed
+        // directory may receive a new identity, including during offline setup.
+        if (ParcelStationDirectory.Inspect(directory, c.ApplicationId, c).Envelope is not null) return;
         string? runtimeSid = null;
         if (OperatingSystem.IsWindows() && File.Exists(Path.Combine(WindowsDeploymentSetup.MachineRoot, "runtime-policy.json")))
         {

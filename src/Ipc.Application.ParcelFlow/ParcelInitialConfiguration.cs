@@ -53,16 +53,12 @@ public sealed partial class ParcelStartupMaintenance
         checks.Add(new("真实连接与实体许可", "NOT_RUN", "本入口不启动设备或发送业务请求；未提供批准的独立探测合同"));
         return new(Wire.Hash(Wire.Encode(candidate)), DateTimeOffset.UtcNow, checks.ToArray());
     }
-    void RequireInitialRepairClear(string directory, string database)
+    void RequireInitialRepairClear(StartupState state)
     {
-        foreach (var marker in new[] { "overload.json", "RESTORE-INCOMPLETE.json", "RESTORED-ISOLATED.json" })
-            if (File.Exists(Path.Combine(directory, marker))) throw new InvalidOperationException("原隔离/接收责任仍存在：" + marker);
-        if (!File.Exists(database))
-        {
-            if (new[] { "receipts", "images" }.Any(p => Directory.Exists(Path.Combine(directory, p)) && Directory.EnumerateFileSystemEntries(Path.Combine(directory, p)).Any()))
-                throw new InvalidDataException("缺少业务库但存在原件；不能以首配覆盖原责任");
-            return;
-        }
+        if (state.Storage.Markers.FirstOrDefault() is { } marker)
+            throw new InvalidOperationException("原隔离/接收责任仍存在：" + marker);
+        if (state.Storage.DatabasePath is not { } database) return;
+        var directory = state.Directory;
         var scratch = MaintenanceWorkspace();
         try
         {

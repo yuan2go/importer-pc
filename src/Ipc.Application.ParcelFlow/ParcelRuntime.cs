@@ -101,27 +101,22 @@ public sealed partial class ParcelRuntime(BusinessLaunch launch, FlowDefinition 
         var errors = definition.Validate(seed); if (errors.Length > 0) throw new InvalidDataException(string.Join("; ", errors));
         seed = factory.Normalize(seed);
         directory = Path.Combine(launch.DataRoot, seed.Mode.ToString(), seed.StationId, Id);
-        lease = StartupStorage(() => new ResourceLease(directory, ["application-owner"]), "OwnerLease");
         var configurationFile = Path.Combine(directory, "configuration.json");
         try
         {
-            if (File.Exists(Path.Combine(directory, "MIGRATION-SOURCE-FENCED.json"))) throw new InvalidOperationException("原数据根已在迁移中退役；保留原件，从部署登记的新根继续隔离核对，不能双活");
-            if (File.Exists(Path.Combine(directory, "RESTORE-INCOMPLETE.json")) || File.Exists(Path.Combine(directory, "RESTORED-ISOLATED.json")))
-                throw new InvalidDataException("该目录带有旧版数据库恢复标记。请联系维护人员检查原数据目录。");
-            if (!File.Exists(configurationFile) && File.Exists(Path.Combine(directory, Id + ".db")))
-                throw new InvalidDataException("原数据库存在但配置账缺失；保留原目录，通过完整备份恢复，不允许使用种子补建配置账");
-            if (!File.Exists(Path.Combine(directory, Id + ".db")) && File.Exists(configurationFile))
+            ParcelStationDirectory Inspect()
             {
-                RecoveryFiles.RequireOrdinaryAncestors(configurationFile);
-                if (new FileInfo(configurationFile).Length > 4 * 1024 * 1024) throw new InvalidDataException("原配置账超出检查预算；保留原件恢复");
-                var original = ConfigurationRevisions<ParcelConfiguration>.ReadCurrentEnvelope(File.ReadAllText(configurationFile));
-                if (original.Confirmation is { Required: false } or { Attempts.Length: > 0 } || original.Activation is not null)
-                    throw new InvalidDataException("原配置账已有启动事实但业务库缺失；保留原账，通过完整备份恢复，不能创建空库抹去原责任");
+                var state = ParcelStationDirectory.Inspect(directory, Id, seed);
+                if (state.Markers.Any(marker => marker != ParcelStationDirectory.Overload))
+                    throw new InvalidDataException("原目录带有迁移或恢复保护标记，请联系维护人员检查。" + directory);
+                return state;
             }
-            if (!File.Exists(Path.Combine(directory, Id + ".db")) && new[] { "receipts", "images" }.Any(n => Directory.Exists(Path.Combine(directory, n)) && Directory.EnumerateFileSystemEntries(Path.Combine(directory, n)).Any()))
-                throw new InvalidDataException("缺少业务库但存在原件；保留原根，不创建空库代替原责任");
-            ParcelMachineOrigin.EnsureNew(directory, seed);
-            overloadMarker = Path.Combine(directory, "overload.json"); overload = File.Exists(overloadMarker) ? 1 : 0;
+            _ = Inspect();
+            lease = StartupStorage(() => new ResourceLease(directory, ["application-owner"]), "OwnerLease");
+            var state = Inspect();
+            if (state.Envelope is null) ParcelMachineOrigin.EnsureNew(directory, seed);
+            overloadMarker = Path.Combine(directory, ParcelStationDirectory.Overload);
+            overload = state.Markers.Contains(ParcelStationDirectory.Overload) ? 1 : 0;
             if (overload != 0)
             {
                 using var marker = System.Text.Json.JsonDocument.Parse(File.ReadAllText(overloadMarker));

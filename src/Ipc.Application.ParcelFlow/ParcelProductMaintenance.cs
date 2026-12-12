@@ -12,26 +12,29 @@ public sealed partial class ParcelStartupMaintenance
     {
         Authorize(); var state = ReadState();
         using var owner = new ResourceLease(state.Directory, ["application-owner"]);
-        if (ReadState().Hash != state.Hash) throw new InvalidOperationException("配置在取得所有权时变化。");
+        _ = Recheck(state);
         Authorize(); await action().ConfigureAwait(false);
     }
-    StartupChangePreview Preview(string purpose, string? destination, (ParcelConfiguration Seed, ConfigurationRevision<ParcelConfiguration>? Envelope, string Directory, string File, string Hash) state, string? database, MaintenanceExecution? execution = null)
+    StartupState Recheck(StartupState state)
+    {
+        var current = ReadState();
+        if (current.Directory != state.Directory || current.Hash != state.Hash || current.Storage.DatabasePath != state.Storage.DatabasePath)
+            throw new InvalidOperationException("配置或业务库在取得所有权时变化，请重新检查。");
+        return current;
+    }
+
+    StartupChangePreview Preview(string purpose, string? destination, StartupState state, MaintenanceExecution? execution = null)
     {
         if (purpose is not ("Upgrade" or "Repair" or "Uninstall" or "Rollback" or "PruneVersions")) throw new InvalidDataException("不支持的产品维护目的");
-        if (database is null)
+        if (state.Storage.DatabasePath is not { } database)
         {
             if (purpose is "Rollback" or "PruneVersions")
                 return new(Wire.Hash(state.Hash + purpose + destination), purpose, false, "本站尚无可核验的业务库，不能证明新版本已正常打开；保留所有版本并先修复安装。", state.Hash, destination);
-            if (new[] { definition.Id + ".db-wal", definition.Id + ".db-shm", "RESTORE-INCOMPLETE.json", "RESTORED-ISOLATED.json", "overload.json" }
-                .Any(n => File.Exists(Path.Combine(state.Directory, n))))
-                throw new InvalidDataException("缺少数据库，但目录中有日志或存储保护标记。请用匹配版本检查该目录。");
-            if (Directory.Exists(state.Directory) && new[] { "receipts", "images" }.Any(n => Directory.Exists(Path.Combine(state.Directory, n)) && Directory.EnumerateFileSystemEntries(Path.Combine(state.Directory, n)).Any()))
-                throw new InvalidDataException("缺少数据库，但目录仍有回执或图片。请检查本站数据目录。");
             return new(Wire.Hash(state.Hash + purpose + destination), purpose, true, "尚未创建业务库；保留原配置和数据根，未启动设备。", state.Hash, destination);
         }
         execution?.Checkpoint(); execution?.Report(MaintenanceStage.Verifying);
         var inspection = ParcelRepository.InspectMaintenanceCore(database, definition, execution?.Token ?? CancellationToken.None);
-        var markers = new[] { "RESTORE-INCOMPLETE.json", "RESTORED-ISOLATED.json", "overload.json" }.Where(n => File.Exists(Path.Combine(state.Directory, n))).ToArray();
+        var markers = state.Storage.Markers;
         var allowed = purpose is "Repair" or "Uninstall" || inspection.ResponsibilitiesSettled && markers.Length == 0;
         var pruningBlocker = purpose == "PruneVersions" ? VersionPruningBlocker(state.Directory, state.Envelope) : null;
         if (pruningBlocker is not null) allowed = false;
@@ -88,10 +91,9 @@ public sealed partial class ParcelStartupMaintenance
         execution.Checkpoint(); execution.Report(MaintenanceStage.Checking);
         Authorize(); var state = ReadState();
         using var owner = Directory.Exists(state.Directory) ? new ResourceLease(state.Directory, ["application-owner"]) : null;
-        if (ReadState().Hash != state.Hash) throw new InvalidOperationException("配置在取得所有权时变化");
-        var database = Path.Combine(state.Directory, definition.Id + ".db");
+        state = Recheck(state);
         Authorize(); execution.Checkpoint();
-        return Task.FromResult(Preview(purpose, backupDestination, state, File.Exists(database) ? database : null, execution));
+        return Task.FromResult(Preview(purpose, backupDestination, state, execution));
     }
     public Task<StartupChangePreview> ExecuteChangeAsync(string expectedPlan, string purpose, string backupDestination, Func<Task>? change)
         => ExecuteChangeAsync(expectedPlan, purpose, backupDestination, change, null);
@@ -100,9 +102,7 @@ public sealed partial class ParcelStartupMaintenance
         execution?.Checkpoint(); execution?.Report(MaintenanceStage.Checking);
         Authorize(); var state = ReadState();
         using var owner = new ResourceLease(state.Directory, ["application-owner"]);
-        if (ReadState().Hash != state.Hash) throw new InvalidOperationException("配置在取得所有权时变化");
-        var database = Path.Combine(state.Directory, definition.Id + ".db");
-        var preview = Preview(purpose, backupDestination, state, File.Exists(database) ? database : null, execution);
+        var preview = Preview(purpose, backupDestination, Recheck(state), execution);
         if (preview.Identity != expectedPlan || !preview.Allowed) throw new InvalidOperationException("维护计划已变化或原责任未清；重新检查，不能切换发布");
         Authorize(); execution?.Checkpoint();
         if (change is not null) await change(); // Same application owner spans inspection and deployment commit.

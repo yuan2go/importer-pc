@@ -104,7 +104,7 @@ public sealed partial class ParcelRepository : IDisposable
             throw new InvalidDataException("Invalid composed flow storage identity");
         rawRoot = Path.Combine(directory, "receipts");
         var database = Path.Combine(directory, application + ".db");
-        var existing = File.Exists(database);
+        var existing = Database.HasMainFile(database);
         if (existing)
         {
             // Opening a writer can checkpoint the original WAL. Check the format first.
@@ -125,8 +125,10 @@ public sealed partial class ParcelRepository : IDisposable
         }
         openObserver?.Invoke(RepositoryOpenPhase.BeforeWritableOpen, null, false);
         maintenanceCancellation.ThrowIfCancellationRequested();
+        if (!existing && ParcelStationDirectory.Inspect(directory, application).DatabasePath is not null)
+            throw new InvalidDataException("核对期间业务库已变化，请重新检查原目录。");
         Directory.CreateDirectory(directory); Directory.CreateDirectory(rawRoot);
-        db = Database.Open(database, true, maintenanceCancellation);
+        db = Database.Open(database, !existing, maintenanceCancellation);
         try
         {
             if (!existing) Database.CreateBaseline(db, application, CurrentStorageVersion, Baseline);

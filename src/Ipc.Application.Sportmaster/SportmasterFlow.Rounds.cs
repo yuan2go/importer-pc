@@ -53,7 +53,8 @@ public sealed partial class SportmasterFlow
         stage.State is StageState.Accepted or StageState.Rejected or StageState.Cancelled ||
         stage is { Attempts: 1, Replies: [{ SenderDelivery: SenderDeliveryEvidence.ConnectionRefusedBeforeBody }] };
 
-    public override bool EndsSuccessfulRound(TimeSpan displayed) => displayed.TotalMilliseconds >= 3000;
+    public static readonly TimeSpan SuccessDisplayDuration = TimeSpan.FromSeconds(3);
+    public override bool IsSuccessDisplayExpired(TimeSpan elapsed) => elapsed >= SuccessDisplayDuration;
 
     public override bool IsReadWindowExpired(SmParcelRound round, TimeSpan elapsed) =>
         elapsed.TotalMilliseconds >= round.ReadTimeoutMs;

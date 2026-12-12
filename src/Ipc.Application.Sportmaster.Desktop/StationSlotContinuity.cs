@@ -11,6 +11,30 @@ public sealed partial class SupplyStationPositionViewModel
     ParcelReadFeedback? readFeedback;
     sealed record RecentResult(Guid Runtime, string Reader, string Round, string? ArrivalGeneration, string Operation, string Slot, string Barcode, string Task, long ShownTicks);
     RecentResult? recentResult;
+    // A blocked dispatcher must still get a full display interval. Previous
+    // processes cannot supply a monotonic first-frame timestamp for this one.
+    internal static bool SuccessDisplayFinished(bool sameRuntime, bool expired, TimeSpan? shown) =>
+        !sameRuntime || expired && shown >= SportmasterFlow.SuccessDisplayDuration;
+    bool WaitingForSuccessfulRemoval { get; set; }
+    bool RefreshSuccessDisplay()
+    {
+        // Sample once for all bindings. The button and the chute must not see
+        // opposite sides of the deadline during a single notification pass.
+        var waiting = CurrentRound is { SuccessAt: not null } round &&
+            SuccessDisplayFinished(round.SuccessClockRuntime == owner.Snapshot?.RuntimeId,
+                owner.Snapshot?.Positions?.SingleOrDefault(p => p.Id == PositionId)?.ResultDisplayExpired == true,
+                recentResult?.Round == round.Id ? Stopwatch.GetElapsedTime(recentResult.ShownTicks) : null);
+        if (waiting == WaitingForSuccessfulRemoval) return false;
+        WaitingForSuccessfulRemoval = waiting;
+        return true;
+    }
+
+    internal bool NeedsFirstFrame => ShowConfirmedTask && recentResult?.Operation != Operation?.Id;
+    internal void MarkSuccessShown()
+    {
+        if (NeedsFirstFrame && Operation is { } success && CurrentRound is { } round)
+            recentResult = new(owner.Snapshot!.RuntimeId, ReaderId, round.Id, round.ArrivalGeneration, success.Id, success.Slot!, success.ParcelCode ?? "", TaskId, Stopwatch.GetTimestamp());
+    }
     DateTimeOffset? PlacementClearedAt => owner.Snapshot?.Positions?.SingleOrDefault(p => p.Id == PositionId)?.PlacementClearedAt;
     ManualWorkCardExpiry? ExpiredManualResult => null;
     bool CameraObservationUnmatched => false;
@@ -73,7 +97,7 @@ public sealed partial class SupplyStationPositionViewModel
     public bool ShowConfirmedTask => !SupplyDisabled && CurrentTaskAvailable && SlotAvailable && !unreadFeedback && !ReaderUnavailableForDisplay && !DisplayPaused && owner.ViewportReady;
     public bool ShowRecentChute => recentResult is { } recent && owner.Fresh && owner.ViewportReady &&
         !SupplyDisabled && !DisplayPaused && !RcsUnavailableForDisplay && Arrival?.RecoveryReason is null &&
-        CurrentRound is null && Operation is null && Stopwatch.GetElapsedTime(recent.ShownTicks) < TimeSpan.FromSeconds(3);
+        CurrentRound is null && Operation is null && Stopwatch.GetElapsedTime(recent.ShownTicks) < SportmasterFlow.SuccessDisplayDuration;
     public string RecentChuteBarcode => ShowRecentChute ? UiText.Format("Work.PreviousBarcodeTask", recentResult!.Barcode, recentResult.Task) : "";
     public string? SuccessIdentity => ShowConfirmedTask ? $"{owner.Snapshot?.RuntimeId}/{ReaderId}/{Operation?.Id}/{Operation?.Wcs?.Request.Id}" : null;
     public bool DisplaySlotVisible => !ShowRcsGuidance && (ShowConfirmedTask || IsProcessing || ShowRecentChute);
@@ -137,8 +161,7 @@ public sealed partial class SupplyStationPositionViewModel
         if (snapshot?.RuntimeId != recentResult?.Runtime || ReaderId != recentResult?.Reader ||
             CurrentRound is { } current && current.Id != recentResult?.Round)
             recentResult = null;
-        if (ShowConfirmedTask && Operation is { } success && CurrentRound is { } round && recentResult?.Operation != success.Id)
-            recentResult = new(snapshot!.RuntimeId, ReaderId, round.Id, round.ArrivalGeneration, success.Id, success.Slot!, success.ParcelCode ?? "", TaskId, Stopwatch.GetTimestamp());
+        RefreshSuccessDisplay();
         if (readFeedback?.RuntimeId != snapshot?.RuntimeId || readFeedback?.DeviceId != ReaderId) readFeedback = null;
         if (fastReaderRuntime != snapshot?.RuntimeId || fastReaderState?.DeviceId != ReaderId) fastReaderState = null;
         if (fastReaderState is { } state && snapshot?.Devices?.SingleOrDefault(d => d.DeviceId == ReaderId) is { } acknowledged &&
@@ -148,9 +171,9 @@ public sealed partial class SupplyStationPositionViewModel
     }
     internal void RefreshTimedSlotDisplay()
     {
-        // These two cues expire against the monotonic clock independently of
-        // snapshot freshness and the wall-clock device/arrival validity windows.
-        if (published.GetValueOrDefault(nameof(ShowRecentChute)) is not bool shown || shown != ShowRecentChute ||
+        // First display and read-only review share the same monotonic deadline.
+        if (RefreshSuccessDisplay() ||
+            published.GetValueOrDefault(nameof(ShowRecentChute)) is not bool shown || shown != ShowRecentChute ||
             published.GetValueOrDefault(nameof(CameraReadFeedback)) as string != CameraReadFeedback)
             NotifySlotDisplay();
     }

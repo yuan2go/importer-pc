@@ -54,16 +54,14 @@ public sealed partial class ParcelRuntime
 {
     readonly Dictionary<string, DateTimeOffset> confirmedEmptyTrays = [];
     readonly HashSet<string> releasedPlacements = new(StringComparer.Ordinal);
-    string? PlacementRemovalOperation(string position, ParcelOperation? latest, ParcelOperation? displayed)
-    {
-        var round = CurrentRound(position);
-        return definition.UsesArrivalRounds && SessionValid && round is not null && !ManagementWorkspaceOpen && !configurationSaving && !stopping.IsCancellationRequested &&
-            (round.RequireRemoval || !SmVisualReliable(position)) ? round.Id + ":" + round.Version : null;
-    }
+    string? PlacementRemovalOperation(SmParcelRound? round, bool displayExpired) =>
+        definition.UsesArrivalRounds && SessionValid && round is not null && !ManagementWorkspaceOpen && !configurationSaving && !stopping.IsCancellationRequested &&
+        (round.RequireRemoval || round.Manual && displayExpired || !SmVisualReliable(round.PositionId))
+            ? round.Id + ":" + round.Version : null;
     bool ConfirmPlacementRemoval(BusinessCommand command)
     {
         if (!definition.UsesArrivalRounds || string.IsNullOrEmpty(command.Value) || CurrentRound(command.Owner ?? "") is not { } round ||
-            PlacementRemovalOperation(round.PositionId, null, null) != command.Value) return false;
+            PlacementRemovalOperation(round, ResultDisplayExpired(round)) != command.Value) return false;
         EndSmRound(round, "OperatorConfirmedRemoval", physicallyRemoved: true, command: command); return true;
     }
 }

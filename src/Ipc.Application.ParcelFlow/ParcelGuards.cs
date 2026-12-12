@@ -83,6 +83,8 @@ public sealed partial class ParcelRuntime
     PositionSnapshot[] PositionSnapshots() => positions.Values.Select(p =>
     {
         var latest = LatestWorkCardOperation(p.Id);
+        var round = CurrentRound(p.Id);
+        var displayExpired = ResultDisplayExpired(round);
         var now = StationTime.GetUtcNow();
         ManualWorkCardExpiry? expired = null;
         var current = DisplayedOperation(p.Id, latest, now, expired);
@@ -103,7 +105,7 @@ public sealed partial class ParcelRuntime
         return new PositionSnapshot(p.Id, p.ReaderDeviceId, camera || manualReady, current?.Id, reasons.Distinct().ToArray(), current is null || MainTerminated(current),
             operations.Values.Where(x => (x.PositionId ?? "main") == p.Id).All(IsSettled))
         {
-            PlacementRemovalOperation = PlacementRemovalOperation(p.Id, latest, current),
+            PlacementRemovalOperation = PlacementRemovalOperation(round, displayExpired),
             ExpiredManualResult = expired,
             PlacementClearedAt = confirmedEmptyTrays.TryGetValue(p.Id, out var clearedAt) ? clearedAt : null,
             BarcodeInput = manual is null ? null : new(camera, manualReady, manual),
@@ -112,8 +114,9 @@ public sealed partial class ParcelRuntime
             CameraConnectionSuspended = positionControlState.SuspendedReaders.Contains(p.ReaderDeviceId),
             TrayPresence = readers.GetValueOrDefault(p.ReaderDeviceId) is { Health: { } readerHealth, Source: ITrayPresenceSource tray } &&
                 readerHealth.IsValid(DateTimeOffset.UtcNow) ? tray.ReadTrayPresenceModel() : null,
-            CurrentRoundId = CurrentRound(p.Id)?.Id,
-            RoundVersion = CurrentRound(p.Id)?.Version,
+            CurrentRoundId = round?.Id,
+            RoundVersion = round?.Version,
+            ResultDisplayExpired = displayExpired,
             Arrival = SmArrivalProjection(p.Id),
             AutomaticSuppressed = definition.UsesArrivalRounds && SmCycle(p.Id).AutoSuppressed
         };

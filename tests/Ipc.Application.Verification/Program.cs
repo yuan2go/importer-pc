@@ -9,6 +9,11 @@ using var verificationWatchdog = new Timer(_ => Environment.FailFast("Verificati
 // Isolated fixtures do not provision or replace the workstation's machine policy.
 if (args.FirstOrDefault() == "--ordinary-start-child") { OrdinaryRuntimeStartup.Child(args); return; }
 if (args is ["--receipt-crash-child", var folder, var cut]) { await ReceiptCrashChecks.Child(folder, cut); return; }
+if (args is ["--sm-placement-restart-child", var fixtureId, var heldToken])
+{
+    await Ipc.Verification.SmRoundLifecycle.ResumePlacement(Guid.ParseExact(fixtureId, "N"), heldToken);
+    return;
+}
 if (args is ["--hold-installation-leases", var endpoint, var leaseRoot]) { SportmasterRcs.HoldInstallationLeases(endpoint, leaseRoot); return; }
 if (args.FirstOrDefault() == "--installation-storage-helper") { await InstallerStorageMatrix.Helper(args); return; }
 if (args.FirstOrDefault() == "--installation-storage-ordinary-child") { InstallerStorageMatrix.OrdinaryChild(args); return; }

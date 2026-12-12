@@ -16,6 +16,9 @@ public sealed record PositionSnapshot(string Id, string ReaderDeviceId, bool Adm
     public bool CameraConnectionSuspended { get; init; }
     public string? CurrentRoundId { get; init; }
     public long? RoundVersion { get; init; }
+    public bool ResultDisplayExpired { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool PlacementStillOccupied => CurrentRoundId is not null;
     public bool AutomaticSuppressed { get; init; }
     public SmArrivalSnapshot? Arrival { get; init; }
 }

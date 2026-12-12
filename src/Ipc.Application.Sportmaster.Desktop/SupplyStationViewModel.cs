@@ -284,7 +284,7 @@ public sealed partial class SupplyStationPositionViewModel : INotifyPropertyChan
     public bool CanStartOperation => owner.CanStartOperation;
     public string Barcode => ObservedBarcode;
     public bool CurrentTaskAvailable => owner.Fresh && CurrentRound is { } round && Operation?.RoundId == round.Id &&
-        Operation.Wcs?.State == StageState.Accepted && round.SuccessAt is not null;
+        Operation.Wcs?.State == StageState.Accepted && round.SuccessAt is not null && !WaitingForSuccessfulRemoval;
     public string Slot => !owner.Fresh ? UiText.Get("Work.OldChuteInvalid") : CurrentTaskAvailable ? string.IsNullOrWhiteSpace(Operation!.Slot) ? UiText.Get("Work.NotReturned") : Operation.Slot : UiText.Get("Work.NotReceived");
     public string AttentionReason => !owner.Fresh ? UiText.Get("Work.StaleChute") :
         ParcelPresentation.RcsTimedOut(Operation) ? OperatorCopy.TimeoutUnconfirmed :

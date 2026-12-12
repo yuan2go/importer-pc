@@ -228,8 +228,45 @@ public abstract partial class StationLaneControl
     void InitializeCompositionFeedback()
     {
         soundRetry.Tick += (_, _) => TryPlayPendingSound();
-        Loaded += (_, _) => ObservePresentation();
-        Unloaded += (_, _) => { presentationGeneration++; measuring = false; pendingSound = null; soundRetry.Stop(); if (compositionWaiter is not null) { CompositionTarget.Rendering -= compositionWaiter; compositionWaiter = null; } };
+        Window? window = null;
+        Loaded += (_, _) =>
+        {
+            window = Window.GetWindow(this);
+            if (window is not null) window.StateChanged += WindowStateChanged;
+            ObservePresentation();
+        };
+        void WindowStateChanged(object? sender, EventArgs args) => ObservePresentation();
+        IsVisibleChanged += (_, _) => { if (IsVisible) ObservePresentation(); };
+        Unloaded += (_, _) =>
+        {
+            if (window is not null) window.StateChanged -= WindowStateChanged;
+            window = null;
+            CancelFirstFrame();
+            presentationGeneration++; measuring = false; pendingSound = null; soundRetry.Stop();
+            if (compositionWaiter is not null) { CompositionTarget.Rendering -= compositionWaiter; compositionWaiter = null; }
+        };
+    }
+    EventHandler? firstFrame;
+    void CancelFirstFrame()
+    {
+        if (firstFrame is null) return;
+        CompositionTarget.Rendering -= firstFrame;
+        firstFrame = null;
+    }
+
+    // Count only a frame rendered by the visible lane, independently of
+    // optional latency diagnostics, sounds and the snapshot delivery time.
+    void ObserveFirstFrame(SupplyStationPositionViewModel position, string identity)
+    {
+        CancelFirstFrame();
+        firstFrame = (_, _) =>
+        {
+            CancelFirstFrame();
+            if (IsLoaded && IsVisible && ReferenceEquals(DataContext, position) && position.SuccessIdentity == identity &&
+                Window.GetWindow(this) is { WindowState: not WindowState.Minimized })
+                position.MarkSuccessShown();
+        };
+        CompositionTarget.Rendering += firstFrame;
     }
     void ObservePresentation()
     {
@@ -244,6 +281,7 @@ public abstract partial class StationLaneControl
             rejectionShown = rejection; RejectionCueCount++; rejected = true;
             OfferSound("Rejected/" + rejection, soundChannel, StationSound.Rejected);
         }
+        if (p.NeedsFirstFrame && p.SuccessIdentity is { } identity) ObserveFirstFrame(p, identity);
         if (p.SuccessIdentity is { } success && successShown != success)
         {
             successShown = success; SuccessCueCount++;

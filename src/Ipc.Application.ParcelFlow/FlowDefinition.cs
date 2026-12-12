@@ -32,7 +32,7 @@ public abstract class FlowDefinition
         string generation, string placementGeneration) => throw new NotSupportedException();
     public virtual SmPositionCycle[] ProjectDestinationCustody(SmPositionCycle cycle, ParcelOperation operation, bool firstAttempt) => [];
     public virtual bool HasConfirmedDestinationOutcome(StageFact stage) => false;
-    public virtual bool EndsSuccessfulRound(TimeSpan displayed) => false;
+    public virtual bool IsSuccessDisplayExpired(TimeSpan elapsed) => false;
     public virtual bool IsReadWindowExpired(SmParcelRound round, TimeSpan elapsed) => false;
     public virtual StationPositionMode ResolvePositionMode(bool enabled, bool drainsOriginal) =>
         enabled ? StationPositionMode.Enabled : StationPositionMode.Disabled;

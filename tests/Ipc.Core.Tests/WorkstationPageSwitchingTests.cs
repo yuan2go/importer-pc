@@ -277,6 +277,10 @@ public sealed class WorkstationPageSwitchingTests
         Assert.AreEqual(650L, merged[0].Sequence);
         Assert.AreEqual(500, merged.Select(x => x.Key).Distinct().Count());
         Assert.AreSame(previous[0], merged.Single(x => x.Sequence == 500));
+        Assert.IsTrue(selected.Matches(selected.Frame!));
+        Assert.IsFalse(selected.Matches(selected.Frame! with { Id = "different" }));
+        Assert.IsFalse(selected.Matches(selected.Frame! with { SessionId = "different" }));
+        Assert.IsFalse(selected.Matches(selected.Frame! with { DeviceId = "right" }));
         var state = new StationDebugEvidenceControl.PreviewSelection();
         var old = state.Change();
         var first = Task.Run(() => StationDebugEvidenceControl.PrepareBitmap(new(selected.Frame!, new byte[4]), selected.Frame!));

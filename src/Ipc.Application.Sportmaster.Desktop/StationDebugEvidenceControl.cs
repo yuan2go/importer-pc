@@ -91,6 +91,10 @@ internal sealed class StationDebugEvidenceControl : UserControl
         public CameraFrameMetadata? Frame { get; init; }
         public long Sequence => Business?.Sequence ?? Frame!.Sequence;
         public string Key => Business?.ObservationId ?? Frame!.Id;
+        public bool Matches(CameraFrameMetadata candidate) => Frame is { } frame
+            ? candidate.Id == frame.Id && candidate.SessionId == frame.SessionId && candidate.DeviceId == frame.DeviceId
+            : Business is { } input && candidate.ObservationId == input.ObservationId && candidate.DeviceId == input.DeviceId &&
+                candidate.Epoch == input.Epoch && candidate.SourceEventId == input.SourceEventId;
         public string? LinkedOperation { get; set; }
         public string? OperationId => LinkedOperation ?? Business?.OperationId ?? Frame?.OperationId;
         CameraOperationStatus? operation;
@@ -130,11 +134,19 @@ internal sealed class StationDebugEvidenceControl : UserControl
             if (dialog.ShowDialog(Window.GetWindow(this)) == true) { var value = await Api.ExportCameraOriginalAsync(frame.Id, dialog.FileName, t); Say(UiText.Get("Evidence.Saved") + dialog.FileName); }
         }), "StationDebugEvidenceControl.saveImage.Click");
         business.ItemsSource = businessRows; frames.ItemsSource = frameRows; tabs.Items.Add(new TabItem { Header = UiText.Get("Evidence.Scans"), Content = business }); tabs.Items.Add(new TabItem { Header = UiText.Get("Evidence.Frames"), Content = frames }); tabs.SelectedIndex = 0;
-        tabs.SelectionChanged += (_, e) => UiAsyncGuard.Run(async () => { if (!ReferenceEquals(e.Source, tabs)) return; generation++; selection = null; previewSelection.Change(); business.SelectedItem = frames.SelectedItem = null; ClearImage(); inputEvidence.Clear(); requestEvidence.Clear(); result.Text = ""; await PollAsync(); }, "StationDebugEvidenceControl.tabs.SelectionChanged");
+        tabs.SelectionChanged += (_, e) => UiAsyncGuard.Run(async () => { if (!ReferenceEquals(e.Source, tabs)) return; generation++; historical = false; ClearSelection(); business.SelectedItem = frames.SelectedItem = null; await PollAsync(); }, "StationDebugEvidenceControl.tabs.SelectionChanged");
         business.SelectionChanged += (_, _) => UiAsyncGuard.Run(() => SelectRow(business.SelectedItem as Row), "StationDebugEvidenceControl.business.SelectionChanged"); frames.SelectionChanged += (_, _) => UiAsyncGuard.Run(() => SelectRow(frames.SelectedItem as Row), "StationDebugEvidenceControl.frames.SelectionChanged");
         records.Children.Add(Title(UiText.Get("Evidence.Results"))); records.Children.Add(tabs); records.Children.Add(coverage); records.Children.Add(Wrap(older, newer, latest, follow, pause)); records.Children.Add(result); records.Children.Add(record);
         pause.Click += (_, _) => { follow.IsChecked = follow.IsChecked != true; pause.Content = follow.IsChecked == true ? UiText.Get("Evidence.Pause") : UiText.Get("Evidence.Resume"); };
-        older.Click += (_, _) => UiAsyncGuard.Run(() => Page(true), "StationDebugEvidenceControl.older.Click"); newer.Click += (_, _) => UiAsyncGuard.Run(() => Page(false), "StationDebugEvidenceControl.newer.Click"); latest.Click += (_, _) => UiAsyncGuard.Run(async () => { historical = false; historicalSession = false; viewedSession = ""; lastSessionState = ""; follow.IsChecked = true; if (tabs.SelectedIndex == 0) businessInitialized = false; else framesInitialized = false; await PollAsync(); }, "StationDebugEvidenceControl.latest.Click");
+        older.Click += (_, _) => UiAsyncGuard.Run(() => Page(true), "StationDebugEvidenceControl.older.Click"); newer.Click += (_, _) => UiAsyncGuard.Run(() => Page(false), "StationDebugEvidenceControl.newer.Click"); latest.Click += (_, _) => UiAsyncGuard.Run(async () =>
+        {
+            ChangeSession("");
+            historicalSession = false;
+            lastSessionState = "";
+            follow.IsChecked = true;
+            businessInitialized = false;
+            await PollAsync();
+        }, "StationDebugEvidenceControl.latest.Click");
         record.Click += (_, _) => UiAsyncGuard.Run(() => Run(_ => selection?.OperationId is { } id ? details(id) : Task.CompletedTask), "StationDebugEvidenceControl.record.Click");
         var originals = new TabControl(); originals.Items.Add(new TabItem { Header = UiText.Get("Evidence.Input"), Content = inputEvidence }); originals.Items.Add(new TabItem { Header = UiText.Get("Evidence.Response"), Content = requestEvidence });
         records.Children.Add(new Expander { Header = UiText.Get("Evidence.Details"), Content = originals }); body.Children.Add(workspace);
@@ -166,7 +178,11 @@ internal sealed class StationDebugEvidenceControl : UserControl
         {
             if (viewedSession.Length == 0) throw new InvalidOperationException(UiText.Get("Evidence.SelectClosed"));
             if (MessageBox.Show(Window.GetWindow(this), UiText.Get("Evidence.ConfirmClear"), UiText.Get("Evidence.ClearTitle"), MessageBoxButton.OKCancel, MessageBoxImage.Warning) != MessageBoxResult.OK) return;
-            await Api.PurgeCameraInspectionAsync(viewedSession, HistoryMaintenanceReason, t); if (PublishCommand) { frameRows.Clear(); frameHighWater = null; framesInitialized = false; ClearImage(); Say(UiText.Get("Evidence.Cleared")); }
+            await Api.PurgeCameraInspectionAsync(viewedSession, HistoryMaintenanceReason, t);
+            if (!PublishCommand) return;
+            Say(UiText.Get("Evidence.Cleared"));
+            ChangeSession("");
+            lastSessionState = "";
         }), "StationDebugEvidenceControl.purge.Click");
         var test = Button(UiText.Get("Evidence.Test")); var local = new StackPanel(); local.Children.Add(sample); local.Children.Add(test); local.Children.Add(sampleResult);
         sample.TextChanged += (_, _) => sampleResult.Text = UiText.Get("Evidence.Edited");
@@ -203,22 +219,43 @@ internal sealed class StationDebugEvidenceControl : UserControl
         finally { busy = false; if (active) { SetButtons(); await PollAsync(); } }
     }
     public void Revoke() => Deactivate(true);
+    void ClearSelection()
+    {
+        previewSelection.Change();
+        selectionCancellation?.Cancel();
+        selectionCancellation?.Dispose();
+        selectionCancellation = null;
+        selection = null;
+        CurrentList.SelectedItem = null;
+        ClearImage();
+        inputEvidence.Clear();
+        requestEvidence.Clear();
+        result.Text = coverage.Text = "";
+    }
     void Deactivate(bool clear)
     {
-        active = false; generation++; previewSelection.Change(); timer.Stop(); lifetime?.Cancel(); lifetime?.Dispose(); lifetime = null; selectionCancellation?.Cancel(); selectionCancellation?.Dispose(); selectionCancellation = null;
-        ClearImage(); inputEvidence.Clear(); requestEvidence.Clear();
-        if (clear) { selection = null; status = null; lastSessionState = ""; businessInitialized = framesInitialized = false; historical = false; businessCursor = frameCursor = 0; businessRows.Clear(); frameRows.Clear(); frameHighWater = null; sample.Clear(); simulationCode.Clear(); sessionId.Clear(); viewedSession = ""; sessions.ItemsSource = null; state.Text = UiText.Get("Evidence.SignedOut"); feedback.Text = result.Text = sampleResult.Text = identity.Text = ""; }
+        active = false; historical = false; generation++; timer.Stop(); lifetime?.Cancel(); lifetime?.Dispose(); lifetime = null;
+        ClearSelection();
+        if (clear) { status = null; lastSessionState = ""; businessInitialized = framesInitialized = false; businessCursor = frameCursor = 0; businessRows.Clear(); frameRows.Clear(); frameHighWater = null; sample.Clear(); simulationCode.Clear(); sessionId.Clear(); viewedSession = ""; sessions.ItemsSource = null; state.Text = UiText.Get("Evidence.SignedOut"); feedback.Text = result.Text = sampleResult.Text = identity.Text = ""; }
     }
     public void SelectPosition(string value)
     {
-        position = value; generation++; previewSelection.Change(); businessInitialized = framesInitialized = false; businessCursor = frameCursor = 0; historical = false;
-        selection = null; businessRows.Clear(); frameRows.Clear(); frameHighWater = null; ClearImage(); inputEvidence.Clear(); requestEvidence.Clear(); result.Text = "";
+        position = value; generation++; ClearSelection(); businessInitialized = framesInitialized = false; businessCursor = frameCursor = 0; historical = false;
+        businessRows.Clear(); frameRows.Clear(); frameHighWater = null;
         left.SetResourceReference(StyleProperty, value == "left" ? "ParameterPrimaryAction" : "ParameterAction"); right.SetResourceReference(StyleProperty, value == "right" ? "ParameterPrimaryAction" : "ParameterAction");
     }
     void ChangeSession(string id)
     {
-        generation++; previewSelection.Change(); historicalSession = true; viewedSession = id; sessionId.Text = id; framesInitialized = false; frameCursor = 0; frameRows.Clear(); frameHighWater = null; selection = null;
-        ClearImage(); inputEvidence.Clear(); requestEvidence.Clear(); result.Text = "";
+        generation++;
+        historicalSession = true;
+        historical = false;
+        ClearSelection();
+        viewedSession = id;
+        sessionId.Text = id;
+        framesInitialized = false;
+        frameCursor = 0;
+        frameRows.Clear();
+        frameHighWater = null;
     }
     void SetButtons()
     {
@@ -233,6 +270,7 @@ internal sealed class StationDebugEvidenceControl : UserControl
     {
         if (!active || polling) return; if (!vm.IsManagementMode) { Revoke(); return; }
         polling = true; var version = generation; var t = lifetime!.Token;
+        var selectionVersion = selectionGeneration;
         try
         {
             var current = await Api.CameraInspectionStatusAsync(t); if (!Current(version)) return; status = current;
@@ -250,7 +288,7 @@ internal sealed class StationDebugEvidenceControl : UserControl
                 sessions.ItemsSource = choices;
                 sessions.SelectedItem = choices.FirstOrDefault(x => x.Id == chosen);
                 if (!historicalSession && current.SessionId is { } id && viewedSession != id)
-                { viewedSession = id; sessionId.Text = id; framesInitialized = false; frameCursor = 0; frameRows.Clear(); frameHighWater = null; selection = null; previewSelection.Change(); ClearImage(); }
+                { viewedSession = id; sessionId.Text = id; framesInitialized = false; frameCursor = 0; frameRows.Clear(); frameHighWater = null; if (tabs.SelectedIndex == 1) ClearSelection(); }
             }
             if (!historical)
             {
@@ -281,15 +319,26 @@ internal sealed class StationDebugEvidenceControl : UserControl
             }
             if (follow.IsChecked == true && !historical && CurrentRows.FirstOrDefault() is { } newest && CurrentList.SelectedItem != newest)
             { selecting = true; CurrentList.SelectedItem = newest; selecting = false; }
-            if (selection?.OperationId is { } selectedId && detailRevision != vm.Snapshot?.Revision) await RefreshOperation(selectedId, selectionGeneration, t);
+            selectionVersion = selectionGeneration;
+            if (selection?.OperationId is { } selectedId && detailRevision != vm.Snapshot?.Revision) await RefreshOperation(selectedId, selectionVersion, t);
+            if (!Current(version) || !Selected(selectionVersion)) return;
             if (selection is { } selected && original is null && (selected.Business?.ObservationId ?? selected.Frame?.ObservationId) is { } observation)
             {
-                var selectionVersion = selectionGeneration; var frame = await Api.FindObservationFrameAsync(observation, t); if (!Current(version) || !Selected(selectionVersion)) return;
-                if (frame is not null) { if (original is null) await LoadFrame(frame, selectionVersion, t); if (frame.BusinessSequence > 0) { await LoadInput(frame.BusinessSequence, selected, selectionVersion, t); if (selected.OperationId is { } linkedId) await RefreshOperation(linkedId, selectionVersion, t); } }
+                var frame = await Api.FindObservationFrameAsync(observation, t);
+                if (!Current(version) || !Selected(selectionVersion) || frame is null || !selected.Matches(frame)) return;
+                if (original is null) await LoadFrame(frame, selectionVersion, t);
+                if (!Selected(selectionVersion) || frame.BusinessSequence <= 0) return;
+                await LoadInput(frame.BusinessSequence, selected, selectionVersion, t);
+                if (Selected(selectionVersion) && selected.OperationId is { } linkedId) await RefreshOperation(linkedId, selectionVersion, t);
             }
         }
         catch (OperationCanceledException) { }
-        catch (Exception error) { if (Current(version)) { feedback.Text = UiText.Get("Evidence.ReadError") + error.Message + UiText.Get("Evidence.Retry"); ClearImage(); } }
+        catch (Exception error)
+        {
+            if (!Current(version) || !Selected(selectionVersion)) return;
+            feedback.Text = UiText.Get("Evidence.ReadError") + error.Message + UiText.Get("Evidence.Retry");
+            ClearImage();
+        }
         finally { polling = false; if (active) SetButtons(); }
     }
     void Coverage(long count, bool more)
@@ -330,16 +379,7 @@ internal sealed class StationDebugEvidenceControl : UserControl
         var next = await Task.Run(() => Merge(previous, batch, pin), token);
         if (!Current(version) || selectionVersion != selectionGeneration) return false;
         if (!reset && previous.SequenceEqual(next)) return true;
-        if (reset && selection is not null)
-        {
-            previewSelection.Change();
-            selectionCancellation?.Cancel();
-            selection = null;
-            ClearImage();
-            inputEvidence.Clear();
-            requestEvidence.Clear();
-            result.Text = "";
-        }
+        if (reset && selection is not null) ClearSelection();
         var scroll = FindScrollViewer(list);
         var offset = scroll?.VerticalOffset ?? 0;
         var anchor = (int)offset;
@@ -384,6 +424,9 @@ internal sealed class StationDebugEvidenceControl : UserControl
                 Coverage(page.MatchingCount, page.HasMore);
             }
             historical = true;
+            // A historical page is not a contiguous prefix of the live feed.
+            if (tabs.SelectedIndex == 0) businessInitialized = false;
+            else framesInitialized = false;
             follow.IsChecked = false;
             CurrentList.SelectedIndex = 0;
         }
@@ -398,9 +441,23 @@ internal sealed class StationDebugEvidenceControl : UserControl
         selectionCancellation?.Cancel(); selectionCancellation?.Dispose(); selectionCancellation = CancellationTokenSource.CreateLinkedTokenSource(lifetime!.Token); var t = selectionCancellation.Token;
         try
         {
-            if (row.Business is { } input) { await LoadInput(input.Sequence, row, version, t); var frame = await Api.FindObservationFrameAsync(input.ObservationId, t); if (!Selected(version)) return; if (frame is not null) await LoadFrame(frame, version, t); else caption.Text = UiText.Get("Evidence.NoFrame"); }
-            else if (row.Frame is { } frame) { await LoadFrame(frame, version, t); if (frame.BusinessSequence > 0) await LoadInput(frame.BusinessSequence, row, version, t); else inputEvidence.Text = frame.Symbols.Length == 0 ? UiText.Get("Evidence.Blank") : UiText.Get("Evidence.Saving"); }
-            if (row.OperationId is { } id) await RefreshOperation(id, version, t);
+            if (row.Business is { } input)
+            {
+                await LoadInput(input.Sequence, row, version, t);
+                if (!Selected(version)) return;
+                var frame = await Api.FindObservationFrameAsync(input.ObservationId, t);
+                if (!Selected(version)) return;
+                if (frame is not null) await LoadFrame(frame, version, t);
+                else caption.Text = UiText.Get("Evidence.NoFrame");
+            }
+            else if (row.Frame is { } frame)
+            {
+                await LoadFrame(frame, version, t);
+                if (!Selected(version)) return;
+                if (frame.BusinessSequence > 0) await LoadInput(frame.BusinessSequence, row, version, t);
+                else inputEvidence.Text = frame.Symbols.Length == 0 ? UiText.Get("Evidence.Blank") : UiText.Get("Evidence.Saving");
+            }
+            if (Selected(version) && row.OperationId is { } id) await RefreshOperation(id, version, t);
         }
         catch (OperationCanceledException) { }
         catch (Exception error) { if (Selected(version)) { ClearImage(); caption.Text = UiText.Get("Evidence.Unreadable") + error.Message; } }
@@ -410,7 +467,8 @@ internal sealed class StationDebugEvidenceControl : UserControl
     { var input = await Api.ReadCameraBusinessDetailAsync(sequence, t); if (!Selected(version)) return; inputEvidence.Text = input is null ? UiText.Get("Evidence.Outside") : Protect(Wire.Encode(input), 32768); row.LinkedOperation = input?.OperationId; }
     async Task LoadFrame(CameraFrameMetadata frame, long version, CancellationToken t)
     {
-        if (selection?.Business is { } input && (frame.ObservationId != input.ObservationId || frame.DeviceId != input.DeviceId || frame.Epoch != input.Epoch || frame.SourceEventId != input.SourceEventId))
+        if (!Selected(version)) return;
+        if (selection?.Matches(frame) != true)
             throw new InvalidDataException(UiText.Get("Evidence.Mismatch"));
         var raw = await Api.ReadCameraOriginalAsync(frame.Id, t);
         if (!Selected(version) || frame.DeviceId != Position.ReaderId) return;
@@ -465,7 +523,7 @@ internal sealed class StationDebugEvidenceControl : UserControl
         { var length = Math.Min(response.BodyBase64.Length, 10920); length -= length % 4; try { text += UiText.Format("Evidence.Http", response.StatusCode, response.Complete) + Encoding.UTF8.GetString(Convert.FromBase64String(response.BodyBase64[..length])); } catch (FormatException) { text += UiText.Get("Evidence.BadResponse"); } }
         requestEvidence.Text = Protect(text, 32768);
     }
-    void ClearImage() { image.Source = null; fullSize = preview = null; marks.Children.Clear(); original = null; selectedFrame = null; symbols.ItemsSource = null; imageLayer.Width = imageLayer.Height = 0; caption.Text = UiText.Get("Evidence.SelectImage"); }
+    void ClearImage() { image.Source = null; fullSize = preview = null; marks.Children.Clear(); original = null; selectedFrame = null; symbols.ItemsSource = null; imageLayer.Width = imageLayer.Height = 0; caption.ToolTip = null; caption.Text = UiText.Get("Evidence.SelectImage"); }
     void Zoom(double factor) { fit = false; scale = Math.Clamp(scale * factor, .02, 16); ApplyZoom(); }
     void ApplyZoom()
     { if (original is null) return; image.Source = fit ? preview : fullSize; if (fit) scale = Math.Clamp(Math.Min(Math.Max(1, viewport.ViewportWidth - 8) / original.Metadata.Width, Math.Max(1, viewport.ViewportHeight - 8) / original.Metadata.Height), .02, 16); imageLayer.LayoutTransform = new ScaleTransform(scale, scale); var physicalScale = scale * VisualTreeHelper.GetDpi(viewport).DpiScaleX; zoomText.Text = (physicalScale * 100).ToString("N0") + "%"; RenderOptions.SetBitmapScalingMode(image, physicalScale >= 1 ? BitmapScalingMode.NearestNeighbor : BitmapScalingMode.HighQuality); RenderMarks(); }

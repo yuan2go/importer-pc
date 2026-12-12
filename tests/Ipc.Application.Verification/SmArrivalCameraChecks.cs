@@ -10,6 +10,7 @@ internal static class SmArrivalCameraChecks
     { if (!value) throw new InvalidOperationException(message); Console.WriteLine("PASS ARRIVALCAM " + message); }
     public static async Task Run(string workspace, string root)
     {
+        await ArrivalGuardChecks.ConcurrentArrivalPublicationAndCameraEnqueue(workspace, root);
         // This fixture checks arrival and dispatch, with both timing paths in
         // the report. The dedicated deadline fixture covers short RCS budgets.
         await using var h = new CameraRoundHarness(workspace, Path.Combine(root, "native"),

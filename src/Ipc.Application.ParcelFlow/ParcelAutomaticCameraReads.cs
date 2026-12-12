@@ -23,9 +23,9 @@ public sealed partial class ParcelRuntime
         if (!(health is { Ready: true, RemoteConfirmation: RemoteConnectionConfirmation.ResponseReceived } &&
             health.ConfirmedAt <= now && health.ValidUntil > now && health.RemoteConfirmedAt <= now && health.RemoteValidUntil > now))
             return "RcsRemoteConfirmationUnavailable";
-        var position = positions.Values.SingleOrDefault(p => p.ReaderDeviceId == device)?.Id;
-        if (position is not null && UsesSmArrival(position) &&
-            (!sm.ArrivalCaptures.TryGetValue(device, out var capture) || !capture.Ready || capture.Until <= now || capture.Epoch != readers[device].Epoch))
+        if (sm.RequiresArrivalCapture &&
+            (!sm.ArrivalCaptures.TryGetValue(device, out var capture) || !capture.Ready ||
+             !capture.Window.IsFresh(HeartbeatTimeForVerification) || capture.Epoch != readers[device].Epoch))
             return "CameraArrivalBoundaryUnconfirmed";
         return null;
     }

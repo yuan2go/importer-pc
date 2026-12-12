@@ -348,7 +348,7 @@ public sealed partial class ParcelRuntime(BusinessLaunch launch, FlowDefinition 
         var positionId = observation is not null ? positions.Values.SingleOrDefault(p => p.ReaderDeviceId == observation.DeviceId)?.Id :
             item is ParcelMeasurement m ? admissionPositions.GetValueOrDefault(m.Measurement.AdmissionId) ?? positions.Values.FirstOrDefault(p => ParcelBindings.Scale(Effective, p.Id)?.InstanceId == m.InstanceId)?.Id : null;
         if (positionId is null || !ingressLanes.TryGetValue(positionId, out var lane)) return false;
-        if (definition.UsesArrivalRounds && observation is not null && !SmCameraArrivalCurrent(positionId, observation))
+        if (observation is not null && !CameraArrivalPublished(observation))
         {
             ReleaseIngressAcquisition(observation);
             Interlocked.Increment(ref lane.ObservedOnly);

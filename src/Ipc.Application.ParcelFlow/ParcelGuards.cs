@@ -125,7 +125,12 @@ public sealed partial class ParcelRuntime
             health.RemoteConfirmation != RemoteConnectionConfirmation.ResponseReceived || health.ConfirmedAt > now || health.ValidUntil <= now) return null;
         var matching = health.StationVehicles.Where(v => v.StationCode == Effective.StationCode &&
             v.CameraCode == binding.Parameters.GetValueOrDefault(position + "-bcr-code") && v.ReceivedAt <= now && v.ValidUntil > now).ToArray();
-        return matching.Length == 1 ? matching[0] : null;
+        if (matching.Length != 1) return null;
+        // Health is sampled independently and may already contain the next
+        // HTTP response while completion is still waiting for the gate.
+        if (UsesSmArrival(position) && (!sm.ArrivalConfirmations.TryGetValue(position, out var arrival) ||
+            arrival.VehicleNo != matching[0].VehicleNo || !arrival.Window.IsFresh(HeartbeatTimeForVerification))) return null;
+        return matching[0];
     }
     ParcelAvailability Availability() => new(CanAdmit(), CanResume(), CanSaveConfiguration,
         operations.Values.Where(CanContinue).Select(x => x.Id).ToArray(), operations.Values.Where(CanContinueUpload).Select(x => x.Id).ToArray(), operations.Values.Where(CanAbandon).Select(x => x.Id).ToArray());

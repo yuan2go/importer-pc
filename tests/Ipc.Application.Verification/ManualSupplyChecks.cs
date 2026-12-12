@@ -200,6 +200,7 @@ internal sealed partial class ManualSupplyHarness : IAsyncDisposable
         public Func<DeviceBinding, IControlledObservationSource>? CameraSource { get; init; }
         public TimeProvider? RcsHeartbeatSchedule { get; init; }
         public bool RcsOffline;
+        public Action<StationHeartbeatIntent, StationHeartbeatConfirmation, Task>? HeartbeatCompleting;
         public bool FailDisposal { get; set; }
         public bool FailPreparation { get; set; }
         public string RcsImplementationFingerprint { get; set; } = "synthetic-manual-rcs-implementation";
@@ -230,7 +231,17 @@ internal sealed partial class ManualSupplyHarness : IAsyncDisposable
     }
     sealed class RcsHealth(Ipc.Integrations.SportmasterRcs.SportmasterRcsTaskService inner, ManualFactory owner) : IWcsPort, IWcsRequestPreparer, IWcsDispatchResources, IStationHeartbeatControl, IWcsHeartbeat
     {
-        public void SetHeartbeatOwner(IStationHeartbeatOwner owner) => inner.SetHeartbeatOwner(owner);
+        sealed class ObservedOwner(IStationHeartbeatOwner runtime, ManualFactory factory) : IStationHeartbeatOwner
+        {
+            public Task<StationHeartbeatIntent?> BeginHeartbeatAsync(long id, CancellationToken token) => runtime.BeginHeartbeatAsync(id, token);
+            public Task CompleteHeartbeatAsync(StationHeartbeatIntent intent, StationHeartbeatConfirmation confirmation)
+            {
+                var completion = runtime.CompleteHeartbeatAsync(intent, confirmation);
+                factory.HeartbeatCompleting?.Invoke(intent, confirmation, completion);
+                return completion;
+            }
+        }
+        public void SetHeartbeatOwner(IStationHeartbeatOwner runtime) => inner.SetHeartbeatOwner(new ObservedOwner(runtime, owner));
         public void RefreshHeartbeat() => inner.RefreshHeartbeat();
         public Task<RcsHeartbeatResult> SendHeartbeatAsync(CancellationToken token) => inner.SendHeartbeatAsync(token);
         public WcsDispatchProgress DispatchProgress => inner.DispatchProgress;
@@ -289,7 +300,8 @@ internal sealed partial class ManualSupplyHarness : IAsyncDisposable
         }
         public void ReleaseOriginalFrame(AcquisitionIdentity identity) { }
         public void Emit() => receive!(new(Wire.Id(), device, epoch, Wire.Id(), 1, "camera." + Wire.Id(), "Read", ["CAMERA-OFFLINE"], null, DateTimeOffset.UtcNow) { ArrivalGeneration = arrival?.ArrivalGeneration, CaptureBoundaryId = arrival?.BoundaryId, CaptureTicks = System.Diagnostics.Stopwatch.GetTimestamp() });
-        public Task StopAsync(CancellationToken t) => Task.CompletedTask;
+        public Func<Task>? StopGate { get; set; }
+        public Task StopAsync(CancellationToken t) => StopGate?.Invoke() ?? Task.CompletedTask;
         public ValueTask DisposeAsync() => ValueTask.CompletedTask;
     }
 }

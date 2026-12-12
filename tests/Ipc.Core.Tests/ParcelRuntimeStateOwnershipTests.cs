@@ -48,8 +48,8 @@ public sealed class ParcelRuntimeStateOwnershipTests
     {
         var state = new SmInductionState();
         state.MembershipConfirmations["left"] = (1, true);
-        state.ArrivalConfirmations["left"] = new("station", "left", "vehicle", "present", DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch.AddSeconds(1));
-        state.ArrivalCaptures["camera"] = new("arrival", "epoch", true, DateTimeOffset.UnixEpoch);
+        state.ArrivalConfirmations["left"] = ("vehicle", default);
+        state.ArrivalCaptures["camera"] = new("arrival", "placement", "epoch", "boundary", 1, true, default);
         state.ArrivalVisualBaselines["left"] = ("arrival", "epoch", "reference");
         state.ReadIntervals["camera"] = 500;
         state.CurrentRounds["left"] = "round";
@@ -67,6 +67,26 @@ public sealed class ParcelRuntimeStateOwnershipTests
         Assert.AreEqual("round", state.CurrentRounds["left"]);
         Assert.IsTrue(state.ArrivalBoundaryWorkers.Contains("camera"));
     }
+    [TestMethod]
+    public void CameraAdmissionUsesOnePublishedCaptureBoundary()
+    {
+        using var session = new CancellationTokenSource();
+        var clock = TimeProvider.System;
+        var now = clock.GetUtcNow();
+        var capture = new SmInductionState.ArrivalCapture("A", "P2", "reader", "cutover-2", 100, true,
+            new(now, now.AddMinutes(1), clock.GetTimestamp(), session.Token));
+        var frame = new Ipc.Platform.Observation("id", "left", "reader", "event", 1, "admission", "Read", ["code"], null, now)
+        { ArrivalGeneration = "A", CaptureBoundaryId = "cutover-2", CaptureTicks = 100 };
+        Assert.IsTrue(capture.Accepts(frame, clock));
+        Assert.IsFalse((capture with { Ready = false }).Accepts(frame, clock));
+        Assert.IsFalse(capture.Accepts(frame with { Epoch = "retired" }, clock));
+        Assert.IsFalse(capture.Accepts(frame with { ArrivalGeneration = "B" }, clock));
+        Assert.IsFalse(capture.Accepts(frame with { CaptureBoundaryId = "cutover-1" }, clock));
+        Assert.IsFalse(capture.Accepts(frame with { CaptureTicks = 99 }, clock));
+        session.Cancel();
+        Assert.IsFalse(capture.Accepts(frame, clock));
+    }
+
     [TestMethod]
     public async Task ClosingPresentationSubscriptionsReleasesPendingReadsAndSubscriberBudget()
     {

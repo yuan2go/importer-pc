@@ -10,6 +10,11 @@ public sealed record StationHeartbeatIntent(long RequestId, string Configuration
 public sealed record StationHeartbeatConfirmation(bool HttpResponded, bool ProtocolConfirmed, StationVehicleState[] Vehicles,
     DateTimeOffset ReceivedAt, DateTimeOffset ValidUntil)
 {
+    public long RequestId { get; init; }
+    // Process-local receipt evidence. The session ends on disconnect, not
+    // when the independent HTTP timeout elapses during application handoff.
+    [System.Text.Json.Serialization.JsonIgnore] public long? ReceivedTimestamp { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore] public CancellationToken ConnectionLifetime { get; init; }
     public DateTimeOffset? AttemptStartedAt { get; init; }
     public string? Target { get; init; }
     public string? RequestBody { get; init; }

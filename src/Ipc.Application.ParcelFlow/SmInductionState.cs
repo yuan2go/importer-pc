@@ -6,7 +6,31 @@ namespace Ipc.Application.ParcelFlow;
 
 internal sealed class SmInductionState
 {
-    internal sealed record ArrivalCapture(string Generation, string Epoch, bool Ready, DateTimeOffset Until, string? Failure = null, long MinimumCaptureTicks = 0, string? BoundaryId = null);
+    internal sealed record PendingHeartbeat(StationHeartbeatIntent Intent, long ConfigurationRevision, IWcsPort Port, long PortEpoch);
+
+    internal readonly record struct ArrivalWindow(DateTimeOffset ReceivedAt, DateTimeOffset ValidUntil,
+        long? ReceivedTimestamp, CancellationToken ConnectionLifetime)
+    {
+        internal bool IsFresh(TimeProvider clock)
+        {
+            var now = clock.GetUtcNow();
+            if (ReceivedTimestamp is not { } start || ConnectionLifetime.IsCancellationRequested ||
+                now < ReceivedAt || now >= ValidUntil) return false;
+            var end = clock.GetTimestamp();
+            return end >= start && clock.GetElapsedTime(start, end) < ValidUntil - ReceivedAt;
+        }
+    }
+
+    // Published as one reference per device. A presence observation can still
+    // prove physical removal while a barcode requires a live arrival window.
+    internal sealed record ArrivalCapture(string Generation, string PlacementGeneration, string Epoch, string BoundaryId,
+        long MinimumCaptureTicks, bool Ready, ArrivalWindow Window, string? Failure = null)
+    {
+        internal bool Accepts(Observation observation, TimeProvider clock) =>
+            Ready && Epoch == observation.Epoch && Generation == observation.ArrivalGeneration &&
+            BoundaryId == observation.CaptureBoundaryId && observation.CaptureTicks >= MinimumCaptureTicks &&
+            (observation.TrayPresence is not null || Window.IsFresh(clock));
+    }
 
     // Caller must hold ParcelRuntime.gate
     internal readonly Dictionary<string, SmParcelRound> Rounds = [];
@@ -19,12 +43,14 @@ internal sealed class SmInductionState
     internal readonly Dictionary<string, DateTimeOffset> PresenceTimes = [];
     internal readonly Dictionary<string, long> PresenceCaptureTicks = [];
     internal readonly Dictionary<string, long?> ContinuousPresence = [];
-    internal readonly Dictionary<string, StationVehicleState> ArrivalConfirmations = [];
+    internal PendingHeartbeat? Heartbeat;
+    internal readonly Dictionary<string, (string VehicleNo, ArrivalWindow Window)> ArrivalConfirmations = [];
     internal readonly Dictionary<string, (string Generation, string Epoch, string Reference)> ArrivalVisualBaselines = [];
     internal readonly Dictionary<string, (long Revision, bool Included)> MembershipConfirmations = [];
     internal readonly HashSet<string> ArrivalBoundaryWorkers = [];
 
     // Reader callbacks access these caches independently of the business gate.
+    internal volatile bool RequiresArrivalCapture;
     internal readonly ConcurrentDictionary<string, int> ReadIntervals = new();
     internal readonly ConcurrentDictionary<string, ArrivalCapture> ArrivalCaptures = new();
 
@@ -43,6 +69,7 @@ internal sealed class SmInductionState
 
     internal void ClearArrivalConfirmations()
     {
+        Heartbeat = null;
         MembershipConfirmations.Clear();
         ArrivalConfirmations.Clear();
         ArrivalCaptures.Clear();

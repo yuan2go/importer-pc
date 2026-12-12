@@ -190,10 +190,14 @@ public sealed partial class SportmasterRcsTaskService : IStationHeartbeatControl
         stop.ThrowIfCancellationRequested();
         Interlocked.Exchange(ref heartbeatRefreshPending, 0);
         (string Station, string Bcr)[] mapping;
+        IStationHeartbeatOwner? owner;
+        CancellationToken connection;
         lock (lifecycle)
         {
             if (!running || disposed) return RcsHeartbeatResult.Unavailable;
             mapping = heartbeatStations ?? [];
+            owner = heartbeatOwner;
+            connection = heartbeatStop!.Token;
         }
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(stop);
         timeout.CancelAfter(TimeSpan.FromMilliseconds(3000));
@@ -206,7 +210,8 @@ public sealed partial class SportmasterRcsTaskService : IStationHeartbeatControl
             await RequireRcsLeaseAsync(timeout.Token).ConfigureAwait(false);
             var timestamp = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
             var requestId = NextHeartbeatId(timestamp);
-            if (heartbeatOwner is { } owner)
+            confirmation = confirmation with { RequestId = requestId, ConnectionLifetime = connection };
+            if (owner is not null)
             {
                 intent = await owner.BeginHeartbeatAsync(requestId, timeout.Token).ConfigureAwait(false);
                 if (intent is null) return RcsHeartbeatResult.Busy;
@@ -245,16 +250,18 @@ public sealed partial class SportmasterRcsTaskService : IStationHeartbeatControl
             using var response = await heartbeatClient!.SendAsync(message, HttpCompletionOption.ResponseHeadersRead, timeout.Token).ConfigureAwait(false);
             confirmation = confirmation with { HttpResponded = true, HttpStatus = (int)response.StatusCode };
             var (bytes, complete) = await ReadBoundedAsync(response.Content, timeout.Token).ConfigureAwait(false);
+            var clock = HeartbeatTimeForVerification;
+            var receivedTimestamp = clock.GetTimestamp();
+            var receivedAt = clock.GetUtcNow();
             confirmation = confirmation with
             {
                 ResponseBody = Encoding.UTF8.GetString(bytes), ResponseBytes = bytes.Length,
-                ResponseComplete = complete, ReceivedAt = HeartbeatTimeForVerification.GetUtcNow()
+                ResponseComplete = complete, ReceivedAt = receivedAt, ReceivedTimestamp = receivedTimestamp
             };
             stop.ThrowIfCancellationRequested();
             if (!complete) throw new InvalidDataException(timeout.IsCancellationRequested ? "Heartbeat response read timed out" :
                 bytes.Length > MaximumResponseBytes ? "Oversized heartbeat response" : "Incomplete heartbeat response");
             if (!response.IsSuccessStatusCode) throw new HttpRequestException("HTTP " + (int)response.StatusCode);
-            var receivedAt = confirmation.ReceivedAt;
             var lifetime = TimeSpan.FromMilliseconds(Math.Max(3000, options.HeartbeatIntervalMs * 3L) + 3000);
             var vehicles = ReadHeartbeatVehicles(bytes, requestId, mapping, receivedAt, lifetime);
             var acknowledged = ValidHeartbeatConfirmation(bytes, requestId, mapping);
@@ -295,7 +302,7 @@ public sealed partial class SportmasterRcsTaskService : IStationHeartbeatControl
         finally
         {
             confirmation = confirmation with { ElapsedMs = System.Diagnostics.Stopwatch.GetElapsedTime(started).TotalMilliseconds };
-            if (intent is not null && heartbeatOwner is { } owner)
+            if (intent is not null && owner is not null)
                 await owner.CompleteHeartbeatAsync(intent, confirmation).ConfigureAwait(false);
         }
     }

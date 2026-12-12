@@ -125,7 +125,7 @@ public sealed partial class ParcelRuntime
             }
         }
         StoreSmRound(ended, "RoundEnded", cycle, operation, command, positionControl, commandResult);
-        if (round.OperationId is { } released) releasedPlacements.Add(released);
+        if (round.OperationId is { } released && operations.ContainsKey(released)) releasedPlacements.Add(released);
         if (physicallyRemoved) confirmedEmptyTrays[round.PositionId] = cycle.ClearedAt!.Value;
         sm.RoundPictures.Remove(round.Id);
         sm.ReadIntervals.TryRemove(positions[round.PositionId].ReaderDeviceId, out _);
@@ -201,14 +201,13 @@ public sealed partial class ParcelRuntime
     void RestoreSmRounds()
     {
         if (!definition.UsesArrivalRounds) return;
-        while (repository!.PendingRoundImages() is { Length: > 0 } pending)
-            foreach (var round in pending)
-                StoreSmRound(round with
-                {
-                    Version = round.Version + 1,
-                    OriginalFrame = round.OriginalFrame! with
-                    { State = "Interrupted", Failure = "Previous image write interrupted; original files retained; no replay" }
-                }, "RoundImageInterrupted");
+        foreach (var round in repository!.PendingRoundImages())
+            StoreSmRound(round with
+            {
+                Version = round.Version + 1,
+                OriginalFrame = round.OriginalFrame! with
+                { State = "Interrupted", Failure = "Previous image write interrupted; original files retained; no replay" }
+            }, "RoundImageInterrupted");
         foreach (var position in positions.Keys)
             if (repository!.Cycle(position) is { } cycle)
             {

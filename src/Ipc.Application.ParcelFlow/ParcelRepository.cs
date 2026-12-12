@@ -159,10 +159,19 @@ public sealed partial class ParcelRepository : IDisposable
             yield return operation;
         }
     }
+    // A late receipt can bring an archived owner back into recovery. IN keeps one
+    // row per original even when several occurrences are still pending.
+    internal const string LoadSql = """
+        SELECT body,NULL FROM parcel_operations
+        UNION ALL
+        SELECT body,body_hash FROM parcel_archives a
+        WHERE a.id IN (SELECT operation FROM parcel_receipts WHERE state IN ('Awaiting','RawDurable'))
+        """;
+
     public ParcelOperation[] Load()
     {
         using var cmd = db.CreateCommand();
-        cmd.CommandText = "SELECT body,NULL FROM parcel_operations UNION ALL SELECT body,body_hash FROM parcel_archives a WHERE EXISTS(SELECT 1 FROM parcel_receipts r WHERE r.operation=a.id AND r.state IN ('Awaiting','RawDurable'))";
+        cmd.CommandText = LoadSql;
         using var r = cmd.ExecuteReader(); List<ParcelOperation> result = [];
         while (r.Read())
         {
@@ -485,11 +494,42 @@ public sealed partial class ParcelRepository : IDisposable
         Commit(null, "CommandCompleted", Wire.Encode(new { c.Id, Result = result.Status, Evidence = evidence }), command: c, commandResult: result);
         return result;
     }
+    const string PendingStatus = "json_extract(receipt,'$.Status')='Pending'";
+    const int PendingLimit = 32;
+    internal static readonly string SparsePendingSql = $"""
+        SELECT id FROM parcel_commands INDEXED BY parcel_commands_pending
+        WHERE {PendingStatus} ORDER BY rowid DESC LIMIT {PendingLimit}
+        """;
+    // Probe at most 129 index entries. A NULL lower bound skips the rowid
+    // search for sparse sets. Dense sets need just one statement in the hot path.
+    internal static readonly string RecentPendingSql = $"""
+        SELECT id FROM parcel_commands
+        WHERE rowid > CASE WHEN EXISTS (
+            SELECT 1 FROM parcel_commands INDEXED BY parcel_commands_pending
+            WHERE {PendingStatus} LIMIT 1 OFFSET 128
+        ) THEN (SELECT max(rowid) - 512 FROM parcel_commands) END
+        AND {PendingStatus}
+        ORDER BY rowid DESC LIMIT {PendingLimit}
+        """;
+    // Snapshot reads are serialized by the runtime gate. Reuse statements on
+    // this connection only, never their results or an open reader.
+    SqliteCommand? sparsePending, recentPending;
+
     internal string[] PendingCommands()
     {
-        using var c = db.CreateCommand();
-        c.CommandText = "SELECT id FROM parcel_commands WHERE json_extract(receipt,'$.Status')='Pending' ORDER BY rowid DESC LIMIT 32";
-        using var r = c.ExecuteReader(); List<string> ids = []; while (r.Read()) ids.Add(r.GetString(0)); return ids.ToArray();
+        // The partial index is ordered by command id, not admission order. For a
+        // large backlog try the bounded tail first. Old-only backlogs must fall
+        // back to the complete pending set, never a scan of completed history.
+        var recent = ReadIds(recentPending ??= new(RecentPendingSql, db));
+        return recent.Length == PendingLimit ? recent : ReadIds(sparsePending ??= new(SparsePendingSql, db));
+
+        static string[] ReadIds(SqliteCommand query)
+        {
+            using var reader = query.ExecuteReader();
+            List<string> ids = [];
+            while (reader.Read()) ids.Add(reader.GetString(0));
+            return ids.ToArray();
+        }
     }
     internal bool IsPendingCommand(string? id)
     {
@@ -505,5 +545,10 @@ public sealed partial class ParcelRepository : IDisposable
             c.CommandText = "PRAGMA page_size"; return checked(pages * (long)c.ExecuteScalar()!);
         }
     }
-    public void Dispose() => db.Dispose();
+    public void Dispose()
+    {
+        sparsePending?.Dispose();
+        recentPending?.Dispose();
+        db.Dispose();
+    }
 }

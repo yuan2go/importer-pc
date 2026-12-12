@@ -5,20 +5,45 @@ namespace Ipc.Application.ParcelFlow;
 
 public sealed partial class ParcelRepository
 {
-    internal string[] ReadReleasedPlacements()
+    // Load() includes archived owners of late receipts. Drive the unique operation
+    // lookup from that working set, never from the entire ended-round history.
+    internal const string ReleasedRoundsSql = """
+        SELECT r.operation FROM json_each($owners) o
+        CROSS JOIN sm_parcel_rounds r ON r.operation=o.value
+        WHERE r.active=0
+        """;
+
+    internal HashSet<string> ReadReleasedPlacements(IReadOnlyCollection<string> owners)
     {
+        HashSet<string> ids = new(StringComparer.Ordinal);
+        if (owners.Count == 0) return ids;
         using var command = db.CreateCommand();
-        command.CommandText = "SELECT DISTINCT o.id FROM parcel_audit a, json_each(a.detail,'$.OperationIds') i JOIN parcel_operations o ON o.id=i.value WHERE a.event='StationPlacementReleased' UNION SELECT operation FROM sm_parcel_rounds WHERE active=0 AND operation IS NOT NULL";
-        using var reader = command.ExecuteReader();
-        var ids = new List<string>();
-        while (reader.Read()) ids.Add(reader.GetString(0));
-        return ids.ToArray();
+        command.Parameters.AddWithValue("$owners", Wire.Encode(owners));
+        command.CommandText = ReleasedRoundsSql;
+        using (var rows = command.ExecuteReader())
+            while (rows.Read()) ids.Add(rows.GetString(0));
+        if (ids.Count == owners.Count) return ids;
+
+        // Preserve pre-round release evidence for resident operations. Read the
+        // audit once for the set, not once for each unmatched owner.
+        command.CommandText = """
+            SELECT o.id FROM parcel_audit a CROSS JOIN json_each(a.detail,'$.OperationIds') i
+            CROSS JOIN parcel_operations o ON o.id=i.value
+            WHERE a.event='StationPlacementReleased' AND o.id IN (SELECT value FROM json_each($owners))
+            """;
+        using (var rows = command.ExecuteReader())
+            while (rows.Read()) ids.Add(rows.GetString(0));
+        return ids;
     }
 
     internal bool PlacementWasReleased(string operation)
     {
         using var command = db.CreateCommand();
-        command.CommandText = "SELECT EXISTS(SELECT 1 FROM parcel_audit a, json_each(a.detail,'$.OperationIds') i WHERE a.event='StationPlacementReleased' AND i.value=$operation) OR EXISTS(SELECT 1 FROM sm_parcel_rounds WHERE operation=$operation AND active=0)";
+        command.CommandText = """
+            SELECT CASE WHEN EXISTS(SELECT 1 FROM sm_parcel_rounds WHERE operation=$operation AND active=0)
+                THEN 1 ELSE EXISTS(SELECT 1 FROM parcel_audit a, json_each(a.detail,'$.OperationIds') i
+                                   WHERE a.event='StationPlacementReleased' AND i.value=$operation) END
+            """;
         command.Parameters.AddWithValue("$operation", operation);
         return (long)command.ExecuteScalar()! != 0;
     }

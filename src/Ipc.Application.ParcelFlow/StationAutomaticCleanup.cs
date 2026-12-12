@@ -42,7 +42,11 @@ public sealed partial class ParcelRuntime
             return;
 
         var days = Effective.Retention?.HistoryDays ?? SystemParameterDefaults.HistoryDays;
-        foreach (var id in repository!.ArchiveExpiredSettled(definition, now.AddDays(-days))) operations.Remove(id);
+        foreach (var id in repository!.ArchiveExpiredSettled(definition, now.AddDays(-days)))
+        {
+            operations.Remove(id);
+            releasedPlacements.Remove(id);
+        }
         try
         {
             var result = repository.ExpireHistoryCore(definition, days, now, stopping.Token);

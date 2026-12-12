@@ -178,7 +178,7 @@ public sealed partial class ParcelRuntime(BusinessLaunch launch, FlowDefinition 
             operations.Add(op.Id, op);
             if (op.PositionId is not null) admissionPositions.TryAdd(op.AdmissionId, op.PositionId);
         }
-        if (definition.UsesArrivalRounds) releasedPlacements.UnionWith(repository.ReadReleasedPlacements());
+        if (definition.UsesArrivalRounds) releasedPlacements.UnionWith(repository.ReadReleasedPlacements(operations.Keys));
         if (definition.UsesPositionScopedRequests) repository.CleanupIncompatibleSmReceipts();
         repository.ValidateRawInventory();
         RecoverOriginalFrameArchives();

@@ -369,6 +369,7 @@ public sealed partial class ParcelRuntime
             {
                 op = repository.ReadOperation(item.Operation) ?? throw new InvalidDataException("Receipt occurrence has no original operation");
                 operations.Add(op.Id, op);
+                if (definition.UsesArrivalRounds && repository.PlacementWasReleased(op.Id)) releasedPlacements.Add(op.Id);
             }
             if (item.Reply is null)
             {

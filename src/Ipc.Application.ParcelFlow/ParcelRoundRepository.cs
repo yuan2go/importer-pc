@@ -105,10 +105,34 @@ public sealed partial class ParcelRepository
         if (Wire.Hash(body) != r.GetString(1) || cycle.PositionId != position) throw new InvalidDataException("Physical cycle original differs");
         return cycle;
     }
-    internal SmParcelRound[] PendingRoundImages()
+    internal const string PendingImagesSql = """
+        SELECT rowid,body FROM sm_parcel_rounds
+        WHERE rowid >= $first AND json_extract(body,'$.OriginalFrame.State')='Pending'
+        ORDER BY rowid LIMIT 64
+        """;
+
+    internal IEnumerable<SmParcelRound> PendingRoundImages()
     {
-        using var q = db.CreateCommand(); q.CommandText = "SELECT body FROM sm_parcel_rounds WHERE json_extract(body,'$.OriginalFrame.State')='Pending' LIMIT 64";
-        using var r = q.ExecuteReader(); List<SmParcelRound> rounds = []; while (r.Read()) rounds.Add(Wire.Decode<SmParcelRound>(r.GetString(0))); return rounds.ToArray();
+        // Startup alone updates these rows in place. Close the reader before
+        // each batch is committed and never reparse an already visited prefix.
+        using var q = db.CreateCommand();
+        q.CommandText = PendingImagesSql;
+        var first = q.Parameters.AddWithValue("$first", long.MinValue);
+        List<SmParcelRound> rounds = new(64);
+        long last = 0;
+        do
+        {
+            rounds.Clear();
+            using (var rows = q.ExecuteReader())
+                while (rows.Read())
+                {
+                    last = rows.GetInt64(0);
+                    rounds.Add(Wire.Decode<SmParcelRound>(rows.GetString(1)));
+                }
+            foreach (var round in rounds) yield return round;
+            if (last == long.MaxValue) yield break;
+            first.Value = last + 1;
+        } while (rounds.Count == 64);
     }
     // Keep round identity and outcome when expired evidence is removed.
     void RetireSmRoundEvidence(DateTimeOffset cutoff, Action authority)

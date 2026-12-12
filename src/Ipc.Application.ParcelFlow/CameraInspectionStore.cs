@@ -21,6 +21,7 @@ internal sealed class CameraInspectionStore : IAsyncDisposable
     readonly Channel<Work> queue = Channel.CreateBounded<Work>(new BoundedChannelOptions(128) { SingleReader = true, FullMode = BoundedChannelFullMode.Wait });
     readonly Task writer;
     long buffered, dropped, imageBytes, imageCount;
+    internal long EvictedThrough { get; private set; }
     string? fault;
     Exception? lastFailure;
     bool closing, disposeCompleted;
@@ -64,8 +65,20 @@ internal sealed class CameraInspectionStore : IAsyncDisposable
                 c.Parameters.AddWithValue("$at", DateTimeOffset.UtcNow.ToString("O")); c.ExecuteNonQuery(); c.Parameters.Clear();
             }
             c.CommandText = "CREATE INDEX IF NOT EXISTS frames_acquisition ON frames(device,json_extract(body,'$.Epoch'),json_extract(body,'$.SourceEventId'))"; c.Parameters.Clear(); c.ExecuteNonQuery();
-            c.CommandText = "SELECT coalesce(sum(size),0) FROM frames"; imageBytes = (long)c.ExecuteScalar()!;
-            c.CommandText = "SELECT count(*) FROM frames WHERE image IS NOT NULL"; imageCount = (long)c.ExecuteScalar()!;
+            // Images are only attached on AUTOINCREMENT insert. Rebuild the
+            // already-empty prefix from committed references, including holes.
+            c.CommandText = """
+                SELECT coalesce(sum(size),0), count(image),
+                       coalesce(min(seq) FILTER (WHERE image IS NOT NULL) - 1, max(seq), 0)
+                FROM frames
+                """;
+            using (var totals = c.ExecuteReader())
+            {
+                totals.Read();
+                imageBytes = totals.GetInt64(0);
+                imageCount = totals.GetInt64(1);
+                EvictedThrough = totals.GetInt64(2);
+            }
             // A process can die after atomic image publication and before index commit.
             // Such files are orphaned diagnostic bytes, not reconstructed scan evidence.
             foreach (var file in Directory.EnumerateFiles(images, "*.tmp"))
@@ -290,23 +303,28 @@ internal sealed class CameraInspectionStore : IAsyncDisposable
             throw;
         }
     }
+    internal const string OldestImageSql = "SELECT id,session,image,size,seq FROM frames WHERE seq>$after AND image IS NOT NULL ORDER BY seq LIMIT 1";
+
     void EnforceImageBudget(long budget)
     {
         // One writer owns these counters; avoid scanning the retained metadata
         // on every production frame. Startup rebuilds them from durable indexes.
         while (imageBytes > budget || imageCount > 10000)
         {
-            string id, session, image; long size;
+            string id, session, image; long size, sequence;
             using (var oldest = db.CreateCommand())
             {
-                oldest.CommandText = "SELECT id,session,image,size FROM frames WHERE image IS NOT NULL ORDER BY seq LIMIT 1";
+                oldest.CommandText = OldestImageSql;
+                oldest.Parameters.AddWithValue("$after", EvictedThrough);
                 using var r = oldest.ExecuteReader(); if (!r.Read()) break; id = r.GetString(0); session = r.GetString(1); image = r.GetString(2); size = r.GetInt64(3);
+                sequence = r.GetInt64(4);
             }
             // Null the reference durably before deleting. A crash may leave an
             // orphaned file, never a surviving index claiming deleted image bytes.
             using var tx = db.BeginTransaction(); using var c = db.CreateCommand(); c.Transaction = tx;
             c.CommandText = "UPDATE frames SET image=NULL,image_hash=NULL,size=0 WHERE id=$id; UPDATE sessions SET evicted=evicted+1 WHERE id=$session";
             c.Parameters.AddWithValue("$id", id); c.Parameters.AddWithValue("$session", session); c.ExecuteNonQuery(); tx.Commit();
+            EvictedThrough = sequence;
             imageBytes -= size; imageCount--;
             var path = RecoveryFiles.Resolve(images, image); RecoveryFiles.RequireOrdinaryAncestors(path); File.Delete(path);
         }

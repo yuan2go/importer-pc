@@ -10,6 +10,7 @@ internal static class SmArrivalChecks
     static PositionSnapshot Lane(ParcelSnapshot s, string position = "left") => s.Positions!.Single(p => p.Id == position);
     public static async Task Run(string workspace, string root)
     {
+        await ArrivalGuardChecks.ExpiredHeartbeatCannotEndCurrentPlacement(workspace, root);
         await SmContinuousInductionChecks.Run(workspace, root);
         await SmPlacementIndependenceChecks.Run(workspace, root);
         await SmArrivalRecoveryChecks.Run(workspace, root);

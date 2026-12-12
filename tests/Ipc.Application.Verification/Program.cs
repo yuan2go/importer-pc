@@ -98,6 +98,9 @@ if (args.Contains("--interrupted-scan-skip")) { await InterruptedScanSkipChecks.
 if (args.Contains("--management-workspace")) { await ManagementWorkspaceChecks.Run(workspace, root); return; }
 if (args.Contains("--station-position-control")) { await StationPositionControlChecks.Run(workspace, root); return; }
 if (args.Contains("--manual-rcs-debug")) { await ManualRcsDebugChecks.Run(workspace, root); return; }
+if (args.Contains("--interrupted-commands")) { await CommandConfigurationChecks.InterruptedCommandRecoveryMatrix(workspace, root); return; }
+if (args.Contains("--pending-round-activation")) { await CommandConfigurationChecks.PendingActivationWithUnsubmittedActiveRound(workspace, root); return; }
+if (args.Contains("--revoke-live-configuration")) { await CommandConfigurationChecks.RevokeManagementDuringOldDeviceDispose(workspace, root); return; }
 if (args.Contains("--camera-rounds")) { await CameraRoundChecks.Run(workspace, root); return; }
 if (args.Contains("--camera-chain-reliability")) { await CameraChainReliability.Run(workspace, root); return; }
 if (args.Contains("--camera-acquisition"))

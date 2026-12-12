@@ -295,6 +295,16 @@ public sealed class LocalManagementMode(string root)
         }
     }
 
+    public ManagementModeEvidence? Capture(out CancellationToken authority)
+    {
+        lock (sync)
+        {
+            var grant = Evidence;
+            authority = grant is null ? default : revoked.Token;
+            return grant;
+        }
+    }
+
     public CancellationToken Require()
     {
         lock (sync)
@@ -323,6 +333,19 @@ public sealed class LocalManagementMode(string root)
             expires = Now + DefaultSessionLifetime;
             revoked.CancelAfter(DefaultSessionLifetime);
             return CurrentStatus(grantCredential);
+        }
+    }
+
+    // Exit and session replacement use the same lock. Revocation before this
+    // publication wins. After publication the caller must finish ownership transfer.
+    public void PublishAuthorized(ManagementModeEvidence original, CancellationToken authority, Action publish)
+    {
+        lock (sync)
+        {
+            if (authority.IsCancellationRequested || original.SessionId != sessionId || !Status().Authorized ||
+                authority != revoked.Token || authority.IsCancellationRequested)
+                throw new InvalidOperationException("Original management session expired");
+            publish();
         }
     }
 

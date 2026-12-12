@@ -97,7 +97,7 @@ public sealed partial class ParcelRuntime
             var projection = new ParcelSnapshot(runtimeId, Id, repository.Revision, stopped ? "Stopped" : reasons.Count == 0 ? "Ready" : CanAdmit() ? "PartiallyReady" : "Blocked", repository.Paused,
                 reasons.ToArray(), operations.Values.Concat(positions.Keys.Select(LatestWorkCardOperation).OfType<ParcelOperation>()).DistinctBy(x => x.Id).OrderByDescending(x => x.ObservedAt).ToArray(), health.ToArray(), configuration.Current, currentOperator, Availability(), positionSnapshots, readers.Values.Select(r => r.Health).OfType<DeviceState>().ToArray(), Capacity(), IdentityConflicts(), auxiliaryReasons.ToArray(), inputs, HasPendingConfiguration: configuration.Current.Pending is not null)
             {
-                ConfigurationActivationBlock = definition.SupportsLiveConfiguration && configuration.Current.Pending is not null ? SmConfigurationBlock() : null,
+                ConfigurationActivationBlock = definition.SupportsLiveConfiguration && configuration.Current.Pending is { } candidate ? SmConfigurationBlock(candidate) : null,
                 Rounds = definition.UsesArrivalRounds ? sm.CurrentRounds.Values.Select(id => sm.Rounds[id] with { SafeContinuation = SmSafeContinuation(sm.Rounds[id]) }).ToArray() : [],
                 CurrentShiftAssignments = definition.UsesIndependentPositionControl ? repository.ReadCurrentShiftAssignments() : null,
                 AutomaticCleanup = definition.SupportsAutomaticHistoryCleanup ? CleanupStatusSnapshot() : null
@@ -146,6 +146,9 @@ public sealed partial class ParcelRuntime
     }
     async Task<BusinessReceipt> ExecuteCommandAsync(BusinessCommand command)
     {
+        CancellationToken inspectionToken = default;
+        var inspectionGrant = command.Kind is "CloseInterruptedCommand" or "InterruptedCommands" ? Management.Capture(out inspectionToken) : null;
+        using var binding = inspectionGrant is null ? null : LocalManagementMode.BindCommandSession(inspectionGrant.SessionId);
         await gate.WaitAsync().ConfigureAwait(false);
         try
         {
@@ -196,17 +199,10 @@ public sealed partial class ParcelRuntime
                 case "AcknowledgeIdentityConflict" when CanConfigure && command.Owner is not null && identityConflicts.ContainsKey(command.Owner) && !string.IsNullOrWhiteSpace(command.Value):
                     repository.Commit(null, "IdentityConflictAcknowledged", "Maintenance=" + ManagementEvidence!.AuditActor + "; original=" + command.Owner + "; " + command.Value, command: command, clearConflict: command.Owner);
                     identityConflicts.Remove(command.Owner); break;
-                case "CloseInterruptedCommand" when CanConfigure && command.Owner != command.Id && repository.IsPendingCommand(command.Owner) &&
-                    !string.IsNullOrWhiteSpace(command.Value) && command.Value.Length <= 1024:
-                    repository.Commit(null, "InterruptedCommandInspected", Wire.Encode(new
-                    {
-                        OriginalCommand = command.Owner,
-                        InspectionCommand = command.Id,
-                        Actor = ManagementEvidence,
-                        Reason = command.Value,
-                        Policy = "Inspection only; no business fact, request or recovery guard is cleared"
-                    }), command: command, interruptedCommand: command.Owner);
-                    break;
+                case "InterruptedCommands" when inspectionGrant is not null && MaintenanceAuthorized:
+                    return new("InterruptedCommands", repository.InterruptedPage(command.Owner), repository.Revision);
+                case "CloseInterruptedCommand" when CanConfigure && inspectionGrant is not null && !inspectionToken.IsCancellationRequested:
+                    return InspectInterruptedCommand(command, inspectionGrant, inspectionToken);
                 case "ArchiveHistory" when CanConfigure && !string.IsNullOrWhiteSpace(command.Value):
                     ArchiveSettled(true, "Maintenance=" + ManagementEvidence?.AuditActor + "; " + command.Value, command); break;
                 case "ContinuePrepared" when command.Owner is not null && operations.TryGetValue(command.Owner, out var op) &&
@@ -237,14 +233,17 @@ public sealed partial class ParcelRuntime
     static StageFact? CancelUnsent(StageFact? stage) => ParcelUnsubmittedIntent.Cancel(stage);
     public async Task<BusinessReceipt> StageConfigurationAsync(long expectedRevision, ParcelConfiguration candidate, string? reason = null)
     {
+        var grant = Management.Capture(out var authority);
+        using var session = grant is null ? null : LocalManagementMode.BindCommandSession(grant.SessionId);
         await gate.WaitAsync().ConfigureAwait(false);
         ConfigurationChangeAudit? audit = null;
         var ownsQuiescence = false;
         try
         {
-            if (stopped || stopping.IsCancellationRequested || configuration is null || !CanSaveConfiguration) return new("Rejected", "Configuration maintenance is unavailable; enter management mode and wait for the current operation", repository?.Revision ?? 0);
+            if (grant is null || authority.IsCancellationRequested || stopped || stopping.IsCancellationRequested || configuration is null || !CanSaveConfiguration) return new("Rejected", "Configuration maintenance is unavailable; enter management mode and wait for the current operation", repository?.Revision ?? 0);
             if (fatalStorage.Task.IsCompleted) return new("Rejected", ParcelInputReasons.ActionableNotice(ParcelInputBlockReason.StorageUnavailable)!, repository!.Revision);
             if (string.IsNullOrWhiteSpace(reason) || reason.Length > 1024) return new("Rejected", "A maintenance change reason of 1..1024 characters is required", repository!.Revision);
+            void Publish(Action move) => Management.PublishAuthorized(grant, authority, move);
             if (definition.AutomaticConfigurationQuiescence)
             {
                 configurationSaving = ownsQuiescence = true;
@@ -261,7 +260,7 @@ public sealed partial class ParcelRuntime
             }
             candidate = Wire.Decode<ParcelConfiguration>(Wire.Encode(candidate));
             audit = new(Wire.Id(), DateTimeOffset.UtcNow, currentOperator, reason, configuration.Current.Revision, configuration.Current.Revision,
-                Wire.Hash(Wire.Encode(Effective)), Wire.Hash(Wire.Encode(candidate)), "Prepared", BeforeEffective: Effective, BeforePending: configuration.Current.Pending, Candidate: candidate, Authorization: ManagementEvidence);
+                Wire.Hash(Wire.Encode(Effective)), Wire.Hash(Wire.Encode(candidate)), "Prepared", BeforeEffective: Effective, BeforePending: configuration.Current.Pending, Candidate: candidate, Authorization: grant);
             repository!.Commit(null, "ConfigurationChangePrepared", Wire.Encode(audit), configurationAudit: audit);
             var errors = definition.Validate(candidate);
             if (errors.Length != 0) throw new InvalidDataException(string.Join("; ", errors));
@@ -284,14 +283,14 @@ public sealed partial class ParcelRuntime
             Management.Require();
             RetainReleasedSmUnknowns();
             var pageOnly = ConfigurationActivation.WorkstationPageOnly(definition.SupportsLiveConfiguration, Effective, configuration.Current.Pending, candidate);
-            var activationBlock = definition.SupportsLiveConfiguration ? SmConfigurationBlock(waitForOpenRound: !pageOnly) : null;
+            var activationBlock = definition.SupportsLiveConfiguration ? SmConfigurationBlock(candidate) : null;
             if (activationBlock is null && ConfigurationActivation.RulesOnly(definition.SupportsLiveConfiguration, Effective, configuration.Current.Pending, candidate))
             {
                 // No queued observation may silently acquire a new interpretation.
                 // Existing operations retain their complete FrozenConfiguration.
                 if (Volatile.Read(ref pendingObservations) != 0 || positionQueues.Values.Any(q => q.Reader.CanCount && q.Reader.Count != 0))
                     throw new InvalidOperationException("仍有待处理扫描，规则未保存；请等待处理完成后再保存。");
-                configuration.ApplyLive(expectedRevision, candidate);
+                configuration.ApplyLive(expectedRevision, candidate, Publish);
                 audit = audit with { AfterRevision = configuration.Current.Revision, Status = "Effective", Result = "Live rules confirmed; prior operations retain frozen rules" };
                 repository.Commit(null, "ConfigurationLiveApplied", Wire.Encode(audit), configurationAudit: audit);
                 Diagnostic("参数", pageOnly ? "WorkstationPage" : "条码规则已生效", detail: "Revision=" + configuration.Current.Revision);
@@ -299,9 +298,9 @@ public sealed partial class ParcelRuntime
             }
             // Camera/RCS-only changes reconnect just those devices; anything else restarts as before.
             if (activationBlock is null && definition.AutomaticConfigurationQuiescence && ConfigurationActivation.LiveDevices(definition.SupportsLiveConfiguration, Effective, configuration.Current.Pending, candidate) is { } live &&
-                await ApplyDevicesLiveAsync(expectedRevision, candidate, live, audit).ConfigureAwait(false) is { } applied)
+                await ApplyDevicesLiveAsync(expectedRevision, candidate, live, audit, authority, Publish).ConfigureAwait(false) is { } applied)
                 return applied.Receipt;
-            configuration.Stage(expectedRevision, candidate);
+            configuration.Stage(expectedRevision, candidate, Publish);
             Diagnostic("参数", "配置已保存待重启", detail: "Revision=" + configuration.Current.Revision + "; ActivationBlock=" + activationBlock);
             Boundary?.Invoke("AfterConfigurationStaged");
             audit = audit with { AfterRevision = configuration.Current.Revision, Status = "PendingRestart", Result = "Validated and saved; Effective retained" };
@@ -310,6 +309,8 @@ public sealed partial class ParcelRuntime
                 activationBlock is { } block ? "设置已保存，尚未生效。" + ParcelInputReasons.ActionableNotice(block) + "处理后重新打开供包台。" :
                 "设置已保存，重新打开供包台后生效。", repository.Revision);
         }
+        catch (Exception error) when (authority.IsCancellationRequested && error is OperationCanceledException or UnauthorizedAccessException)
+        { return new("Rejected", "Original management session expired", repository?.Revision ?? 0); }
         catch (Exception error) when (IsStorageError(error)) { StorageFailed(error, "ConfigurationCommit"); throw; }
         catch (Exception ex) when (ex is InvalidDataException or InvalidOperationException)
         {

@@ -189,7 +189,7 @@ public sealed partial class ParcelRuntime(BusinessLaunch launch, FlowDefinition 
             {
                 // A current responsibility can clear during normal operation. Keep the
                 // validated candidate pending so the next orderly restart can activate it.
-                var block = definition.SupportsLiveConfiguration && configuration.Current.Pending is not null ? SmConfigurationBlock() : null;
+                var block = definition.SupportsLiveConfiguration && configuration.Current.Pending is { } pending ? SmConfigurationBlock(pending, starting: true) : null;
                 if (block is { } reason)
                     WriteRuntimeLog("参数", "设置等待当前责任收口", new { Reason = reason.ToString(), ConfigurationRevision = configuration.Current.Revision }, "警告");
                 else

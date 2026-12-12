@@ -13,13 +13,23 @@ public static class Wire
     public static void AtomicWriteBytes(string file, byte[] bytes, bool createDirectory = true, bool overwrite = true)
         => AtomicWriteBytes(file, bytes, createDirectory, overwrite, null);
     public static void AtomicWriteBytes(string file, byte[] bytes, bool createDirectory, bool overwrite, Action? beforePublish)
+        => AtomicWriteBytes(file, bytes, createDirectory, overwrite, beforePublish, null);
+    internal static void AtomicWriteBytes(string file, byte[] bytes, bool createDirectory, bool overwrite, Action? beforePublish,
+        Action<Action>? publish)
     {
         if (createDirectory) Directory.CreateDirectory(Path.GetDirectoryName(file)!);
         var temporary = file + "." + Id() + ".new";
         using (var output = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None, 8192, FileOptions.WriteThrough))
         { output.Write(bytes); output.Flush(true); }
         beforePublish?.Invoke();
-        File.Move(temporary, file, overwrite);
+        if (publish is null) File.Move(temporary, file, overwrite);
+        else
+        {
+            // Only an unpublished configuration candidate can be cancelled here.
+            // Receipt writes use the original path above and retain interrupted evidence.
+            try { publish(() => File.Move(temporary, file, overwrite)); }
+            catch (InvalidOperationException) { File.Delete(temporary); throw; }
+        }
     }
 
     public static readonly JsonSerializerOptions Json = new()

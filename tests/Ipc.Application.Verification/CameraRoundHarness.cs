@@ -16,7 +16,7 @@ using Ipc.Platform;
 // only IMvsApi and the explicit loopback HTTP peer are synthetic. Never production qualification.
 internal sealed class CameraRoundHarness : IAsyncDisposable
 {
-    static readonly string Password = "Fixture-" + Guid.NewGuid().ToString("N");
+    internal static readonly string Password = "Fixture-" + Guid.NewGuid().ToString("N");
     public const int SyntheticBlankFrames = 3, SyntheticBlankSpanMs = MvsTrayPresence.DefaultEmptyConfirmMs;
     public readonly RoundPeer Peer;
     public readonly BusinessLaunch Launch;
@@ -281,8 +281,19 @@ internal sealed class CameraRoundHarness : IAsyncDisposable
         public event Action<ObservationReadFeedback>? ReadFeedback { add => inner.ReadFeedback += value; remove => inner.ReadFeedback -= value; }
         public ObservationDiagnostics ReadDiagnostics() => inner.ReadDiagnostics();
         public object ReadPerformance() => inner.ReadPerformance();
-        public Task StopAsync(CancellationToken token) => inner.StopAsync(token);
-        public ValueTask DisposeAsync() => inner.DisposeAsync();
+        public Func<Task>? Stopping, Disposing;
+        public int Disposals;
+        public async Task StopAsync(CancellationToken token)
+        {
+            if (Stopping is not null) await Stopping();
+            await inner.StopAsync(token);
+        }
+        public async ValueTask DisposeAsync()
+        {
+            if (Disposing is not null) await Disposing();
+            await inner.DisposeAsync();
+            Disposals++;
+        }
     }
     internal sealed class RoundFactory(BusinessLaunch launch, ParcelConfiguration expected) : IParcelCapabilityFactory
     {

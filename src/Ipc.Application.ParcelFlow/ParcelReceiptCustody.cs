@@ -68,32 +68,53 @@ public sealed partial class ParcelRuntime
         return interruptedPositions.IsEmpty && ingressLanes.Values.All(l => l.Waiting.IsEmpty) && identityConflicts.Count == 0 &&
             operations.Values.All(op => IsSettled(op) || repository!.CustodyOnly(op, Id)) && repository!.PendingReceipts().All(x => repository.HasReceiptOutcomeBasis(x.Id));
     }
-    // Check active calls and pending receipts before classifying placement on live activation or restart.
-    ParcelInputBlockReason? SmConfigurationBlock(bool waitForOpenRound = true)
+    readonly record struct ActivationFacts(bool OpenRound, bool PendingInput, bool PendingReceipt, bool ReaderMismatch);
+
+    ActivationFacts ActivationResponsibilities(bool starting)
     {
+        // At startup the session dictionaries and workers do not exist yet. Read
+        // DB14 without starting readers, ending rounds or changing removal tokens.
+        var open = sm.CurrentRounds.Count != 0;
+        var input = !interruptedPositions.IsEmpty || Volatile.Read(ref pendingObservations) != 0 ||
+            ingressLanes.Values.Any(l => !l.Waiting.IsEmpty) || positionQueues.Values.Any(q => q.Reader.CanCount && q.Reader.Count != 0);
+        var mismatch = false;
+        if (starting)
+        {
+            var bindings = ParcelBindings.Positions(Effective).ToDictionary(x => x.Id, x => x.ReaderDeviceId);
+            var rounds = repository!.Rounds(currentOnly: true);
+            open |= rounds.Length != 0;
+            input |= bindings.Keys.Any(repository.HasInterruptedIngress);
+            mismatch = rounds.Any(round => !bindings.TryGetValue(round.PositionId, out var reader) ||
+                round.Observation is { } observation && observation.DeviceId != reader);
+        }
+        var pending = repository!.PendingReceipts().Any(receipt =>
+            !OriginalMissing(receipt.Operation, receipt.Id) && !repository.HasReceiptOutcomeBasis(receipt.Id));
+        return new(open, input, pending, mismatch);
+    }
+
+    ParcelInputBlockReason? SmConfigurationBlock(ParcelConfiguration candidate, bool starting = false)
+    {
+        var facts = ActivationResponsibilities(starting);
         if (fatalStorage.Task.IsCompleted) return ParcelInputBlockReason.StorageUnavailable;
         if (failure is not null) return ParcelInputBlockReason.RuntimeFault;
         if (activeStages.Count != 0 || attachedRunning.Count != 0) return ParcelInputBlockReason.PreviousResultPending;
         if (maintenanceOperations.Count != 0 || !maintainedResources.IsEmpty ||
             pendingLiveDeviceCleanup.Count != 0 || Volatile.Read(ref readRound) is not null || Volatile.Read(ref cameraInspection.Collecting) is not null)
             return ParcelInputBlockReason.StationMaintenance;
-        if (configuration?.Current.Pending is { } pending && SmHeartbeatChangeUnconfirmed(pending)) return ParcelInputBlockReason.PreviousResultUnconfirmed;
+        if (SmHeartbeatChangeUnconfirmed(candidate)) return ParcelInputBlockReason.PreviousResultUnconfirmed;
         if (sm.Cycles.Values.Any(c => c.TargetOperation is not null || c.RecoveryReason is not null)) return ParcelInputBlockReason.PreviousResultUnconfirmed;
-        if (identityConflicts.Count != 0) return ParcelInputBlockReason.IdentityConflict;
-        if (overload != 0 || !interruptedPositions.IsEmpty || Volatile.Read(ref pendingObservations) != 0 ||
-            ingressLanes.Values.Any(l => !l.Waiting.IsEmpty) || positionQueues.Values.Any(q => q.Reader.CanCount && q.Reader.Count != 0))
-            return ParcelInputBlockReason.InputPending;
-        if (repository!.PendingReceipts().Any(receipt => !OriginalMissing(receipt.Operation, receipt.Id) && !repository.HasReceiptOutcomeBasis(receipt.Id)))
-            return ParcelInputBlockReason.ReceiptPersistencePending;
+        if (identityConflicts.Count != 0 || facts.ReaderMismatch) return ParcelInputBlockReason.IdentityConflict;
+        if (overload != 0 || facts.PendingInput) return ParcelInputBlockReason.InputPending;
+        if (facts.PendingReceipt) return ParcelInputBlockReason.ReceiptPersistencePending;
         foreach (var op in operations.Values)
         {
             if (op.OriginalFrame?.State == "Pending") return ParcelInputBlockReason.PreviousResultPending;
-            if (IsSettled(op) || repository.CustodyOnly(op, Id) || CanRetainSmUnknown(op) ||
+            if (IsSettled(op) || repository!.CustodyOnly(op, Id) || CanRetainSmUnknown(op) ||
                 missingOriginals.ContainsKey(op.Id) && (releasedPlacements.Contains(op.Id) || IsDebugRequest(op)) &&
                 definition.IsReleasedUnknownHistoryCandidate(op)) continue;
             return PriorWorkBlock(op);
         }
-        return waitForOpenRound && sm.CurrentRounds.Count != 0 ? ParcelInputBlockReason.PreviousWorkBlocked : null;
+        return facts.OpenRound && !ConfigurationActivation.WorkstationPageOnly(true, Effective, null, candidate) ? ParcelInputBlockReason.PreviousWorkBlocked : null;
     }
 
     bool RequiresOriginalExecution(ParcelOperation op) => !releasedPlacements.Contains(op.Id) && !IsSettled(op) && !repository!.CustodyOnly(op, Id);

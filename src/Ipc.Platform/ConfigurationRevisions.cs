@@ -38,18 +38,22 @@ public sealed class ConfigurationRevisions<T> where T : class
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         { persistenceFailure?.Invoke(error); throw; }
     }
-    void Save(ConfigurationRevision<T> next) => Persistence(() => { Wire.AtomicWrite(path, next); return true; });
+    void Save(ConfigurationRevision<T> next, Action<Action>? publish = null) => Persistence(() =>
+    {
+        Wire.AtomicWriteBytes(path, System.Text.Encoding.UTF8.GetBytes(Wire.Encode(next)), true, true, null, publish);
+        return true;
+    });
     public static string LastGoodPath(string path) =>
         Path.Combine(Path.GetDirectoryName(Path.GetFullPath(path))!, "config.last-good.json");
 
-    void SaveReplacingEffective(ConfigurationRevision<T> next)
+    void SaveReplacingEffective(ConfigurationRevision<T> next, Action<Action>? publish = null)
     {
         if (current.Confirmation is { Required: false } && current.Confirmation.EffectiveHash != next.Confirmation?.EffectiveHash)
         {
             var prior = current with { Pending = null, Status = "Effective", Failure = null, Activation = null, InitialRepair = null };
             Persistence(() => { Wire.AtomicWrite(LastGoodPath(path), prior); return true; });
         }
-        Save(next);
+        Save(next, publish);
     }
 
     static ConfigurationRevision<T> ReadCurrentEnvelope(byte[] bytes)
@@ -77,7 +81,7 @@ public sealed class ConfigurationRevisions<T> where T : class
     // The application owns classification and quiescence. This mechanism commits
     // only an already validated resource-independent change, with the same CAS
     // and atomic envelope publication as restart-bound changes.
-    public ConfigurationRevision<T> ApplyLive(long expectedRevision, T candidate)
+    public ConfigurationRevision<T> ApplyLive(long expectedRevision, T candidate, Action<Action>? publish = null)
     {
         candidate = Copy(candidate);
         if (expectedRevision != current.Revision) throw new InvalidOperationException("Configuration revision conflict");
@@ -99,15 +103,15 @@ public sealed class ConfigurationRevisions<T> where T : class
                 ConfirmedAt = DateTimeOffset.UtcNow
             }
         };
-        SaveReplacingEffective(next); current = next; return Copy(current);
+        SaveReplacingEffective(next, publish); current = next; return Copy(current);
     }
-    public ConfigurationRevision<T> Stage(long expectedRevision, T candidate)
+    public ConfigurationRevision<T> Stage(long expectedRevision, T candidate, Action<Action>? publish = null)
     {
         candidate = Copy(candidate);
         if (current.Status == "ActivationInProgress" || current.Confirmation?.State == "InProgress") throw new InvalidOperationException("Configuration activation is in progress");
         if (expectedRevision != current.Revision) throw new InvalidOperationException("Configuration revision conflict");
         RequireValid(candidate); var next = current with { Revision = current.Revision + 1, Pending = candidate, Status = "PendingRestart", Failure = null, Activation = null, InitialRepair = null };
-        Save(next); current = next; return Copy(current);
+        Save(next, publish); current = next; return Copy(current);
     }
     public ConfigurationRevision<T> StageInitialRepair(long expectedRevision, T candidate, string actor, string reason)
     {

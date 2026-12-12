@@ -193,7 +193,7 @@ public sealed partial class ParcelRepository : IDisposable
         }
         return result.ToArray();
     }
-    public void Commit(ParcelOperation? operation, string eventName, string detail, bool? paused = null, string? occurrence = null, BusinessCommand? command = null, WeightMeasurement? measurement = null, string? acknowledgedOverload = null, IdentityConflict? identityConflict = null, string? clearConflict = null, ConfigurationChangeAudit? configurationAudit = null, string? reconciledOccurrence = null, string? outcomeQuery = null, string? priorConflictBody = null, ParcelInputSnapshot? input = null, BusinessReceipt? commandResult = null, string? interruptedCommand = null, string? inspectedIngress = null, string? ingressIdentity = null, StationPositionState? positionControl = null, SmParcelRound? round = null, SmPositionCycle? cycle = null, SmPositionCycle[]? cycles = null, (string Id, StageFact Stage)? attempt = null)
+    public void Commit(ParcelOperation? operation, string eventName, string detail, bool? paused = null, string? occurrence = null, BusinessCommand? command = null, WeightMeasurement? measurement = null, string? acknowledgedOverload = null, IdentityConflict? identityConflict = null, string? clearConflict = null, ConfigurationChangeAudit? configurationAudit = null, string? reconciledOccurrence = null, string? outcomeQuery = null, string? priorConflictBody = null, ParcelInputSnapshot? input = null, BusinessReceipt? commandResult = null, (string Id, string Hash, long Sequence)? interruptedCommand = null, string? inspectedIngress = null, string? ingressIdentity = null, StationPositionState? positionControl = null, SmParcelRound? round = null, SmPositionCycle? cycle = null, SmPositionCycle[]? cycles = null, (string Id, StageFact Stage)? attempt = null)
     {
         if (positionControl is not null)
         {
@@ -235,8 +235,14 @@ public sealed partial class ParcelRepository : IDisposable
         if (interruptedCommand is not null)
         {
             using var close = db.CreateCommand(); close.Transaction = tx;
-            close.CommandText = "UPDATE parcel_commands SET receipt=$receipt WHERE id=$id AND json_extract(receipt,'$.Status')='Pending' AND EXISTS(SELECT 1 FROM parcel_audit WHERE event='CommandAdmitted' AND json_extract(detail,'$.Id')=$id)";
-            close.Parameters.AddWithValue("$id", interruptedCommand);
+            close.CommandText = $"""
+                UPDATE parcel_commands SET receipt=$receipt WHERE id=$id AND hash=$hash AND {PendingStatus}
+                AND EXISTS(SELECT 1 FROM parcel_audit WHERE seq=$seq AND json_valid(detail)
+                    AND coalesce(json_extract(detail,'$.Command.CommandId'),json_extract(detail,'$.Id'))=$id)
+                """;
+            close.Parameters.AddWithValue("$seq", interruptedCommand.Value.Sequence);
+            close.Parameters.AddWithValue("$id", interruptedCommand.Value.Id);
+            close.Parameters.AddWithValue("$hash", interruptedCommand.Value.Hash);
             close.Parameters.AddWithValue("$receipt", Wire.Encode(new BusinessReceipt("Interrupted", "Inspected under command " + command!.Id + "; original business/configuration/receipt facts retained; no automatic execution", Revision + 1)));
             if (close.ExecuteNonQuery() != 1) throw new InvalidOperationException("Original pending command changed or admission evidence is missing");
         }
@@ -316,7 +322,7 @@ public sealed partial class ParcelRepository : IDisposable
         {
             audit.Transaction = tx; audit.CommandText = "INSERT INTO parcel_audit(at,event,owner,detail) VALUES($at,$event,$owner,$detail) RETURNING seq";
             audit.Parameters.AddWithValue("$at", DateTimeOffset.UtcNow.ToString("O")); audit.Parameters.AddWithValue("$event", eventName);
-            audit.Parameters.AddWithValue("$owner", positionControl is null ? operation?.Id ?? (paused is null ? "runtime" : "software-pause") : PositionControlOwner(positionControl.PositionId)); audit.Parameters.AddWithValue("$detail", detail);
+            audit.Parameters.AddWithValue("$owner", eventName == "CommandAdmitted" ? "command:" + command!.Id : positionControl is null ? operation?.Id ?? (paused is null ? "runtime" : "software-pause") : PositionControlOwner(positionControl.PositionId)); audit.Parameters.AddWithValue("$detail", detail);
             changeSequence = (long)audit.ExecuteScalar()!;
         }
         if (input is not null)
@@ -359,6 +365,17 @@ public sealed partial class ParcelRepository : IDisposable
         }
         if (command is not null)
         {
+            if (commandResult?.Status == "Pending" && eventName != "CommandAdmitted")
+            {
+                using var admitted = db.CreateCommand();
+                admitted.Transaction = tx;
+                admitted.CommandText = "INSERT INTO parcel_audit(at,event,owner,detail) VALUES($at,'CommandAdmitted',$id,$detail)";
+                admitted.Parameters.AddWithValue("$at", DateTimeOffset.UtcNow.ToString("O"));
+                admitted.Parameters.AddWithValue("$id", "command:" + command.Id);
+                admitted.Parameters.AddWithValue("$detail", Wire.Encode(new
+                { command.Id, command.Kind, command.Owner, Hash = Wire.Hash(Wire.Encode(command)), BusinessSequence = changeSequence }));
+                admitted.ExecuteNonQuery();
+            }
             WriteCommand(tx, command, commandResult ?? new("Persisted", "Application command committed", Revision + 1));
         }
         TouchStationShift(tx);
@@ -544,7 +561,7 @@ public sealed partial class ParcelRepository : IDisposable
     }
     internal void AdmitCommand(BusinessCommand c)
     {
-        Commit(null, "CommandAdmitted", Wire.Encode(new { c.Id, c.Kind, c.Owner, Policy = "Interrupted commands are inspected, never automatically replayed" }), command: c,
+        Commit(null, "CommandAdmitted", Wire.Encode(new { c.Id, c.Kind, c.Owner, Hash = Wire.Hash(Wire.Encode(c)), Policy = "Interrupted commands are inspected, never automatically replayed" }), command: c,
             commandResult: new("Pending", "Command identity persisted; inspect business/configuration/receipt facts before a new command; this ID never re-executes", Revision + 1));
         Boundary?.Invoke("AfterCommandAdmitted");
     }
@@ -590,12 +607,6 @@ public sealed partial class ParcelRepository : IDisposable
             while (reader.Read()) ids.Add(reader.GetString(0));
             return ids.ToArray();
         }
-    }
-    internal bool IsPendingCommand(string? id)
-    {
-        if (id is null) return false;
-        using var c = db.CreateCommand(); c.CommandText = "SELECT 1 FROM parcel_commands WHERE id=$id AND json_extract(receipt,'$.Status')='Pending'";
-        c.Parameters.AddWithValue("$id", id); return c.ExecuteScalar() is not null;
     }
     public long StorageBytes
     {

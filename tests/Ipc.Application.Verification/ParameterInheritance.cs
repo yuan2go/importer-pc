@@ -75,6 +75,10 @@ static class ParameterInheritance
             await vm.RefreshAsync();
             await vm.SaveStructuredConfigurationAsync(); var saved = await app.SnapshotAsync();
             Check(saved.Configuration.Pending?.BarcodeFilter?.ExclusionPattern == "OK00[1-3]" && saved.Configuration.Effective.BarcodeFilter == rule && Wire.Encode(saved.Operations.Single().Wcs) == frozen, "new rules save as Pending while the active rule and original request stay frozen");
+            var occupied = saved.Positions!.Single(p => p.CurrentRoundId is not null);
+            Check(occupied.PlacementRemovalOperation is not null &&
+                (await app.CommandAsync(new(Wire.Id(), saved.Revision, "ConfirmPlacementRemoval", occupied.Id, occupied.PlacementRemovalOperation))).Status == "Persisted" &&
+                (await app.SnapshotAsync()).Rounds.Length == 0, "original placement released before activating the pending policy");
         }
         await using (var restarted = new ParcelRuntime(launch, new SportmasterFlow(), new P0SimulationFactory(launch)) { RuntimeIdentityPreflight = () => { } })
         {

@@ -8,7 +8,8 @@ public sealed partial class ParcelRuntime
     // Candidates never installed in ports still own cleanup after a failed Dispose.
     readonly List<IAsyncDisposable> pendingLiveDeviceCleanup = [];
     internal async Task<(BusinessReceipt Receipt, ConfigurationChangeAudit Audit)?> ApplyDevicesLiveAsync(
-        long expectedRevision, ParcelConfiguration candidate, LiveDeviceChange change, ConfigurationChangeAudit audit)
+        long expectedRevision, ParcelConfiguration candidate, LiveDeviceChange change, ConfigurationChangeAudit audit,
+        CancellationToken authority, Action<Action> publish)
     {
         if (pendingLiveDeviceCleanup.Count != 0)
             throw new InvalidOperationException("候选设备释放尚未完成，设置未保存；请关闭供包台重试释放。");
@@ -52,8 +53,8 @@ public sealed partial class ParcelRuntime
                 Volatile.Write(ref automaticCameraRcsHealth, null);
                 if (capabilityHealth.TryGetValue(oldWcs.InstanceId, out var original)) RecordCapabilityHealth(original with { Ready = false, Detail = "Reconnecting with saved settings" });
             }
-            repository.Commit(null, "LiveDeviceApplyStarted", Wire.Encode(new { Devices = resources, Actor = ManagementEvidence, CandidateHash = audit.CandidateHash }));
-            using var budget = CancellationTokenSource.CreateLinkedTokenSource(stopping.Token, Management.Require()); budget.CancelAfter(Effective.TimeoutMs);
+            repository.Commit(null, "LiveDeviceApplyStarted", Wire.Encode(new { Devices = resources, Actor = audit.Authorization, CandidateHash = audit.CandidateHash }));
+            using var budget = CancellationTokenSource.CreateLinkedTokenSource(stopping.Token, authority); budget.CancelAfter(Effective.TimeoutMs);
             // Register any ranges declared by the replacement adapter before it can allocate request IDs.
             if (built.Wcs is IWcsRequestPreparer preparer)
                 repository.RegisterIntegrationRequestRanges(preparer, [Effective, candidate]);
@@ -98,7 +99,11 @@ public sealed partial class ParcelRuntime
             var readerPorts = (current.Readers ?? new Dictionary<string, IControlledObservationSource> { [current.Reader.DeviceId] = current.Reader })
                 .ToDictionary(x => x.Key, x => built.Readers.GetValueOrDefault(x.Key) ?? x.Value);
             var replacementSessions = change.Readers.ToDictionary(id => id, id => new ObservationSession(built.Readers[id]));
-            configuration.ApplyLive(expectedRevision, candidate);
+            configuration.ApplyLive(expectedRevision, candidate, move =>
+            {
+                Boundary?.Invoke("BeforeLiveDeviceConfigurationApplied");
+                publish(move);
+            });
             ports = current with { Reader = readerPorts[current.Reader.DeviceId], Readers = readerPorts, Wcs = built.Wcs ?? current.Wcs };
             adopted = true;
             foreach (var (id, session) in replacementSessions) readers[id] = session;

@@ -19,7 +19,7 @@ internal sealed record ParcelStationDirectory(string? DatabasePath, string[] Mar
         var existing = Database.HasMainFile(database);
         // A placeholder cannot establish the presence of a SQLite header.
         if (existing && new FileInfo(database).Length < 100)
-            throw new InvalidDataException("业务库文件不完整。请保留原目录并核对原库。" + database);
+            throw new InvalidDataException("业务库文件不完整。请保留原目录，检查本站原有数据库。" + database);
         var markers = Protection.Where(name => Present(Path.Combine(directory, name))).ToArray();
         var ledger = Path.Combine(directory, "configuration.json");
         ConfigurationRevision<ParcelConfiguration>? envelope = null;
@@ -47,12 +47,12 @@ internal sealed record ParcelStationDirectory(string? DatabasePath, string[] Mar
         {
             if (markers.Length != 0 || Present(ConfigurationRevisions<ParcelConfiguration>.LastGoodPath(ledger)) ||
                 Present(Path.Combine(directory, "runtime-progress.json")) || envelope is not null && !IsFirstSetup(envelope))
-                throw new InvalidDataException("业务库缺失，仍有启动记录或存储保护标记。请保留原目录并核对原库。" + directory);
+                throw new InvalidDataException("业务库缺失，仍有启动记录或存储保护标记。请保留原目录，检查本站原有数据库。" + directory);
             foreach (var name in new[] { "receipts", "images", "parcel-pictures", "camera-inspection" })
             {
                 var path = Path.Combine(directory, name);
                 if (Present(path, folder: true) && Directory.EnumerateFileSystemEntries(path).Any())
-                    throw new InvalidDataException("业务库缺失，仍有回执或图片记录。请保留原目录并核对原库。" + path);
+                    throw new InvalidDataException("业务库缺失，仍有回执或图片记录。请保留原目录，检查本站原有数据库。" + path);
             }
         }
         return new(existing ? database : null, markers, envelope, hash);

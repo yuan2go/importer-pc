@@ -72,6 +72,10 @@ internal static class ReaderRobustnessChecks
         h.Api(h.Left).Enqueue(new(Enumerable.Repeat((byte)180, 640 * 240).ToArray(), 640, 240), 2);
         await CameraRoundHarness.Until(async () => { await vm.RefreshAsync(); return vm.Snapshot!.CameraReads.Any(f => f.PositionId == "left" && f.Frame.FrameNumber == 2); });
         Check(vm.Left.ShowConfirmedTask && h.Peer.Requests.Count == 2, "no-code frame cannot retire current-round display authority");
+        // This headless projection has no WPF rendering loop. Deliver the first
+        // visible frame before removing the parcel, as StationLaneControl does.
+        Check(vm.Left.NeedsFirstFrame, "a snapshot alone cannot start the previous-result display interval");
+        vm.Left.MarkSuccessShown();
         await h.TrayAsync(h.Left, TrayPresence.Absent); await SmRoundFixture.NextVehicleAsync(h.App, "left"); await vm.RefreshAsync();
         h.Api(h.Left).Enqueue(CameraRoundHarness.Barcode("BG-28"), 3);
         await CameraRoundHarness.Until(async () => { await vm.RefreshAsync(); return vm.Snapshot!.CameraReads.Any(f => f.PositionId == "left" && f.Frame.FrameNumber == 3); });

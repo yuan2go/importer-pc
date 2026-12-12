@@ -1702,6 +1702,12 @@
   <sys:String x:Key="Settings.ChangeActivation" xml:space="preserve">Когда применяется</sys:String>
   <sys:String x:Key="Management.MinutesLeft" xml:space="preserve">Осталось минут доступа: {0}</sys:String>
   <sys:String x:Key="Settings.BusinessReadOnly" xml:space="preserve">Рабочие параметры только для чтения</sys:String>
+  <sys:String x:Key="Ops.CleanupPaused" xml:space="preserve">Автоочистка приостановлена</sys:String>
+  <sys:String x:Key="Ops.CheckClock" xml:space="preserve">Сверьте дату, время и часовой пояс станции с надёжным источником. После подтверждения устаревшие сведения и фото будут удалены по расписанию. Незавершённые запросы сохранятся.</sys:String>
+  <sys:String x:Key="Ops.ConfirmClock" xml:space="preserve">Подтвердить время и возобновить автоочистку</sys:String>
+  <sys:String x:Key="Ops.ConfirmClockPrompt" xml:space="preserve">Время станции — {0}. Подтвердить время и возобновить автоочистку? Устаревшие сведения о заданиях и фото могут быть удалены сразу. Незавершённые запросы сохранятся.</sys:String>
+  <sys:String x:Key="Ops.ClockConfirmed" xml:space="preserve">Время подтверждено. Автоочистка работает по расписанию.</sys:String>
+  <sys:String x:Key="Ops.ClockNotConfirmed" xml:space="preserve">Время не подтверждено. Сверьте часы станции со временем последних заданий. Когда часы стабилизируются, обновите данные и снова войдите в режим управления.</sys:String>
   <sys:String x:Key="Ops.ActiveExceptions" xml:space="preserve">Исключения для проверки</sys:String>
   <sys:String x:Key="Ops.RecoverLeft" xml:space="preserve">Снять блокировку слева</sys:String>
   <sys:String x:Key="Ops.RecoverRight" xml:space="preserve">Снять блокировку справа</sys:String>

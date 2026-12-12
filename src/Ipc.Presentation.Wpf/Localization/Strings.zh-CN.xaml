@@ -1702,6 +1702,12 @@
   <sys:String x:Key="Settings.ChangeActivation" xml:space="preserve">生效方式</sys:String>
   <sys:String x:Key="Management.MinutesLeft" xml:space="preserve">授权剩余 {0} 分钟</sys:String>
   <sys:String x:Key="Settings.BusinessReadOnly" xml:space="preserve">业务参数只读</sys:String>
+  <sys:String x:Key="Ops.CleanupPaused" xml:space="preserve">自动清理已暂停</sys:String>
+  <sys:String x:Key="Ops.CheckClock" xml:space="preserve">请对照可信时间核实本站日期、时间和时区。确认后按原计划清理过期详情和图片，保留未决请求。</sys:String>
+  <sys:String x:Key="Ops.ConfirmClock" xml:space="preserve">确认时间并恢复自动清理</sys:String>
+  <sys:String x:Key="Ops.ConfirmClockPrompt" xml:space="preserve">本站时间为 {0}。确认时间准确并恢复自动清理？已过期的作业详情和图片可能立即删除，未决请求保留。</sys:String>
+  <sys:String x:Key="Ops.ClockConfirmed" xml:space="preserve">已确认本站时间，自动清理按原计划运行。</sys:String>
+  <sys:String x:Key="Ops.ClockNotConfirmed" xml:space="preserve">未确认。请核实本站时间和最近作业时间，待时钟稳定后刷新并重新授权。</sys:String>
   <sys:String x:Key="Ops.ActiveExceptions" xml:space="preserve">待核对的异常</sys:String>
   <sys:String x:Key="Ops.RecoverLeft" xml:space="preserve">解除左工位拦截</sys:String>
   <sys:String x:Key="Ops.RecoverRight" xml:space="preserve">解除右工位拦截</sys:String>

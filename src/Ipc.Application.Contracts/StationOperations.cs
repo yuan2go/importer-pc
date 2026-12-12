@@ -13,7 +13,10 @@ public sealed record StationMetricBucket(DateTimeOffset Minute, string Position,
 public sealed record StationStatistics(DateTimeOffset From, DateTimeOffset ToExclusive, string TimeZoneId,
     StationMetricBucket[] Buckets, StationOperationsPolicy Policy, string[] Notices);
 public sealed record StationCleanupStatus(bool Enabled, string State, DateTimeOffset? LastCompleted,
-    DateTimeOffset? NextCheck, string? Detail);
+    DateTimeOffset? NextCheck, string? Detail)
+{
+    public bool ClockConfirmationRequired { get; init; }
+}
 public interface IStationOperations
 {
     Task<StationOperationsPolicy> ReadOperationsPolicyAsync();

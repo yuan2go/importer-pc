@@ -1702,6 +1702,12 @@ Startup configuration · {3}</sys:String>
   <sys:String x:Key="Settings.ChangeActivation" xml:space="preserve">When it applies</sys:String>
   <sys:String x:Key="Management.MinutesLeft" xml:space="preserve">{0} minutes of access remaining</sys:String>
   <sys:String x:Key="Settings.BusinessReadOnly" xml:space="preserve">Business parameters are read-only</sys:String>
+  <sys:String x:Key="Ops.CleanupPaused" xml:space="preserve">Automatic cleanup paused</sys:String>
+  <sys:String x:Key="Ops.CheckClock" xml:space="preserve">Check the station date, time and time zone against a trusted source. Cleanup will resume on schedule and remove expired details and images. Pending requests will be kept.</sys:String>
+  <sys:String x:Key="Ops.ConfirmClock" xml:space="preserve">Confirm time and resume cleanup</sys:String>
+  <sys:String x:Key="Ops.ConfirmClockPrompt" xml:space="preserve">Station time is {0}. Confirm the time and resume automatic cleanup? Expired job details and images may be deleted immediately. Pending requests will be kept.</sys:String>
+  <sys:String x:Key="Ops.ClockConfirmed" xml:space="preserve">Station time confirmed. Automatic cleanup is back on schedule.</sys:String>
+  <sys:String x:Key="Ops.ClockNotConfirmed" xml:space="preserve">Time not confirmed. Check the station clock and latest job times. Once the clock is stable, refresh and sign in again.</sys:String>
   <sys:String x:Key="Ops.ActiveExceptions" xml:space="preserve">Exceptions to review</sys:String>
   <sys:String x:Key="Ops.RecoverLeft" xml:space="preserve">Clear left position block</sys:String>
   <sys:String x:Key="Ops.RecoverRight" xml:space="preserve">Clear right position block</sys:String>

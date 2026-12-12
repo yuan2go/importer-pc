@@ -70,6 +70,10 @@ static partial class StabilityRemediation
         {
             Check(repo.ReadRetentionCheckpoint() is { Suspended: true } prior && prior.TrustedUtc == baseline,
                 "a second reboot cannot bless a suspect clock");
+        }
+        await ConfirmClockAfterLongShutdown();
+        using (var repo = new ParcelRepository(directory, config.ApplicationId))
+        {
             repo.SaveRetentionCheckpoint(new(spring, null, spring, false), 14);
         }
         clock.Utc = spring.AddMinutes(2);
@@ -83,6 +87,79 @@ static partial class StabilityRemediation
         }
         await ArchiveCountAfterRetentionWithoutRestart();
         RetentionWithMillionRowsAndProtectedPrefix(directory, database, flow, originals[0].RoundId!);
+
+        async Task ConfirmClockAfterLongShutdown()
+        {
+            using (var db = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = database, Pooling = false }.ToString()))
+            {
+                db.Open();
+                using var fact = db.CreateCommand();
+                fact.CommandText = "INSERT INTO parcel_audit(at,event,owner,detail) VALUES($at,'SyntheticClockFact','fixture','{}')";
+                fact.Parameters.AddWithValue("$at", baseline.AddHours(70).ToString("O"));
+                fact.ExecuteNonQuery();
+            }
+            foreach (var hours in new[] { -24, 60, 72 })
+            {
+                clock.Utc = baseline.AddHours(hours);
+                await using var live = Open();
+                await live.StartAsync(default);
+                await ManagementModeFixture.Authorize(live);
+                await CameraRoundHarness.Until(async () => (await live.ReadCleanupStatusAsync()).State == "等待系统时钟稳定");
+                async Task<BusinessReceipt> Confirm()
+                {
+                    var snapshot = await live.SnapshotAsync();
+                    return await live.CommandAsync(new(Wire.Id(), snapshot.Revision, "ConfirmCleanupClock",
+                        snapshot.RuntimeId.ToString("N"), clock.Utc.ToString("O")));
+                }
+                Check((await Confirm()).Status == "Rejected", "clock must settle before confirmation");
+                var sample = TimeSpan.FromSeconds(6);
+                clock.Utc += sample;
+                clock.Elapse(sample);
+                if (hours < 72)
+                {
+                    Check((await Confirm()).Status == "Rejected", $"clock behind trusted time or retained fact rejected ({hours}h)");
+                    continue;
+                }
+                LocalManagementMode.ForRoot(launch.DataRoot).Exit();
+                Check((await Confirm()).Status == "Rejected", "72h shutdown requires management authorization");
+                await ManagementModeFixture.Authorize(live);
+                Check(Scalar(database, "SELECT count(*) FROM parcel_audit WHERE event='RetentionClockConfirmed'") == 0,
+                    "no rejected confirmation changes the ledger");
+                var review = await live.SnapshotAsync();
+                Check(review.AutomaticCleanup?.ClockConfirmationRequired == true, "maintenance projection offers a clock review");
+                var interrupted = new BusinessCommand(Wire.Id(), review.Revision, "ConfirmCleanupClock",
+                    review.RuntimeId.ToString("N"), clock.Utc.ToString("O"));
+                var cut = new InvalidOperationException("Interrupted clock confirmation");
+                live.Boundary = point => { if (point == "BeforeBusinessCommit:RetentionClockConfirmed") throw cut; };
+                try
+                {
+                    await live.CommandAsync(interrupted);
+                    throw new Exception("Clock confirmation did not reach commit");
+                }
+                catch (InvalidOperationException error) when (error == cut) { }
+                finally { live.Boundary = null; }
+                Check(Scalar(database, "SELECT count(*) FROM parcel_audit WHERE event='RetentionClockConfirmed'") == 0 &&
+                    Scalar(database, $"SELECT count(*) FROM parcel_commands WHERE id='{interrupted.Id}'") == 0 &&
+                    Scalar(database, "SELECT count(*) FROM parcel_retention_runs WHERE id='automatic-retention-v1' AND json_extract(summary,'$.Suspended')=1") == 1 &&
+                    (await live.ReadCleanupStatusAsync()).ClockConfirmationRequired, "interrupted confirmation rolls back checkpoint, audit and receipt");
+                var result = await live.CommandAsync(interrupted);
+                Check(result.Status == "Persisted", $"authorized clock confirmation after 72h: {result.Status} {result.Reason}");
+                await CameraRoundHarness.Until(async () => (await live.ReadCleanupStatusAsync()).LastCompleted == clock.Utc);
+            }
+            using (var repo = new ParcelRepository(directory, config.ApplicationId))
+                Check(repo.ReadRetentionCheckpoint() is { Suspended: false } restored && restored.TrustedUtc == clock.Utc &&
+                    restored.Completed == clock.Utc, "clock recovery and subsequent cleanup are durable");
+            await using var restarted = Open();
+            await restarted.StartAsync(default);
+            await ManagementModeFixture.Authorize(restarted);
+            await CameraRoundHarness.Until(async () => (await restarted.ReadCleanupStatusAsync()).NextCheck == clock.Utc.AddDays(1));
+            Check(!(await restarted.ReadCleanupStatusAsync()).ClockConfirmationRequired &&
+                Scalar(database, "SELECT count(*) FROM parcel_audit WHERE event='RetentionClockConfirmed'") == 1 &&
+                Scalar(database, "SELECT count(*) FROM parcel_archives") == 2 &&
+                Scalar(database, "SELECT count(*) FROM parcel_retired_operations") == 0 &&
+                File.ReadAllBytes(picture).SequenceEqual(new byte[] { 1, 2, 3 }),
+                "72h recovery survives restart with one audit, original details and images");
+        }
 
         async Task ArchiveCountAfterRetentionWithoutRestart()
         {

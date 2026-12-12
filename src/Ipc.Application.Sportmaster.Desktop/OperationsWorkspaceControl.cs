@@ -57,7 +57,7 @@ public sealed partial class OperationsWorkspaceControl : UserControl
     Button? resumeAction;
     Border? leftReview, rightReview;
     TextBlock? leftReviewCount, rightReviewCount, leftReviewStatus, rightReviewStatus;
-    Border? activeExceptions;
+    Border? activeExceptions, clockReview;
     CancellationTokenSource? diagnosticExport;
     string authorizationLabelKey = "Ops.ReadOnly";
     string authorizationDetailKey = "Ops.VerifyForActions";
@@ -520,6 +520,14 @@ public sealed partial class OperationsWorkspaceControl : UserControl
             return text;
         }
 
+        var clock = new StackPanel();
+        clockReview = Card(body, "Operations.Maintenance.ClockReview", clock, danger: true);
+        Copy(clock, "Ops.CleanupPaused", heading: true);
+        Copy(clock, "Ops.CheckClock");
+        var confirmClock = MaintenanceAction("Maintenance.ConfirmClock", "Ops.ConfirmClock", ConfirmCleanupClock);
+        confirmClock.HorizontalAlignment = HorizontalAlignment.Left;
+        clock.Children.Add(confirmClock);
+
         var exceptions = new StackPanel();
         activeExceptions = Card(body, "Operations.Maintenance.ActiveExceptions", exceptions, danger: true);
         AutomationProperties.SetLiveSetting(activeExceptions, AutomationLiveSetting.Polite);
@@ -612,10 +620,31 @@ public sealed partial class OperationsWorkspaceControl : UserControl
         return new ScrollViewer { Content = body, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
     }
 
+    async Task ConfirmCleanupClock()
+    {
+        if (!HasConfirmedGrant || !model.Fresh || model.Snapshot is not { AutomaticCleanup.ClockConfirmationRequired: true } original)
+            return;
+        var originalGrant = grant;
+        var reviewed = DateTimeOffset.UtcNow;
+        if (MessageBox.Show(Window.GetWindow(this), UiText.Format("Ops.ConfirmClockPrompt",
+            reviewed.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss zzz")), UiText.Get("Ops.ConfirmClock"),
+            MessageBoxButton.OKCancel, MessageBoxImage.Warning, MessageBoxResult.Cancel) != MessageBoxResult.OK) return;
+        if (!HasConfirmedGrant || originalGrant != grant || !model.Fresh ||
+            model.Snapshot is not { AutomaticCleanup.ClockConfirmationRequired: true } current || current.RuntimeId != original.RuntimeId)
+        {
+            model.Message = UiText.Get("Ops.ClockNotConfirmed");
+            return;
+        }
+        var result = await model.Application.CommandAsync(new(Wire.Id(), current.Revision, "ConfirmCleanupClock",
+            current.RuntimeId.ToString("N"), reviewed.ToString("O")));
+        model.Message = UiText.Get(result.Status == "Persisted" ? "Ops.ClockConfirmed" : "Ops.ClockNotConfirmed");
+    }
+
     void UpdateMaintenanceState()
     {
         if (activeExceptions is null) return;
         var snapshot = model.Fresh && HasConfirmedGrant ? model.Snapshot : null;
+        clockReview!.Visibility = snapshot?.AutomaticCleanup?.ClockConfirmationRequired == true ? Visibility.Visible : Visibility.Collapsed;
         var left = UpdateReview("left", leftReview!, leftReviewCount!, leftReviewStatus!);
         var right = UpdateReview("right", rightReview!, rightReviewCount!, rightReviewStatus!);
         activeExceptions.Visibility = left || right ? Visibility.Visible : Visibility.Collapsed;

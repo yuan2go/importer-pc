@@ -212,6 +212,7 @@ public sealed partial class ParcelRepository : IDisposable
         if ((operation is not null && RetiredIdentity(operation.AdmissionId, operation.ObservationId) is not null || measurement is not null && RetiredMeasurement(measurement) is not null))
             throw new InvalidDataException("Expired identity cannot be recreated; permanent retention evidence remains authoritative");
         using var tx = db.BeginTransaction();
+        if (eventName == "RetentionClockConfirmed") CommitClockConfirmation(tx, command, detail);
         if ((eventName == "Dispatching") != attempt.HasValue)
             throw new InvalidDataException("Dispatch and Submit occurrence require one transaction");
         if (attempt is { } first)

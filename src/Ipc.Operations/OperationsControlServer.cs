@@ -252,7 +252,7 @@ public sealed class OperationsControlServer : IAsyncDisposable
                 (!session.WorkspaceOwned || session.WorkspaceGrant != session.Grant))
                 throw new UnauthorizedAccessException("请先停用要校准的投递位，或从本窗进入整站调试。");
             if (kind is not ("Pause" or "Resume" or "CalibrateEmptyTray" or "ArchiveHistory" or
-                "InterruptedCommands" or "CloseInterruptedCommand" or "IngressResponsibilities" or "InspectInterruptedIngress" or "AcknowledgeOverload" or "AcknowledgeIdentityConflict" or
+                "ConfirmCleanupClock" or "InterruptedCommands" or "CloseInterruptedCommand" or "IngressResponsibilities" or "InspectInterruptedIngress" or "AcknowledgeOverload" or "AcknowledgeIdentityConflict" or
                 "AbandonUnsubmitted" or "ContinuePrepared" or "ContinueUpload" or "ReceiptResponsibilities" or "ReconcileReceipt"))
                 throw new UnauthorizedAccessException("此业务命令不属于运维动作白名单。");
         }

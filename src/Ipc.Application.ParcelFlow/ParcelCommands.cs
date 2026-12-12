@@ -147,7 +147,7 @@ public sealed partial class ParcelRuntime
     async Task<BusinessReceipt> ExecuteCommandAsync(BusinessCommand command)
     {
         CancellationToken inspectionToken = default;
-        var inspectionGrant = command.Kind is "CloseInterruptedCommand" or "InterruptedCommands" ? Management.Capture(out inspectionToken) : null;
+        var inspectionGrant = command.Kind is "CloseInterruptedCommand" or "InterruptedCommands" or "ConfirmCleanupClock" ? Management.Capture(out inspectionToken) : null;
         using var binding = inspectionGrant is null ? null : LocalManagementMode.BindCommandSession(inspectionGrant.SessionId);
         await gate.WaitAsync().ConfigureAwait(false);
         try
@@ -199,6 +199,8 @@ public sealed partial class ParcelRuntime
                 case "AcknowledgeIdentityConflict" when CanConfigure && command.Owner is not null && identityConflicts.ContainsKey(command.Owner) && !string.IsNullOrWhiteSpace(command.Value):
                     repository.Commit(null, "IdentityConflictAcknowledged", "Maintenance=" + ManagementEvidence!.AuditActor + "; original=" + command.Owner + "; " + command.Value, command: command, clearConflict: command.Owner);
                     identityConflicts.Remove(command.Owner); break;
+                case "ConfirmCleanupClock" when inspectionGrant is not null:
+                    return await ConfirmCleanupClockAsync(command, inspectionGrant, inspectionToken).ConfigureAwait(false);
                 case "InterruptedCommands" when inspectionGrant is not null && MaintenanceAuthorized:
                     return new("InterruptedCommands", repository.InterruptedPage(command.Owner), repository.Revision);
                 case "CloseInterruptedCommand" when CanConfigure && inspectionGrant is not null && !inspectionToken.IsCancellationRequested:

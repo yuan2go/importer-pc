@@ -1,18 +1,22 @@
 using Ipc.Application.Contracts;
 using Ipc.Platform;
+using Microsoft.Data.Sqlite;
 
 namespace Ipc.Application.ParcelFlow;
 
 internal sealed record RetentionCheckpoint(DateTimeOffset TrustedUtc, RetentionCursor? Cursor, DateTimeOffset? Completed, bool Suspended);
+
+internal sealed record RetentionClockConfirmation(RetentionCheckpoint Previous, DateTimeOffset ConfirmedUtc, int Days, string Actor, string CommandId, long DataVersion);
 
 public sealed partial class ParcelRepository
 {
     // DB14 already owns this ledger. One replaceable progress row, never a backup
     // certificate: automatic full backups before retention are not enabled (B16).
     const string CleanupCheckpointId = "automatic-retention-v1";
-    internal RetentionCheckpoint? ReadRetentionCheckpoint()
+    internal RetentionCheckpoint? ReadRetentionCheckpoint(SqliteTransaction? tx = null)
     {
         using var c = db.CreateCommand();
+        c.Transaction = tx;
         c.CommandText = "SELECT at,summary FROM parcel_retention_runs WHERE id=$id";
         c.Parameters.AddWithValue("$id", CleanupCheckpointId);
         using var row = c.ExecuteReader();
@@ -23,9 +27,57 @@ public sealed partial class ParcelRepository
             throw new InvalidDataException("清理时间记录异常，请检查本站数据库。");
         return state;
     }
-    internal void SaveRetentionCheckpoint(RetentionCheckpoint state, int days)
+    // Input lanes can write on separate connections without advancing Revision.
+    // Compare data_version on the same owner connection, finally under the write transaction.
+    internal long RetentionDataVersion(SqliteTransaction? tx = null)
     {
         using var c = db.CreateCommand();
+        c.Transaction = tx;
+        c.CommandText = "PRAGMA data_version";
+        return (long)c.ExecuteScalar()!;
+    }
+
+    // Only an explicit administrator review scans retained times. Read one WAL
+    // snapshot outside the runtime gate and reject concurrent business commits.
+    internal bool NoLaterRetentionFacts(DateTimeOffset now)
+    {
+        using var reader = new SqliteConnection(new SqliteConnectionStringBuilder
+        { DataSource = retentionDatabase, Mode = SqliteOpenMode.ReadOnly, Pooling = false }.ToString());
+        reader.Open();
+        using var check = reader.CreateCommand();
+        check.CommandText = """
+            SELECT NOT EXISTS(
+                SELECT 1 FROM parcel_audit WHERE (julianday(at)<=julianday($utc)) IS NOT TRUE
+                UNION ALL SELECT 1 FROM parcel_history_projection WHERE (observed<=julianday($utc)) IS NOT TRUE
+                UNION ALL SELECT 1 FROM parcel_archives WHERE (julianday(archived_at)<=julianday($utc)) IS NOT TRUE
+                UNION ALL SELECT 1 FROM parcel_archive_versions WHERE (julianday(recorded_at)<=julianday($utc)) IS NOT TRUE
+                UNION ALL SELECT 1 FROM parcel_ingress WHERE (julianday(received_at)<=julianday($utc)) IS NOT TRUE
+                    OR (started_at IS NOT NULL AND (julianday(started_at)<=julianday($utc)) IS NOT TRUE)
+                    OR (completed_at IS NOT NULL AND (julianday(completed_at)<=julianday($utc)) IS NOT TRUE)
+                UNION ALL SELECT 1 FROM sm_parcel_rounds WHERE (julianday(started)<=julianday($utc)) IS NOT TRUE
+                UNION ALL SELECT 1 FROM parcel_receipt_custody WHERE (julianday(observed_at)<=julianday($utc)) IS NOT TRUE
+                UNION ALL SELECT 1 FROM parcel_retired_operations WHERE (julianday(at)<=julianday($utc)) IS NOT TRUE
+                UNION ALL SELECT 1 FROM parcel_retired_inputs WHERE (julianday(at)<=julianday($utc)) IS NOT TRUE
+            )
+            """;
+        check.Parameters.AddWithValue("$utc", now.ToString("O"));
+        return check.ExecuteScalar() is 1L;
+    }
+
+    void CommitClockConfirmation(SqliteTransaction tx, BusinessCommand? command, string detail)
+    {
+        var confirmation = Wire.Decode<RetentionClockConfirmation>(detail);
+        var prior = confirmation.Previous;
+        if (command?.Kind != "ConfirmCleanupClock" || confirmation.CommandId != command.Id || !prior.Suspended ||
+            confirmation.DataVersion != RetentionDataVersion(tx) || prior != ReadRetentionCheckpoint(tx) || confirmation.ConfirmedUtc < prior.TrustedUtc)
+            throw new InvalidOperationException("Retention clock review changed");
+        SaveRetentionCheckpoint(prior with { TrustedUtc = confirmation.ConfirmedUtc, Suspended = false }, confirmation.Days, tx);
+    }
+
+    internal void SaveRetentionCheckpoint(RetentionCheckpoint state, int days, SqliteTransaction? tx = null)
+    {
+        using var c = db.CreateCommand();
+        c.Transaction = tx;
         c.CommandText = """
             INSERT INTO parcel_retention_runs(id,at,days,cutoff,backup_hash,summary)
             VALUES($id,$at,$days,$cutoff,'',$summary)
@@ -60,7 +112,8 @@ public sealed partial class ParcelRuntime
     {
         var enabled = Effective.OperationsPolicy?.AutomaticHistoryCleanup == true;
         return new(enabled, enabled ? cleanupState ?? "尚未执行" : "未启用自动清理",
-            lastCleanup, enabled ? nextCleanup : null, enabled ? cleanupDetail : null);
+            lastCleanup, enabled ? nextCleanup : null, enabled ? cleanupDetail : null)
+        { ClockConfirmationRequired = enabled && checkpoint?.Suspended == true };
     }
 
     internal TimeProvider CleanupClock { get; set; } = TimeProvider.System;
@@ -103,6 +156,7 @@ public sealed partial class ParcelRuntime
                 Remember(checkpoint with { Suspended = true }, days);
             if (cleanupState != "等待系统时钟稳定")
                 Diagnostic("维护", "自动清理已暂停", "警告", $"TrustedUtc={prior:O} CurrentUtc={now:O}");
+            ObserveSuspendedClock(now, ticks);
             cleanupState = "等待系统时钟稳定";
             cleanupDetail = "系统时间异常，已暂停自动清理。请检查日期和时间同步。";
             nextCleanup = null;
@@ -111,6 +165,7 @@ public sealed partial class ParcelRuntime
         if (checkpoint.Suspended)
         {
             Remember(checkpoint with { Suspended = false, TrustedUtc = now }, days);
+            clockSample = null;
             nextCleanup = checkpoint.Cursor is null ? lastCleanup?.AddDays(1) : null;
             cleanupState = "等待清理时段";
             cleanupDetail = null;
@@ -120,6 +175,60 @@ public sealed partial class ParcelRuntime
         lastCleanupClock = now;
         cleanupTicks = ticks;
         return true;
+    }
+
+    (DateTimeOffset Utc, long Ticks, DateTimeOffset LastUtc, long LastTicks)? clockSample;
+
+    bool ObserveSuspendedClock(DateTimeOffset now, long ticks)
+    {
+        if (clockSample is { } sample && now >= sample.LastUtc && ticks >= sample.LastTicks)
+        {
+            var elapsed = CleanupClock.GetElapsedTime(sample.Ticks, ticks);
+            if ((now - sample.Utc - elapsed).Duration() <= TimeSpan.FromSeconds(1))
+            {
+                clockSample = (sample.Utc, sample.Ticks, now, ticks);
+                return elapsed >= TimeSpan.FromSeconds(5);
+            }
+        }
+        clockSample = (now, ticks, now, ticks);
+        return false;
+    }
+
+    async Task<BusinessReceipt> ConfirmCleanupClockAsync(BusinessCommand command, ManagementModeEvidence grant, CancellationToken authority)
+    {
+        var owner = repository!;
+        bool Eligible() => !stopped && !stopping.IsCancellationRequested && !configurationSaving &&
+            definition.SupportsAutomaticHistoryCleanup && Effective.OperationsPolicy?.AutomaticHistoryCleanup == true &&
+            configuration!.Current.Confirmation?.Required == false && MaintenanceAuthorized && !authority.IsCancellationRequested;
+        BusinessReceipt Reject() => new("Rejected", "Check the station time, retained history and management access", owner.Revision);
+
+        var observed = CleanupClock.GetUtcNow();
+        if (!Eligible() || checkpoint is not { Suspended: true } previous || command.Owner != runtimeId.ToString("N") ||
+            !DateTimeOffset.TryParseExact(command.Value, "O", System.Globalization.CultureInfo.InvariantCulture,
+                System.Globalization.DateTimeStyles.None, out var reviewed) || reviewed > observed ||
+            observed - reviewed > TimeSpan.FromMinutes(1) || reviewed < previous.TrustedUtc ||
+            !ObserveSuspendedClock(observed, CleanupClock.GetTimestamp())) return Reject();
+
+        var dataVersion = owner.RetentionDataVersion();
+        if (!await ExternalAsync(() => Task.Run(() => owner.NoLaterRetentionFacts(observed))).ConfigureAwait(false))
+            return Reject();
+        var now = CleanupClock.GetUtcNow();
+        var ticks = CleanupClock.GetTimestamp();
+        if (!Eligible() || checkpoint != previous || owner.Revision != command.ExpectedRevision ||
+            now < observed || now - reviewed > TimeSpan.FromMinutes(1) || !ObserveSuspendedClock(now, ticks)) return Reject();
+
+        var days = Effective.Retention?.HistoryDays ?? SystemParameterDefaults.HistoryDays;
+        var confirmation = new RetentionClockConfirmation(previous, now, days, grant.AuditActor, command.Id, dataVersion);
+        Management.PublishAuthorized(grant, authority, () =>
+            owner.Commit(null, "RetentionClockConfirmed", Wire.Encode(confirmation), command: command));
+        checkpoint = previous with { TrustedUtc = now, Suspended = false };
+        lastCleanupClock = now;
+        cleanupTicks = ticks;
+        clockSample = null;
+        nextCleanup = previous.Cursor is null ? lastCleanup?.AddDays(1) : null;
+        cleanupState = "等待清理时段";
+        cleanupDetail = null;
+        return owner.PriorCommand(command)!;
     }
 
     // The monitor yields the gate before starting retention. One non-preemptible

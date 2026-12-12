@@ -239,6 +239,10 @@ internal static class ReceiptCrashChecks
             case "orphan": File.WriteAllBytes(Path.Combine(Path.GetDirectoryName(final)!, Wire.Id() + ".json." + Wire.Id() + ".new"), []); break;
         }
         var evidence = Directory.GetFiles(Path.GetDirectoryName(final)!).ToDictionary(f => f, f => Wire.FileHash(f));
+        var station = ParcelStationDirectory.Inspect(DirectoryOf(h), h.Config.ApplicationId, h.Config);
+        Require(station.DatabasePath is not null && station.Envelope is not null &&
+            evidence.All(pair => Wire.FileHash(pair.Key) == pair.Value),
+            "B05 existing station preflight leaves receipt classification to B03 " + scenario);
         if (scenario is "unknown" or "orphan")
         {
             try { await h.StartAsync(); throw new InvalidOperationException("Unknown inventory accepted"); }

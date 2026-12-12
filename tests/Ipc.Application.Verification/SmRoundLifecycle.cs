@@ -12,7 +12,8 @@ internal static class SmRoundLifecycle
     static SmParcelRound? Current(ParcelSnapshot s, string side = "left") => s.Rounds.SingleOrDefault(r => r.PositionId == side);
     public static async Task Run(string workspace, string root)
     {
-        await VerifySuccessfulPlacement(workspace);
+        await VerifySuccessfulPlacement(workspace, archive: false);
+        await VerifySuccessfulPlacement(workspace, archive: true);
         var clock = new ManualTimeProvider();
         await using var h = new ManualSupplyHarness(workspace, Path.Combine(root, "round-lifecycle"), deferred: false, mode: RunMode.Simulation)
         {
@@ -432,7 +433,7 @@ internal static class SmRoundLifecycle
 
     static string PlacementRoot(Guid id) => Path.Combine(Path.GetTempPath(), "ipc-sm-placement-" + id.ToString("N"));
 
-    static async Task VerifySuccessfulPlacement(string workspace)
+    static async Task VerifySuccessfulPlacement(string workspace, bool archive)
     {
         var fixtureId = Guid.NewGuid();
         var root = PlacementRoot(fixtureId);
@@ -479,6 +480,16 @@ internal static class SmRoundLifecycle
 
         // Restart immediately after success. Only the loopback peer survives.
         await h.App.DisposeAsync();
+        var directory = Path.Combine(h.Launch.DataRoot, h.Config.Mode.ToString(), h.Config.StationId, h.Config.ApplicationId);
+        using (var repo = new ParcelRepository(directory, h.Config.ApplicationId))
+        {
+            if (archive) repo.Archive([second.OperationId!], "Synthetic occupied placement across archive boundary");
+            var owners = repo.Load().Select(o => o.Id).ToArray();
+            Check(owners.Contains(second.OperationId!) == !archive && repo.ReadReleasedPlacements(owners).SetEquals([first.OperationId!]) &&
+                !repo.PlacementWasReleased(second.OperationId!) && repo.ReadOperation(second.OperationId!)?.RoundId == second.Id &&
+                repo.Round(second.Id) is { EndedAt: null } active && active.OperationId == second.OperationId && active.Version == second.Version,
+                $"H03/B06 only the first placement is released before restart (archived={archive})");
+        }
         var start = new System.Diagnostics.ProcessStartInfo("dotnet") { UseShellExecute = false, CreateNoWindow = true };
         start.ArgumentList.Add(typeof(SmRoundLifecycle).Assembly.Location);
         start.ArgumentList.Add("--sm-placement-restart-child");
@@ -487,6 +498,9 @@ internal static class SmRoundLifecycle
         using var child = System.Diagnostics.Process.Start(start) ?? throw new InvalidOperationException("No restart child");
         await child.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(30));
         Check(child.ExitCode == 0 && h.Peer.Requests.Count == 2, "B06 a separate process restores and removes the original placement without replay");
+        using (var repo = new ParcelRepository(directory, h.Config.ApplicationId))
+            Check(repo.PlacementWasReleased(second.OperationId!) && repo.Round(second.Id)?.EndedAt is not null,
+                $"H03/B06 original placement release is durable after restart (archived={archive})");
     }
 
     internal static async Task ResumePlacement(Guid id, string token)
@@ -501,7 +515,7 @@ internal static class SmRoundLifecycle
         static PositionSnapshot Left(ParcelSnapshot s) => s.Positions!.Single(p => p.Id == "left");
         await CameraRoundHarness.Until(async () => Left(await app.SnapshotAsync()).Arrival?.Confirmed == true);
         var snapshot = await app.SnapshotAsync();
-        Check(Left(snapshot) is { ResultDisplayExpired: true, AutomaticSuppressed: true, Admit: false } held &&
+        Check(Left(snapshot) is { ResultDisplayExpired: true, AutomaticSuppressed: true, Admit: false, BarcodeInput: { Manual: false, Camera: false } } held &&
             held.PlacementRemovalOperation == token && Current(snapshot)?.SuccessClockRuntime != snapshot.RuntimeId &&
             (await app.CommandAsync(new(Wire.Id(), snapshot.Revision, "ConfirmPlacementRemoval", "left", token))).Status == "Persisted" &&
             Left(await app.SnapshotAsync()) is { CurrentRoundId: null, BarcodeInput.Manual: true },

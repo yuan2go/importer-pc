@@ -157,6 +157,8 @@ static class CurrentStorageChecks
         await Refuse("journal", d => File.WriteAllBytes(Path.Combine(d, name + "-journal"), journal), all);
 
         string[] entryPoints = ["startup", "preview"];
+        await Refuse("orphan-raw-new", d => File.WriteAllText(Path.Combine(d, "receipts", Wire.Id() + ".json." + Wire.Id() + ".new"), "{"),
+            "startup", "preview", "repository");
         foreach (var marker in new[] { "MIGRATION-SOURCE-FENCED.json", "RESTORE-INCOMPLETE.json", "RESTORED-ISOLATED.json",
             "overload.json", "config.last-good.json", "runtime-progress.json" })
             await Refuse(marker, d => File.WriteAllText(Path.Combine(d, marker), "{}"), entryPoints);

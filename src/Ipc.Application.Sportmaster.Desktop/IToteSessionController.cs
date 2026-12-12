@@ -15,6 +15,7 @@ public interface IToteSessionController : INotifyPropertyChanged
     int MissingCount { get; }
     IReadOnlyList<ToteScanRecord> LeftHistory { get; }
     IReadOnlyList<ToteScanRecord> RightHistory { get; }
-    void Observe(IEnumerable<ParcelOperation> operations);
-    void ResetSession();
+    Task RefreshAsync();
+    Task ReconcileAsync();
+    Task FinishAsync();
 }

@@ -11,7 +11,7 @@ public partial class SupplyStationWindow
     FrameworkElement WorkstationContent() => ActiveWorkstationPage switch
     {
         WorkstationPages.SupplyStation => workContent,
-        WorkstationPages.ToteStation => toteWorkstation ??= new(this, new LocalToteSessionController(summary => RecordToteSession?.Invoke(summary))),
+        WorkstationPages.ToteStation => toteWorkstation ??= new(this, new LocalToteSessionController((IParcelProductionFacts)ViewModel.Application, summary => RecordToteSession?.Invoke(summary))),
         _ => throw new ArgumentException(UiText.Format("Page.Invalid", ActiveWorkstationPage))
     };
 

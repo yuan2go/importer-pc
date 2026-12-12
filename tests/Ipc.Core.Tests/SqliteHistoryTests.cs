@@ -358,6 +358,82 @@ public sealed class SqliteHistoryTests
     }
 
     [TestMethod]
+    public async Task EvidenceCountsAreScopedToSessionAndReader()
+    {
+        using var repository = new ParcelRepository(root, flow, CancellationToken.None);
+        await using var store = new CameraInspectionStore(root, () => 0);
+        using var db = Open("camera-inspection/index.db");
+        void Frame(string session, string device, long seq)
+        {
+            var body = Wire.Encode(new CameraFrameMetadata(Wire.Id(), session, device, "epoch", seq,
+                DateTimeOffset.UnixEpoch, 1, 1, [], 0, null, null, null, "sha", false, "test"));
+            Execute(db, "INSERT INTO frames(seq,id,session,device,body,body_hash) VALUES($n,$n,$s,$d,$b,$hash)",
+                ("$n", seq), ("$s", session), ("$d", device), ("$b", body), ("$hash", Wire.Hash(body)));
+        }
+        store.Begin("current", new(Wire.Id(), Guid.NewGuid(), 1, CameraInspectionMode.ObserveProduction, "test", new()),
+            new(Wire.Id(), DateTimeOffset.UtcNow, DateTimeOffset.UtcNow.AddHours(1)), DateTimeOffset.UtcNow.AddHours(1), "config");
+        Frame("current", "right", 7);
+        Frame("prior", "right", 19);
+        var template = Wire.Encode(new CameraFrameMetadata("L#", "current", "left", "epoch", 1, DateTimeOffset.UnixEpoch,
+            1, 1, [], 0, null, null, null, "sha", false, "test"));
+        db.CreateFunction("frame_hash", (string body) => Wire.Hash(body));
+        Execute(db, """
+            WITH RECURSIVE n(i) AS (VALUES(1) UNION ALL SELECT i+1 FROM n WHERE i<100000)
+            INSERT INTO frames(id,session,device,body,body_hash)
+            SELECT 'L'||i,'current','left',replace($template,'#',i),frame_hash(replace($template,'#',i)) FROM n
+            """, ("$template", template));
+        var left = store.Page("current", "left", 0, long.MaxValue, 200);
+        Assert.AreEqual(100000L, left.MatchingCount);
+        Assert.HasCount(200, left.Rows);
+        Assert.IsTrue(left.HasMore);
+        var older = store.Page("current", "left", 0, left.Cursor, 200);
+        Assert.AreEqual(left.Cursor - 1, older.Rows[0].Sequence);
+        Assert.AreEqual(100000L, older.MatchingCount);
+        var right = store.Page("current", "right", 0, null, 1);
+        Assert.AreEqual(100019L, right.HighWater);
+        Assert.AreEqual(7L, right.Rows.Single().Sequence);
+        Assert.IsFalse(right.HasMore, "No further right frame in current session");
+        Assert.AreEqual(1L, right.MatchingCount);
+        Assert.IsFalse(store.Page("current", "right", 0, 7, 1).HasMore);
+        var export = await store.ExportAsync("current", Path.Combine(root, "right.zip"), "test",
+            (_, _) => Task.FromResult<object?>(null), TestContext.CancellationToken, "right", right.HighWater);
+        Assert.AreEqual(right.MatchingCount, export.Frames);
+        using var zip = System.IO.Compression.ZipFile.OpenRead(export.Path);
+        using var lines = new StreamReader(zip.GetEntry("frames.jsonl")!.Open());
+        var record = await lines.ReadLineAsync(TestContext.CancellationToken);
+        var exported = Wire.Decode<CameraFrameMetadata>(record!);
+        Assert.AreEqual("right", exported.DeviceId);
+        Assert.AreEqual("current", exported.SessionId);
+        Assert.AreEqual(right.Rows.Single().Id, exported.Id);
+        Assert.IsNull(await lines.ReadLineAsync(TestContext.CancellationToken));
+
+        using var business = Open();
+        void Scan(long sequence, string reader)
+        {
+            var observation = new Observation(Wire.Id(), reader, "epoch", Wire.Id(), sequence, Wire.Id(), "Read", ["SAME"], null, DateTimeOffset.UnixEpoch);
+            var input = new ParcelInputSnapshot(reader, observation, ParcelInputOutcome.Blocked, "", null, DateTimeOffset.UnixEpoch);
+            Execute(business, "INSERT INTO parcel_audit VALUES($n,'t','InputObserved',$reader,$body)",
+                ("$n", sequence), ("$reader", reader), ("$body", Wire.Encode(input)));
+        }
+        Scan(100, "left");
+        Scan(112, "right");
+        Scan(130, "right");
+        repository.Commit(null, "Other", "unrelated");
+        var first = repository.CameraBusiness(business.DataSource, "right", 0, long.MaxValue, 1, TestContext.CancellationToken);
+        Assert.AreEqual(2L, first.MatchingCount);
+        Assert.IsTrue(first.HasMore);
+        Assert.AreEqual(130L, first.Rows.Single().Sequence);
+        var second = repository.CameraBusiness(business.DataSource, "right", 0, first.Cursor, 1, TestContext.CancellationToken);
+        Assert.IsFalse(second.HasMore);
+        Assert.AreEqual(112L, second.Rows.Single().Sequence);
+        Scan(144, "left");
+        var delta = repository.CameraBusiness(business.DataSource, "right", first.HighWater, null, 1, TestContext.CancellationToken);
+        Assert.IsEmpty(delta.Rows);
+        Assert.AreEqual(2L, delta.MatchingCount);
+        Assert.IsFalse(delta.HasMore);
+    }
+
+    [TestMethod]
     public async Task EvictionResumesAfterEvictedPrefixAndInterruptedFileCleanup()
     {
         const string database = "camera-inspection/index.db";

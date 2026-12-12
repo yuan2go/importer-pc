@@ -13,10 +13,30 @@ public sealed partial class SoftwareLogControl : UserControl
     readonly IWorkstationAdministration service;
     readonly TextBlock title;
     readonly TextBox from = Input(DateTimeInput.SecondNow().AddHours(-1).ToString("O")), to = Input(DateTimeInput.SecondNow().AddMinutes(1).ToString("O")), keyword = Input(""), source = Input(""), context = Input("10");
-    readonly CheckBox regex = new() { Content = "按正则表达式匹配", MinHeight = 44 };
-    readonly ComboBox level = new() { ItemsSource = new[] { "全部", "信息", "调试", "警告", "错误", "无法解析" }, SelectedIndex = 0, MinHeight = 44, MinWidth = 100 };
+    readonly CheckBox regex = new() { Content = UiText.Get("LogQuery.Regex"), MinHeight = 44 };
+    // The stored log level is independent of the display language.
+    static readonly string[] LevelValues = ["", "信息", "调试", "警告", "错误", "无法解析"];
+    internal static string FilterLabel(string value) => value switch
+    {
+        "RCS请求" => UiText.Get("LogQuery.RcsRequest"),
+        "RCS结果" => UiText.Get("LogQuery.RcsResult"),
+        "相机识码" => UiText.Get("LogQuery.Decode"),
+        "相机通信" => UiText.Get("LogQuery.Connection"),
+        "扫码与准入" => UiText.Get("LogQuery.Scan"),
+        "参数" => UiText.Get("LogQuery.Settings"),
+        "管理模式" => UiText.Get("LogQuery.Management"),
+        "存储" => UiText.Get("LogQuery.Storage"),
+        "诊断日志" => UiText.Get("LogQuery.DiagnosticsSource"),
+        "信息" => UiText.Get("LogQuery.Info"),
+        "调试" => UiText.Get("LogQuery.Debug"),
+        "警告" => UiText.Get("LogQuery.Warning"),
+        "错误" => UiText.Get("LogQuery.Error"),
+        "无法解析" => UiText.Get("LogQuery.Unparsed"),
+        _ => value
+    };
+    readonly ComboBox level = new() { ItemsSource = new[] { UiText.Get("LogQuery.All"), UiText.Get("LogQuery.Info"), UiText.Get("LogQuery.Debug"), UiText.Get("LogQuery.Warning"), UiText.Get("LogQuery.Error"), UiText.Get("LogQuery.Unparsed") }, SelectedIndex = 0, MinHeight = 44, MinWidth = 100 };
     readonly DataGrid results = new() { IsReadOnly = true, AutoGenerateColumns = false, SelectionMode = DataGridSelectionMode.Extended, EnableRowVirtualization = true, EnableColumnVirtualization = true, MinHeight = 32 };
-    readonly ComboBox viewMode = new() { ItemsSource = new[] { "列表视图", "终端视图" }, SelectedIndex = 0, MinHeight = 44, MinWidth = 120, Margin = new(0, 0, 8, 4) };
+    readonly ComboBox viewMode = new() { ItemsSource = new[] { UiText.Get("LogQuery.List"), UiText.Get("LogQuery.Terminal") }, SelectedIndex = 0, MinHeight = 44, MinWidth = 120, Margin = new(0, 0, 8, 4) };
     readonly TextBox terminal = new()
     {
         FontFamily = UiTypography.Code,
@@ -37,7 +57,7 @@ public sealed partial class SoftwareLogControl : UserControl
     string? exportedFile;
     readonly Expander detailPanel, diagnostics;
     readonly TextBox diagnosticText = new() { FontFamily = UiTypography.Code, FontSize = UiTypography.Log, IsReadOnly = true, TextWrapping = TextWrapping.Wrap, BorderThickness = new(0) };
-    readonly TextBlock empty = new() { Text = "点击“查询”查看日志", HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+    readonly TextBlock empty = new() { Text = UiText.Get("LogQuery.Prompt"), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
     readonly LogSummaryConverter summary = new();
     CancellationTokenSource? pending, formatting;
     long detailVersion, viewVersion;
@@ -61,26 +81,26 @@ public sealed partial class SoftwareLogControl : UserControl
         var root = new DockPanel { Margin = new(20, 16, 20, 12) }; Content = root;
         var header = new DockPanel(); DockPanel.SetDock(header, Dock.Top); root.Children.Add(header);
         var heading = new StackPanel(); DockPanel.SetDock(heading, Dock.Top); header.Children.Add(heading);
-        title = new TextBlock { Text = "日志查询", Style = (Style)FindResource("QueryHeading") }; heading.Children.Add(title);
-        title.ToolTip = "默认最近1小时，每页200条。选择一条可查看原文，按 Ctrl 或 Shift 可多选并复制原文。";
+        title = new TextBlock { Text = UiText.Get("LogQuery.Title"), Style = (Style)FindResource("QueryHeading") }; heading.Children.Add(title);
+        title.ToolTip = UiText.Get("LogQuery.Help");
         var actions = new WrapPanel { Margin = new(0, 6, 0, 4) }; DockPanel.SetDock(actions, Dock.Bottom); header.Children.Add(actions);
         Button Action(string label, Func<Task> action)
         {
             var button = new Button { Content = label, Margin = new(0, 0, 8, 4), Style = (Style)FindResource("ParameterAction") };
             button.Click += (_, _) => UiAsyncGuard.Run(() => Run(action), "SoftwareLogControl.button.Click"); actions.Children.Add(button); return button;
         }
-        searchButton = Action("查询", Search);
+        searchButton = Action(UiText.Get("LogQuery.Search"), Search);
         searchButton.Style = (Style)FindResource("ParameterPrimaryAction");
-        previousButton = Action("上一页", () => Load(Math.Max(0, offset - 200)));
-        nextButton = Action("下一页", () => Load(offset + 200));
-        copyOriginalButton = Action("复制所选原文", CopySelectedOriginals);
+        previousButton = Action(UiText.Get("LogQuery.Previous"), () => Load(Math.Max(0, offset - 200)));
+        nextButton = Action(UiText.Get("LogQuery.Next"), () => Load(offset + 200));
+        copyOriginalButton = Action(UiText.Get("LogQuery.Copy"), CopySelectedOriginals);
         actions.Children.Add(viewMode);
-        System.Windows.Automation.AutomationProperties.SetName(viewMode, "日志显示方式");
-        System.Windows.Automation.AutomationProperties.SetName(terminal, "终端日志，可选择复制，当前页最多200条");
+        System.Windows.Automation.AutomationProperties.SetName(viewMode, UiText.Get("LogQuery.View"));
+        System.Windows.Automation.AutomationProperties.SetName(terminal, UiText.Get("LogQuery.TerminalHelp"));
         System.Windows.Automation.AutomationProperties.SetAutomationId(terminal, "TerminalLogView");
-        viewMode.ToolTip = "列表视图便于浏览和多选复制，终端视图按顺序显示日志及位置。";
+        viewMode.ToolTip = UiText.Get("LogQuery.ViewHelp");
         viewMode.SelectionChanged += (_, _) => { results.Visibility = viewMode.SelectedIndex == 0 ? Visibility.Visible : Visibility.Collapsed; terminal.Visibility = viewMode.SelectedIndex == 1 ? Visibility.Visible : Visibility.Collapsed; RuntimeViewChanged(); UpdateEmpty(); };
-        cancel = new Button { Content = "取消当前任务", Margin = new(0, 0, 0, 4) }; cancel.Click += (_, _) => pending?.Cancel(); actions.Children.Add(cancel);
+        cancel = new Button { Content = UiText.Get("LogQuery.Cancel"), Margin = new(0, 0, 0, 4) }; cancel.Click += (_, _) => pending?.Cancel(); actions.Children.Add(cancel);
         var headerScroll = new ScrollViewer { Content = filters, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled }; header.Children.Add(headerScroll);
         var search = new WrapPanel(); filters.Children.Add(search);
         FrameworkElement Field(string label, FrameworkElement element, double width)
@@ -100,37 +120,37 @@ public sealed partial class SoftwareLogControl : UserControl
                 caption.VerticalAlignment = VerticalAlignment.Center;
             }
             SizeChanged += (_, _) => ArrangeField(); ArrangeField();
-            System.Windows.Automation.AutomationProperties.SetName(element, "日志" + label); return group;
+            System.Windows.Automation.AutomationProperties.SetName(element, UiText.Get("LogQuery.Log") + " " + label); return group;
         }
-        search.Children.Add(Field("关键词", keyword, 260)); search.Children.Add(Field("级别", level, 120));
-        keyword.ToolTip = "输入完整条码、作业号、请求号或事件关键词。相机识码日志包含原始候选码值、码制和筛选结果。";
+        search.Children.Add(Field(UiText.Get("LogQuery.Keyword"), keyword, 260)); search.Children.Add(Field(UiText.Get("LogQuery.Level"), level, 120));
+        keyword.ToolTip = UiText.Get("LogQuery.KeywordHelp");
         keyword.KeyDown += (_, e) => UiAsyncGuard.Run(async () => { if (e.Key == System.Windows.Input.Key.Enter && !busy) { e.Handled = true; await Run(Search); } }, "SoftwareLogControl.keyword.KeyDown");
         DateTimeInput Calendar(TextBox value)
         {
             var input = new DateTimeInput(); input.SetBinding(DateTimeInput.TimestampProperty, new Binding(nameof(TextBox.Text)) { Source = value, Mode = BindingMode.TwoWay, UpdateSourceTrigger = UpdateSourceTrigger.PropertyChanged }); return input;
         }
         var times = new StackPanel(); var quick = new WrapPanel { Margin = new(0, 6, 0, 8) }; times.Children.Add(quick);
-        foreach (var label in new[] { "今天", "最近24小时", "最近7天" })
+        foreach (var label in new[] { UiText.Get("LogQuery.Today"), UiText.Get("LogQuery.Day"), UiText.Get("LogQuery.Week") })
         {
             var button = new Button { Content = label, Margin = new(0, 0, 8, 0), Style = (Style)FindResource("ParameterQuietAction") };
-            button.Click += (_, _) => { var now = DateTimeInput.SecondNow(); from.Text = (label == "今天" ? new DateTimeOffset(DateTime.Today) : now.AddDays(label == "最近7天" ? -7 : -1)).ToString("O"); to.Text = (label == "今天" ? new DateTimeOffset(DateTime.Today.AddDays(1)) : now).ToString("O"); };
+            button.Click += (_, _) => { var now = DateTimeInput.SecondNow(); from.Text = (label == UiText.Get("LogQuery.Today") ? new DateTimeOffset(DateTime.Today) : now.AddDays(label == UiText.Get("LogQuery.Week") ? -7 : -1)).ToString("O"); to.Text = (label == UiText.Get("LogQuery.Today") ? new DateTimeOffset(DateTime.Today.AddDays(1)) : now).ToString("O"); };
             quick.Children.Add(button);
         }
         var fields = new WrapPanel(); times.Children.Add(fields);
-        fields.Children.Add(Field("开始时间", Calendar(from), 352)); fields.Children.Add(Field("结束时间", Calendar(to), 352));
-        times.Children.Add(new TextBlock { Text = "按本机时间查询，包含开始时刻，不包含结束时刻。", Style = (Style)FindResource("QueryHint"), Margin = new(0, 0, 0, 8) });
-        var timeFilters = new Expander { Header = "时间范围", Content = times, IsExpanded = true, HeaderTemplate = (DataTemplate)FindResource("QueryDisclosureHeader") }; filters.Children.Add(timeFilters);
-        var extra = new StackPanel(); extra.Children.Add(Field("来源", source, 240));
-        extra.Children.Add(regex); var contextFields = new WrapPanel(); contextFields.Children.Add(Field("显示前后几条", context, 140)); extra.Children.Add(contextFields);
-        advancedFilters = new Expander { Header = "更多筛选与导出", Content = extra };
+        fields.Children.Add(Field(UiText.Get("LogQuery.Start"), Calendar(from), 352)); fields.Children.Add(Field(UiText.Get("LogQuery.End"), Calendar(to), 352));
+        times.Children.Add(new TextBlock { Text = UiText.Get("LogQuery.TimeHelp"), Style = (Style)FindResource("QueryHint"), Margin = new(0, 0, 0, 8) });
+        var timeFilters = new Expander { Header = UiText.Get("LogQuery.Range"), Content = times, IsExpanded = true, HeaderTemplate = (DataTemplate)FindResource("QueryDisclosureHeader") }; filters.Children.Add(timeFilters);
+        var extra = new StackPanel(); extra.Children.Add(Field(UiText.Get("LogQuery.Source"), source, 240));
+        extra.Children.Add(regex); var contextFields = new WrapPanel(); contextFields.Children.Add(Field(UiText.Get("LogQuery.Context"), context, 140)); extra.Children.Add(contextFields);
+        advancedFilters = new Expander { Header = UiText.Get("LogQuery.Filters"), Content = extra };
         advancedFilters.HeaderTemplate = (DataTemplate)FindResource("QueryDisclosureHeader");
         filters.Children.Add(advancedFilters);
         DockPanel.SetDock(effectiveRange, Dock.Bottom); header.Children.Insert(header.Children.Count - 1, effectiveRange);
-        System.Windows.Automation.AutomationProperties.SetName(effectiveRange, "日志当前查询范围");
+        System.Windows.Automation.AutomationProperties.SetName(effectiveRange, UiText.Get("LogQuery.CurrentRange"));
         var extraActions = new WrapPanel(); extra.Children.Add(extraActions);
-        contextButton = Action("查看前后日志", LoadContext); exportButton = Action("导出筛选结果…", () => Export(false)); rangeButton = Action("导出该时段全部日志…", () => Export(true));
+        contextButton = Action(UiText.Get("LogQuery.ShowContext"), LoadContext); exportButton = Action(UiText.Get("LogQuery.ExportFiltered"), () => Export(false)); rangeButton = Action(UiText.Get("LogQuery.ExportRange"), () => Export(true));
         foreach (var button in new[] { contextButton, exportButton, rangeButton }) { actions.Children.Remove(button); extraActions.Children.Add(button); }
-        locateExport = Action("打开导出位置", () =>
+        locateExport = Action(UiText.Get("LogQuery.OpenFolder"), () =>
         {
             if (exportedFile is not null) { var start = new System.Diagnostics.ProcessStartInfo("explorer.exe") { UseShellExecute = true }; start.ArgumentList.Add("/select," + exportedFile); System.Diagnostics.Process.Start(start); }
             return Task.CompletedTask;
@@ -139,16 +159,16 @@ public sealed partial class SoftwareLogControl : UserControl
         var footer = new StackPanel { Margin = new(0, 6, 0, 0) }; DockPanel.SetDock(footer, Dock.Bottom); root.Children.Insert(0, footer);
         status.Style = (Style)FindResource("QueryHint"); status.MaxHeight = 48; status.TextTrimming = TextTrimming.CharacterEllipsis; status.SetBinding(ToolTipProperty, new Binding(nameof(TextBlock.Text)) { Source = status }); footer.Children.Add(status);
         System.Windows.Automation.AutomationProperties.SetLiveSetting(status, System.Windows.Automation.AutomationLiveSetting.Polite);
-        diagnostics = new Expander { Header = "诊断详情", Content = new ScrollViewer { Content = diagnosticText, MaxHeight = 90, VerticalScrollBarVisibility = ScrollBarVisibility.Auto }, Visibility = Visibility.Collapsed }; footer.Children.Add(diagnostics);
-        detailPanel = new Expander { Header = "日志原文", Content = detail, Visibility = Visibility.Collapsed, Margin = new(0, 8, 0, 0) }; DockPanel.SetDock(detailPanel, Dock.Bottom); root.Children.Add(detailPanel);
+        diagnostics = new Expander { Header = UiText.Get("LogQuery.Diagnostics"), Content = new ScrollViewer { Content = diagnosticText, MaxHeight = 90, VerticalScrollBarVisibility = ScrollBarVisibility.Auto }, Visibility = Visibility.Collapsed }; footer.Children.Add(diagnostics);
+        detailPanel = new Expander { Header = UiText.Get("LogQuery.Original"), Content = detail, Visibility = Visibility.Collapsed, Margin = new(0, 8, 0, 0) }; DockPanel.SetDock(detailPanel, Dock.Bottom); root.Children.Add(detailPanel);
         detailPanel.HeaderTemplate = (DataTemplate)FindResource("QueryDisclosureHeader");
         results.Style = (Style)FindResource("QueryResultsGrid");
-        results.ToolTip = "按住 Ctrl 可选择多条，按住 Shift 可选择连续多条。";
+        results.ToolTip = UiText.Get("LogQuery.Multi");
         var cellStyle = (Style)FindResource("QueryCellText");
-        results.Columns.Add(new DataGridTextColumn { Header = "时间（本地）", Binding = new Binding("At") { Converter = new LocalTimestampConverter(), StringFormat = "yyyy-MM-dd HH:mm:ss.fff" }, Width = 238, ElementStyle = cellStyle });
-        results.Columns.Add(new DataGridTextColumn { Header = "来源", Binding = new Binding("Source") { Converter = new LogSourceConverter() }, Width = 130, ElementStyle = cellStyle });
-        results.Columns.Add(new DataGridTextColumn { Header = "级别", Binding = new Binding("Level"), Width = 82, ElementStyle = cellStyle });
-        results.Columns.Add(new DataGridTextColumn { Header = "日志内容", Binding = new Binding("Text") { Converter = summary }, Width = new DataGridLength(1, DataGridLengthUnitType.Star), MinWidth = 80, ElementStyle = (Style)FindResource("QueryCodeText") });
+        results.Columns.Add(new DataGridTextColumn { Header = UiText.Get("LogQuery.LocalTime"), Binding = new Binding("At") { Converter = new LocalTimestampConverter(), StringFormat = "yyyy-MM-dd HH:mm:ss.fff" }, Width = 238, ElementStyle = cellStyle });
+        results.Columns.Add(new DataGridTextColumn { Header = UiText.Get("LogQuery.Source"), Binding = new Binding("Source") { Converter = new LogSourceConverter() }, Width = 130, ElementStyle = cellStyle });
+        results.Columns.Add(new DataGridTextColumn { Header = UiText.Get("LogQuery.Level"), Binding = new Binding("Level") { Converter = new LogLevelConverter() }, Width = 118, ElementStyle = cellStyle });
+        results.Columns.Add(new DataGridTextColumn { Header = UiText.Get("LogQuery.Content"), Binding = new Binding("Text") { Converter = summary }, Width = new DataGridLength(1, DataGridLengthUnitType.Star), MinWidth = 80, ElementStyle = (Style)FindResource("QueryCodeText") });
         var panel = new Grid(); panel.Children.Add(results); panel.Children.Add(terminal); panel.Children.Add(empty); root.Children.Add(panel);
         results.SizeChanged += (_, _) => UpdateEmpty();
         SizeChanged += (_, _) =>
@@ -189,19 +209,19 @@ public sealed partial class SoftwareLogControl : UserControl
         regex.Checked += (_, _) => InvalidateSelection(); regex.Unchecked += (_, _) => InvalidateSelection(); level.SelectionChanged += (_, _) => InvalidateSelection();
         InitializeRuntimeDiagnostics(actions);
         InitializeTaskFilters(search, actions, timeFilters, extraActions);
-        Unloaded += (_, _) => Revoke(); status.Text = "尚未查询。"; UpdateActions();
+        Unloaded += (_, _) => Revoke(); status.Text = UiText.Get("LogQuery.NotRun"); UpdateActions();
     }
     void UpdateActions()
     {
         filters.IsEnabled = !busy; advancedFilters.IsEnabled = !busy; searchButton.IsEnabled = !busy;
         effectiveRange.Text = selection is not null && query is not null
-            ? "查询范围 " + query.From.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss") + " 至 " + query.ToExclusive.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss") + "（本机时间）" +
-                " · " + (string.IsNullOrEmpty(query.Level) ? "全部级别" : query.Level) + " · " + (string.IsNullOrEmpty(query.Source) ? "全部来源" : query.Source) +
-                (string.IsNullOrEmpty(query.Keyword) ? "" : " · " + (query.Regex ? "正则：" : "关键词：") + query.Keyword) +
-                (query.OperationId is null ? "" : " · 作业 " + query.OperationId) + (query.KeyEvents ? " · 关键事件" : "") +
-                (query.Levels.Length == 0 ? "" : " · 级别 " + string.Join("/", query.Levels)) + (query.Sources.Length == 0 ? "" : " · 来源 " + string.Join("/", query.Sources)) +
+            ? UiText.Get("LogQuery.RangePrefix") + query.From.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss") + UiText.Get("LogQuery.Until") + query.ToExclusive.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss") + UiText.Get("LogQuery.Local") +
+                " · " + (string.IsNullOrEmpty(query.Level) ? UiText.Get("LogQuery.AllLevels") : FilterLabel(query.Level)) + " · " + (string.IsNullOrEmpty(query.Source) ? UiText.Get("LogQuery.AllSources") : query.Source) +
+                (string.IsNullOrEmpty(query.Keyword) ? "" : " · " + (query.Regex ? UiText.Get("LogQuery.Pattern") : UiText.Get("LogQuery.Text")) + query.Keyword) +
+                (query.OperationId is null ? "" : UiText.Get("LogQuery.Job") + query.OperationId) + (query.KeyEvents ? UiText.Get("LogQuery.Events") : "") +
+                (query.Levels.Length == 0 ? "" : UiText.Get("LogQuery.LevelPrefix") + string.Join("/", query.Levels.Select(FilterLabel))) + (query.Sources.Length == 0 ? "" : UiText.Get("LogQuery.SourcePrefix") + string.Join("/", query.Sources.Select(FilterLabel))) +
                 (troubleshooting is null ? "" : " · " + UiText.Get("Ops.LogPreset." + troubleshooting.Key))
-            : "待查询：" + DateTimeInput.Display(from.Text, "请选择开始时间") + " 至 " + DateTimeInput.Display(to.Text, "请选择结束时间") + "（本机时间）";
+            : UiText.Get("LogQuery.Pending") + DateTimeInput.Display(from.Text, UiText.Get("LogQuery.PickStart")) + UiText.Get("LogQuery.Until") + DateTimeInput.Display(to.Text, UiText.Get("LogQuery.PickEnd")) + UiText.Get("LogQuery.Local");
         previousButton.IsEnabled = !busy && selection is not null && offset > 0; nextButton.IsEnabled = !busy && selection is not null && more;
         contextButton.IsEnabled = !busy && selection is not null && viewMode.SelectedIndex == 0 && SelectedEntry is not null;
         copyOriginalButton.Visibility = viewMode.SelectedIndex == 0 ? Visibility.Visible : Visibility.Collapsed;
@@ -220,14 +240,14 @@ public sealed partial class SoftwareLogControl : UserControl
         StopLive(false);
         if (selection is { } original && service is ISoftwareLogSelectionLifetime lifetime) lifetime.ReleaseLogSelection(original);
         viewVersion++; pending?.Cancel(); summary.Values = new Dictionary<string, string>(); selection = null; more = false; offset = 0; results.ItemsSource = null; historyTerminalText = ""; terminal.Clear(); ClearDetail();
-        status.Text = "筛选已改变，请重新查询。"; empty.Text = "点击“查询”查看日志"; UpdateActions();
+        status.Text = UiText.Get("LogQuery.Changed"); empty.Text = UiText.Get("LogQuery.Prompt"); UpdateActions();
     }
     void ClearDetail()
     {
         // Visibility alone does not raise Collapsed; restore compact filters as
         // well as clearing the previous record when its selection is revoked.
         detailVersion++; formatting?.Cancel();
-        detailPanel.Header = "日志原文";
+        detailPanel.Header = UiText.Get("LogQuery.Original");
         detailPanel.IsExpanded = false;
         detail.Clear(); detailPanel.Visibility = Visibility.Collapsed;
     }
@@ -262,7 +282,7 @@ public sealed partial class SoftwareLogControl : UserControl
     public void Revoke()
     {
         RevokeRuntimeDiagnostics();
-        InvalidateSelection(); status.Text = "请重新查询。";
+        InvalidateSelection(); status.Text = UiText.Get("LogQuery.Retry");
         exportedFile = null; query = null; UpdateActions();
         diagnosticText.Clear(); diagnostics.IsExpanded = false; diagnostics.Visibility = Visibility.Collapsed;
     }
@@ -305,38 +325,38 @@ public sealed partial class SoftwareLogControl : UserControl
     {
         RefreshRelativeRange();
         static bool Parse(string value, out DateTimeOffset at) => DateTimeOffset.TryParse(value, CultureInfo.InvariantCulture, DateTimeStyles.None, out at) && System.Text.RegularExpressions.Regex.IsMatch(value, @"(Z|[+-]\d{2}:\d{2})$");
-        if (!Parse(from.Text, out var start) || !Parse(to.Text, out var end) || start >= end) throw new InvalidOperationException("请修正开始和结束时间，结束时间必须晚于开始时间。");
-        return new(start, end, keyword.Text, regex.IsChecked == true, level.SelectedIndex == 0 ? "" : level.Text, source.Text) { Levels = selectedLevels.ToArray(), Sources = selectedSources.ToArray(), KeyEvents = keyEvents.IsChecked == true, KeyEventSources = keyEventSources, OperationId = operationFilter, AnyOf = troubleshooting?.Filters ?? [] };
+        if (!Parse(from.Text, out var start) || !Parse(to.Text, out var end) || start >= end) throw new InvalidOperationException(UiText.Get("LogQuery.InvalidTime"));
+        return new(start, end, keyword.Text, regex.IsChecked == true, LevelValues[Math.Max(0, level.SelectedIndex)], source.Text) { Levels = selectedLevels.ToArray(), Sources = selectedSources.ToArray(), KeyEvents = keyEvents.IsChecked == true, KeyEventSources = keyEventSources, OperationId = operationFilter, AnyOf = troubleshooting?.Filters ?? [] };
     }
-    int ContextSize() => int.TryParse(context.Text, out var value) && value is >= 0 and <= 200 ? value : throw new InvalidOperationException("上下文条数须为0～200。");
+    int ContextSize() => int.TryParse(context.Text, out var value) && value is >= 0 and <= 200 ? value : throw new InvalidOperationException(UiText.Get("LogQuery.InvalidContext"));
     async Task Run(Func<Task> action)
     {
         if (busy || suspended) return;
         var version = viewVersion;
         var owner = new CancellationTokenSource(); pending = owner; busy = true; diagnosticText.Clear(); diagnostics.Visibility = Visibility.Collapsed; diagnostics.IsExpanded = false;
-        status.Text = "正在处理…"; empty.Text = "正在查询…"; UpdateActions();
+        status.Text = UiText.Get("LogQuery.Working"); empty.Text = UiText.Get("LogQuery.Loading"); UpdateActions();
         try
         {
-            if (!(await TrackService(service.ManagementModeStatusAsync())).Authorized) throw new UnauthorizedAccessException("请重新进入管理模式。");
+            if (!(await TrackService(service.ManagementModeStatusAsync())).Authorized) throw new UnauthorizedAccessException(UiText.Get("LogQuery.Login"));
             pending.Token.ThrowIfCancellationRequested(); await action();
         }
         catch (OperationCanceledException) when (version != viewVersion) { }
         catch (Exception) when (version != viewVersion) { /* A revoked page cannot publish an old failure. */ }
-        catch (OperationCanceledException) { status.Text = "操作已取消或超时，请重试。"; }
-        catch (System.Text.RegularExpressions.RegexMatchTimeoutException) { status.Text = "正则执行超时，请缩短表达式或改用普通关键词。"; }
+        catch (OperationCanceledException) { status.Text = UiText.Get("LogQuery.Cancelled"); }
+        catch (System.Text.RegularExpressions.RegexMatchTimeoutException) { status.Text = UiText.Get("LogQuery.RegexTimeout"); }
         catch (UnauthorizedAccessException) { Revoke(); status.Text = UiText.Get("Management.LogAccessEnded"); }
         catch (Exception error)
         {
-            status.Text = error.Message is "请修正开始和结束时间，结束时间必须晚于开始时间。" or "上下文条数须为0～200。" ? error.Message
-                : "查询未完成，请检查筛选条件后重试。";
+            status.Text = error.Message == UiText.Get("LogQuery.InvalidTime") || error.Message == UiText.Get("LogQuery.InvalidContext") ? error.Message
+                : UiText.Get("LogQuery.Failed");
             diagnosticText.Text = Ipc.Platform.DiagnosticText.Protect(error.ToString()); diagnostics.Visibility = Visibility.Visible;
         }
-        finally { if (ReferenceEquals(pending, owner)) pending = null; owner.Dispose(); busy = false; empty.Text = selection is null ? "还没有查询结果" : "当前范围内没有匹配日志"; UpdateActions(); }
+        finally { if (ReferenceEquals(pending, owner)) pending = null; owner.Dispose(); busy = false; empty.Text = selection is null ? UiText.Get("LogQuery.NoResults") : UiText.Get("LogQuery.Empty"); UpdateActions(); }
     }
     async Task Load(int requestedOffset)
     {
         var token = pending!.Token; var original = selection;
-        var page = await TrackService(service.QueryLogsAsync(query ?? throw new InvalidOperationException("请先查询。"), original, requestedOffset, token));
+        var page = await TrackService(service.QueryLogsAsync(query ?? throw new InvalidOperationException(UiText.Get("LogQuery.SearchFirst")), original, requestedOffset, token));
         var adopted = false;
         try
         {
@@ -349,8 +369,8 @@ public sealed partial class SoftwareLogControl : UserControl
         if (!(await TrackService(service.ManagementModeStatusAsync())).Authorized) throw new UnauthorizedAccessException();
         token.ThrowIfCancellationRequested(); selection = page.Selection; adopted = true; offset = requestedOffset; more = page.HasMore;
         summary.Values = formatted.Summaries; results.SelectedItem = null; results.ItemsSource = page.Entries;
-        terminal.Text = historyTerminalText = page.Entries.Length == 0 ? "当前范围内没有匹配日志。" : formatted.Terminal; terminal.ScrollToHome(); ClearDetail();
-        status.Text = "第" + (offset / 200 + 1) + "页 · " + page.Entries.Length + "条" + (more ? " · 还有下一页" : " · 已到末页") + "\n" + string.Join("\n", page.Notices.Select(QueryTime.DisplayNotice));
+        terminal.Text = historyTerminalText = page.Entries.Length == 0 ? UiText.Get("LogQuery.EmptyTerminal") : formatted.Terminal; terminal.ScrollToHome(); ClearDetail();
+        status.Text = UiText.Get("LogQuery.Page") + (offset / 200 + 1) + UiText.Get("LogQuery.Entries") + page.Entries.Length + (more ? UiText.Get("LogQuery.More") : UiText.Get("LogQuery.Last")) + "\n" + string.Join("\n", page.Notices.Select(QueryTime.DisplayNotice));
         }
         finally
         {
@@ -361,8 +381,8 @@ public sealed partial class SoftwareLogControl : UserControl
     {
         var version = ++detailVersion; formatting?.Cancel();
         var owner = new CancellationTokenSource(); formatting = owner; var token = owner.Token;
-        detailPanel.Header = "日志原文";
-        detail.Text = "正在读取原文…"; detailPanel.Visibility = Visibility.Visible;
+        detailPanel.Header = UiText.Get("LogQuery.Original");
+        detail.Text = UiText.Get("LogQuery.Reading"); detailPanel.Visibility = Visibility.Visible;
         try
         {
             var authorized = (await TrackService(service.ManagementModeStatusAsync())).Authorized;
@@ -374,7 +394,7 @@ public sealed partial class SoftwareLogControl : UserControl
         catch (OperationCanceledException) { }
         catch (Exception error)
         {
-            if (version == detailVersion) detail.Text = "原文读取未完成，请重新选择。\n" + Ipc.Platform.DiagnosticText.Protect(error.Message);
+            if (version == detailVersion) detail.Text = UiText.Get("LogQuery.ReadFailed") + Ipc.Platform.DiagnosticText.Protect(error.Message);
         }
         finally { if (ReferenceEquals(formatting, owner)) formatting = null; owner.Dispose(); }
     }
@@ -387,7 +407,7 @@ public sealed partial class SoftwareLogControl : UserControl
         if (!(await TrackService(service.ManagementModeStatusAsync())).Authorized) throw new UnauthorizedAccessException();
         token.ThrowIfCancellationRequested();
         if (version != detailVersion || !ReferenceEquals(SelectedEntry, entry)) return;
-        detailPanel.Header = "前后日志";
+        detailPanel.Header = UiText.Get("LogQuery.Around");
         detail.Text = text; detailPanel.IsExpanded = true; status.Text = string.Join("\n", result.Notices.Select(QueryTime.DisplayNotice));
     }
     async Task CopySelectedOriginals()
@@ -402,32 +422,43 @@ public sealed partial class SoftwareLogControl : UserControl
         try { Clipboard.SetText(text); }
         catch (System.Runtime.InteropServices.ExternalException error)
         {
-            status.Text = "无法复制日志原文，请重试。";
+            status.Text = UiText.Get("LogQuery.CopyFailed");
             diagnosticText.Text = Ipc.Platform.DiagnosticText.Protect(error.ToString());
             diagnostics.Visibility = Visibility.Visible;
             return;
         }
-        status.Text = $"已复制 {entries.Length} 条日志原文。";
+        status.Text = UiText.Format("LogQuery.Copied", entries.Length);
     }
     static string OriginalRecord(SoftwareLogEntry entry) => SoftwareLogText.Original(entry, CancellationToken.None);
     async Task Export(bool range)
     {
-        if (selection is null) throw new InvalidOperationException("请先查询。");
-        var picker = new SaveFileDialog { FileName = "software-logs-" + DateTime.Now.ToString("yyyyMMdd-HHmmss") + ".jsonl", Filter = "软件日志|*.jsonl" };
+        if (selection is null) throw new InvalidOperationException(UiText.Get("LogQuery.SearchFirst"));
+        var picker = new SaveFileDialog { FileName = "software-logs-" + DateTime.Now.ToString("yyyyMMdd-HHmmss") + ".jsonl", Filter = UiText.Get("LogQuery.File") };
         if (picker.ShowDialog(Window.GetWindow(this)) != true) return;
         var originalSelection = selection;
         var token = pending!.Token; var version = viewVersion;
-        if (MessageBox.Show(Window.GetWindow(this), (range ? "导出该时间段内的全部日志，不受关键词、级别、来源筛选影响。" : "导出当前筛选出的全部日志（含所选前后条数）。") + "\n" + effectiveRange.Text + "\n目标：" + picker.FileName, "确认导出范围", MessageBoxButton.OKCancel, MessageBoxImage.Information, MessageBoxResult.Cancel) != MessageBoxResult.OK) return;
+        if (MessageBox.Show(Window.GetWindow(this), (range ? UiText.Get("LogQuery.ConfirmAll") : UiText.Get("LogQuery.ConfirmFiltered")) + "\n" + effectiveRange.Text + UiText.Get("LogQuery.Destination") + picker.FileName, UiText.Get("LogQuery.Confirm"), MessageBoxButton.OKCancel, MessageBoxImage.Information, MessageBoxResult.Cancel) != MessageBoxResult.OK) return;
         var count = await TrackService(service.ExportLogsAsync(originalSelection, picker.FileName, range, ContextSize(), token)); token.ThrowIfCancellationRequested();
         if (!(await TrackService(service.ManagementModeStatusAsync())).Authorized) throw new UnauthorizedAccessException();
         token.ThrowIfCancellationRequested(); if (version != viewVersion) return;
-        exportedFile = picker.FileName; status.Text = "已导出" + count + "条原始记录：" + exportedFile + "。可点击“打开导出位置”查看。";
+        exportedFile = picker.FileName; status.Text = UiText.Get("LogQuery.Exported") + count + UiText.Get("LogQuery.Records") + exportedFile + UiText.Get("LogQuery.OpenTip");
     }
+}
+
+sealed class LogLevelConverter : IValueConverter
+{
+    public object Convert(object value, Type targetType, object parameter, CultureInfo culture) => value is string level ? SoftwareLogControl.FilterLabel(level) : value;
+    public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) => throw new NotSupportedException();
 }
 
 sealed class LogSourceConverter : IValueConverter
 {
-    public object Convert(object value, Type targetType, object parameter, CultureInfo culture) => value is string source ? SoftwareLogText.SourceName(source) : value;
+    public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
+    {
+        if (value is not string source) return value;
+        var label = SoftwareLogControl.FilterLabel(source);
+        return label != source ? label : SoftwareLogText.SourceName(source);
+    }
     public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) => Binding.DoNothing;
 }
 
@@ -436,6 +467,6 @@ sealed class LogSummaryConverter : IValueConverter
 {
     public IReadOnlyDictionary<string, string> Values { get; set; } = new Dictionary<string, string>();
     public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
-        => value is string text && Values.TryGetValue(text, out var summary) ? summary : "原文尚未读取";
+        => value is string text && Values.TryGetValue(text, out var summary) ? summary : UiText.Get("LogQuery.NotRead");
     public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) => Binding.DoNothing;
 }

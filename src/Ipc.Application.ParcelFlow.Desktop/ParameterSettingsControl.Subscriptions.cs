@@ -22,6 +22,7 @@ public sealed partial class ParameterSettingsControl
     void SuspendForm(object sender, RoutedEventArgs e)
     {
         if (sender != (inlineStation?.Station ?? (FrameworkElement)this)) return;
+        CancelValidation();
         navigationGeneration++;
         subscriptions.Active = false;
         subscriptions.Clear();

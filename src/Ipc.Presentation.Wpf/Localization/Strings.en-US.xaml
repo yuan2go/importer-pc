@@ -2039,4 +2039,355 @@ Current check:
   <sys:String x:Key="Field.FaultSymptomLabel" xml:space="preserve">Symptom</sys:String>
   <sys:String x:Key="Field.FaultActionsLabel" xml:space="preserve">First actions</sys:String>
   <sys:String x:Key="Field.FaultEscalateLabel" xml:space="preserve">When to escalate</sys:String>
+    <sys:String x:Key="LogQuery.Regex" xml:space="preserve">Match regular expression</sys:String>
+    <sys:String x:Key="LogQuery.All" xml:space="preserve">All</sys:String>
+    <sys:String x:Key="LogQuery.Info" xml:space="preserve">Info</sys:String>
+    <sys:String x:Key="LogQuery.Debug" xml:space="preserve">Debug</sys:String>
+    <sys:String x:Key="LogQuery.Warning" xml:space="preserve">Warning</sys:String>
+    <sys:String x:Key="LogQuery.Error" xml:space="preserve">Error</sys:String>
+    <sys:String x:Key="LogQuery.Unparsed" xml:space="preserve">Unparsed</sys:String>
+    <sys:String x:Key="LogQuery.List" xml:space="preserve">List</sys:String>
+    <sys:String x:Key="LogQuery.Terminal" xml:space="preserve">Terminal</sys:String>
+    <sys:String x:Key="LogQuery.Prompt" xml:space="preserve">Select Search to view logs</sys:String>
+    <sys:String x:Key="LogQuery.Title" xml:space="preserve">Log search</sys:String>
+    <sys:String x:Key="LogQuery.Help" xml:space="preserve">Last hour by default, 200 entries per page. Select an entry for its original text. Use Ctrl or Shift to copy several entries.</sys:String>
+    <sys:String x:Key="LogQuery.Search" xml:space="preserve">Search</sys:String>
+    <sys:String x:Key="LogQuery.Previous" xml:space="preserve">Previous</sys:String>
+    <sys:String x:Key="LogQuery.Next" xml:space="preserve">Next</sys:String>
+    <sys:String x:Key="LogQuery.Copy" xml:space="preserve">Copy selected originals</sys:String>
+    <sys:String x:Key="LogQuery.View" xml:space="preserve">Log view</sys:String>
+    <sys:String x:Key="LogQuery.TerminalHelp" xml:space="preserve">Select and copy up to 200 entries on this page</sys:String>
+    <sys:String x:Key="LogQuery.ViewHelp" xml:space="preserve">Use the list for multiple selection or the terminal for entries in sequence and their locations.</sys:String>
+    <sys:String x:Key="LogQuery.Cancel" xml:space="preserve">Cancel task</sys:String>
+    <sys:String x:Key="LogQuery.Log" xml:space="preserve">Log</sys:String>
+    <sys:String x:Key="LogQuery.Keyword" xml:space="preserve">Keyword</sys:String>
+    <sys:String x:Key="LogQuery.Level" xml:space="preserve">Level</sys:String>
+    <sys:String x:Key="LogQuery.KeywordHelp" xml:space="preserve">Enter a barcode, job ID, request ID or keyword. Camera logs include raw codes, formats and filtering results.</sys:String>
+    <sys:String x:Key="LogQuery.Today" xml:space="preserve">Today</sys:String>
+    <sys:String x:Key="LogQuery.Day" xml:space="preserve">Last 24 hours</sys:String>
+    <sys:String x:Key="LogQuery.Week" xml:space="preserve">Last 7 days</sys:String>
+    <sys:String x:Key="LogQuery.Start" xml:space="preserve">Start time</sys:String>
+    <sys:String x:Key="LogQuery.End" xml:space="preserve">End time</sys:String>
+    <sys:String x:Key="LogQuery.TimeHelp" xml:space="preserve">Local time, including the start and excluding the end.</sys:String>
+    <sys:String x:Key="LogQuery.Range" xml:space="preserve">Time range</sys:String>
+    <sys:String x:Key="LogQuery.Source" xml:space="preserve">Source</sys:String>
+    <sys:String x:Key="LogQuery.Context" xml:space="preserve">Entries before and after</sys:String>
+    <sys:String x:Key="LogQuery.Filters" xml:space="preserve">More filters and export</sys:String>
+    <sys:String x:Key="LogQuery.CurrentRange" xml:space="preserve">Current search range</sys:String>
+    <sys:String x:Key="LogQuery.ShowContext" xml:space="preserve">View surrounding entries</sys:String>
+    <sys:String x:Key="LogQuery.ExportFiltered" xml:space="preserve">Export results…</sys:String>
+    <sys:String x:Key="LogQuery.ExportRange" xml:space="preserve">Export entire interval…</sys:String>
+    <sys:String x:Key="LogQuery.OpenFolder" xml:space="preserve">Open export folder</sys:String>
+    <sys:String x:Key="LogQuery.Diagnostics" xml:space="preserve">Diagnostics</sys:String>
+    <sys:String x:Key="LogQuery.Original" xml:space="preserve">Original entry</sys:String>
+    <sys:String x:Key="LogQuery.Multi" xml:space="preserve">Hold Ctrl to select several entries or Shift for a range.</sys:String>
+    <sys:String x:Key="LogQuery.LocalTime" xml:space="preserve">Local time</sys:String>
+    <sys:String x:Key="LogQuery.Content" xml:space="preserve">Message</sys:String>
+    <sys:String x:Key="LogQuery.NotRun" xml:space="preserve">No search yet.</sys:String>
+    <sys:String x:Key="LogQuery.RangePrefix" xml:space="preserve">Range </sys:String>
+    <sys:String x:Key="LogQuery.Until" xml:space="preserve"> to </sys:String>
+    <sys:String x:Key="LogQuery.Local" xml:space="preserve"> (local time)</sys:String>
+    <sys:String x:Key="LogQuery.AllLevels" xml:space="preserve">All levels</sys:String>
+    <sys:String x:Key="LogQuery.AllSources" xml:space="preserve">All sources</sys:String>
+    <sys:String x:Key="LogQuery.Pattern" xml:space="preserve">Regular expression: </sys:String>
+    <sys:String x:Key="LogQuery.Text" xml:space="preserve">Keyword: </sys:String>
+    <sys:String x:Key="LogQuery.Job" xml:space="preserve"> · Job </sys:String>
+    <sys:String x:Key="LogQuery.Events" xml:space="preserve"> · Key events</sys:String>
+    <sys:String x:Key="LogQuery.LevelPrefix" xml:space="preserve"> · Level </sys:String>
+    <sys:String x:Key="LogQuery.SourcePrefix" xml:space="preserve"> · Source </sys:String>
+    <sys:String x:Key="LogQuery.Pending" xml:space="preserve">Search: </sys:String>
+    <sys:String x:Key="LogQuery.PickStart" xml:space="preserve">Select a start time</sys:String>
+    <sys:String x:Key="LogQuery.PickEnd" xml:space="preserve">Select an end time</sys:String>
+    <sys:String x:Key="LogQuery.Changed" xml:space="preserve">Filters changed. Search again.</sys:String>
+    <sys:String x:Key="LogQuery.Retry" xml:space="preserve">Search again.</sys:String>
+    <sys:String x:Key="LogQuery.InvalidTime" xml:space="preserve">Check the times. End must be later than start.</sys:String>
+    <sys:String x:Key="LogQuery.InvalidContext" xml:space="preserve">Enter 0 to 200 surrounding entries.</sys:String>
+    <sys:String x:Key="LogQuery.Working" xml:space="preserve">Working…</sys:String>
+    <sys:String x:Key="LogQuery.Loading" xml:space="preserve">Searching…</sys:String>
+    <sys:String x:Key="LogQuery.Login" xml:space="preserve">Enter management mode again.</sys:String>
+    <sys:String x:Key="LogQuery.Cancelled" xml:space="preserve">Cancelled or timed out. Try again.</sys:String>
+    <sys:String x:Key="LogQuery.RegexTimeout" xml:space="preserve">Search timed out. Shorten the expression or use plain text.</sys:String>
+    <sys:String x:Key="LogQuery.Failed" xml:space="preserve">Search incomplete. Check filters and try again.</sys:String>
+    <sys:String x:Key="LogQuery.NoResults" xml:space="preserve">No results yet</sys:String>
+    <sys:String x:Key="LogQuery.Empty" xml:space="preserve">No entries in this range</sys:String>
+    <sys:String x:Key="LogQuery.SearchFirst" xml:space="preserve">Search first.</sys:String>
+    <sys:String x:Key="LogQuery.EmptyTerminal" xml:space="preserve">No entries in this range.</sys:String>
+    <sys:String x:Key="LogQuery.Page" xml:space="preserve">Page </sys:String>
+    <sys:String x:Key="LogQuery.Entries" xml:space="preserve"> · Entries: </sys:String>
+    <sys:String x:Key="LogQuery.More" xml:space="preserve"> · More pages</sys:String>
+    <sys:String x:Key="LogQuery.Last" xml:space="preserve"> · Last page</sys:String>
+    <sys:String x:Key="LogQuery.Reading" xml:space="preserve">Reading original…</sys:String>
+    <sys:String x:Key="LogQuery.ReadFailed" xml:space="preserve">Could not read the original. Select it again.&#10;</sys:String>
+    <sys:String x:Key="LogQuery.Around" xml:space="preserve">Surrounding entries</sys:String>
+    <sys:String x:Key="LogQuery.CopyFailed" xml:space="preserve">Copy failed. Try again.</sys:String>
+    <sys:String x:Key="LogQuery.Copied" xml:space="preserve">Originals copied: {0}.</sys:String>
+    <sys:String x:Key="LogQuery.File" xml:space="preserve">Software log|*.jsonl</sys:String>
+    <sys:String x:Key="LogQuery.ConfirmAll" xml:space="preserve">Export all entries in this interval regardless of keyword, level and source filters.</sys:String>
+    <sys:String x:Key="LogQuery.ConfirmFiltered" xml:space="preserve">Export all results with the selected number of surrounding entries.</sys:String>
+    <sys:String x:Key="LogQuery.Destination" xml:space="preserve">&#10;Destination: </sys:String>
+    <sys:String x:Key="LogQuery.Confirm" xml:space="preserve">Confirm export range</sys:String>
+    <sys:String x:Key="LogQuery.Exported" xml:space="preserve">Entries exported: </sys:String>
+    <sys:String x:Key="LogQuery.Records" xml:space="preserve">. File: </sys:String>
+    <sys:String x:Key="LogQuery.OpenTip" xml:space="preserve">. Select Open export folder to view it.</sys:String>
+    <sys:String x:Key="LogQuery.NotRead" xml:space="preserve">Original not loaded</sys:String>
+    <sys:String x:Key="Evidence.Loading" xml:space="preserve">Reading inspection status</sys:String>
+    <sys:String x:Key="Evidence.Select" xml:space="preserve">Select an entry to view its image.</sys:String>
+    <sys:String x:Key="Evidence.Left" xml:space="preserve">Left camera</sys:String>
+    <sys:String x:Key="Evidence.Right" xml:space="preserve">Right camera</sys:String>
+    <sys:String x:Key="Evidence.Older" xml:space="preserve">Older</sys:String>
+    <sys:String x:Key="Evidence.Newer" xml:space="preserve">Newer</sys:String>
+    <sys:String x:Key="Evidence.Latest" xml:space="preserve">Latest</sys:String>
+    <sys:String x:Key="Evidence.Job" xml:space="preserve">View job</sys:String>
+    <sys:String x:Key="Evidence.ExportImage" xml:space="preserve">Save original PNG</sys:String>
+    <sys:String x:Key="Evidence.ExportSession" xml:space="preserve">Export session</sys:String>
+    <sys:String x:Key="Evidence.Purge" xml:space="preserve">Clear closed session</sys:String>
+    <sys:String x:Key="Evidence.Overlay" xml:space="preserve">Show code locations</sys:String>
+    <sys:String x:Key="Evidence.Follow" xml:space="preserve">Follow latest</sys:String>
+    <sys:String x:Key="Evidence.TestHint" xml:space="preserve">One code per line. Checks the active rules without saving or sending requests.</sys:String>
+    <sys:String x:Key="Evidence.Simulate" xml:space="preserve">Simulation input</sys:String>
+    <sys:String x:Key="Evidence.Emit" xml:space="preserve">Submit simulated scan</sys:String>
+    <sys:String x:Key="Evidence.Pause" xml:space="preserve">Pause view</sys:String>
+    <sys:String x:Key="Evidence.Fit" xml:space="preserve">Fit</sys:String>
+    <sys:String x:Key="Evidence.NoCode" xml:space="preserve">No code</sys:String>
+    <sys:String x:Key="Evidence.Linked" xml:space="preserve">Linked frame</sys:String>
+    <sys:String x:Key="Evidence.Historical" xml:space="preserve">Archived test frame</sys:String>
+    <sys:String x:Key="Evidence.Waiting" xml:space="preserve"> · Waiting for result</sys:String>
+    <sys:String x:Key="Evidence.Heading" xml:space="preserve">Camera and job diagnostics</sys:String>
+    <sys:String x:Key="Evidence.Parameters" xml:space="preserve">Camera settings</sys:String>
+    <sys:String x:Key="Evidence.Original" xml:space="preserve">Original and code locations</sys:String>
+    <sys:String x:Key="Evidence.PickImage" xml:space="preserve">Select an available image.</sys:String>
+    <sys:String x:Key="Evidence.ImageTitle" xml:space="preserve">Export original and identification JSON</sys:String>
+    <sys:String x:Key="Evidence.Png" xml:space="preserve">Original PNG|*.png</sys:String>
+    <sys:String x:Key="Evidence.Saved" xml:space="preserve">Image exported: </sys:String>
+    <sys:String x:Key="Evidence.Scans" xml:space="preserve">Production scans</sys:String>
+    <sys:String x:Key="Evidence.Frames" xml:space="preserve">Frames and no reads</sys:String>
+    <sys:String x:Key="Evidence.Results" xml:space="preserve">Scans and request results</sys:String>
+    <sys:String x:Key="Evidence.Resume" xml:space="preserve">Resume view</sys:String>
+    <sys:String x:Key="Evidence.Input" xml:space="preserve">Input preview</sys:String>
+    <sys:String x:Key="Evidence.Response" xml:space="preserve">Request and response</sys:String>
+    <sys:String x:Key="Evidence.Details" xml:space="preserve">Original input and request (read only)</sys:String>
+    <sys:String x:Key="Evidence.ReadId" xml:space="preserve">Load by session ID</sys:String>
+    <sys:String x:Key="Evidence.Sessions" xml:space="preserve">Session history and export</sys:String>
+    <sys:String x:Key="Evidence.Choose" xml:space="preserve">Select a session first.</sys:String>
+    <sys:String x:Key="Evidence.ExportTitle" xml:space="preserve">Export original images and recognition records</sys:String>
+    <sys:String x:Key="Evidence.Zip" xml:space="preserve">Diagnostic ZIP|*.zip</sys:String>
+    <sys:String x:Key="Evidence.Exported" xml:space="preserve">Frames exported: {0}</sys:String>
+    <sys:String x:Key="Evidence.Missing" xml:space="preserve"> · Images unavailable: {0}</sys:String>
+    <sys:String x:Key="Evidence.SelectClosed" xml:space="preserve">Select a closed session first.</sys:String>
+    <sys:String x:Key="Evidence.ConfirmClear" xml:space="preserve">Clear the images and frames in this session? Job records and logs will remain. Export first to keep images.</sys:String>
+    <sys:String x:Key="Evidence.ClearTitle" xml:space="preserve">Clear session</sys:String>
+    <sys:String x:Key="Evidence.Cleared" xml:space="preserve">Session images cleared. Job records retained.</sys:String>
+    <sys:String x:Key="Evidence.Test" xml:space="preserve">Test active rules</sys:String>
+    <sys:String x:Key="Evidence.Edited" xml:space="preserve">Codes changed. Test again. No request will be sent.</sys:String>
+    <sys:String x:Key="Evidence.WaitRules" xml:space="preserve">Wait until the active rules load.</sys:String>
+    <sys:String x:Key="Evidence.Selected" xml:space="preserve">&#10;Selected barcode: </sys:String>
+    <sys:String x:Key="Evidence.None" xml:space="preserve">None</sys:String>
+    <sys:String x:Key="Evidence.Matches" xml:space="preserve"> · Matches: </sys:String>
+    <sys:String x:Key="Evidence.Local" xml:space="preserve">Local filter test without sending</sys:String>
+    <sys:String x:Key="Evidence.NoSimulation" xml:space="preserve">Simulation input unavailable.</sys:String>
+    <sys:String x:Key="Evidence.Unavailable" xml:space="preserve">Inspection unavailable.</sys:String>
+    <sys:String x:Key="Evidence.Reason" xml:space="preserve">Clear closed inspection records in management mode. Keep production data.</sys:String>
+    <sys:String x:Key="Evidence.Cancelled" xml:space="preserve">Wait cancelled. Refresh the status before resuming supply.</sys:String>
+    <sys:String x:Key="Evidence.Failed" xml:space="preserve">Action incomplete: </sys:String>
+    <sys:String x:Key="Evidence.Check" xml:space="preserve">&#10;Check the current status.</sys:String>
+    <sys:String x:Key="Evidence.SignedOut" xml:space="preserve">Management mode closed. Inspection state unchanged.</sys:String>
+    <sys:String x:Key="Evidence.Active" xml:space="preserve">Capturing · Automatic supply paused</sys:String>
+    <sys:String x:Key="Evidence.Records" xml:space="preserve">Inspection · </sys:String>
+    <sys:String x:Key="Evidence.Status" xml:space="preserve">&#10;{0}&#10;Session total: {1:N0} frames · {2:N1} MiB</sys:String>
+    <sys:String x:Key="Evidence.Evicted" xml:space="preserve"> · Old images removed: {0:N0}</sys:String>
+    <sys:String x:Key="Evidence.Lost" xml:space="preserve"> · Missed frames: {0:N0}</sys:String>
+    <sys:String x:Key="Evidence.Expires" xml:space="preserve"> auto stop</sys:String>
+    <sys:String x:Key="Evidence.ReadError" xml:space="preserve">Read interrupted: </sys:String>
+    <sys:String x:Key="Evidence.Retry" xml:space="preserve">. Reading will resume when available.</sys:String>
+    <sys:String x:Key="Evidence.NoFrame" xml:space="preserve">No linked image yet. It may be outside capture or still being saved.</sys:String>
+    <sys:String x:Key="Evidence.Blank" xml:space="preserve">No code read. The image and scan are saved without creating a job.</sys:String>
+    <sys:String x:Key="Evidence.Saving" xml:space="preserve">Saving the scan. No request is sent.</sys:String>
+    <sys:String x:Key="Evidence.Unreadable" xml:space="preserve">Cannot read this record: </sys:String>
+    <sys:String x:Key="Evidence.Outside" xml:space="preserve">Input no longer available.</sys:String>
+    <sys:String x:Key="Evidence.Mismatch" xml:space="preserve">The frame does not match the original scan. Image hidden.</sys:String>
+    <sys:String x:Key="Evidence.Caption" xml:space="preserve">Frame {0} · {1:HH:mm:ss.fff} · {2}×{3}&#10;Codes: {4} · Decode: {5:N0} ms</sys:String>
+    <sys:String x:Key="Evidence.Hash" xml:space="preserve">Pixel SHA256: {0}&#10;Earlier skipped frames: {1}</sys:String>
+    <sys:String x:Key="Evidence.UnknownJob" xml:space="preserve">Job unavailable. Result unknown.</sys:String>
+    <sys:String x:Key="Evidence.Request" xml:space="preserve"> · Request </sys:String>
+    <sys:String x:Key="Evidence.NotCreated" xml:space="preserve">Not created</sys:String>
+    <sys:String x:Key="Evidence.Attempts" xml:space="preserve"> · Attempts: </sys:String>
+    <sys:String x:Key="Evidence.JobId" xml:space="preserve">Job: </sys:String>
+    <sys:String x:Key="Evidence.Body" xml:space="preserve">&#10;&#10;Request body&#10;</sys:String>
+    <sys:String x:Key="Evidence.Http" xml:space="preserve">&#10;&#10;HTTP {0} · Complete: {1}&#10;</sys:String>
+    <sys:String x:Key="Evidence.BadResponse" xml:space="preserve">&#10;Response cannot be displayed.</sys:String>
+    <sys:String x:Key="Evidence.SelectImage" xml:space="preserve">Select a record to view its original image.</sys:String>
+    <sys:String x:Key="Evidence.Admitted" xml:space="preserve">Admitted</sys:String>
+    <sys:String x:Key="Evidence.Rejected" xml:space="preserve">Not admitted</sys:String>
+    <sys:String x:Key="Evidence.Blocked" xml:space="preserve">Blocked</sys:String>
+    <sys:String x:Key="Evidence.Duplicate" xml:space="preserve">Duplicate input</sys:String>
+    <sys:String x:Key="Evidence.Accepted" xml:space="preserve">RCS accepted · </sys:String>
+    <sys:String x:Key="Evidence.Unknown" xml:space="preserve">Request result unknown</sys:String>
+    <sys:String x:Key="Evidence.Denied" xml:space="preserve">RCS rejected</sys:String>
+    <sys:String x:Key="Evidence.Prepared" xml:space="preserve">Request prepared</sys:String>
+    <sys:String x:Key="Evidence.State" xml:space="preserve">Job status </sys:String>
+    <sys:String x:Key="Evidence.Assigned" xml:space="preserve">Chute assigned</sys:String>
+    <sys:String x:Key="Evidence.Completed" xml:space="preserve">Completed</sys:String>
+    <sys:String x:Key="Evidence.Ready" xml:space="preserve">Job ready</sys:String>
+    <sys:String x:Key="Evidence.Abandoned" xml:space="preserve">Abandoned</sys:String>
+    <sys:String x:Key="Evidence.Refused" xml:space="preserve">Request rejected</sys:String>
+    <sys:String x:Key="Evidence.Idle" xml:space="preserve">Not started</sys:String>
+    <sys:String x:Key="Evidence.Preparing" xml:space="preserve">Preparing capture</sys:String>
+    <sys:String x:Key="Evidence.Switching" xml:space="preserve">Switching</sys:String>
+    <sys:String x:Key="Evidence.Recording" xml:space="preserve">Recording</sys:String>
+    <sys:String x:Key="Evidence.Closed" xml:space="preserve">Session closed</sys:String>
+    <sys:String x:Key="Evidence.Expired" xml:space="preserve">Time elapsed</sys:String>
+    <sys:String x:Key="Evidence.Fault" xml:space="preserve">Capture error</sys:String>
+    <sys:String x:Key="Evidence.Stopped" xml:space="preserve">Capture stopped</sys:String>
+    <sys:String x:Key="Evidence.Legacy" xml:space="preserve">Earlier inspection</sys:String>
+    <sys:String x:Key="Evidence.Offline" xml:space="preserve">Records unavailable</sys:String>
+    <sys:String x:Key="Evidence.Interrupted" xml:space="preserve">Last session interrupted</sys:String>
+    <sys:String x:Key="Evidence.Truncated" xml:space="preserve">&#10;[Preview truncated]</sys:String>
+    <sys:String x:Key="DraftError.ReadTimeout" xml:space="preserve">Read timeout</sys:String>
+    <sys:String x:Key="DraftError.FreeSpace" xml:space="preserve">Reserve 1 to 1048576 MiB of disk space.</sys:String>
+    <sys:String x:Key="DraftError.Resident" xml:space="preserve">Recent jobs in memory</sys:String>
+    <sys:String x:Key="DraftError.LogDays" xml:space="preserve">Log retention days</sys:String>
+    <sys:String x:Key="DraftError.History" xml:space="preserve">Completed job retention days</sys:String>
+    <sys:String x:Key="DraftError.Lifetime" xml:space="preserve">Session duration</sys:String>
+    <sys:String x:Key="DraftError.Queue" xml:space="preserve">Queue capacity</sys:String>
+    <sys:String x:Key="DraftError.Timeout" xml:space="preserve">Timeout</sys:String>
+    <sys:String x:Key="DraftError.Maximum" xml:space="preserve">Maximum jobs</sys:String>
+    <sys:String x:Key="DraftError.Hour" xml:space="preserve">Cleanup hour</sys:String>
+    <sys:String x:Key="DraftError.Retention" xml:space="preserve">Automatic cleanup requires 7–30 days of retention.</sys:String>
+    <sys:String x:Key="DraftError.Weight" xml:space="preserve">Enter a positive weight in the selected units.</sys:String>
+    <sys:String x:Key="DraftError.Precision" xml:space="preserve">Weight precision</sys:String>
+    <sys:String x:Key="DraftError.TooPrecise" xml:space="preserve">Weight has too many decimals.</sys:String>
+    <sys:String x:Key="DraftError.Age" xml:space="preserve">Measurement validity (ms)</sys:String>
+    <sys:String x:Key="DraftError.Wait" xml:space="preserve">Item timeout (ms)</sys:String>
+    <sys:String x:Key="DraftError.Source" xml:space="preserve">Choose a weight source for the range.</sys:String>
+    <sys:String x:Key="DraftError.Minimum" xml:space="preserve">Enter a minimum weight from 0 to 100000.</sys:String>
+    <sys:String x:Key="DraftError.Upper" xml:space="preserve">Maximum weight must be positive, at least the minimum and no more than 100000.</sys:String>
+    <sys:String x:Key="DraftError.LowPrecision" xml:space="preserve">Too many decimals in the minimum weight.</sys:String>
+    <sys:String x:Key="DraftError.HighPrecision" xml:space="preserve">Too many decimals in the maximum weight.</sys:String>
+    <sys:String x:Key="DraftError.Range" xml:space="preserve">Weight outside the allowed range.</sys:String>
+    <sys:String x:Key="DraftError.Unchecked" xml:space="preserve">Not checked</sys:String>
+    <sys:String x:Key="DraftError.Changed" xml:space="preserve">Unsaved changes</sys:String>
+    <sys:String x:Key="DraftError.Unchanged" xml:space="preserve">Unchanged</sys:String>
+    <sys:String x:Key="DraftError.Restart" xml:space="preserve">Saved. Restart to apply.</sys:String>
+    <sys:String x:Key="DraftError.Nothing" xml:space="preserve">No pending changes</sys:String>
+    <sys:String x:Key="DraftError.Unconfirmed" xml:space="preserve">Status not confirmed</sys:String>
+    <sys:String x:Key="DraftError.Applied" xml:space="preserve">Settings applied</sys:String>
+    <sys:String x:Key="DraftError.Failure" xml:space="preserve"> · Could not apply: </sys:String>
+    <sys:String x:Key="DraftError.Unsaved" xml:space="preserve">Unsaved changes</sys:String>
+    <sys:String x:Key="DraftError.Clean" xml:space="preserve">Draft unchanged</sys:String>
+    <sys:String x:Key="DraftError.Pending" xml:space="preserve"> · Saved for restart</sys:String>
+    <sys:String x:Key="DraftError.Interrupted" xml:space="preserve"> · Status unavailable</sys:String>
+    <sys:String x:Key="DraftError.ApplyFailed" xml:space="preserve"> · Apply failed: </sys:String>
+    <sys:String x:Key="DraftError.Confirm" xml:space="preserve"> · Awaiting confirmation</sys:String>
+    <sys:String x:Key="DraftError.Modified" xml:space="preserve">Edited, unsaved</sys:String>
+    <sys:String x:Key="DraftError.Loaded" xml:space="preserve">Loaded or saved</sys:String>
+    <sys:String x:Key="DraftError.Editor" xml:space="preserve">Editor: </sys:String>
+    <sys:String x:Key="DraftError.Current" xml:space="preserve">&#10;Current settings: </sys:String>
+    <sys:String x:Key="DraftError.Unread" xml:space="preserve">Not loaded</sys:String>
+    <sys:String x:Key="DraftError.Help" xml:space="preserve"> · Check the active settings and changes awaiting restart.</sys:String>
+    <sys:String x:Key="DraftError.Recheck" xml:space="preserve">Check again after editing</sys:String>
+    <sys:String x:Key="DraftError.NoBinding" xml:space="preserve">None</sys:String>
+    <sys:String x:Key="DraftError.Scale" xml:space="preserve">Default scale</sys:String>
+    <sys:String x:Key="DraftError.Upstream" xml:space="preserve">Upstream chute</sys:String>
+    <sys:String x:Key="DraftError.Camera" xml:space="preserve">Default camera</sys:String>
+    <sys:String x:Key="DraftError.Upload" xml:space="preserve">Upload images</sys:String>
+    <sys:String x:Key="DraftError.UseScale" xml:space="preserve">Use default scale</sys:String>
+    <sys:String x:Key="DraftError.UseCamera" xml:space="preserve">Use default camera</sys:String>
+    <sys:String x:Key="DraftError.Prepared" xml:space="preserve">One parcel per scan configured. Review and save.</sys:String>
+    <sys:String x:Key="DraftError.Defaults" xml:space="preserve">Defaults entered. Save to apply.</sys:String>
+    <sys:String x:Key="DraftError.Load" xml:space="preserve">Load the current settings first.</sys:String>
+    <sys:String x:Key="DraftError.JsonActive" xml:space="preserve">Load the edited JSON into the form before saving.</sys:String>
+    <sys:String x:Key="DraftError.Duplicate" xml:space="preserve">Component identifiers must be unique.</sys:String>
+    <sys:String x:Key="DraftError.Device" xml:space="preserve">Keep the camera enabled and use camera replacement to change its identity.</sys:String>
+    <sys:String x:Key="DraftError.Policy" xml:space="preserve">Settings draft not loaded.</sys:String>
+    <sys:String x:Key="DraftError.ImageRequired" xml:space="preserve">Set the default camera and image policy before upload.</sys:String>
+    <sys:String x:Key="DraftError.ImageLimit" xml:space="preserve">Enter an image cache size from 1 to 268435456 bytes.</sys:String>
+    <sys:String x:Key="DraftError.MaxBytes" xml:space="preserve">Maximum bytes per item</sys:String>
+    <sys:String x:Key="DraftError.PendingImages" xml:space="preserve">Queued images</sys:String>
+    <sys:String x:Key="DraftError.TooSmall" xml:space="preserve">Image cache must hold at least one maximum size image.</sys:String>
+    <sys:String x:Key="DraftError.LoadForm" xml:space="preserve">Load the form first.</sys:String>
+    <sys:String x:Key="DraftError.LoadList" xml:space="preserve">Load installed components first.</sys:String>
+    <sys:String x:Key="DraftError.ChooseType" xml:space="preserve">Select an installed component type.</sys:String>
+    <sys:String x:Key="DraftError.Added" xml:space="preserve">Component added. Set its destination, parameters and role before checking and saving.</sys:String>
+    <sys:String x:Key="DraftError.Select" xml:space="preserve">Select a component in the form.</sys:String>
+    <sys:String x:Key="DraftError.Bound" xml:space="preserve">Unlink the component from its roles and positions before removing it.</sys:String>
+    <sys:String x:Key="DraftError.Removed" xml:space="preserve">Unassigned component removed from draft. Current settings unchanged.</sys:String>
+    <sys:String x:Key="DraftError.Correct" xml:space="preserve">Check failed. Select an error to edit the field.</sys:String>
+    <sys:String x:Key="DraftError.Stale" xml:space="preserve">Input changed. Check again.</sys:String>
+    <sys:String x:Key="DraftError.Valid" xml:space="preserve">Check passed</sys:String>
+    <sys:String x:Key="DraftError.Invalid" xml:space="preserve">Check failed. See diagnostics and correct the settings.</sys:String>
+    <sys:String x:Key="DraftError.Review" xml:space="preserve">Settings check: </sys:String>
+    <sys:String x:Key="DraftError.NotSaved" xml:space="preserve">. Not saved.</sys:String>
+    <sys:String x:Key="DraftError.Failed" xml:space="preserve">Check failed. Draft retained.</sys:String>
+    <sys:String x:Key="DraftError.UseJson" xml:space="preserve">Switch to the JSON editor first.</sys:String>
+    <sys:String x:Key="DraftError.Format" xml:space="preserve">Unsupported settings format. Use a new data directory.</sys:String>
+    <sys:String x:Key="DraftError.JsonError" xml:space="preserve">Could not load JSON into form: </sys:String>
+    <sys:String x:Key="DraftError.Updated" xml:space="preserve">JSON changed during validation. Reload the form.</sys:String>
+    <sys:String x:Key="DraftError.Adopted" xml:space="preserve">JSON loaded as a draft. No changes saved.</sys:String>
+    <sys:String x:Key="DraftError.BeforeSwitch" xml:space="preserve">Load current settings before switching editors.</sys:String>
+    <sys:String x:Key="DraftError.JsonOnly" xml:space="preserve">Editing JSON. Load it into the form to resume form editing.</sys:String>
+    <sys:String x:Key="DraftError.FormLocked" xml:space="preserve">Load JSON into the form or reload the active settings.</sys:String>
+    <sys:String x:Key="DraftError.ReadOnly" xml:space="preserve">JSON is read-only. Switch editors first.</sys:String>
+    <sys:String x:Key="Evidence.InputCount" xml:space="preserve">This camera: {0:N0} of {1:N0} scans loaded. {2}</sys:String>
+    <sys:String x:Key="Evidence.FrameCount" xml:space="preserve">This session and camera: {0:N0} of {1:N0} frames loaded. {2}</sys:String>
+    <sys:String x:Key="Evidence.More" xml:space="preserve">More records in this direction.</sys:String>
+    <sys:String x:Key="Evidence.End" xml:space="preserve">No further records in this direction.</sys:String>
+    <sys:String x:Key="Evidence.PageFailed" xml:space="preserve">Could not load page. Retry. {0}</sys:String>
+    <sys:String x:Key="Evidence.NoImage" xml:space="preserve">Frame {0} · {1:HH:mm:ss.fff}. Image unavailable.</sys:String>
+    <sys:String x:Key="Evidence.ImageMismatch" xml:space="preserve">Image does not match. Select the record again.</sys:String>
+    <sys:String x:Key="Evidence.ExportReader" xml:space="preserve">Export this camera’s frames</sys:String>
+    <sys:String x:Key="Evidence.SessionLabel" xml:space="preserve">{0} · {1} · All cameras: {2:N0} frames</sys:String>
+    <sys:String x:Key="Evidence.PausedCapture" xml:space="preserve">Capturing · Automatic supply paused</sys:String>
+    <sys:String x:Key="DraftError.TimeZone" xml:space="preserve">Choose a valid cleanup time zone.</sys:String>
+    <sys:String x:Key="DraftError.Integer" xml:space="preserve">{0} must be an integer from {1} to {2}.</sys:String>
+    <sys:String x:Key="DraftError.Number" xml:space="preserve">Value</sys:String>
+    <sys:String x:Key="DraftError.Form" xml:space="preserve">Settings form</sys:String>
+    <sys:String x:Key="DraftError.Json" xml:space="preserve">Advanced JSON</sys:String>
+    <sys:String x:Key="DraftError.Login" xml:space="preserve">Login</sys:String>
+    <sys:String x:Key="LogQuery.DebugMode" xml:space="preserve">Debug mode</sys:String>
+    <sys:String x:Key="LogQuery.DebugHint" xml:space="preserve">Detailed logging stops after 30 minutes or a restart.</sys:String>
+    <sys:String x:Key="LogQuery.Follow" xml:space="preserve">Follow live</sys:String>
+    <sys:String x:Key="LogQuery.FollowHint" xml:space="preserve">Show new entries matching current filters.</sys:String>
+    <sys:String x:Key="LogQuery.Pause" xml:space="preserve">Pause view</sys:String>
+    <sys:String x:Key="LogQuery.PauseHelp" xml:space="preserve">Scrolling pauses while logging continues.</sys:String>
+    <sys:String x:Key="LogQuery.DebugNow" xml:space="preserve">Debug mode (immediate)</sys:String>
+    <sys:String x:Key="LogQuery.Live" xml:space="preserve">Follow live log</sys:String>
+    <sys:String x:Key="LogQuery.Paused" xml:space="preserve">View paused. Select and copy text. Logging continues.</sys:String>
+    <sys:String x:Key="LogQuery.SettingsFailed" xml:space="preserve">Log settings unavailable. Retry later.</sys:String>
+    <sys:String x:Key="LogQuery.DebugOn" xml:space="preserve">Detailed logging enabled.</sys:String>
+    <sys:String x:Key="LogQuery.DebugOff" xml:space="preserve">Debug mode off. Normal logging continues.</sys:String>
+    <sys:String x:Key="LogQuery.Resume" xml:space="preserve">Resume view</sys:String>
+    <sys:String x:Key="LogQuery.Stream" xml:space="preserve">Live terminal · </sys:String>
+    <sys:String x:Key="LogQuery.Background" xml:space="preserve">View paused. Logging continues</sys:String>
+    <sys:String x:Key="LogQuery.Following" xml:space="preserve">Following the current log</sys:String>
+    <sys:String x:Key="LogQuery.LiveHint" xml:space="preserve"> · Filters applied. Stop following to search and export.</sys:String>
+    <sys:String x:Key="LogQuery.LoadingLive" xml:space="preserve">Loading live log…</sys:String>
+    <sys:String x:Key="LogQuery.LiveLocation" xml:space="preserve">Live log</sys:String>
+    <sys:String x:Key="LogQuery.Truncated" xml:space="preserve">Latest entries only. Search or export for the full log.&#10;</sys:String>
+    <sys:String x:Key="LogQuery.Overflow" xml:space="preserve">View buffer full. </sys:String>
+    <sys:String x:Key="LogQuery.SearchMissed" xml:space="preserve"> entries available through search. </sys:String>
+    <sys:String x:Key="LogQuery.Held" xml:space="preserve">Paused. </sys:String>
+    <sys:String x:Key="LogQuery.Tracking" xml:space="preserve">Live. </sys:String>
+    <sys:String x:Key="LogQuery.Backfill" xml:space="preserve">Loading buffered entries. </sys:String>
+    <sys:String x:Key="LogQuery.Dropped" xml:space="preserve">Debug entries not written: </sys:String>
+    <sys:String x:Key="LogQuery.Limit" xml:space="preserve">View limited to 65536 characters. Logging continues.</sys:String>
+    <sys:String x:Key="LogQuery.StreamFailed" xml:space="preserve">Live view interrupted. Select Resume view. Logging continues.</sys:String>
+    <sys:String x:Key="LogQuery.AllLogs" xml:space="preserve">All logs</sys:String>
+    <sys:String x:Key="LogQuery.KeyEvents" xml:space="preserve">Key events</sys:String>
+    <sys:String x:Key="LogQuery.Export" xml:space="preserve">Export…</sys:String>
+    <sys:String x:Key="LogQuery.InvalidJob" xml:space="preserve">Invalid job ID</sys:String>
+    <sys:String x:Key="LogQuery.Busy" xml:space="preserve">Previous search still running. Try again later.</sys:String>
+    <sys:String x:Key="LogQuery.Navigation" xml:space="preserve">Log selection changed</sys:String>
+    <sys:String x:Key="LogQuery.Advanced" xml:space="preserve">More filters</sys:String>
+    <sys:String x:Key="LogQuery.Levels" xml:space="preserve">Levels</sys:String>
+    <sys:String x:Key="LogQuery.Sources" xml:space="preserve">Sources</sys:String>
+    <sys:String x:Key="LogQuery.OpenJob" xml:space="preserve">Open job</sys:String>
+    <sys:String x:Key="LogQuery.RcsRequest" xml:space="preserve">RCS request</sys:String>
+    <sys:String x:Key="LogQuery.RcsResult" xml:space="preserve">RCS result</sys:String>
+    <sys:String x:Key="LogQuery.Decode" xml:space="preserve">Camera reads</sys:String>
+    <sys:String x:Key="LogQuery.Connection" xml:space="preserve">Camera connection</sys:String>
+    <sys:String x:Key="LogQuery.Scan" xml:space="preserve">Scan and admission</sys:String>
+    <sys:String x:Key="LogQuery.Settings" xml:space="preserve">Settings</sys:String>
+    <sys:String x:Key="LogQuery.Management" xml:space="preserve">Management</sys:String>
+    <sys:String x:Key="LogQuery.Storage" xml:space="preserve">Storage</sys:String>
+    <sys:String x:Key="LogQuery.DiagnosticsSource" xml:space="preserve">Diagnostics</sys:String>
 </ResourceDictionary>

@@ -29,12 +29,12 @@ public sealed record CameraFrameMetadata(string Id, string SessionId, string Dev
     string? ObservationId, string? SourceEventId, string? IsolatedSessionId, string OriginalSha256, bool ImageAvailable, string ImageState,
     long Sequence = 0, long BusinessSequence = 0, string? OperationId = null, long VideoFramesSkippedBefore = 0,
     string? PhysicalSerial = null, string? DeviceAddress = null);
-public sealed record CameraFramePage(CameraFrameMetadata[] Rows, long Cursor, long HighWater, bool HasMore);
+public sealed record CameraFramePage(CameraFrameMetadata[] Rows, long Cursor, long HighWater, bool HasMore, long MatchingCount = 0);
 public sealed record CameraOriginalImage(CameraFrameMetadata Metadata, byte[] Gray8);
 public sealed record CameraBusinessRow(long Sequence, string Position, string DeviceId, string ObservationId, string Epoch,
     string SourceEventId, DateTimeOffset ObservedAt, string[] Candidates, int CandidateCount, string Outcome,
     string Reason, string? OperationId, string? InspectionSessionId, string? SelectedCode);
-public sealed record CameraBusinessPage(CameraBusinessRow[] Rows, long Cursor, long HighWater, bool HasMore, string Coverage, long FirstSequence = 0, long LastSequence = 0);
+public sealed record CameraBusinessPage(CameraBusinessRow[] Rows, long Cursor, long HighWater, bool HasMore, string Coverage, long FirstSequence = 0, long LastSequence = 0, long MatchingCount = 0);
 public sealed record CameraOperationStatus(string Id, string State, string? Slot, string? RequestId, string? StageState,
     int Attempts, bool BusinessAccepted, string? Reason, long Revision);
 public sealed record CameraOperationDetail(CameraOperationStatus Status, ParcelOperation Original);
@@ -57,6 +57,7 @@ public interface ICameraInspection : ICameraDiagnostics
     Task<CameraOperationStatus[]> ReadCameraOperationsAsync(string[] operationIds, CancellationToken token);
     Task<CameraOperationDetail?> ReadCameraOperationDetailAsync(string operationId, CancellationToken token);
     Task<CameraInspectionExport> ExportCameraInspectionAsync(string sessionId, string destination, CancellationToken token);
+    Task<CameraInspectionExport> ExportCameraReaderAsync(string sessionId, string deviceId, long highWater, string destination, CancellationToken token);
     Task<CameraInspectionExport> ExportCameraOriginalAsync(string frameId, string destination, CancellationToken token);
     Task PurgeCameraInspectionAsync(string sessionId, string reason, CancellationToken token);
 }

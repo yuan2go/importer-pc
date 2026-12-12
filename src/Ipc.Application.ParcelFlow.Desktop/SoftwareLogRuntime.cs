@@ -13,27 +13,27 @@ public sealed partial class SoftwareLogControl
 {
     readonly CheckBox debugMode = new()
     {
-        Content = "调试模式",
+        Content = UiText.Get("LogQuery.DebugMode"),
         MinHeight = 44,
         Margin = new(4, 0, 8, 4),
         IsEnabled = false,
-        ToolTip = "开启后记录详细日志，三十分钟后由运行时自动关闭；重启后关闭。"
+        ToolTip = UiText.Get("LogQuery.DebugHint")
     };
     readonly CheckBox liveFollow = new()
     {
-        Content = "实时跟随",
+        Content = UiText.Get("LogQuery.Follow"),
         MinHeight = 44,
         Margin = new(0, 0, 8, 4),
         Visibility = Visibility.Collapsed,
-        ToolTip = "实时显示新写入的日志（按当前关键词、级别、来源筛选）。"
+        ToolTip = UiText.Get("LogQuery.FollowHint")
     };
     readonly Button pauseDisplay = new()
     {
-        Content = "暂停显示",
+        Content = UiText.Get("LogQuery.Pause"),
         MinHeight = 44,
         Margin = new(0, 0, 8, 4),
         Visibility = Visibility.Collapsed,
-        ToolTip = "只暂停画面滚动，日志仍在记录。"
+        ToolTip = UiText.Get("LogQuery.PauseHelp")
     };
     readonly DispatcherTimer diagnosticTimer = new() { Interval = TimeSpan.FromSeconds(1) };
     CancellationTokenSource? liveCancellation;
@@ -52,8 +52,8 @@ public sealed partial class SoftwareLogControl
         // SM owns this setting on the diagnostics page; other applications retain their existing control.
         if (service is not IStationOperations) actions.Children.Add(debugMode);
         actions.Children.Add(liveFollow); actions.Children.Add(pauseDisplay);
-        AutomationProperties.SetName(debugMode, "调试模式（立即生效）"); AutomationProperties.SetAutomationId(debugMode, "DebugLoggingMode");
-        AutomationProperties.SetName(liveFollow, "实时跟随日志"); AutomationProperties.SetAutomationId(pauseDisplay, "PauseLogDisplay");
+        AutomationProperties.SetName(debugMode, UiText.Get("LogQuery.DebugNow")); AutomationProperties.SetAutomationId(debugMode, "DebugLoggingMode");
+        AutomationProperties.SetName(liveFollow, UiText.Get("LogQuery.Live")); AutomationProperties.SetAutomationId(pauseDisplay, "PauseLogDisplay");
         debugMode.Checked += (_, _) => UiAsyncGuard.Run(async () => { if (!updatingDebugControl) await SetDebugMode(true); }, "SoftwareLogControl.debugMode.Checked");
         debugMode.Unchecked += (_, _) => UiAsyncGuard.Run(async () => { if (!updatingDebugControl) await SetDebugMode(false); }, "SoftwareLogControl.debugMode.Unchecked");
         liveFollow.Checked += (_, _) => UiAsyncGuard.Run(async () => { if (!updatingFollowControl) await StartLive(); }, "SoftwareLogControl.liveFollow.Checked");
@@ -63,7 +63,7 @@ public sealed partial class SoftwareLogControl
         {
             if (!liveActive) return;
             displayPaused = !displayPaused;
-            if (displayPaused) { liveVersion++; liveCancellation?.Cancel(); status.Text = "画面已暂停，可选中复制；日志仍在记录，继续显示后会补上。"; }
+            if (displayPaused) { liveVersion++; liveCancellation?.Cancel(); status.Text = UiText.Get("LogQuery.Paused"); }
             UpdateActions();
             if (!displayPaused) await PollLive();
         }, "SoftwareLogControl.pauseDisplay.Click");
@@ -97,7 +97,7 @@ public sealed partial class SoftwareLogControl
         catch (Exception error)
         {
             if (version == diagnosticVersion && !diagnosticsClosed)
-            { settingsRevision = -1; status.Text = "暂时无法读取日志设置，请稍后重试。"; diagnosticText.Text = Ipc.Platform.DiagnosticText.Protect(error.ToString()); diagnostics.Visibility = Visibility.Visible; }
+            { settingsRevision = -1; status.Text = UiText.Get("LogQuery.SettingsFailed"); diagnosticText.Text = Ipc.Platform.DiagnosticText.Protect(error.ToString()); diagnostics.Visibility = Visibility.Visible; }
         }
         finally { settingReading = false; UpdateRuntimeDiagnosticActions(); }
     }
@@ -110,7 +110,7 @@ public sealed partial class SoftwareLogControl
             var settings = await TrackService(control.SetDebugLoggingAsync(enabled));
             if (version != diagnosticVersion || diagnosticsClosed) return;
             settingApplying = false; ApplyDiagnosticSettings(settings);
-            status.Text = settings.DebugEnabled ? "调试模式已开启，开始记录详细日志。" : "调试模式已关闭，常规日志继续记录。";
+            status.Text = settings.DebugEnabled ? UiText.Get("LogQuery.DebugOn") : UiText.Get("LogQuery.DebugOff");
         }
         catch (UnauthorizedAccessException) { if (version == diagnosticVersion) Revoke(); }
         catch (Exception error)
@@ -135,11 +135,11 @@ public sealed partial class SoftwareLogControl
         var terminalMode = viewMode.SelectedIndex == 1 && RuntimeDiagnostics is not null;
         liveFollow.Visibility = pauseDisplay.Visibility = terminalMode ? Visibility.Visible : Visibility.Collapsed;
         liveFollow.IsEnabled = !busy && !diagnosticsClosed; pauseDisplay.IsEnabled = liveActive && !diagnosticsClosed;
-        pauseDisplay.Content = displayPaused ? "继续显示" : "暂停显示";
+        pauseDisplay.Content = displayPaused ? UiText.Get("LogQuery.Resume") : UiText.Get("LogQuery.Pause");
         if (!liveActive) return;
         previousButton.IsEnabled = nextButton.IsEnabled = contextButton.IsEnabled = exportMenu.IsEnabled = exportButton.IsEnabled = rangeButton.IsEnabled = false;
-        effectiveRange.Text = "实时终端 · " + (displayPaused ? "已暂停显示，后台继续写入" : "跟随当前运行日志") +
-            " · 按当前筛选显示 · 关闭实时跟随后可查询和导出";
+        effectiveRange.Text = UiText.Get("LogQuery.Stream") + (displayPaused ? UiText.Get("LogQuery.Background") : UiText.Get("LogQuery.Following")) +
+            UiText.Get("LogQuery.LiveHint");
     }
     async Task StartLive()
     {
@@ -147,7 +147,7 @@ public sealed partial class SoftwareLogControl
         try { liveFilter = ReadQuery(); }
         catch (Exception error) { status.Text = error.Message; StopLive(true); return; }
         liveVersion++; liveActive = true; displayPaused = false; liveStream = null; liveCursor = null; liveNotice = "";
-        ClearDetail(); terminal.Text = "正在读取当前运行日志…"; UpdateActions(); await PollLive();
+        ClearDetail(); terminal.Text = UiText.Get("LogQuery.LoadingLive"); UpdateActions(); await PollLive();
     }
     void StopLive(bool restoreHistory)
     {
@@ -173,13 +173,13 @@ public sealed partial class SoftwareLogControl
         try
         {
             using var json = JsonDocument.Parse(entry.Text);
-            if (json.RootElement.ValueKind != JsonValueKind.Object) return SoftwareLogFacts.Enrich(new(new("live", entry.Sequence, "", "当前运行日志"), source, at, level, entry.Text));
+            if (json.RootElement.ValueKind != JsonValueKind.Object) return SoftwareLogFacts.Enrich(new(new("live", entry.Sequence, "", UiText.Get("LogQuery.LiveLocation")), source, at, level, entry.Text));
             if (json.RootElement.TryGetProperty("Source", out var s) && s.ValueKind == JsonValueKind.String) source = s.GetString()!;
             if (json.RootElement.TryGetProperty("Level", out var l) && l.ValueKind == JsonValueKind.String) level = l.GetString()!;
             if (json.RootElement.TryGetProperty("At", out var time) && time.ValueKind == JsonValueKind.String && time.TryGetDateTimeOffset(out var original)) at = original;
         }
         catch (JsonException) { }
-        return SoftwareLogFacts.Enrich(new(new("live", entry.Sequence, "", "当前运行日志"), source, at, level, entry.Text));
+        return SoftwareLogFacts.Enrich(new(new("live", entry.Sequence, "", UiText.Get("LogQuery.LiveLocation")), source, at, level, entry.Text));
     }
     async Task PollLive()
     {
@@ -210,20 +210,20 @@ public sealed partial class SoftwareLogControl
                 {
                     var start = terminal.Text.Length - 64500;
                     if (char.IsLowSurrogate(terminal.Text[start])) start++;
-                    terminal.Text = "【实时画面只保留最新内容，完整日志请查询或导出。】\n" + terminal.Text[start..];
+                    terminal.Text = UiText.Get("LogQuery.Truncated") + terminal.Text[start..];
                 }
                 terminal.ScrollToEnd();
             }
-            if (batch.Missed > 0) liveNotice = "暂停期间画面缓冲已满，" + batch.Missed + "条请通过查询查看；";
-            status.Text = (displayPaused ? "显示已暂停；" : "实时跟随；") + liveNotice + (batch.HasMore ? "正在补读缓冲日志；" : "") +
-                (batch.DebugDropped > 0 ? "详细日志过多，部分调试记录未写入" + batch.DebugDropped + "条；" : "") + "画面最多显示 65536 字符，日志仍完整记录。";
+            if (batch.Missed > 0) liveNotice = UiText.Get("LogQuery.Overflow") + batch.Missed + UiText.Get("LogQuery.SearchMissed");
+            status.Text = (displayPaused ? UiText.Get("LogQuery.Held") : UiText.Get("LogQuery.Tracking")) + liveNotice + (batch.HasMore ? UiText.Get("LogQuery.Backfill") : "") +
+                (batch.DebugDropped > 0 ? UiText.Get("LogQuery.Dropped") + batch.DebugDropped + ". " : "") + UiText.Get("LogQuery.Limit");
         }
         catch (OperationCanceledException) when (version != liveVersion || diagnosticsClosed) { }
         catch (UnauthorizedAccessException) { if (version == liveVersion) Revoke(); }
         catch (Exception error)
         {
             if (version == liveVersion && !diagnosticsClosed)
-            { displayPaused = true; status.Text = "实时读取中断，画面已暂停；点击“继续显示”重试。日志仍在记录。"; diagnosticText.Text = Ipc.Platform.DiagnosticText.Protect(error.ToString()); diagnostics.Visibility = Visibility.Visible; }
+            { displayPaused = true; status.Text = UiText.Get("LogQuery.StreamFailed"); diagnosticText.Text = Ipc.Platform.DiagnosticText.Protect(error.ToString()); diagnostics.Visibility = Visibility.Visible; }
         }
         finally { if (ReferenceEquals(liveCancellation, owner)) liveCancellation = null; liveReading = false; UpdateActions(); }
     }

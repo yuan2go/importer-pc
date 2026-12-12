@@ -92,7 +92,13 @@ public partial class ToteSupplyStationWindow : UserControl
 
     internal void Refresh()
     {
-        if (host.ViewModel is { Fresh: true, Snapshot: { } snapshot }) tote.Observe(snapshot.Operations);
+        if (host.ViewModel.Fresh)
+            UiAsyncGuard.Run(async () => { await tote.RefreshAsync(); Render(); }, _ => ShowNotice("Tote.EndFailed"));
+        else Render();
+    }
+
+    void Render()
+    {
         if (!IsVisible) return;
         UpdateContainerEditor();
         var assigned = tote.DispatchedCount;
@@ -232,6 +238,7 @@ public partial class ToteSupplyStationWindow : UserControl
 
     internal bool CommitInputs()
     {
+        if (finishing) return false;
         var plan = PlanInput.Text;
         int? count = null;
         if (plan.Length != 0)
@@ -281,16 +288,28 @@ public partial class ToteSupplyStationWindow : UserControl
         if (!args.IsRepeat && CommitInputs()) host.FocusToteLane();
     }
 
+    bool finishing;
     void EndSupply_Click(object sender, RoutedEventArgs args)
     {
-        if (!CommitInputs()) return;
-        Refresh();
+        if (finishing || !CommitInputs()) return;
+        UiAsyncGuard.Run(async () =>
+        {
+            finishing = true;
+            try { await FinishAsync(); }
+            finally { finishing = false; }
+        }, _ => ShowNotice("Tote.EndFailed"));
+    }
+
+    async Task FinishAsync()
+    {
+        await tote.ReconcileAsync();
+        Render();
         if (tote.HasShortage && new ToteEndSupplyConfirmWindow(tote) { Owner = host }.ShowDialog() != true)
         {
             host.FocusToteLane();
             return;
         }
-        try { tote.ResetSession(); }
+        try { await tote.FinishAsync(); }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidOperationException)
         {
             System.Diagnostics.Trace.TraceError("ToteSessionEnded: {0}", DiagnosticText.Protect(error.Message));

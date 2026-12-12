@@ -210,12 +210,28 @@ public sealed class ParameterEditorModel(ConfigurationPolicyDraft policy, string
         Deduplicate();
         ValidationChanged?.Invoke(this, EventArgs.Empty);
     }
+    internal long FullValidationRevision { get; private set; }
     public bool ValidateFields(int? category = null, IReadOnlySet<string>? paths = null)
     {
+        if (category is null && paths is null) FullValidationRevision++;
         Issues.Clear();
         void Issue(string category, string key, string message, string? displayMessage = null) => Issues.Add(new(category, key, message) { DisplayMessage = displayMessage });
         void Number(string name, string value, int min, int max)
-        { try { _ = ConfigurationPolicyDraft.Integer(value, name, min, max); } catch (InvalidOperationException ex) { Issue(name is "ReadTimeoutMs" or "QueueCapacity" or "TimeoutMs" or "MaximumOperations" or "SessionLifetimeMs" ? "业务模块" : "系统", name, ex.Message); } }
+        {
+            var label = UiText.Get(name switch
+            {
+                "QueueCapacity" => "DraftError.Queue", "TimeoutMs" => "DraftError.Timeout",
+                "MaximumOperations" => "DraftError.Maximum", "ResidentHistory" => "DraftError.Resident",
+                "ReadTimeoutMs" => "DraftError.ReadTimeout", "SessionLifetimeMs" => "DraftError.Lifetime",
+                "DiagnosticLogDays" => "DraftError.LogDays", "HistoryDays" => "DraftError.History",
+                "CleanupHour" => "DraftError.Hour", _ => "DraftError.Number"
+            });
+            try { _ = ConfigurationPolicyDraft.Integer(value, label, min, max); }
+            catch (InvalidOperationException ex)
+            {
+                Issue(name is "ReadTimeoutMs" or "QueueCapacity" or "TimeoutMs" or "MaximumOperations" or "SessionLifetimeMs" ? "业务模块" : "系统", name, ex.Message, ex.Message);
+            }
+        }
         if (BusinessDesktopCatalog.For(ApplicationId).UsesLegacyWeightAndQueueFields) { Number(nameof(Policy.QueueCapacity), Policy.QueueCapacity, 1, 4096); Number(nameof(Policy.TimeoutMs), Policy.TimeoutMs, 100, 30000); }
         if (BusinessDesktopCatalog.For(ApplicationId).UsesLegacyWeightAndQueueFields) Number(nameof(Policy.MaximumOperations), Policy.MaximumOperations, 1, 100000);
         Number(nameof(Policy.ResidentHistory), Policy.ResidentHistory, 1, 10000);
@@ -230,14 +246,14 @@ public sealed class ParameterEditorModel(ConfigurationPolicyDraft policy, string
         if (BusinessDesktopCatalog.For(ApplicationId).UsesScanAndBarcodePolicy)
         {
             Number(nameof(Policy.CleanupHour), Policy.CleanupHour, 0, 23);
-            if (Policy.AutomaticHistoryCleanup && Policy.HistoryDays.Length == 0) Issue("系统", "HistoryDays", "启用自动清理须填写7～30天的已结记录清理期限。");
+            if (Policy.AutomaticHistoryCleanup && Policy.HistoryDays.Length == 0) Issue("系统", "HistoryDays", UiText.Get("DraftError.Retention"));
             try { _ = TimeZoneInfo.FindSystemTimeZoneById(Policy.CleanupTimeZoneId); }
-            catch (Exception error) when (error is ArgumentException or TimeZoneNotFoundException or InvalidTimeZoneException) { Issue("系统", "CleanupTimeZoneId", "请选择有效的清理时区。"); }
+            catch (Exception error) when (error is ArgumentException or TimeZoneNotFoundException or InvalidTimeZoneException) { Issue("系统", "CleanupTimeZoneId", UiText.Get("DraftError.TimeZone")); }
         }
         if (BusinessDesktopCatalog.For(ApplicationId).UsesLegacyWeightAndQueueFields && Policy.WeightRangeEnabled)
-            try { _ = Policy.BuildWeightRange(); } catch (InvalidOperationException ex) { Issue("业务模块", WeightRangeField(ex.Message), ex.Message); }
+            try { _ = Policy.BuildWeightRange(); } catch (InvalidOperationException ex) { Issue("业务模块", ex is ConfigurationPolicyDraft.WeightLimitException limit ? limit.Field : "MaximumWeight", ex.Message); }
         if (!decimal.TryParse(Policy.MinimumFreeMiB, System.Globalization.NumberStyles.AllowDecimalPoint, System.Globalization.CultureInfo.InvariantCulture, out var reserve) || reserve < 1 || reserve > 1048576)
-            Issue("系统", nameof(Policy.MinimumFreeMiB), "磁盘保留须为1～1048576 MiB（二进制兆字节）");
+            Issue("系统", nameof(Policy.MinimumFreeMiB), UiText.Get("DraftError.FreeSpace"));
         if (!HasValidStationCode)
         {
             var reason = UiText.Get(string.IsNullOrWhiteSpace(Policy.StationCode) ? "Settings.StationCodeRequired" : "Settings.StationCodeInvalid");

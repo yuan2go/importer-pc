@@ -300,6 +300,7 @@ public sealed partial class ParcelRepository
         c.ExecuteNonQuery();
         Boundary?.Invoke("BeforeRetentionCommit");
         tx.Commit();
+        Interlocked.Increment(ref removedInputs);
         Revision++;
         return true;
     }
@@ -320,6 +321,7 @@ public sealed partial class ParcelRepository
             Boundary?.Invoke("AfterRetentionInputDelete");
         }
         Boundary?.Invoke("BeforeRetentionInputCommit"); token.ThrowIfCancellationRequested(); tx.Commit();
+        Interlocked.Increment(ref removedInputs);
         Boundary?.Invoke("AfterRetentionInputCommit");
         return count;
     }

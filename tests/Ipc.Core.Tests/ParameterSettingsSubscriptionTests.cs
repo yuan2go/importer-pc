@@ -14,6 +14,40 @@ namespace Ipc.Core.Tests;
 [TestClass]
 public sealed class ParameterSettingsSubscriptionTests : CoreRegression
 {
+    static void VerifyEditCoalescing(ParameterSettingsControl editor, ParameterEditorModel model)
+    {
+        var track = typeof(ParameterSettingsControl).GetMethod("TrackEdits", BindingFlags.Instance | BindingFlags.NonPublic)!;
+        var text = new TextBox();
+        var slider = new Slider();
+        var password = new PasswordBox();
+        foreach (var input in new Control[] { text, slider, password }) track.Invoke(editor, [input]);
+        void Drain() => editor.Dispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.Background);
+        Drain();
+        var validations = 0;
+        model.Issues.CollectionChanged += (_, e) =>
+        {
+            if (e.Action == System.Collections.Specialized.NotifyCollectionChangedAction.Reset) validations++;
+        };
+        for (var i = 1; i <= 8; i++)
+        {
+            text.Text += "x";
+            slider.Value = i;
+            password.Password += "z";
+        }
+        Drain();
+        Assert.AreEqual(1, validations);
+        text.Text = "blur";
+        text.RaiseEvent(new System.Windows.Input.KeyboardFocusChangedEventArgs(System.Windows.Input.Keyboard.PrimaryDevice, 0, text, slider)
+        { RoutedEvent = System.Windows.Input.Keyboard.LostKeyboardFocusEvent });
+        Assert.AreEqual(2, validations);
+        Drain();
+        Assert.AreEqual(2, validations);
+        text.Text = "save";
+        model.ValidateFields();
+        Drain();
+        Assert.AreEqual(3, validations, "Full save validation supersedes the queued edit.");
+    }
+
     [STATestMethod]
     public void LanguageSwitchUpdatesOnlyTheCurrentLoadedForm()
     {
@@ -43,6 +77,7 @@ public sealed class ParameterSettingsSubscriptionTests : CoreRegression
             userRoot.SetValue(null, (Func<string>)(() => fixtureRoot));
             editor = new ParameterSettingsControl { Audience = SmParameterAudience.Technical, Model = model };
             manager.Apply(editor.Resources, "zh-CN");
+            VerifyEditCoalescing(editor, model);
             var former = Selector();
             var formerItems = former.ItemsSource;
             editor.Audience = SmParameterAudience.Complete;
@@ -59,6 +94,15 @@ public sealed class ParameterSettingsSubscriptionTests : CoreRegression
             var detachedItems = active.ItemsSource;
             manager.Apply(editor.Resources, "ru-RU");
             Assert.AreSame(detachedItems, active.ItemsSource);
+            var reserve = draft.Policy.MinimumFreeMiB;
+            var zone = draft.Policy.CleanupTimeZoneId;
+            draft.Policy.MinimumFreeMiB = "-1";
+            draft.Policy.CleanupTimeZoneId = "missing/timezone";
+            model.ValidateFields();
+            Assert.AreEqual(UiText.Get("DraftError.FreeSpace"), model.Issues.First(x => x.Path == nameof(draft.Policy.MinimumFreeMiB)).Message);
+            Assert.AreEqual(UiText.Get("DraftError.TimeZone"), model.Issues.First(x => x.Path == nameof(draft.Policy.CleanupTimeZoneId)).Message);
+            draft.Policy.MinimumFreeMiB = reserve;
+            draft.Policy.CleanupTimeZoneId = zone;
 
             editor.RaiseEvent(new RoutedEventArgs(FrameworkElement.LoadedEvent));
             var reloaded = Selector();

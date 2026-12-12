@@ -164,7 +164,38 @@ public sealed partial class SupplyStationViewModel : ParcelViewModel
     {
         Left.Update(Snapshot, now, Fresh, ViewportReady); Right.Update(Snapshot, now, Fresh, ViewportReady);
         NotifyOperatorWorkspace();
-        foreach (var name in new[] { nameof(Station), nameof(WorkNotice), nameof(WorkspaceStatusBackground), nameof(SettingsRunMode), nameof(RcsState), nameof(RcsServiceStatus), nameof(RcsPresentation), nameof(RcsButtonText), nameof(RcsStatusLabel), nameof(CanCheckRcs), nameof(RcsStatusHelp), nameof(RcsEndpointInUseVisibility) }) Changed(name);
+        var previous = lastHeader;
+        var current = lastHeader = new HeaderView(this);
+        if (!previous.Initialized || previous.Station != current.Station) Changed(nameof(Station));
+        if (!previous.Initialized || previous.WorkNotice != current.WorkNotice) Changed(nameof(WorkNotice));
+        if (!previous.Initialized || previous.WorkspaceStatusBackground != current.WorkspaceStatusBackground) Changed(nameof(WorkspaceStatusBackground));
+        if (!previous.Initialized || previous.SettingsRunMode != current.SettingsRunMode) Changed(nameof(SettingsRunMode));
+        if (!previous.Initialized || previous.RcsState != current.RcsState) Changed(nameof(RcsState));
+        if (!previous.Initialized || previous.RcsServiceStatus != current.RcsServiceStatus) Changed(nameof(RcsServiceStatus));
+        if (!previous.Initialized || previous.RcsPresentation != current.RcsPresentation) Changed(nameof(RcsPresentation));
+        if (!previous.Initialized || previous.RcsButtonText != current.RcsButtonText) Changed(nameof(RcsButtonText));
+        if (!previous.Initialized || previous.RcsStatusLabel != current.RcsStatusLabel) Changed(nameof(RcsStatusLabel));
+        if (!previous.Initialized || previous.CanCheckRcs != current.CanCheckRcs) Changed(nameof(CanCheckRcs));
+        if (!previous.Initialized || previous.RcsStatusHelp != current.RcsStatusHelp) Changed(nameof(RcsStatusHelp));
+        if (!previous.Initialized || previous.RcsEndpointInUseVisibility != current.RcsEndpointInUseVisibility) Changed(nameof(RcsEndpointInUseVisibility));
+    }
+
+    HeaderView lastHeader;
+    readonly struct HeaderView(SupplyStationViewModel source)
+    {
+        public readonly bool Initialized = true;
+        public readonly string Station = source.Station;
+        public readonly string WorkNotice = source.WorkNotice;
+        public readonly string WorkspaceStatusBackground = source.WorkspaceStatusBackground;
+        public readonly string SettingsRunMode = source.SettingsRunMode;
+        public readonly RcsConnectionState RcsState = source.RcsState;
+        public readonly string RcsServiceStatus = source.RcsServiceStatus;
+        public readonly ParcelStatusPresentation RcsPresentation = source.RcsPresentation;
+        public readonly string RcsButtonText = source.RcsButtonText;
+        public readonly string RcsStatusLabel = source.RcsStatusLabel;
+        public readonly bool CanCheckRcs = source.CanCheckRcs;
+        public readonly string RcsStatusHelp = source.RcsStatusHelp;
+        public readonly Visibility RcsEndpointInUseVisibility = source.RcsEndpointInUseVisibility;
     }
     public Task RefreshDisplayAsync() => RefreshAsync();
     public async Task ReconcilePositionAsync(SupplyStationPositionViewModel position)
@@ -446,32 +477,133 @@ public sealed partial class SupplyStationPositionViewModel : INotifyPropertyChan
         NotifySlotDisplay();
         // A wildcard invalidation reassigns every TextBox/ItemsSource on every poll,
         // including local drafts. Publish only changed display facts, never drafts.
-        foreach (var (name, value) in new (string, object?)[] {
-            (nameof(PositionId), PositionId), (nameof(Heading), Heading), (nameof(ReaderId), ReaderId), (nameof(ReaderIdentity), ReaderIdentity), (nameof(CameraAddress), CameraAddress), (nameof(DevicePresentation), DevicePresentation), (nameof(DeviceForegroundKey), DeviceForegroundKey),
-            (nameof(TrayPresence), TrayPresence), (nameof(CameraFooterText), CameraFooterText), (nameof(CameraFooterForegroundKey), CameraFooterForegroundKey), (nameof(CameraFooterHint), CameraFooterHint),
-            (nameof(VehicleNumberText), VehicleNumberText), (nameof(VehicleStatusText), VehicleStatusText),
-            (nameof(VehicleStatusDetail), VehicleStatusDetail), (nameof(CameraStatusDetail), CameraStatusDetail), (nameof(ShiftAssignmentsText), ShiftAssignmentsText),
-            (nameof(CompactVehicleStatusText), CompactVehicleStatusText), (nameof(VehicleStatusForegroundKey), VehicleStatusForegroundKey),
-            (nameof(Barcode), Barcode), (nameof(Slot), Slot), (nameof(SlotAvailable), SlotAvailable), (nameof(NeedsAttention), NeedsAttention), (nameof(SlotFontSize), SlotFontSize),
-            (nameof(CurrentTaskAvailable), CurrentTaskAvailable), (nameof(HasCurrentInput), HasCurrentInput), (nameof(AttentionReason), AttentionReason), (nameof(WaveNo), WaveNo), (nameof(TaskId), TaskId),
-            (nameof(SkuId), SkuId), (nameof(ResponseQuantity), ResponseQuantity),
-            (nameof(WaveIdentifier), WaveIdentifier), (nameof(TaskNumber), TaskNumber), (nameof(SkuIdentifier), SkuIdentifier), (nameof(QuantityIdentifier), QuantityIdentifier),
-            (nameof(RawCandidates), RawCandidates),
-            (nameof(SelectionSummary), SelectionSummary), (nameof(SelectedCode), SelectedCode), (nameof(ScanTime), ScanTime), (nameof(ScanSummary), ScanSummary), (nameof(ObservationIdentity), ObservationIdentity),
-            (nameof(Presentation), Presentation), (nameof(Status), Status), (nameof(OperatorInstruction), OperatorInstruction),
-            (nameof(OriginalResponsibility), OriginalResponsibility),
-            (nameof(RcsServiceStatus), RcsServiceStatus), (nameof(DeviceStatus), DeviceStatus), (nameof(DeviceLabel), DeviceLabel), (nameof(BlockingReasons), BlockingReasons), (nameof(OperationId), OperationId),
-            (nameof(Admission), Admission), (nameof(RequestId), RequestId), (nameof(ResultReason), ResultReason),
-            (nameof(ObservedAt), ObservedAt), (nameof(LatestInputSummary), LatestInputSummary), (nameof(ImageStatus), ImageStatus),
-            (nameof(CanAdmit), CanAdmit), (nameof(CanSubmitBarcode), CanSubmitBarcode), (nameof(CanReconcile), CanReconcile), (nameof(CanQueryOriginal), CanQueryOriginal), (nameof(CanContinue), CanContinue),
-            (nameof(HasUncertainOriginal), HasUncertainOriginal), (nameof(HasContinuation), HasContinuation), (nameof(NextStep), NextStep),
-            (nameof(Recent), Recent), (nameof(InspectionReason), InspectionReason) })
-        {
-            if (published.TryGetValue(name, out var prior) && Equals(prior, value)) continue;
-            published[name] = value; PropertyChanged?.Invoke(this, new(name));
-        }
+        var previous = lastPositionView;
+        var current = lastPositionView = new PositionView(this);
+        PublishChange(previous.PositionId, current.PositionId, nameof(PositionId), previous.Initialized);
+        PublishChange(previous.Heading, current.Heading, nameof(Heading), previous.Initialized);
+        PublishChange(previous.ReaderId, current.ReaderId, nameof(ReaderId), previous.Initialized);
+        PublishChange(previous.ReaderIdentity, current.ReaderIdentity, nameof(ReaderIdentity), previous.Initialized);
+        PublishChange(previous.CameraAddress, current.CameraAddress, nameof(CameraAddress), previous.Initialized);
+        PublishChange(previous.DevicePresentation, current.DevicePresentation, nameof(DevicePresentation), previous.Initialized);
+        PublishChange(previous.DeviceForegroundKey, current.DeviceForegroundKey, nameof(DeviceForegroundKey), previous.Initialized);
+        PublishChange(previous.TrayPresence, current.TrayPresence, nameof(TrayPresence), previous.Initialized);
+        PublishChange(previous.CameraFooterText, current.CameraFooterText, nameof(CameraFooterText), previous.Initialized);
+        PublishChange(previous.CameraFooterForegroundKey, current.CameraFooterForegroundKey, nameof(CameraFooterForegroundKey), previous.Initialized);
+        PublishChange(previous.CameraFooterHint, current.CameraFooterHint, nameof(CameraFooterHint), previous.Initialized);
+        PublishChange(previous.VehicleNumberText, current.VehicleNumberText, nameof(VehicleNumberText), previous.Initialized);
+        PublishChange(previous.VehicleStatusText, current.VehicleStatusText, nameof(VehicleStatusText), previous.Initialized);
+        PublishChange(previous.VehicleStatusDetail, current.VehicleStatusDetail, nameof(VehicleStatusDetail), previous.Initialized);
+        PublishChange(previous.CameraStatusDetail, current.CameraStatusDetail, nameof(CameraStatusDetail), previous.Initialized);
+        PublishChange(previous.ShiftAssignmentsText, current.ShiftAssignmentsText, nameof(ShiftAssignmentsText), previous.Initialized);
+        PublishChange(previous.CompactVehicleStatusText, current.CompactVehicleStatusText, nameof(CompactVehicleStatusText), previous.Initialized);
+        PublishChange(previous.VehicleStatusForegroundKey, current.VehicleStatusForegroundKey, nameof(VehicleStatusForegroundKey), previous.Initialized);
+        PublishChange(previous.NeedsAttention, current.NeedsAttention, nameof(NeedsAttention), previous.Initialized);
+        PublishChange(previous.SlotFontSize, current.SlotFontSize, nameof(SlotFontSize), previous.Initialized);
+        PublishChange(previous.AttentionReason, current.AttentionReason, nameof(AttentionReason), previous.Initialized);
+        PublishChange(previous.WaveIdentifier, current.WaveIdentifier, nameof(WaveIdentifier), previous.Initialized);
+        PublishChange(previous.TaskNumber, current.TaskNumber, nameof(TaskNumber), previous.Initialized);
+        PublishChange(previous.SkuIdentifier, current.SkuIdentifier, nameof(SkuIdentifier), previous.Initialized);
+        PublishChange(previous.QuantityIdentifier, current.QuantityIdentifier, nameof(QuantityIdentifier), previous.Initialized);
+        PublishChange(previous.RawCandidates, current.RawCandidates, nameof(RawCandidates), previous.Initialized);
+        PublishChange(previous.SelectionSummary, current.SelectionSummary, nameof(SelectionSummary), previous.Initialized);
+        PublishChange(previous.SelectedCode, current.SelectedCode, nameof(SelectedCode), previous.Initialized);
+        PublishChange(previous.ScanTime, current.ScanTime, nameof(ScanTime), previous.Initialized);
+        PublishChange(previous.ScanSummary, current.ScanSummary, nameof(ScanSummary), previous.Initialized);
+        PublishChange(previous.ObservationIdentity, current.ObservationIdentity, nameof(ObservationIdentity), previous.Initialized);
+        PublishChange(previous.Presentation, current.Presentation, nameof(Presentation), previous.Initialized);
+        PublishChange(previous.Status, current.Status, nameof(Status), previous.Initialized);
+        PublishChange(previous.OperatorInstruction, current.OperatorInstruction, nameof(OperatorInstruction), previous.Initialized);
+        PublishChange(previous.OriginalResponsibility, current.OriginalResponsibility, nameof(OriginalResponsibility), previous.Initialized);
+        PublishChange(previous.RcsServiceStatus, current.RcsServiceStatus, nameof(RcsServiceStatus), previous.Initialized);
+        PublishChange(previous.DeviceStatus, current.DeviceStatus, nameof(DeviceStatus), previous.Initialized);
+        PublishChange(previous.DeviceLabel, current.DeviceLabel, nameof(DeviceLabel), previous.Initialized);
+        PublishChange(previous.BlockingReasons, current.BlockingReasons, nameof(BlockingReasons), previous.Initialized);
+        PublishChange(previous.OperationId, current.OperationId, nameof(OperationId), previous.Initialized);
+        PublishChange(previous.Admission, current.Admission, nameof(Admission), previous.Initialized);
+        PublishChange(previous.RequestId, current.RequestId, nameof(RequestId), previous.Initialized);
+        PublishChange(previous.ResultReason, current.ResultReason, nameof(ResultReason), previous.Initialized);
+        PublishChange(previous.ObservedAt, current.ObservedAt, nameof(ObservedAt), previous.Initialized);
+        PublishChange(previous.LatestInputSummary, current.LatestInputSummary, nameof(LatestInputSummary), previous.Initialized);
+        PublishChange(previous.ImageStatus, current.ImageStatus, nameof(ImageStatus), previous.Initialized);
+        PublishChange(previous.CanAdmit, current.CanAdmit, nameof(CanAdmit), previous.Initialized);
+        PublishChange(previous.CanSubmitBarcode, current.CanSubmitBarcode, nameof(CanSubmitBarcode), previous.Initialized);
+        PublishChange(previous.CanReconcile, current.CanReconcile, nameof(CanReconcile), previous.Initialized);
+        PublishChange(previous.CanQueryOriginal, current.CanQueryOriginal, nameof(CanQueryOriginal), previous.Initialized);
+        PublishChange(previous.CanContinue, current.CanContinue, nameof(CanContinue), previous.Initialized);
+        PublishChange(previous.HasUncertainOriginal, current.HasUncertainOriginal, nameof(HasUncertainOriginal), previous.Initialized);
+        PublishChange(previous.HasContinuation, current.HasContinuation, nameof(HasContinuation), previous.Initialized);
+        PublishChange(previous.NextStep, current.NextStep, nameof(NextStep), previous.Initialized);
+        PublishChange(previous.Recent, current.Recent, nameof(Recent), previous.Initialized);
+        PublishChange(previous.InspectionReason, current.InspectionReason, nameof(InspectionReason), previous.Initialized);
     }
-    readonly Dictionary<string, object?> published = [];
+
+    PositionView lastPositionView;
+    readonly struct PositionView(SupplyStationPositionViewModel source)
+    {
+        public readonly bool Initialized = true;
+        public readonly string PositionId = source.PositionId;
+        public readonly string Heading = source.Heading;
+        public readonly string ReaderId = source.ReaderId;
+        public readonly string ReaderIdentity = source.ReaderIdentity;
+        public readonly string CameraAddress = source.CameraAddress;
+        public readonly ParcelStatusPresentation DevicePresentation = source.DevicePresentation;
+        public readonly string DeviceForegroundKey = source.DeviceForegroundKey;
+        public readonly TrayPresenceModelSnapshot? TrayPresence = source.TrayPresence;
+        public readonly string CameraFooterText = source.CameraFooterText;
+        public readonly string CameraFooterForegroundKey = source.CameraFooterForegroundKey;
+        public readonly string? CameraFooterHint = source.CameraFooterHint;
+        public readonly string VehicleNumberText = source.VehicleNumberText;
+        public readonly string VehicleStatusText = source.VehicleStatusText;
+        public readonly string VehicleStatusDetail = source.VehicleStatusDetail;
+        public readonly string CameraStatusDetail = source.CameraStatusDetail;
+        public readonly string ShiftAssignmentsText = source.ShiftAssignmentsText;
+        public readonly string CompactVehicleStatusText = source.CompactVehicleStatusText;
+        public readonly string VehicleStatusForegroundKey = source.VehicleStatusForegroundKey;
+        public readonly bool NeedsAttention = source.NeedsAttention;
+        public readonly double SlotFontSize = source.SlotFontSize;
+        public readonly string AttentionReason = source.AttentionReason;
+        public readonly TaskIdentifier WaveIdentifier = source.WaveIdentifier;
+        public readonly TaskIdentifier TaskNumber = source.TaskNumber;
+        public readonly TaskIdentifier SkuIdentifier = source.SkuIdentifier;
+        public readonly TaskIdentifier QuantityIdentifier = source.QuantityIdentifier;
+        public readonly string RawCandidates = source.RawCandidates;
+        public readonly string SelectionSummary = source.SelectionSummary;
+        public readonly string SelectedCode = source.SelectedCode;
+        public readonly string ScanTime = source.ScanTime;
+        public readonly string ScanSummary = source.ScanSummary;
+        public readonly string ObservationIdentity = source.ObservationIdentity;
+        public readonly ParcelStatusPresentation Presentation = source.Presentation;
+        public readonly string Status = source.Status;
+        public readonly string OperatorInstruction = source.OperatorInstruction;
+        public readonly string OriginalResponsibility = source.OriginalResponsibility;
+        public readonly string RcsServiceStatus = source.RcsServiceStatus;
+        public readonly string DeviceStatus = source.DeviceStatus;
+        public readonly string DeviceLabel = source.DeviceLabel;
+        public readonly string BlockingReasons = source.BlockingReasons;
+        public readonly string OperationId = source.OperationId;
+        public readonly string Admission = source.Admission;
+        public readonly string RequestId = source.RequestId;
+        public readonly string ResultReason = source.ResultReason;
+        public readonly string ObservedAt = source.ObservedAt;
+        public readonly string LatestInputSummary = source.LatestInputSummary;
+        public readonly string ImageStatus = source.ImageStatus;
+        public readonly bool CanAdmit = source.CanAdmit;
+        public readonly bool CanSubmitBarcode = source.CanSubmitBarcode;
+        public readonly bool CanReconcile = source.CanReconcile;
+        public readonly bool CanQueryOriginal = source.CanQueryOriginal;
+        public readonly bool CanContinue = source.CanContinue;
+        public readonly bool HasUncertainOriginal = source.HasUncertainOriginal;
+        public readonly bool HasContinuation = source.HasContinuation;
+        public readonly string NextStep = source.NextStep;
+        public readonly ParcelOperation[] Recent = source.Recent;
+        public readonly string InspectionReason = source.InspectionReason;
+    }
+
+    void PublishChange<T>(T previous, T current, string name, bool initialized)
+    {
+        if (!initialized || !EqualityComparer<T>.Default.Equals(previous, current))
+            PropertyChanged?.Invoke(this, new(name));
+    }
     public static string StageText(ParcelState state) => state switch
     {
         ParcelState.SlotResolved => UiText.Get("Work.ChuteReceived"),

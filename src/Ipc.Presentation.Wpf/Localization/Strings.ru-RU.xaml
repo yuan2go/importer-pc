@@ -2039,4 +2039,355 @@
   <sys:String x:Key="Field.FaultSymptomLabel" xml:space="preserve">Признак</sys:String>
   <sys:String x:Key="Field.FaultActionsLabel" xml:space="preserve">Действия на месте</sys:String>
   <sys:String x:Key="Field.FaultEscalateLabel" xml:space="preserve">Когда обратиться в поддержку</sys:String>
+    <sys:String x:Key="LogQuery.Regex" xml:space="preserve">По регулярному выражению</sys:String>
+    <sys:String x:Key="LogQuery.All" xml:space="preserve">Все</sys:String>
+    <sys:String x:Key="LogQuery.Info" xml:space="preserve">Сведения</sys:String>
+    <sys:String x:Key="LogQuery.Debug" xml:space="preserve">Отладка</sys:String>
+    <sys:String x:Key="LogQuery.Warning" xml:space="preserve">Предупреждение</sys:String>
+    <sys:String x:Key="LogQuery.Error" xml:space="preserve">Ошибка</sys:String>
+    <sys:String x:Key="LogQuery.Unparsed" xml:space="preserve">Не распознано</sys:String>
+    <sys:String x:Key="LogQuery.List" xml:space="preserve">Список</sys:String>
+    <sys:String x:Key="LogQuery.Terminal" xml:space="preserve">Терминал</sys:String>
+    <sys:String x:Key="LogQuery.Prompt" xml:space="preserve">Нажмите «Найти» для просмотра журнала</sys:String>
+    <sys:String x:Key="LogQuery.Title" xml:space="preserve">Поиск по журналу</sys:String>
+    <sys:String x:Key="LogQuery.Help" xml:space="preserve">По умолчанию показан последний час, по 200 записей. Выберите запись для просмотра оригинала. Для копирования нескольких используйте Ctrl или Shift.</sys:String>
+    <sys:String x:Key="LogQuery.Search" xml:space="preserve">Найти</sys:String>
+    <sys:String x:Key="LogQuery.Previous" xml:space="preserve">Назад</sys:String>
+    <sys:String x:Key="LogQuery.Next" xml:space="preserve">Далее</sys:String>
+    <sys:String x:Key="LogQuery.Copy" xml:space="preserve">Копировать оригиналы</sys:String>
+    <sys:String x:Key="LogQuery.View" xml:space="preserve">Вид журнала</sys:String>
+    <sys:String x:Key="LogQuery.TerminalHelp" xml:space="preserve">Можно выделить и скопировать до 200 записей на странице</sys:String>
+    <sys:String x:Key="LogQuery.ViewHelp" xml:space="preserve">В списке можно выбрать несколько записей, в терминале видны записи по порядку и их расположение.</sys:String>
+    <sys:String x:Key="LogQuery.Cancel" xml:space="preserve">Отменить задачу</sys:String>
+    <sys:String x:Key="LogQuery.Log" xml:space="preserve">Журнал</sys:String>
+    <sys:String x:Key="LogQuery.Keyword" xml:space="preserve">Ключевое слово</sys:String>
+    <sys:String x:Key="LogQuery.Level" xml:space="preserve">Уровень</sys:String>
+    <sys:String x:Key="LogQuery.KeywordHelp" xml:space="preserve">Введите штрихкод, номер задания, запроса или ключевое слово. Журнал камеры содержит исходные коды, их форматы и результаты фильтрации.</sys:String>
+    <sys:String x:Key="LogQuery.Today" xml:space="preserve">Сегодня</sys:String>
+    <sys:String x:Key="LogQuery.Day" xml:space="preserve">За сутки</sys:String>
+    <sys:String x:Key="LogQuery.Week" xml:space="preserve">За неделю</sys:String>
+    <sys:String x:Key="LogQuery.Start" xml:space="preserve">Начало</sys:String>
+    <sys:String x:Key="LogQuery.End" xml:space="preserve">Конец</sys:String>
+    <sys:String x:Key="LogQuery.TimeHelp" xml:space="preserve">Местное время, включая начало и исключая конец интервала.</sys:String>
+    <sys:String x:Key="LogQuery.Range" xml:space="preserve">Интервал</sys:String>
+    <sys:String x:Key="LogQuery.Source" xml:space="preserve">Источник</sys:String>
+    <sys:String x:Key="LogQuery.Context" xml:space="preserve">Записей до и после</sys:String>
+    <sys:String x:Key="LogQuery.Filters" xml:space="preserve">Фильтры и экспорт</sys:String>
+    <sys:String x:Key="LogQuery.CurrentRange" xml:space="preserve">Текущий интервал поиска</sys:String>
+    <sys:String x:Key="LogQuery.ShowContext" xml:space="preserve">Соседние записи</sys:String>
+    <sys:String x:Key="LogQuery.ExportFiltered" xml:space="preserve">Экспорт результатов…</sys:String>
+    <sys:String x:Key="LogQuery.ExportRange" xml:space="preserve">Экспорт за весь период…</sys:String>
+    <sys:String x:Key="LogQuery.OpenFolder" xml:space="preserve">Открыть папку</sys:String>
+    <sys:String x:Key="LogQuery.Diagnostics" xml:space="preserve">Диагностика</sys:String>
+    <sys:String x:Key="LogQuery.Original" xml:space="preserve">Исходная запись</sys:String>
+    <sys:String x:Key="LogQuery.Multi" xml:space="preserve">Используйте Ctrl для выбора отдельных записей или Shift для диапазона.</sys:String>
+    <sys:String x:Key="LogQuery.LocalTime" xml:space="preserve">Местное время</sys:String>
+    <sys:String x:Key="LogQuery.Content" xml:space="preserve">Содержание</sys:String>
+    <sys:String x:Key="LogQuery.NotRun" xml:space="preserve">Поиск ещё не выполнен.</sys:String>
+    <sys:String x:Key="LogQuery.RangePrefix" xml:space="preserve">Интервал </sys:String>
+    <sys:String x:Key="LogQuery.Until" xml:space="preserve"> до </sys:String>
+    <sys:String x:Key="LogQuery.Local" xml:space="preserve"> (местное время)</sys:String>
+    <sys:String x:Key="LogQuery.AllLevels" xml:space="preserve">Все уровни</sys:String>
+    <sys:String x:Key="LogQuery.AllSources" xml:space="preserve">Все источники</sys:String>
+    <sys:String x:Key="LogQuery.Pattern" xml:space="preserve">Выражение: </sys:String>
+    <sys:String x:Key="LogQuery.Text" xml:space="preserve">Слово: </sys:String>
+    <sys:String x:Key="LogQuery.Job" xml:space="preserve"> · Задание </sys:String>
+    <sys:String x:Key="LogQuery.Events" xml:space="preserve"> · Важные события</sys:String>
+    <sys:String x:Key="LogQuery.LevelPrefix" xml:space="preserve"> · Уровень </sys:String>
+    <sys:String x:Key="LogQuery.SourcePrefix" xml:space="preserve"> · Источник </sys:String>
+    <sys:String x:Key="LogQuery.Pending" xml:space="preserve">Поиск: </sys:String>
+    <sys:String x:Key="LogQuery.PickStart" xml:space="preserve">Укажите начало</sys:String>
+    <sys:String x:Key="LogQuery.PickEnd" xml:space="preserve">Укажите конец</sys:String>
+    <sys:String x:Key="LogQuery.Changed" xml:space="preserve">Фильтры изменены. Повторите поиск.</sys:String>
+    <sys:String x:Key="LogQuery.Retry" xml:space="preserve">Повторите поиск.</sys:String>
+    <sys:String x:Key="LogQuery.InvalidTime" xml:space="preserve">Проверьте интервал. Конец должен быть позже начала.</sys:String>
+    <sys:String x:Key="LogQuery.InvalidContext" xml:space="preserve">Укажите от 0 до 200 соседних записей.</sys:String>
+    <sys:String x:Key="LogQuery.Working" xml:space="preserve">Выполняется…</sys:String>
+    <sys:String x:Key="LogQuery.Loading" xml:space="preserve">Поиск…</sys:String>
+    <sys:String x:Key="LogQuery.Login" xml:space="preserve">Снова войдите в режим управления.</sys:String>
+    <sys:String x:Key="LogQuery.Cancelled" xml:space="preserve">Операция отменена или время истекло. Повторите попытку.</sys:String>
+    <sys:String x:Key="LogQuery.RegexTimeout" xml:space="preserve">Время поиска истекло. Сократите выражение или используйте обычный текст.</sys:String>
+    <sys:String x:Key="LogQuery.Failed" xml:space="preserve">Поиск не завершён. Проверьте фильтры и повторите попытку.</sys:String>
+    <sys:String x:Key="LogQuery.NoResults" xml:space="preserve">Пока нет результатов</sys:String>
+    <sys:String x:Key="LogQuery.Empty" xml:space="preserve">В этом интервале нет записей</sys:String>
+    <sys:String x:Key="LogQuery.SearchFirst" xml:space="preserve">Сначала выполните поиск.</sys:String>
+    <sys:String x:Key="LogQuery.EmptyTerminal" xml:space="preserve">В этом интервале нет записей.</sys:String>
+    <sys:String x:Key="LogQuery.Page" xml:space="preserve">Страница </sys:String>
+    <sys:String x:Key="LogQuery.Entries" xml:space="preserve"> · Записей: </sys:String>
+    <sys:String x:Key="LogQuery.More" xml:space="preserve"> · Есть следующая страница</sys:String>
+    <sys:String x:Key="LogQuery.Last" xml:space="preserve"> · Последняя страница</sys:String>
+    <sys:String x:Key="LogQuery.Reading" xml:space="preserve">Чтение оригинала…</sys:String>
+    <sys:String x:Key="LogQuery.ReadFailed" xml:space="preserve">Не удалось прочитать оригинал. Выберите запись ещё раз.&#10;</sys:String>
+    <sys:String x:Key="LogQuery.Around" xml:space="preserve">Соседние записи</sys:String>
+    <sys:String x:Key="LogQuery.CopyFailed" xml:space="preserve">Не удалось скопировать. Повторите попытку.</sys:String>
+    <sys:String x:Key="LogQuery.Copied" xml:space="preserve">Скопировано записей: {0}.</sys:String>
+    <sys:String x:Key="LogQuery.File" xml:space="preserve">Журнал программы|*.jsonl</sys:String>
+    <sys:String x:Key="LogQuery.ConfirmAll" xml:space="preserve">Будут выгружены все записи за период без фильтра по слову, уровню и источнику.</sys:String>
+    <sys:String x:Key="LogQuery.ConfirmFiltered" xml:space="preserve">Будут выгружены все результаты и указанное число соседних записей.</sys:String>
+    <sys:String x:Key="LogQuery.Destination" xml:space="preserve">&#10;Файл: </sys:String>
+    <sys:String x:Key="LogQuery.Confirm" xml:space="preserve">Подтвердите объём экспорта</sys:String>
+    <sys:String x:Key="LogQuery.Exported" xml:space="preserve">Выгружено записей: </sys:String>
+    <sys:String x:Key="LogQuery.Records" xml:space="preserve">. Файл: </sys:String>
+    <sys:String x:Key="LogQuery.OpenTip" xml:space="preserve">. Для просмотра нажмите «Открыть папку».</sys:String>
+    <sys:String x:Key="LogQuery.NotRead" xml:space="preserve">Оригинал не загружен</sys:String>
+    <sys:String x:Key="Evidence.Loading" xml:space="preserve">Чтение состояния</sys:String>
+    <sys:String x:Key="Evidence.Select" xml:space="preserve">Выберите запись для просмотра снимка.</sys:String>
+    <sys:String x:Key="Evidence.Left" xml:space="preserve">Левая камера</sys:String>
+    <sys:String x:Key="Evidence.Right" xml:space="preserve">Правая камера</sys:String>
+    <sys:String x:Key="Evidence.Older" xml:space="preserve">Ранее</sys:String>
+    <sys:String x:Key="Evidence.Newer" xml:space="preserve">Позднее</sys:String>
+    <sys:String x:Key="Evidence.Latest" xml:space="preserve">К последним</sys:String>
+    <sys:String x:Key="Evidence.Job" xml:space="preserve">Задание</sys:String>
+    <sys:String x:Key="Evidence.ExportImage" xml:space="preserve">Сохранить PNG</sys:String>
+    <sys:String x:Key="Evidence.ExportSession" xml:space="preserve">Экспорт сеанса</sys:String>
+    <sys:String x:Key="Evidence.Purge" xml:space="preserve">Очистить завершённый сеанс</sys:String>
+    <sys:String x:Key="Evidence.Overlay" xml:space="preserve">Контуры кодов</sys:String>
+    <sys:String x:Key="Evidence.Follow" xml:space="preserve">К новым записям</sys:String>
+    <sys:String x:Key="Evidence.TestHint" xml:space="preserve">По одному коду в строке. Проверка по текущим правилам без сохранения и отправки.</sys:String>
+    <sys:String x:Key="Evidence.Simulate" xml:space="preserve">Ввод для имитации</sys:String>
+    <sys:String x:Key="Evidence.Emit" xml:space="preserve">Имитировать сканирование</sys:String>
+    <sys:String x:Key="Evidence.Pause" xml:space="preserve">Приостановить просмотр</sys:String>
+    <sys:String x:Key="Evidence.Fit" xml:space="preserve">По размеру окна</sys:String>
+    <sys:String x:Key="Evidence.NoCode" xml:space="preserve">Код не прочитан</sys:String>
+    <sys:String x:Key="Evidence.Linked" xml:space="preserve">Связанный кадр</sys:String>
+    <sys:String x:Key="Evidence.Historical" xml:space="preserve">Архивный тестовый кадр</sys:String>
+    <sys:String x:Key="Evidence.Waiting" xml:space="preserve"> · Ожидание результата</sys:String>
+    <sys:String x:Key="Evidence.Heading" xml:space="preserve">Диагностика камеры и заданий</sys:String>
+    <sys:String x:Key="Evidence.Parameters" xml:space="preserve">Настройки камеры</sys:String>
+    <sys:String x:Key="Evidence.Original" xml:space="preserve">Снимок и контуры кодов</sys:String>
+    <sys:String x:Key="Evidence.PickImage" xml:space="preserve">Выберите доступный снимок.</sys:String>
+    <sys:String x:Key="Evidence.ImageTitle" xml:space="preserve">Экспорт снимка и данных JSON</sys:String>
+    <sys:String x:Key="Evidence.Png" xml:space="preserve">Исходный PNG|*.png</sys:String>
+    <sys:String x:Key="Evidence.Saved" xml:space="preserve">Снимок сохранён: </sys:String>
+    <sys:String x:Key="Evidence.Scans" xml:space="preserve">Сканирования</sys:String>
+    <sys:String x:Key="Evidence.Frames" xml:space="preserve">Кадры и непрочитанные коды</sys:String>
+    <sys:String x:Key="Evidence.Results" xml:space="preserve">Сканирование и результаты запросов</sys:String>
+    <sys:String x:Key="Evidence.Resume" xml:space="preserve">Продолжить просмотр</sys:String>
+    <sys:String x:Key="Evidence.Input" xml:space="preserve">Исходные данные</sys:String>
+    <sys:String x:Key="Evidence.Response" xml:space="preserve">Запрос и ответ</sys:String>
+    <sys:String x:Key="Evidence.Details" xml:space="preserve">Ввод и запрос (только чтение)</sys:String>
+    <sys:String x:Key="Evidence.ReadId" xml:space="preserve">Загрузить по номеру</sys:String>
+    <sys:String x:Key="Evidence.Sessions" xml:space="preserve">История сеансов и экспорт</sys:String>
+    <sys:String x:Key="Evidence.Choose" xml:space="preserve">Выберите сеанс.</sys:String>
+    <sys:String x:Key="Evidence.ExportTitle" xml:space="preserve">Экспорт снимков и результатов распознавания</sys:String>
+    <sys:String x:Key="Evidence.Zip" xml:space="preserve">Архив диагностики|*.zip</sys:String>
+    <sys:String x:Key="Evidence.Exported" xml:space="preserve">Выгружено кадров: {0}</sys:String>
+    <sys:String x:Key="Evidence.Missing" xml:space="preserve"> · Нет снимков: {0}</sys:String>
+    <sys:String x:Key="Evidence.SelectClosed" xml:space="preserve">Выберите завершённый сеанс.</sys:String>
+    <sys:String x:Key="Evidence.ConfirmClear" xml:space="preserve">Удалить снимки и кадры этого сеанса? Задания и журнал сохранятся. Сначала экспортируйте нужные снимки.</sys:String>
+    <sys:String x:Key="Evidence.ClearTitle" xml:space="preserve">Очистить сеанс</sys:String>
+    <sys:String x:Key="Evidence.Cleared" xml:space="preserve">Снимки удалены. Задания сохранены.</sys:String>
+    <sys:String x:Key="Evidence.Test" xml:space="preserve">Проверить правила</sys:String>
+    <sys:String x:Key="Evidence.Edited" xml:space="preserve">Коды изменены. Повторите проверку. Запрос отправлен не будет.</sys:String>
+    <sys:String x:Key="Evidence.WaitRules" xml:space="preserve">Дождитесь загрузки правил.</sys:String>
+    <sys:String x:Key="Evidence.Selected" xml:space="preserve">&#10;Выбранный код: </sys:String>
+    <sys:String x:Key="Evidence.None" xml:space="preserve">Нет</sys:String>
+    <sys:String x:Key="Evidence.Matches" xml:space="preserve"> · Совпадений: </sys:String>
+    <sys:String x:Key="Evidence.Local" xml:space="preserve">Проверка фильтра без отправки</sys:String>
+    <sys:String x:Key="Evidence.NoSimulation" xml:space="preserve">Имитация недоступна.</sys:String>
+    <sys:String x:Key="Evidence.Unavailable" xml:space="preserve">Диагностика недоступна.</sys:String>
+    <sys:String x:Key="Evidence.Reason" xml:space="preserve">Очистка завершённого сеанса без удаления производственных данных.</sys:String>
+    <sys:String x:Key="Evidence.Cancelled" xml:space="preserve">Ожидание отменено. Перед возобновлением подачи обновите состояние.</sys:String>
+    <sys:String x:Key="Evidence.Failed" xml:space="preserve">Действие не завершено: </sys:String>
+    <sys:String x:Key="Evidence.Check" xml:space="preserve">&#10;Проверьте состояние.</sys:String>
+    <sys:String x:Key="Evidence.SignedOut" xml:space="preserve">Режим управления закрыт. Состояние диагностики сохранено.</sys:String>
+    <sys:String x:Key="Evidence.Active" xml:space="preserve">Съёмка · Автоподача приостановлена</sys:String>
+    <sys:String x:Key="Evidence.Records" xml:space="preserve">Диагностика · </sys:String>
+    <sys:String x:Key="Evidence.Status" xml:space="preserve">&#10;{0}&#10;Кадров в сеансе: {1:N0} · {2:N1} МиБ</sys:String>
+    <sys:String x:Key="Evidence.Evicted" xml:space="preserve"> · Удалено старых снимков: {0:N0}</sys:String>
+    <sys:String x:Key="Evidence.Lost" xml:space="preserve"> · Пропущено кадров: {0:N0}</sys:String>
+    <sys:String x:Key="Evidence.Expires" xml:space="preserve"> автоостановка</sys:String>
+    <sys:String x:Key="Evidence.ReadError" xml:space="preserve">Чтение прервано: </sys:String>
+    <sys:String x:Key="Evidence.Retry" xml:space="preserve">. Чтение продолжится после восстановления.</sys:String>
+    <sys:String x:Key="Evidence.NoFrame" xml:space="preserve">Связанный снимок ещё не доступен. Возможно, он сохраняется или не попал в сеанс.</sys:String>
+    <sys:String x:Key="Evidence.Blank" xml:space="preserve">Код не распознан. Снимок и запись сохранены без создания задания.</sys:String>
+    <sys:String x:Key="Evidence.Saving" xml:space="preserve">Сохранение сканирования без отправки запроса.</sys:String>
+    <sys:String x:Key="Evidence.Unreadable" xml:space="preserve">Не удалось прочитать запись: </sys:String>
+    <sys:String x:Key="Evidence.Outside" xml:space="preserve">Исходные данные недоступны.</sys:String>
+    <sys:String x:Key="Evidence.Mismatch" xml:space="preserve">Кадр не соответствует сканированию. Снимок скрыт.</sys:String>
+    <sys:String x:Key="Evidence.Caption" xml:space="preserve">Кадр {0} · {1:HH:mm:ss.fff} · {2}×{3}&#10;Кодов: {4} · Распознавание: {5:N0} мс</sys:String>
+    <sys:String x:Key="Evidence.Hash" xml:space="preserve">SHA256 пикселей: {0}&#10;Пропущено кадров ранее: {1}</sys:String>
+    <sys:String x:Key="Evidence.UnknownJob" xml:space="preserve">Задание недоступно. Результат неизвестен.</sys:String>
+    <sys:String x:Key="Evidence.Request" xml:space="preserve"> · Запрос </sys:String>
+    <sys:String x:Key="Evidence.NotCreated" xml:space="preserve">Не создан</sys:String>
+    <sys:String x:Key="Evidence.Attempts" xml:space="preserve"> · Попыток: </sys:String>
+    <sys:String x:Key="Evidence.JobId" xml:space="preserve">Задание: </sys:String>
+    <sys:String x:Key="Evidence.Body" xml:space="preserve">&#10;&#10;Тело запроса&#10;</sys:String>
+    <sys:String x:Key="Evidence.Http" xml:space="preserve">&#10;&#10;HTTP {0} · Получен полностью: {1}&#10;</sys:String>
+    <sys:String x:Key="Evidence.BadResponse" xml:space="preserve">&#10;Ответ нельзя показать.</sys:String>
+    <sys:String x:Key="Evidence.SelectImage" xml:space="preserve">Выберите запись для просмотра исходного снимка.</sys:String>
+    <sys:String x:Key="Evidence.Admitted" xml:space="preserve">Принято</sys:String>
+    <sys:String x:Key="Evidence.Rejected" xml:space="preserve">Не принято</sys:String>
+    <sys:String x:Key="Evidence.Blocked" xml:space="preserve">Заблокировано</sys:String>
+    <sys:String x:Key="Evidence.Duplicate" xml:space="preserve">Повторный ввод</sys:String>
+    <sys:String x:Key="Evidence.Accepted" xml:space="preserve">Принято RCS · </sys:String>
+    <sys:String x:Key="Evidence.Unknown" xml:space="preserve">Результат запроса неизвестен</sys:String>
+    <sys:String x:Key="Evidence.Denied" xml:space="preserve">Отказ RCS</sys:String>
+    <sys:String x:Key="Evidence.Prepared" xml:space="preserve">Запрос готов</sys:String>
+    <sys:String x:Key="Evidence.State" xml:space="preserve">Состояние задания </sys:String>
+    <sys:String x:Key="Evidence.Assigned" xml:space="preserve">Ячейка назначена</sys:String>
+    <sys:String x:Key="Evidence.Completed" xml:space="preserve">Завершено</sys:String>
+    <sys:String x:Key="Evidence.Ready" xml:space="preserve">Задание готово</sys:String>
+    <sys:String x:Key="Evidence.Abandoned" xml:space="preserve">Отменено</sys:String>
+    <sys:String x:Key="Evidence.Refused" xml:space="preserve">Запрос отклонён</sys:String>
+    <sys:String x:Key="Evidence.Idle" xml:space="preserve">Не начато</sys:String>
+    <sys:String x:Key="Evidence.Preparing" xml:space="preserve">Подготовка съёмки</sys:String>
+    <sys:String x:Key="Evidence.Switching" xml:space="preserve">Переключение</sys:String>
+    <sys:String x:Key="Evidence.Recording" xml:space="preserve">Идёт запись</sys:String>
+    <sys:String x:Key="Evidence.Closed" xml:space="preserve">Сеанс завершён</sys:String>
+    <sys:String x:Key="Evidence.Expired" xml:space="preserve">Время истекло</sys:String>
+    <sys:String x:Key="Evidence.Fault" xml:space="preserve">Ошибка съёмки</sys:String>
+    <sys:String x:Key="Evidence.Stopped" xml:space="preserve">Съёмка остановлена</sys:String>
+    <sys:String x:Key="Evidence.Legacy" xml:space="preserve">Предыдущая диагностика</sys:String>
+    <sys:String x:Key="Evidence.Offline" xml:space="preserve">Записи недоступны</sys:String>
+    <sys:String x:Key="Evidence.Interrupted" xml:space="preserve">Предыдущий сеанс прерван</sys:String>
+    <sys:String x:Key="Evidence.Truncated" xml:space="preserve">&#10;[Показана часть данных]</sys:String>
+    <sys:String x:Key="DraftError.ReadTimeout" xml:space="preserve">Время считывания</sys:String>
+    <sys:String x:Key="DraftError.FreeSpace" xml:space="preserve">Укажите резерв диска от 1 до 1048576 МиБ.</sys:String>
+    <sys:String x:Key="DraftError.Resident" xml:space="preserve">Задания в памяти</sys:String>
+    <sys:String x:Key="DraftError.LogDays" xml:space="preserve">Срок хранения журналов</sys:String>
+    <sys:String x:Key="DraftError.History" xml:space="preserve">Срок хранения заданий</sys:String>
+    <sys:String x:Key="DraftError.Lifetime" xml:space="preserve">Длительность сеанса</sys:String>
+    <sys:String x:Key="DraftError.Queue" xml:space="preserve">Размер очереди</sys:String>
+    <sys:String x:Key="DraftError.Timeout" xml:space="preserve">Время ожидания</sys:String>
+    <sys:String x:Key="DraftError.Maximum" xml:space="preserve">Лимит заданий</sys:String>
+    <sys:String x:Key="DraftError.Hour" xml:space="preserve">Час очистки</sys:String>
+    <sys:String x:Key="DraftError.Retention" xml:space="preserve">Для автоочистки укажите срок хранения от 7 до 30 дней.</sys:String>
+    <sys:String x:Key="DraftError.Weight" xml:space="preserve">Укажите положительный вес в выбранных единицах.</sys:String>
+    <sys:String x:Key="DraftError.Precision" xml:space="preserve">Точность веса</sys:String>
+    <sys:String x:Key="DraftError.TooPrecise" xml:space="preserve">Слишком много знаков после запятой в весе.</sys:String>
+    <sys:String x:Key="DraftError.Age" xml:space="preserve">Срок действия измерения (мс)</sys:String>
+    <sys:String x:Key="DraftError.Wait" xml:space="preserve">Ожидание посылки (мс)</sys:String>
+    <sys:String x:Key="DraftError.Source" xml:space="preserve">Выберите источник веса для диапазона.</sys:String>
+    <sys:String x:Key="DraftError.Minimum" xml:space="preserve">Укажите нижний предел веса от 0 до 100000.</sys:String>
+    <sys:String x:Key="DraftError.Upper" xml:space="preserve">Верхний предел должен быть положительным, не ниже нижнего и не выше 100000.</sys:String>
+    <sys:String x:Key="DraftError.LowPrecision" xml:space="preserve">Слишком много знаков в нижнем пределе.</sys:String>
+    <sys:String x:Key="DraftError.HighPrecision" xml:space="preserve">Слишком много знаков в верхнем пределе.</sys:String>
+    <sys:String x:Key="DraftError.Range" xml:space="preserve">Вес вне допустимого диапазона.</sys:String>
+    <sys:String x:Key="DraftError.Unchecked" xml:space="preserve">Не проверено</sys:String>
+    <sys:String x:Key="DraftError.Changed" xml:space="preserve">Есть изменения</sys:String>
+    <sys:String x:Key="DraftError.Unchanged" xml:space="preserve">Без изменений</sys:String>
+    <sys:String x:Key="DraftError.Restart" xml:space="preserve">Сохранено. Требуется перезапуск.</sys:String>
+    <sys:String x:Key="DraftError.Nothing" xml:space="preserve">Нет ожидающих изменений</sys:String>
+    <sys:String x:Key="DraftError.Unconfirmed" xml:space="preserve">Состояние не подтверждено</sys:String>
+    <sys:String x:Key="DraftError.Applied" xml:space="preserve">Настройки применены</sys:String>
+    <sys:String x:Key="DraftError.Failure" xml:space="preserve"> · Не удалось применить: </sys:String>
+    <sys:String x:Key="DraftError.Unsaved" xml:space="preserve">Не сохранено</sys:String>
+    <sys:String x:Key="DraftError.Clean" xml:space="preserve">Черновик не изменён</sys:String>
+    <sys:String x:Key="DraftError.Pending" xml:space="preserve"> · Сохранено до перезапуска</sys:String>
+    <sys:String x:Key="DraftError.Interrupted" xml:space="preserve"> · Состояние недоступно</sys:String>
+    <sys:String x:Key="DraftError.ApplyFailed" xml:space="preserve"> · Ошибка применения: </sys:String>
+    <sys:String x:Key="DraftError.Confirm" xml:space="preserve"> · Ожидается подтверждение</sys:String>
+    <sys:String x:Key="DraftError.Modified" xml:space="preserve">Изменено, не сохранено</sys:String>
+    <sys:String x:Key="DraftError.Loaded" xml:space="preserve">Загружено или сохранено</sys:String>
+    <sys:String x:Key="DraftError.Editor" xml:space="preserve">Редактор: </sys:String>
+    <sys:String x:Key="DraftError.Current" xml:space="preserve">&#10;Текущие настройки: </sys:String>
+    <sys:String x:Key="DraftError.Unread" xml:space="preserve">Не загружено</sys:String>
+    <sys:String x:Key="DraftError.Help" xml:space="preserve"> · Проверьте текущие настройки и изменения после перезапуска.</sys:String>
+    <sys:String x:Key="DraftError.Recheck" xml:space="preserve">Повторите проверку после изменения</sys:String>
+    <sys:String x:Key="DraftError.NoBinding" xml:space="preserve">Нет</sys:String>
+    <sys:String x:Key="DraftError.Scale" xml:space="preserve">Весы по умолчанию</sys:String>
+    <sys:String x:Key="DraftError.Upstream" xml:space="preserve">Входная ячейка</sys:String>
+    <sys:String x:Key="DraftError.Camera" xml:space="preserve">Камера по умолчанию</sys:String>
+    <sys:String x:Key="DraftError.Upload" xml:space="preserve">Отправка снимков</sys:String>
+    <sys:String x:Key="DraftError.UseScale" xml:space="preserve">Использовать весы по умолчанию</sys:String>
+    <sys:String x:Key="DraftError.UseCamera" xml:space="preserve">Использовать камеру по умолчанию</sys:String>
+    <sys:String x:Key="DraftError.Prepared" xml:space="preserve">На одно сканирование настроена одна посылка. Проверьте и сохраните.</sys:String>
+    <sys:String x:Key="DraftError.Defaults" xml:space="preserve">Введены значения по умолчанию. Сохраните их.</sys:String>
+    <sys:String x:Key="DraftError.Load" xml:space="preserve">Сначала загрузите настройки.</sys:String>
+    <sys:String x:Key="DraftError.JsonActive" xml:space="preserve">Перед сохранением загрузите JSON в форму.</sys:String>
+    <sys:String x:Key="DraftError.Duplicate" xml:space="preserve">Идентификаторы компонентов должны различаться.</sys:String>
+    <sys:String x:Key="DraftError.Device" xml:space="preserve">Камера должна быть включена. Для смены устройства используйте замену камеры.</sys:String>
+    <sys:String x:Key="DraftError.Policy" xml:space="preserve">Черновик настроек не загружен.</sys:String>
+    <sys:String x:Key="DraftError.ImageRequired" xml:space="preserve">Для отправки укажите камеру и правила хранения снимков.</sys:String>
+    <sys:String x:Key="DraftError.ImageLimit" xml:space="preserve">Размер кэша снимков должен быть от 1 до 268435456 байт.</sys:String>
+    <sys:String x:Key="DraftError.MaxBytes" xml:space="preserve">Лимит байт на посылку</sys:String>
+    <sys:String x:Key="DraftError.PendingImages" xml:space="preserve">Очередь снимков</sys:String>
+    <sys:String x:Key="DraftError.TooSmall" xml:space="preserve">Кэш должен вмещать хотя бы один снимок максимального размера.</sys:String>
+    <sys:String x:Key="DraftError.LoadForm" xml:space="preserve">Сначала загрузите форму.</sys:String>
+    <sys:String x:Key="DraftError.LoadList" xml:space="preserve">Загрузите список компонентов.</sys:String>
+    <sys:String x:Key="DraftError.ChooseType" xml:space="preserve">Выберите тип установленного компонента.</sys:String>
+    <sys:String x:Key="DraftError.Added" xml:space="preserve">Компонент добавлен. Укажите адрес, параметры и роль, затем проверьте и сохраните.</sys:String>
+    <sys:String x:Key="DraftError.Select" xml:space="preserve">Выберите компонент в форме.</sys:String>
+    <sys:String x:Key="DraftError.Bound" xml:space="preserve">Перед удалением отвяжите компонент от ролей и позиций.</sys:String>
+    <sys:String x:Key="DraftError.Removed" xml:space="preserve">Свободный компонент удалён из черновика. Текущие настройки сохранены.</sys:String>
+    <sys:String x:Key="DraftError.Correct" xml:space="preserve">Проверка не пройдена. Выберите ошибку для исправления.</sys:String>
+    <sys:String x:Key="DraftError.Stale" xml:space="preserve">Ввод изменён. Повторите проверку.</sys:String>
+    <sys:String x:Key="DraftError.Valid" xml:space="preserve">Проверка пройдена</sys:String>
+    <sys:String x:Key="DraftError.Invalid" xml:space="preserve">Проверка не пройдена. Откройте диагностику и исправьте настройки.</sys:String>
+    <sys:String x:Key="DraftError.Review" xml:space="preserve">Проверка настроек: </sys:String>
+    <sys:String x:Key="DraftError.NotSaved" xml:space="preserve">. Не сохранено.</sys:String>
+    <sys:String x:Key="DraftError.Failed" xml:space="preserve">Проверка не пройдена. Черновик сохранён.</sys:String>
+    <sys:String x:Key="DraftError.UseJson" xml:space="preserve">Перейдите в редактор JSON.</sys:String>
+    <sys:String x:Key="DraftError.Format" xml:space="preserve">Формат настроек не поддерживается. Используйте новую папку данных.</sys:String>
+    <sys:String x:Key="DraftError.JsonError" xml:space="preserve">Не удалось загрузить JSON в форму: </sys:String>
+    <sys:String x:Key="DraftError.Updated" xml:space="preserve">JSON изменён при проверке. Загрузите форму повторно.</sys:String>
+    <sys:String x:Key="DraftError.Adopted" xml:space="preserve">JSON загружен в черновик. Изменения не сохранены.</sys:String>
+    <sys:String x:Key="DraftError.BeforeSwitch" xml:space="preserve">Загрузите текущие настройки перед сменой редактора.</sys:String>
+    <sys:String x:Key="DraftError.JsonOnly" xml:space="preserve">Редактируется JSON. Загрузите его в форму для возврата.</sys:String>
+    <sys:String x:Key="DraftError.FormLocked" xml:space="preserve">Загрузите JSON в форму или перечитайте текущие настройки.</sys:String>
+    <sys:String x:Key="DraftError.ReadOnly" xml:space="preserve">JSON только для чтения. Смените редактор.</sys:String>
+    <sys:String x:Key="Evidence.InputCount" xml:space="preserve">Сканирований камеры загружено: {0:N0} из {1:N0}. {2}</sys:String>
+    <sys:String x:Key="Evidence.FrameCount" xml:space="preserve">Кадров камеры за сеанс: {0:N0} из {1:N0}. {2}</sys:String>
+    <sys:String x:Key="Evidence.More" xml:space="preserve">В этом направлении есть ещё записи.</sys:String>
+    <sys:String x:Key="Evidence.End" xml:space="preserve">В этом направлении записей больше нет.</sys:String>
+    <sys:String x:Key="Evidence.PageFailed" xml:space="preserve">Не удалось открыть страницу. Повторите попытку. {0}</sys:String>
+    <sys:String x:Key="Evidence.NoImage" xml:space="preserve">Кадр {0} · {1:HH:mm:ss.fff}. Снимок недоступен.</sys:String>
+    <sys:String x:Key="Evidence.ImageMismatch" xml:space="preserve">Снимок не соответствует записи. Выберите её ещё раз.</sys:String>
+    <sys:String x:Key="Evidence.ExportReader" xml:space="preserve">Экспорт кадров этой камеры</sys:String>
+    <sys:String x:Key="Evidence.SessionLabel" xml:space="preserve">{0} · {1} · Кадров всех камер: {2:N0}</sys:String>
+    <sys:String x:Key="Evidence.PausedCapture" xml:space="preserve">Съёмка · Автоподача приостановлена</sys:String>
+    <sys:String x:Key="DraftError.TimeZone" xml:space="preserve">Выберите часовой пояс очистки.</sys:String>
+    <sys:String x:Key="DraftError.Integer" xml:space="preserve">{0}. Введите целое число от {1} до {2}.</sys:String>
+    <sys:String x:Key="DraftError.Number" xml:space="preserve">Значение</sys:String>
+    <sys:String x:Key="DraftError.Form" xml:space="preserve">Форма настроек</sys:String>
+    <sys:String x:Key="DraftError.Json" xml:space="preserve">Редактор JSON</sys:String>
+    <sys:String x:Key="DraftError.Login" xml:space="preserve">Вход</sys:String>
+    <sys:String x:Key="LogQuery.DebugMode" xml:space="preserve">Режим отладки</sys:String>
+    <sys:String x:Key="LogQuery.DebugHint" xml:space="preserve">Подробная запись выключится через 30 минут или при перезапуске.</sys:String>
+    <sys:String x:Key="LogQuery.Follow" xml:space="preserve">В реальном времени</sys:String>
+    <sys:String x:Key="LogQuery.FollowHint" xml:space="preserve">Показывать новые записи по текущим фильтрам.</sys:String>
+    <sys:String x:Key="LogQuery.Pause" xml:space="preserve">Пауза</sys:String>
+    <sys:String x:Key="LogQuery.PauseHelp" xml:space="preserve">Прокрутка остановится, запись продолжится.</sys:String>
+    <sys:String x:Key="LogQuery.DebugNow" xml:space="preserve">Режим отладки (сразу)</sys:String>
+    <sys:String x:Key="LogQuery.Live" xml:space="preserve">Следить за журналом</sys:String>
+    <sys:String x:Key="LogQuery.Paused" xml:space="preserve">Просмотр приостановлен. Можно выделять и копировать. Запись продолжается.</sys:String>
+    <sys:String x:Key="LogQuery.SettingsFailed" xml:space="preserve">Настройки журнала недоступны. Повторите позже.</sys:String>
+    <sys:String x:Key="LogQuery.DebugOn" xml:space="preserve">Подробная запись включена.</sys:String>
+    <sys:String x:Key="LogQuery.DebugOff" xml:space="preserve">Отладка выключена. Обычная запись продолжается.</sys:String>
+    <sys:String x:Key="LogQuery.Resume" xml:space="preserve">Продолжить просмотр</sys:String>
+    <sys:String x:Key="LogQuery.Stream" xml:space="preserve">Терминал · </sys:String>
+    <sys:String x:Key="LogQuery.Background" xml:space="preserve">Просмотр приостановлен, запись продолжается</sys:String>
+    <sys:String x:Key="LogQuery.Following" xml:space="preserve">Текущий журнал</sys:String>
+    <sys:String x:Key="LogQuery.LiveHint" xml:space="preserve"> · Фильтры применены. Отключите слежение для поиска и экспорта.</sys:String>
+    <sys:String x:Key="LogQuery.LoadingLive" xml:space="preserve">Чтение журнала…</sys:String>
+    <sys:String x:Key="LogQuery.LiveLocation" xml:space="preserve">Текущий журнал</sys:String>
+    <sys:String x:Key="LogQuery.Truncated" xml:space="preserve">Показаны последние записи. Весь журнал доступен через поиск и экспорт.&#10;</sys:String>
+    <sys:String x:Key="LogQuery.Overflow" xml:space="preserve">Буфер заполнен. </sys:String>
+    <sys:String x:Key="LogQuery.SearchMissed" xml:space="preserve"> записей доступны через поиск. </sys:String>
+    <sys:String x:Key="LogQuery.Held" xml:space="preserve">Пауза. </sys:String>
+    <sys:String x:Key="LogQuery.Tracking" xml:space="preserve">В реальном времени. </sys:String>
+    <sys:String x:Key="LogQuery.Backfill" xml:space="preserve">Чтение записей из буфера. </sys:String>
+    <sys:String x:Key="LogQuery.Dropped" xml:space="preserve">Пропущено отладочных записей: </sys:String>
+    <sys:String x:Key="LogQuery.Limit" xml:space="preserve">На экране до 65536 знаков. Запись продолжается.</sys:String>
+    <sys:String x:Key="LogQuery.StreamFailed" xml:space="preserve">Связь прервана. Нажмите «Продолжить просмотр». Запись продолжается.</sys:String>
+    <sys:String x:Key="LogQuery.AllLogs" xml:space="preserve">Все записи</sys:String>
+    <sys:String x:Key="LogQuery.KeyEvents" xml:space="preserve">Важные события</sys:String>
+    <sys:String x:Key="LogQuery.Export" xml:space="preserve">Экспорт…</sys:String>
+    <sys:String x:Key="LogQuery.InvalidJob" xml:space="preserve">Неверный номер задания</sys:String>
+    <sys:String x:Key="LogQuery.Busy" xml:space="preserve">Идёт предыдущий поиск. Повторите позже.</sys:String>
+    <sys:String x:Key="LogQuery.Navigation" xml:space="preserve">Выбор журнала изменился</sys:String>
+    <sys:String x:Key="LogQuery.Advanced" xml:space="preserve">Другие фильтры</sys:String>
+    <sys:String x:Key="LogQuery.Levels" xml:space="preserve">Уровни</sys:String>
+    <sys:String x:Key="LogQuery.Sources" xml:space="preserve">Источники</sys:String>
+    <sys:String x:Key="LogQuery.OpenJob" xml:space="preserve">Открыть задание</sys:String>
+    <sys:String x:Key="LogQuery.RcsRequest" xml:space="preserve">Запрос RCS</sys:String>
+    <sys:String x:Key="LogQuery.RcsResult" xml:space="preserve">Результат RCS</sys:String>
+    <sys:String x:Key="LogQuery.Decode" xml:space="preserve">Считывание</sys:String>
+    <sys:String x:Key="LogQuery.Connection" xml:space="preserve">Подключение камеры</sys:String>
+    <sys:String x:Key="LogQuery.Scan" xml:space="preserve">Сканирование и допуск</sys:String>
+    <sys:String x:Key="LogQuery.Settings" xml:space="preserve">Настройки</sys:String>
+    <sys:String x:Key="LogQuery.Management" xml:space="preserve">Управление</sys:String>
+    <sys:String x:Key="LogQuery.Storage" xml:space="preserve">Хранилище</sys:String>
+    <sys:String x:Key="LogQuery.DiagnosticsSource" xml:space="preserve">Диагностика</sys:String>
 </ResourceDictionary>

@@ -16,6 +16,27 @@ namespace Ipc.Core.Tests;
 public sealed class LocalizationTests : CoreRegression
 {
     [STATestMethod]
+    public void OperatorEvidenceLogAndValidationAreLocalized()
+    {
+        _ = System.Windows.Application.Current ?? new System.Windows.Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+        foreach (var language in WorkstationLocalizationManager.Languages.Where(l => l.Code is "zh-CN" or "ru-RU"))
+        {
+            var dictionary = new ResourceDictionary { Source = language.ResourceUri };
+            foreach (var prefix in new[] { "Evidence.", "LogQuery.", "DraftError." })
+            {
+                var keys = dictionary.Keys.Cast<string>().Where(k => k.StartsWith(prefix, StringComparison.Ordinal)).ToArray();
+                Assert.IsTrue(keys.Length >= 10, prefix);
+                foreach (var key in keys)
+                {
+                    var value = (string)dictionary[key];
+                    Assert.IsFalse(Regex.IsMatch(value, "MinimumFreeMiB|CleanupTimeZoneId|WeightRange|HistoryDays"), key);
+                    if (language.Code == "ru-RU") Assert.IsFalse(Regex.IsMatch(value, @"[\u3400-\u9fff]"), key);
+                }
+            }
+        }
+    }
+
+    [STATestMethod]
     public void DictionariesAgreeOnKeysAndFormatArguments()
     {
         _ = System.Windows.Application.Current ?? new System.Windows.Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };

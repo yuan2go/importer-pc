@@ -10,33 +10,55 @@ public sealed partial class ParcelRepository
         using var c = db.CreateCommand(); c.CommandText = "SELECT seq FROM parcel_audit WHERE event='InputObserved' ORDER BY seq DESC LIMIT 1";
         return (long)c.ExecuteScalar()!;
     }
-    internal static CameraBusinessPage CameraBusiness(string database, string device, long after, long? before, int limit, CancellationToken token)
+    long removedInputs;
+    readonly System.Collections.Concurrent.ConcurrentDictionary<string, (long Revision, long Upper, long Count)> inputCounts = new();
+    internal CameraBusinessPage CameraBusiness(string database, string device, long after, long? before, int limit, CancellationToken token)
     {
         RecoveryFiles.RequireOrdinaryAncestors(database);
         using var db = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = database, Mode = SqliteOpenMode.ReadOnly, Pooling = false, DefaultTimeout = 5 }.ToString()); db.Open();
         SQLitePCL.raw.sqlite3_progress_handler(db.Handle, 1000, _ => token.IsCancellationRequested ? 1 : 0, null);
+        var revision = Volatile.Read(ref removedInputs);
         token.ThrowIfCancellationRequested(); using var tx = db.BeginTransaction(deferred: true);
         using var high = db.CreateCommand(); high.Transaction = tx; high.CommandText = "SELECT coalesce(max(seq),0) FROM parcel_audit"; var upper = (long)high.ExecuteScalar()!;
+        // Count each audit interval once per reader. Retirement invalidates the prefix.
+        const string scope = "event='InputObserved' AND json_extract(detail,'$.Observation.DeviceId')=$device";
+        var previous = inputCounts.GetValueOrDefault(device);
+        if (previous.Revision != revision || previous.Upper > upper) previous = default;
+        using var count = db.CreateCommand();
+        count.Transaction = tx;
+        count.CommandText = $"SELECT count(*) FROM parcel_audit WHERE seq>$last AND seq<=$upper AND {scope}";
+        count.Parameters.AddWithValue("$last", previous.Upper);
+        count.Parameters.AddWithValue("$upper", upper);
+        count.Parameters.AddWithValue("$device", device);
+        var matching = previous.Count + (long)count.ExecuteScalar()!;
+        inputCounts[device] = (revision, upper, matching);
         using var c = db.CreateCommand();
         c.Transaction = tx;
-        c.CommandText = "SELECT seq,detail FROM parcel_audit WHERE event='InputObserved' AND seq<=$upper AND " +
-            (before is null ? "seq>$cursor" : "seq<$cursor") + " ORDER BY seq " +
-            (before is null ? "ASC" : "DESC") + " LIMIT $limit";
-        c.Parameters.AddWithValue("$upper", upper); c.Parameters.AddWithValue("$cursor", before ?? after); c.Parameters.AddWithValue("$limit", limit);
-        using var r = c.ExecuteReader(); List<CameraBusinessRow> rows = []; var characters = 0; long first = 0, last = 0; var scanned = 0;
+        c.CommandText = $"SELECT seq,detail FROM parcel_audit WHERE seq<=$upper AND {scope} AND " +
+            (before is null ? "seq>$cursor ORDER BY seq" : "seq<$cursor ORDER BY seq DESC") + " LIMIT $limit";
+        c.Parameters.AddWithValue("$device", device);
+        c.Parameters.AddWithValue("$upper", upper);
+        c.Parameters.AddWithValue("$cursor", before ?? after);
+        c.Parameters.AddWithValue("$limit", limit + 1);
+        using var r = c.ExecuteReader();
+        List<CameraBusinessRow> rows = [];
+        var characters = 0; long first = 0, last = 0; var more = false;
         while (r.Read())
         {
-            token.ThrowIfCancellationRequested(); var body = r.GetString(1); if (scanned != 0 && characters + body.Length > 1024 * 1024) break;
-            if (body.Length > 2 * 1024 * 1024) throw new InvalidDataException("原输入审计超过完整候选检查预算，保留原件。"); characters += body.Length;
-            var seq = r.GetInt64(0); first = first == 0 ? seq : Math.Min(first, seq); last = Math.Max(last, seq); scanned++;
+            token.ThrowIfCancellationRequested();
+            if (rows.Count == limit) { more = true; break; }
+            var body = r.GetString(1);
+            if (rows.Count != 0 && characters + body.Length > 1024 * 1024) { more = true; break; }
+            if (body.Length > 2 * 1024 * 1024) throw new InvalidDataException("Input exceeds the evidence page budget");
+            characters += body.Length;
+            var seq = r.GetInt64(0); first = first == 0 ? seq : Math.Min(first, seq); last = Math.Max(last, seq);
             var input = Wire.Decode<ParcelInputSnapshot>(body); var o = input.Observation; if (o.DeviceId != device) continue;
             rows.Add(new(r.GetInt64(0), input.PositionId, o.DeviceId, o.Id, o.Epoch, o.SourceEventId, o.ObservedAt,
                 o.Codes.Take(8).Select(x => x[..Math.Min(x.Length, 512)]).ToArray(), o.Codes.Length, input.Outcome.ToString(),
                 input.Reason[..Math.Min(input.Reason.Length, 1024)], input.OperationId, o.InspectionSessionId, input.BarcodeSelection?.SelectedCode));
         }
-        var cursor = scanned == 0 ? (before is null ? upper : 0) : before is null ? last : first;
-        return new(rows.ToArray(), cursor, upper, before is null ? cursor < upper : cursor > 0,
-            "按原业务InputObserved游标扫描并筛选本相机，不采样、不重放；单页按全站输入及字节预算截断，空相机页仍可继续翻页。原图仅在关联采集覆盖范围内可用。", first, last);
+        var cursor = before is null ? more ? last : upper : first;
+        return new(rows.ToArray(), cursor, upper, more, "InputObserved", first, last, matching);
     }
     internal ParcelInputSnapshot? CameraInput(long sequence)
     {
@@ -74,7 +96,7 @@ public sealed partial class ParcelRuntime
         ValidatePage(after, before, limit); await gate.WaitAsync(t).ConfigureAwait(false);
         string database;
         try { RequireInspectionReader(deviceId); database = Path.Combine(directory!, Id + ".db"); } finally { gate.Release(); }
-        return await Task.Run(() => ParcelRepository.CameraBusiness(database, deviceId, after, before, limit, t), t).ConfigureAwait(false);
+        return await Task.Run(() => repository!.CameraBusiness(database, deviceId, after, before, limit, t), t).ConfigureAwait(false);
     }, token);
     public Task<ParcelInputSnapshot?> ReadCameraBusinessDetailAsync(long sequence, CancellationToken token) => InspectionRead(async t =>
     {
@@ -109,14 +131,25 @@ public sealed partial class ParcelRuntime
         }
         finally { gate.Release(); }
     }, token);
-    public Task<CameraInspectionExport> ExportCameraInspectionAsync(string sessionId, string destination, CancellationToken token) => InspectionRead(async t =>
+    public Task<CameraInspectionExport> ExportCameraInspectionAsync(string sessionId, string destination, CancellationToken token) =>
+        ExportInspectionAsync(sessionId, null, null, destination, token);
+    public Task<CameraInspectionExport> ExportCameraReaderAsync(string sessionId, string deviceId, long highWater, string destination, CancellationToken token) =>
+        ExportInspectionAsync(sessionId, deviceId ?? throw new ArgumentNullException(nameof(deviceId)), highWater, destination, token);
+    Task<CameraInspectionExport> ExportInspectionAsync(string sessionId, string? reader, long? highWater, string destination, CancellationToken token) => InspectionRead(async t =>
     {
+        if (reader is not null)
+        {
+            ArgumentOutOfRangeException.ThrowIfNegative(highWater!.Value);
+            await gate.WaitAsync(t).ConfigureAwait(false);
+            try { RequireInspectionReader(reader); }
+            finally { gate.Release(); }
+        }
         if (!await cameraInspection.ExportControl.WaitAsync(0, t).ConfigureAwait(false)) throw new InvalidOperationException("已有诊断导出正在执行，请等待当前原操作完成。");
         try
         {
             await InspectionStore.FlushAsync(t).ConfigureAwait(false);
             var exported = await InspectionStore.ExportAsync(sessionId, destination,
-                typeof(ParcelRuntime).Assembly.GetCustomAttributes(typeof(System.Reflection.AssemblyInformationalVersionAttribute), false).OfType<System.Reflection.AssemblyInformationalVersionAttribute>().Single().InformationalVersion, ExportCameraOperationEvidence, t).ConfigureAwait(false);
+                typeof(ParcelRuntime).Assembly.GetCustomAttributes(typeof(System.Reflection.AssemblyInformationalVersionAttribute), false).OfType<System.Reflection.AssemblyInformationalVersionAttribute>().Single().InformationalVersion, ExportCameraOperationEvidence, t, reader, highWater).ConfigureAwait(false);
             Diagnostic("相机调试", "诊断证据已导出", detail: "Session=" + sessionId + "; Sha256=" + exported.Sha256); return exported;
         }
         finally { cameraInspection.ExportControl.Release(); }

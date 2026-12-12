@@ -173,34 +173,143 @@ public sealed partial class SupplyStationPositionViewModel
     {
         // First display and read-only review share the same monotonic deadline.
         if (RefreshSuccessDisplay() ||
-            published.GetValueOrDefault(nameof(ShowRecentChute)) is not bool shown || shown != ShowRecentChute ||
-            published.GetValueOrDefault(nameof(CameraReadFeedback)) as string != CameraReadFeedback)
+            !lastSlotView.Initialized || lastSlotView.ShowRecentChute != ShowRecentChute ||
+            lastSlotView.CameraReadFeedback != CameraReadFeedback)
             NotifySlotDisplay();
     }
 
     void NotifySlotDisplay()
     {
-        foreach (var (name, value) in new (string, object?)[] {
-            (nameof(Arrival), Arrival), (nameof(SupplyEnabled), SupplyEnabled), (nameof(SupplyInactive), SupplyInactive), (nameof(SupplyDisabling), SupplyDisabling), (nameof(SupplyDisabled), SupplyDisabled),
-            (nameof(SupplyConfigured), SupplyConfigured), (nameof(CanChangeSupply), CanChangeSupply), (nameof(CanConfirmPlacementRemoval), CanConfirmPlacementRemoval), (nameof(ShowConfirmedPlacementRemoval), ShowConfirmedPlacementRemoval), (nameof(DisableLabel), DisableLabel), (nameof(EnableLabel), EnableLabel), (nameof(SupplyNotice), SupplyNotice), (nameof(SupplyStateText), SupplyStateText),
-            (nameof(Barcode), Barcode), (nameof(HasCurrentInput), HasCurrentInput), (nameof(BarcodePlaceholder), BarcodePlaceholder),
-            (nameof(BarcodeObservationKey), BarcodeObservationKey),
-            (nameof(CanViewCurrentPicture), CanViewCurrentPicture), (nameof(CanViewWorkDetails), CanViewWorkDetails), (nameof(PictureUnavailableReason), PictureUnavailableReason), (nameof(CurrentTaskAvailable), CurrentTaskAvailable), (nameof(SlotAvailable), SlotAvailable), (nameof(Slot), Slot),
-            (nameof(WaveNo), WaveNo), (nameof(TaskId), TaskId), (nameof(SkuId), SkuId), (nameof(ResponseQuantity), ResponseQuantity),
-            (nameof(IsProcessing), IsProcessing), (nameof(SlotProvisional), SlotProvisional), (nameof(DisplaySlotVisible), DisplaySlotVisible), (nameof(DisplaySlot), DisplaySlot),
-            (nameof(ShowRecentChute), ShowRecentChute), (nameof(RecentChuteBarcode), RecentChuteBarcode),
-            (nameof(DisplayPresentation), DisplayPresentation), (nameof(SuccessIdentity), SuccessIdentity), (nameof(DisplaySlotLabel), DisplaySlotLabel), (nameof(ContinuityNotice), ContinuityNotice),
-            (nameof(ShowCenteredState), ShowCenteredState), (nameof(CenteredAttention), CenteredAttention), (nameof(CenteredRcsRejection), CenteredRcsRejection), (nameof(CenteredStateTitle), CenteredStateTitle), (nameof(ShowsWaitingToLoad), ShowsWaitingToLoad), (nameof(CenteredStateForegroundKey), CenteredStateForegroundKey),
-            (nameof(ShowRcsGuidance), ShowRcsGuidance), (nameof(RcsGuidanceTitle), RcsGuidanceTitle), (nameof(RcsGuidanceSummary), RcsGuidanceSummary),
-            (nameof(RcsGuidanceBarcode), RcsGuidanceBarcode), (nameof(RcsGuidanceBarcodeSuffix), RcsGuidanceBarcodeSuffix), (nameof(RcsGuidanceSecondStep), RcsGuidanceSecondStep),
-            (nameof(CenteredStateReason), CenteredStateReason), (nameof(CenteredStateInstruction), CenteredStateInstruction), (nameof(CenteredStateFullInstruction), CenteredStateFullInstruction),
-            (nameof(DisplayStatus), DisplayStatus), (nameof(DisplayAttentionReason), DisplayAttentionReason), (nameof(DisplayNextStep), DisplayNextStep), (nameof(ShowConfirmedTask), ShowConfirmedTask),
-            (nameof(DisplaySlotFontSize), DisplaySlotFontSize), (nameof(CameraReadFeedback), CameraReadFeedback), (nameof(ReadFeedbackIdentity), ReadFeedbackIdentity),
-            (nameof(ReadFeedbackKey), ReadFeedbackKey), (nameof(RejectionIdentity), RejectionIdentity) })
-        {
-            if (published.TryGetValue(name, out var prior) && Equals(prior, value)) continue;
-            published[name] = value; PropertyChanged?.Invoke(this, new(name));
-        }
+        var previous = lastSlotView;
+        var current = lastSlotView = new SlotView(this);
+        PublishChange(previous.Arrival, current.Arrival, nameof(Arrival), previous.Initialized);
+        PublishChange(previous.SupplyEnabled, current.SupplyEnabled, nameof(SupplyEnabled), previous.Initialized);
+        PublishChange(previous.SupplyInactive, current.SupplyInactive, nameof(SupplyInactive), previous.Initialized);
+        PublishChange(previous.SupplyDisabling, current.SupplyDisabling, nameof(SupplyDisabling), previous.Initialized);
+        PublishChange(previous.SupplyDisabled, current.SupplyDisabled, nameof(SupplyDisabled), previous.Initialized);
+        PublishChange(previous.SupplyConfigured, current.SupplyConfigured, nameof(SupplyConfigured), previous.Initialized);
+        PublishChange(previous.CanChangeSupply, current.CanChangeSupply, nameof(CanChangeSupply), previous.Initialized);
+        PublishChange(previous.CanConfirmPlacementRemoval, current.CanConfirmPlacementRemoval, nameof(CanConfirmPlacementRemoval), previous.Initialized);
+        PublishChange(previous.ShowConfirmedPlacementRemoval, current.ShowConfirmedPlacementRemoval, nameof(ShowConfirmedPlacementRemoval), previous.Initialized);
+        PublishChange(previous.DisableLabel, current.DisableLabel, nameof(DisableLabel), previous.Initialized);
+        PublishChange(previous.EnableLabel, current.EnableLabel, nameof(EnableLabel), previous.Initialized);
+        PublishChange(previous.SupplyNotice, current.SupplyNotice, nameof(SupplyNotice), previous.Initialized);
+        PublishChange(previous.SupplyStateText, current.SupplyStateText, nameof(SupplyStateText), previous.Initialized);
+        PublishChange(previous.Barcode, current.Barcode, nameof(Barcode), previous.Initialized);
+        PublishChange(previous.HasCurrentInput, current.HasCurrentInput, nameof(HasCurrentInput), previous.Initialized);
+        PublishChange(previous.BarcodePlaceholder, current.BarcodePlaceholder, nameof(BarcodePlaceholder), previous.Initialized);
+        PublishChange(previous.BarcodeObservationKey, current.BarcodeObservationKey, nameof(BarcodeObservationKey), previous.Initialized);
+        PublishChange(previous.CanViewCurrentPicture, current.CanViewCurrentPicture, nameof(CanViewCurrentPicture), previous.Initialized);
+        PublishChange(previous.CanViewWorkDetails, current.CanViewWorkDetails, nameof(CanViewWorkDetails), previous.Initialized);
+        PublishChange(previous.PictureUnavailableReason, current.PictureUnavailableReason, nameof(PictureUnavailableReason), previous.Initialized);
+        PublishChange(previous.CurrentTaskAvailable, current.CurrentTaskAvailable, nameof(CurrentTaskAvailable), previous.Initialized);
+        PublishChange(previous.SlotAvailable, current.SlotAvailable, nameof(SlotAvailable), previous.Initialized);
+        PublishChange(previous.Slot, current.Slot, nameof(Slot), previous.Initialized);
+        PublishChange(previous.WaveNo, current.WaveNo, nameof(WaveNo), previous.Initialized);
+        PublishChange(previous.TaskId, current.TaskId, nameof(TaskId), previous.Initialized);
+        PublishChange(previous.SkuId, current.SkuId, nameof(SkuId), previous.Initialized);
+        PublishChange(previous.ResponseQuantity, current.ResponseQuantity, nameof(ResponseQuantity), previous.Initialized);
+        PublishChange(previous.IsProcessing, current.IsProcessing, nameof(IsProcessing), previous.Initialized);
+        PublishChange(previous.SlotProvisional, current.SlotProvisional, nameof(SlotProvisional), previous.Initialized);
+        PublishChange(previous.DisplaySlotVisible, current.DisplaySlotVisible, nameof(DisplaySlotVisible), previous.Initialized);
+        PublishChange(previous.DisplaySlot, current.DisplaySlot, nameof(DisplaySlot), previous.Initialized);
+        PublishChange(previous.ShowRecentChute, current.ShowRecentChute, nameof(ShowRecentChute), previous.Initialized);
+        PublishChange(previous.RecentChuteBarcode, current.RecentChuteBarcode, nameof(RecentChuteBarcode), previous.Initialized);
+        PublishChange(previous.DisplayPresentation, current.DisplayPresentation, nameof(DisplayPresentation), previous.Initialized);
+        PublishChange(previous.SuccessIdentity, current.SuccessIdentity, nameof(SuccessIdentity), previous.Initialized);
+        PublishChange(previous.DisplaySlotLabel, current.DisplaySlotLabel, nameof(DisplaySlotLabel), previous.Initialized);
+        PublishChange(previous.ContinuityNotice, current.ContinuityNotice, nameof(ContinuityNotice), previous.Initialized);
+        PublishChange(previous.ShowCenteredState, current.ShowCenteredState, nameof(ShowCenteredState), previous.Initialized);
+        PublishChange(previous.CenteredAttention, current.CenteredAttention, nameof(CenteredAttention), previous.Initialized);
+        PublishChange(previous.CenteredRcsRejection, current.CenteredRcsRejection, nameof(CenteredRcsRejection), previous.Initialized);
+        PublishChange(previous.CenteredStateTitle, current.CenteredStateTitle, nameof(CenteredStateTitle), previous.Initialized);
+        PublishChange(previous.ShowsWaitingToLoad, current.ShowsWaitingToLoad, nameof(ShowsWaitingToLoad), previous.Initialized);
+        PublishChange(previous.CenteredStateForegroundKey, current.CenteredStateForegroundKey, nameof(CenteredStateForegroundKey), previous.Initialized);
+        PublishChange(previous.ShowRcsGuidance, current.ShowRcsGuidance, nameof(ShowRcsGuidance), previous.Initialized);
+        PublishChange(previous.RcsGuidanceTitle, current.RcsGuidanceTitle, nameof(RcsGuidanceTitle), previous.Initialized);
+        PublishChange(previous.RcsGuidanceSummary, current.RcsGuidanceSummary, nameof(RcsGuidanceSummary), previous.Initialized);
+        PublishChange(previous.RcsGuidanceBarcode, current.RcsGuidanceBarcode, nameof(RcsGuidanceBarcode), previous.Initialized);
+        PublishChange(previous.RcsGuidanceBarcodeSuffix, current.RcsGuidanceBarcodeSuffix, nameof(RcsGuidanceBarcodeSuffix), previous.Initialized);
+        PublishChange(previous.RcsGuidanceSecondStep, current.RcsGuidanceSecondStep, nameof(RcsGuidanceSecondStep), previous.Initialized);
+        PublishChange(previous.CenteredStateReason, current.CenteredStateReason, nameof(CenteredStateReason), previous.Initialized);
+        PublishChange(previous.CenteredStateInstruction, current.CenteredStateInstruction, nameof(CenteredStateInstruction), previous.Initialized);
+        PublishChange(previous.CenteredStateFullInstruction, current.CenteredStateFullInstruction, nameof(CenteredStateFullInstruction), previous.Initialized);
+        PublishChange(previous.DisplayStatus, current.DisplayStatus, nameof(DisplayStatus), previous.Initialized);
+        PublishChange(previous.DisplayAttentionReason, current.DisplayAttentionReason, nameof(DisplayAttentionReason), previous.Initialized);
+        PublishChange(previous.DisplayNextStep, current.DisplayNextStep, nameof(DisplayNextStep), previous.Initialized);
+        PublishChange(previous.ShowConfirmedTask, current.ShowConfirmedTask, nameof(ShowConfirmedTask), previous.Initialized);
+        PublishChange(previous.DisplaySlotFontSize, current.DisplaySlotFontSize, nameof(DisplaySlotFontSize), previous.Initialized);
+        PublishChange(previous.CameraReadFeedback, current.CameraReadFeedback, nameof(CameraReadFeedback), previous.Initialized);
+        PublishChange(previous.ReadFeedbackIdentity, current.ReadFeedbackIdentity, nameof(ReadFeedbackIdentity), previous.Initialized);
+        PublishChange(previous.ReadFeedbackKey, current.ReadFeedbackKey, nameof(ReadFeedbackKey), previous.Initialized);
+        PublishChange(previous.RejectionIdentity, current.RejectionIdentity, nameof(RejectionIdentity), previous.Initialized);
+    }
+
+    SlotView lastSlotView;
+    readonly struct SlotView(SupplyStationPositionViewModel source)
+    {
+        public readonly bool Initialized = true;
+        public readonly SmArrivalSnapshot? Arrival = source.Arrival;
+        public readonly bool SupplyEnabled = source.SupplyEnabled;
+        public readonly bool SupplyInactive = source.SupplyInactive;
+        public readonly bool SupplyDisabling = source.SupplyDisabling;
+        public readonly bool SupplyDisabled = source.SupplyDisabled;
+        public readonly bool SupplyConfigured = source.SupplyConfigured;
+        public readonly bool CanChangeSupply = source.CanChangeSupply;
+        public readonly bool CanConfirmPlacementRemoval = source.CanConfirmPlacementRemoval;
+        public readonly bool ShowConfirmedPlacementRemoval = source.ShowConfirmedPlacementRemoval;
+        public readonly string DisableLabel = source.DisableLabel;
+        public readonly string EnableLabel = source.EnableLabel;
+        public readonly string SupplyNotice = source.SupplyNotice;
+        public readonly string SupplyStateText = source.SupplyStateText;
+        public readonly string Barcode = source.Barcode;
+        public readonly bool HasCurrentInput = source.HasCurrentInput;
+        public readonly string BarcodePlaceholder = source.BarcodePlaceholder;
+        public readonly string? BarcodeObservationKey = source.BarcodeObservationKey;
+        public readonly bool CanViewCurrentPicture = source.CanViewCurrentPicture;
+        public readonly bool CanViewWorkDetails = source.CanViewWorkDetails;
+        public readonly string PictureUnavailableReason = source.PictureUnavailableReason;
+        public readonly bool CurrentTaskAvailable = source.CurrentTaskAvailable;
+        public readonly bool SlotAvailable = source.SlotAvailable;
+        public readonly string Slot = source.Slot;
+        public readonly string WaveNo = source.WaveNo;
+        public readonly string TaskId = source.TaskId;
+        public readonly string SkuId = source.SkuId;
+        public readonly string ResponseQuantity = source.ResponseQuantity;
+        public readonly bool IsProcessing = source.IsProcessing;
+        public readonly bool SlotProvisional = source.SlotProvisional;
+        public readonly bool DisplaySlotVisible = source.DisplaySlotVisible;
+        public readonly string DisplaySlot = source.DisplaySlot;
+        public readonly bool ShowRecentChute = source.ShowRecentChute;
+        public readonly string RecentChuteBarcode = source.RecentChuteBarcode;
+        public readonly ParcelStatusPresentation DisplayPresentation = source.DisplayPresentation;
+        public readonly string? SuccessIdentity = source.SuccessIdentity;
+        public readonly string DisplaySlotLabel = source.DisplaySlotLabel;
+        public readonly string ContinuityNotice = source.ContinuityNotice;
+        public readonly bool ShowCenteredState = source.ShowCenteredState;
+        public readonly bool CenteredAttention = source.CenteredAttention;
+        public readonly bool CenteredRcsRejection = source.CenteredRcsRejection;
+        public readonly string CenteredStateTitle = source.CenteredStateTitle;
+        public readonly bool ShowsWaitingToLoad = source.ShowsWaitingToLoad;
+        public readonly string CenteredStateForegroundKey = source.CenteredStateForegroundKey;
+        public readonly bool ShowRcsGuidance = source.ShowRcsGuidance;
+        public readonly string RcsGuidanceTitle = source.RcsGuidanceTitle;
+        public readonly string RcsGuidanceSummary = source.RcsGuidanceSummary;
+        public readonly string RcsGuidanceBarcode = source.RcsGuidanceBarcode;
+        public readonly string RcsGuidanceBarcodeSuffix = source.RcsGuidanceBarcodeSuffix;
+        public readonly string RcsGuidanceSecondStep = source.RcsGuidanceSecondStep;
+        public readonly string CenteredStateReason = source.CenteredStateReason;
+        public readonly string CenteredStateInstruction = source.CenteredStateInstruction;
+        public readonly string CenteredStateFullInstruction = source.CenteredStateFullInstruction;
+        public readonly string DisplayStatus = source.DisplayStatus;
+        public readonly string DisplayAttentionReason = source.DisplayAttentionReason;
+        public readonly string DisplayNextStep = source.DisplayNextStep;
+        public readonly bool ShowConfirmedTask = source.ShowConfirmedTask;
+        public readonly double DisplaySlotFontSize = source.DisplaySlotFontSize;
+        public readonly string CameraReadFeedback = source.CameraReadFeedback;
+        public readonly string? ReadFeedbackIdentity = source.ReadFeedbackIdentity;
+        public readonly string? ReadFeedbackKey = source.ReadFeedbackKey;
+        public readonly string? RejectionIdentity = source.RejectionIdentity;
     }
 
 

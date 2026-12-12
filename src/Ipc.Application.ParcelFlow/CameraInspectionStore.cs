@@ -1,6 +1,7 @@
 using System.IO.Compression;
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.Json;
 using System.Threading.Channels;
 using Ipc.Application.Contracts;
 using Ipc.Platform;
@@ -335,23 +336,39 @@ internal sealed class CameraInspectionStore : IAsyncDisposable
         var frame = Wire.Decode<CameraFrameMetadata>(body);
         return frame with { ImageAvailable = available, ImageState = available ? frame.ImageState : "原图已按容量轮替/清理；身份与识别记录仍保留，不能借用其他帧" };
     }
+    // Only one page is being followed at a time. Retain one aggregate, under
+    // sync, and count just newly appended matching frames until a purge.
+    (string Session, string Device, long Upper, long Total) countedFrames;
     public CameraFramePage Page(string session, string device, long after, long? before, int limit)
     {
         lock (sync)
         {
             using var high = db.CreateCommand(); high.CommandText = "SELECT coalesce(max(seq),0) FROM frames"; var upper = (long)high.ExecuteScalar()!;
+            var previous = countedFrames;
+            if (previous.Session != session || previous.Device != device || previous.Upper > upper) previous = default;
+            using var count = db.CreateCommand();
+            count.CommandText = "SELECT count(*) FROM frames WHERE session=$session AND device=$device AND seq>$last AND seq<=$upper";
+            count.Parameters.AddWithValue("$last", previous.Upper);
+            count.Parameters.AddWithValue("$session", session);
+            count.Parameters.AddWithValue("$device", device);
+            count.Parameters.AddWithValue("$upper", upper);
+            var matching = previous.Total + (long)count.ExecuteScalar()!;
+            countedFrames = (session, device, upper, matching);
+            var more = false;
             using var c = db.CreateCommand(); c.CommandText = "SELECT seq,body,body_hash,image,input_seq,operation FROM frames WHERE session=$session AND device=$device AND seq<=$upper AND " +
                 (before is null ? "seq>$cursor ORDER BY seq" : "seq<$cursor ORDER BY seq DESC") + " LIMIT $limit";
             c.Parameters.AddWithValue("$session", session); c.Parameters.AddWithValue("$device", device); c.Parameters.AddWithValue("$upper", upper);
-            c.Parameters.AddWithValue("$cursor", before ?? after); c.Parameters.AddWithValue("$limit", limit);
+            c.Parameters.AddWithValue("$cursor", before ?? after); c.Parameters.AddWithValue("$limit", limit + 1);
             using var r = c.ExecuteReader(); List<(long Sequence, CameraFrameMetadata Frame)> rows = []; var characters = 0;
             while (r.Read())
             {
-                var body = r.GetString(1); if (rows.Count > 0 && characters + body.Length > 1024 * 1024) break;
+                if (rows.Count == limit) { more = true; break; }
+                var body = r.GetString(1);
+                if (rows.Count > 0 && characters + body.Length > 1024 * 1024) { more = true; break; }
                 characters += body.Length; rows.Add((r.GetInt64(0), Decode(body, r.GetString(2), !r.IsDBNull(3)) with { Sequence = r.GetInt64(0), BusinessSequence = r.GetInt64(4), OperationId = r.IsDBNull(5) ? null : r.GetString(5) }));
             }
             var cursor = rows.Count == 0 ? (before is null ? upper : 0) : before is null ? rows.Max(x => x.Sequence) : rows.Min(x => x.Sequence);
-            return new(rows.Select(x => x.Frame).ToArray(), cursor, upper, before is null ? cursor < upper : cursor > 0);
+            return new(rows.Select(x => x.Frame).ToArray(), cursor, upper, more, matching);
         }
     }
     public CameraFrameMetadata? Find(string observation)
@@ -390,8 +407,10 @@ internal sealed class CameraInspectionStore : IAsyncDisposable
             return new(metadata, result);
         }
     }
+    static readonly JsonSerializerOptions JsonLines = new(Wire.Json) { WriteIndented = false };
+
     public async Task<CameraInspectionExport> ExportAsync(string session, string destination, string sourceCommit,
-        Func<string, CancellationToken, Task<object?>> operationEvidence, CancellationToken token)
+        Func<string, CancellationToken, Task<object?>> operationEvidence, CancellationToken token, string? device = null, long? highWater = null)
     {
         var full = Path.GetFullPath(destination);
         if (!full.StartsWith("D:\\", StringComparison.OrdinalIgnoreCase) || !full.EndsWith(".zip", StringComparison.OrdinalIgnoreCase)) throw new InvalidDataException("诊断导出必须为D盘ZIP文件。");
@@ -407,6 +426,7 @@ internal sealed class CameraInspectionStore : IAsyncDisposable
                 {
                     StoredSession original; long upper;
                     lock (sync) { original = Session(session); using var c = db.CreateCommand(); c.CommandText = "SELECT coalesce(max(seq),0) FROM frames"; upper = (long)c.ExecuteScalar()!; }
+                    if (highWater is { } requested) upper = Math.Min(upper, requested);
                     using (var manifest = new StreamWriter(zip.CreateEntry("session.json").Open(), Encoding.UTF8))
                         await manifest.WriteAsync(Wire.Encode(new
                         {
@@ -414,6 +434,7 @@ internal sealed class CameraInspectionStore : IAsyncDisposable
                             Original = original,
                             SourceCommit = sourceCommit,
                             HighWater = upper,
+                            DeviceId = device,
                             ExportedAt = DateTimeOffset.UtcNow,
                             PixelFormat = "Mono8",
                             ImageContract = "PGM, original pixels, immutable per-frame identity",
@@ -429,7 +450,9 @@ internal sealed class CameraInspectionStore : IAsyncDisposable
                         List<(long Sequence, CameraFrameMetadata Metadata)> page;
                         lock (sync)
                         {
-                            using var c = db.CreateCommand(); c.CommandText = "SELECT seq,body,body_hash,image,input_seq,operation FROM frames WHERE session=$session AND seq>$cursor AND seq<=$upper ORDER BY seq LIMIT 32";
+                            using var c = db.CreateCommand(); c.CommandText = "SELECT seq,body,body_hash,image,input_seq,operation FROM frames WHERE session=$session " +
+                                (device is null ? "" : "AND device=$device ") + "AND seq>$cursor AND seq<=$upper ORDER BY seq LIMIT 32";
+                            if (device is not null) c.Parameters.AddWithValue("$device", device);
                             c.Parameters.AddWithValue("$session", session); c.Parameters.AddWithValue("$cursor", cursor); c.Parameters.AddWithValue("$upper", upper);
                             using var r = c.ExecuteReader(); page = []; while (r.Read()) page.Add((r.GetInt64(0), Decode(r.GetString(1), r.GetString(2), !r.IsDBNull(3)) with { Sequence = r.GetInt64(0), BusinessSequence = r.GetInt64(4), OperationId = r.IsDBNull(5) ? null : r.GetString(5) }));
                         }
@@ -438,11 +461,11 @@ internal sealed class CameraInspectionStore : IAsyncDisposable
                         {
                             if (new DriveInfo(Path.GetPathRoot(full)!).AvailableFreeSpace < Math.Max(512L * 1024 * 1024, businessReserve())) throw new IOException("导出空间不足，已停止并保留业务存储余量和原诊断集合。");
                             token.ThrowIfCancellationRequested(); var image = Image(row.Metadata.Id); var metadata = row.Metadata with { ImageAvailable = image is not null };
-                            await records.WriteLineAsync(Wire.Encode(metadata).AsMemory(), token).ConfigureAwait(false); count++; cursor = row.Sequence;
+                            await records.WriteLineAsync(JsonSerializer.Serialize(metadata, JsonLines).AsMemory(), token).ConfigureAwait(false); count++; cursor = row.Sequence;
                             if (metadata.OperationId is { } operation && exportedOperations.Add(operation))
                             {
                                 var evidence = await operationEvidence(operation, token).ConfigureAwait(false);
-                                await operationRecords.WriteLineAsync(Wire.Encode(evidence ?? new { OperationId = operation, State = "OriginalUnavailable", Note = "原业务记录不可读，不补造请求或回执" }).AsMemory(), token).ConfigureAwait(false);
+                                await operationRecords.WriteLineAsync(JsonSerializer.Serialize(evidence ?? new { OperationId = operation, State = "OriginalUnavailable", Note = "原业务记录不可读，不补造请求或回执" }, JsonLines).AsMemory(), token).ConfigureAwait(false);
                             }
                             if (image is null) { missing++; continue; }
                             using var entry = zip.CreateEntry("images/" + metadata.Id + ".pgm", CompressionLevel.Fastest).Open();
@@ -489,6 +512,7 @@ internal sealed class CameraInspectionStore : IAsyncDisposable
             using var tx = db.BeginTransaction(); using var c = db.CreateCommand(); c.Transaction = tx;
             c.CommandText = "DELETE FROM frames WHERE session=$id; UPDATE sessions SET state='Purged',detail=$detail WHERE id=$id";
             c.Parameters.AddWithValue("$id", session); c.Parameters.AddWithValue("$detail", policy ?? "管理操作已清理本会话原图与诊断记录；会话身份、原始数量与业务账仍保留"); c.ExecuteNonQuery(); tx.Commit();
+            countedFrames = default;
             imageBytes -= removedBytes; imageCount -= files.Count;
             foreach (var name in files) { var path = RecoveryFiles.Resolve(images, name); RecoveryFiles.RequireOrdinaryAncestors(path); File.Delete(path); }
         }

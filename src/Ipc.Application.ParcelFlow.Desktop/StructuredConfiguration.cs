@@ -65,27 +65,27 @@ public sealed class ConfigurationPolicyDraft : INotifyPropertyChanged
     public string MinimumFreeMiB { get => Get<string>(); set => Set(value); }
     internal ParcelConfiguration ApplyParameters(ParcelConfiguration c)
     {
-        var readTimeout = Integer(ReadTimeoutMs, "业务模块/ReadTimeoutMs", SystemParameterDefaults.MinimumReadTimeoutMs, SystemParameterDefaults.MaximumReadTimeoutMs);
+        var readTimeout = Integer(ReadTimeoutMs, UiText.Get("DraftError.ReadTimeout"), SystemParameterDefaults.MinimumReadTimeoutMs, SystemParameterDefaults.MaximumReadTimeoutMs);
         if (!decimal.TryParse(MinimumFreeMiB, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var reserve) || reserve < 1 || reserve > 1048576)
-            throw new InvalidOperationException("系统/MinimumFreeMiB: 磁盘预留须为1～1048576 MiB");
+            throw new InvalidOperationException(UiText.Get("DraftError.FreeSpace"));
         var retention = (c.Retention ?? new ParcelRetentionPolicy()) with
         {
-            ResidentHistory = Integer(ResidentHistory, "系统/ResidentHistory", 1, 10000),
+            ResidentHistory = Integer(ResidentHistory, UiText.Get("DraftError.Resident"), 1, 10000),
             MinimumFreeBytes = checked((long)(reserve * 1048576)),
-            DiagnosticLogDays = DiagnosticLogDays.Length == 0 ? null : Integer(DiagnosticLogDays, "系统/DiagnosticLogDays", 1, 3650),
-            HistoryDays = HistoryDays.Length == 0 ? null : Integer(HistoryDays, "系统/HistoryDays", 7, 30)
+            DiagnosticLogDays = DiagnosticLogDays.Length == 0 ? null : Integer(DiagnosticLogDays, UiText.Get("DraftError.LogDays"), 1, 3650),
+            HistoryDays = HistoryDays.Length == 0 ? null : Integer(HistoryDays, UiText.Get("DraftError.History"), 7, 30)
         };
         return c with
         {
             StationCode = StationCode,
-            SessionLifetimeMs = !BusinessDesktopCatalog.For(c.ApplicationId).UsesLegacyWeightAndQueueFields || c.Login is null ? c.SessionLifetimeMs : Integer(SessionLifetimeMs, "业务模块/SessionLifetimeMs", 100, 86400000),
+            SessionLifetimeMs = !BusinessDesktopCatalog.For(c.ApplicationId).UsesLegacyWeightAndQueueFields || c.Login is null ? c.SessionLifetimeMs : Integer(SessionLifetimeMs, UiText.Get("DraftError.Lifetime"), 100, 86400000),
             BarcodeFilter = string.IsNullOrWhiteSpace(BarcodePattern) && string.IsNullOrWhiteSpace(BarcodeExclusionPattern) && RejectMultipleCodes && MultiCodeSeparator == ";" ? null : BuildBarcodePolicy(),
             WeightRange = !BusinessDesktopCatalog.For(c.ApplicationId).UsesLegacyWeightAndQueueFields ? c.WeightRange : BuildWeightRange(),
-            QueueCapacity = !BusinessDesktopCatalog.For(c.ApplicationId).UsesLegacyWeightAndQueueFields ? c.QueueCapacity : Integer(QueueCapacity, "系统/QueueCapacity", 1, 4096),
+            QueueCapacity = !BusinessDesktopCatalog.For(c.ApplicationId).UsesLegacyWeightAndQueueFields ? c.QueueCapacity : Integer(QueueCapacity, UiText.Get("DraftError.Queue"), 1, 4096),
             ReadTimeoutMs = readTimeout == c.EffectiveReadTimeoutMs ? c.ReadTimeoutMs : readTimeout,
             WorkstationPage = WorkstationPage,
-            TimeoutMs = !BusinessDesktopCatalog.For(c.ApplicationId).UsesLegacyWeightAndQueueFields ? c.TimeoutMs : Integer(TimeoutMs, "系统/TimeoutMs", 100, 30000),
-            MaximumOperations = !BusinessDesktopCatalog.For(c.ApplicationId).UsesLegacyWeightAndQueueFields ? c.MaximumOperations : Integer(MaximumOperations, "系统/MaximumOperations", 1, 100000),
+            TimeoutMs = !BusinessDesktopCatalog.For(c.ApplicationId).UsesLegacyWeightAndQueueFields ? c.TimeoutMs : Integer(TimeoutMs, UiText.Get("DraftError.Timeout"), 100, 30000),
+            MaximumOperations = !BusinessDesktopCatalog.For(c.ApplicationId).UsesLegacyWeightAndQueueFields ? c.MaximumOperations : Integer(MaximumOperations, UiText.Get("DraftError.Maximum"), 1, 100000),
             Retention = c.Retention is null && retention == new ParcelRetentionPolicy() ? null : retention,
             OperationsPolicy = BusinessDesktopCatalog.For(c.ApplicationId).UsesScanAndBarcodePolicy ? BuildOperations(c.OperationsPolicy) : c.OperationsPolicy
         };
@@ -156,7 +156,7 @@ public sealed class ConfigurationPolicyDraft : INotifyPropertyChanged
         MaximumPending = (c.Images?.MaximumPending ?? 32).ToString(CultureInfo.InvariantCulture)
     };
     internal static int Integer(string text, string label, int minimum, int maximum = int.MaxValue) => int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out var value) && value >= minimum && value <= maximum
-        ? value : throw new InvalidOperationException(label + "须为" + minimum + "～" + maximum + "之间的整数");
+        ? value : throw new InvalidOperationException(UiText.Format("DraftError.Integer", label, minimum, maximum));
     internal StationOperationsPolicy? BuildOperations(StationOperationsPolicy? original)
     {
         var baseline = original ?? StationShiftSchedule.Default;
@@ -164,37 +164,42 @@ public sealed class ConfigurationPolicyDraft : INotifyPropertyChanged
         {
             AutomaticHistoryCleanup = AutomaticHistoryCleanup,
             TimeZoneId = CleanupTimeZoneId,
-            CleanupHour = Integer(CleanupHour, "CleanupHour: 清理时刻", 0, 23),
+            CleanupHour = Integer(CleanupHour, UiText.Get("DraftError.Hour"), 0, 23),
         };
         var errors = StationShiftSchedule.Validate(result);
-        if (errors.Length != 0) throw new InvalidOperationException("CleanupTimeZoneId: " + string.Join("；", errors));
-        if (result.AutomaticHistoryCleanup && HistoryDays.Length == 0) throw new InvalidOperationException("HistoryDays: 启用自动清理须填写7～30天的已结记录清理期限。");
+        if (errors.Length != 0) throw new InvalidOperationException(UiText.Get("DraftError.TimeZone"));
+        if (result.AutomaticHistoryCleanup && HistoryDays.Length == 0) throw new InvalidOperationException(UiText.Get("DraftError.Retention"));
         return original is null && result == baseline ? null : result;
     }
+    internal sealed class WeightLimitException(string field, string message) : InvalidOperationException(message)
+    {
+        internal string Field { get; } = field;
+    }
+
     internal WeightPolicy BuildWeight()
     {
         decimal? configured = null;
         if (WeightSource == WeightSource.Configured)
         {
-            if (!decimal.TryParse(ConfiguredWeight, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var number) || number <= 0 || number > 100000) throw new InvalidOperationException("配置重量须为正数；单位见所选kg/g");
+            if (!decimal.TryParse(ConfiguredWeight, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var number) || number <= 0 || number > 100000) throw new InvalidOperationException(UiText.Get("DraftError.Weight"));
             configured = number;
         }
-        var precision = Integer(Precision, "重量精度", 0, 6);
-        if (configured is { } value && decimal.Round(value, precision) != value) throw new InvalidOperationException("配置重量的小数位数超过所选精度");
-        return new(WeightSource, Unit, precision, configured, Integer(MaximumAgeMs, "测量新鲜度(ms)", 100, 60000), Integer(WaitTimeoutMs, "本件等待期限(ms)", 100, 300000));
+        var precision = Integer(Precision, UiText.Get("DraftError.Precision"), 0, 6);
+        if (configured is { } value && decimal.Round(value, precision) != value) throw new InvalidOperationException(UiText.Get("DraftError.TooPrecise"));
+        return new(WeightSource, Unit, precision, configured, Integer(MaximumAgeMs, UiText.Get("DraftError.Age"), 100, 60000), Integer(WaitTimeoutMs, UiText.Get("DraftError.Wait"), 100, 300000));
     }
     internal ParcelWeightRange? BuildWeightRange()
     {
         if (!WeightRangeEnabled) return null;
-        if (WeightSource == WeightSource.Disabled) throw new InvalidOperationException("WeightRange: 启用重量范围需要当前业务的重量来源");
+        if (WeightSource == WeightSource.Disabled) throw new InvalidOperationException(UiText.Get("DraftError.Source"));
         if (!decimal.TryParse(MinimumWeight, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var min) || min < 0 || min > 100000)
-            throw new InvalidOperationException("WeightRange.MinimumWeight: 下限须为0～100000的数字；单位与重量策略一致");
+            throw new WeightLimitException(nameof(MinimumWeight), UiText.Get("DraftError.Minimum"));
         if (!decimal.TryParse(MaximumWeight, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var max) || max <= 0 || max < min || max > 100000)
-            throw new InvalidOperationException("WeightRange.MaximumWeight: 上限须大于0、不小于下限且不超过100000；单位与重量策略一致");
+            throw new InvalidOperationException(UiText.Get("DraftError.Upper"));
         var weight = BuildWeight();
-        if (decimal.Round(min, weight.Precision) != min) throw new InvalidOperationException("WeightRange.MinimumWeight: 下限小数位数不得超过重量精度");
-        if (decimal.Round(max, weight.Precision) != max) throw new InvalidOperationException("WeightRange.MaximumWeight: 上限小数位数不得超过重量精度");
-        if (weight.ConfiguredValue is { } value && (value < min || value > max)) throw new InvalidOperationException("WeightRange: 配置重量不在允许范围内");
+        if (decimal.Round(min, weight.Precision) != min) throw new WeightLimitException(nameof(MinimumWeight), UiText.Get("DraftError.LowPrecision"));
+        if (decimal.Round(max, weight.Precision) != max) throw new InvalidOperationException(UiText.Get("DraftError.HighPrecision"));
+        if (weight.ConfiguredValue is { } value && (value < min || value > max)) throw new InvalidOperationException(UiText.Get("DraftError.Range"));
         return new(min, max);
     }
 }
@@ -211,7 +216,7 @@ public partial class ParcelViewModel
             ReaderDrafts.Select(r => r.Capability).ToArray(), CapabilityDrafts.ToArray(),
             (p, samples) => ServiceAsync(() => application.TestBarcodeFilterAsync(p, samples)), structuredBase.StationId,
             (application as IParcelConfigurationLocationApplication)?.ConfigurationLocations,
-            ConfigurationRoles.Single(r => r.Role == "登录"), ConfigurationRoles.ToArray())
+            ConfigurationRoles.Single(r => r.Kind == "login"), ConfigurationRoles.ToArray())
         {
             CameraSerialReader = (ip, engine) => ServiceAsync(() => application.ReadCameraSerialAsync(ip, engine)),
             CameraDiscoverer = engine => ServiceAsync(() => application.DiscoverCamerasAsync(engine)),
@@ -221,7 +226,7 @@ public partial class ParcelViewModel
         Changed(nameof(ParameterEditor));
     }
     CapabilityCatalog? installedCatalog;
-    string configurationAuthority = "未加载", savedCandidate = "", validationState = "尚未校验";
+    string configurationAuthority = "未加载", savedCandidate = "", validationState = UiText.Get("DraftError.Unchecked");
     public bool HasLoadedConfiguration => configurationAuthority != "未加载";
     public async Task EnsureMaintenanceLoadedAsync() { await RequireManagementModeAsync(); if (!HasLoadedConfiguration) await LoadCapabilitiesAsync(); }
     public bool CanEditFormConfiguration => IsManagementMode && configurationAuthority == "结构化表单";
@@ -244,25 +249,25 @@ public partial class ParcelViewModel
     public System.Windows.Visibility ImageSettingsVisibility => !BusinessDesktopCatalog.For(structuredBase?.ApplicationId ?? Snapshot?.ApplicationId).HidesUnboundSecondaryCapabilities || structuredBase?.Images is not null ? System.Windows.Visibility.Visible : System.Windows.Visibility.Collapsed;
     public string[] NewCapabilityKinds => installedCatalog?.Providers.Where(x => SupportsNewKind(x.Kind)).Select(x => x.Kind).Distinct().ToArray() ?? [];
     public string NewCapabilityKind { get; set; } = "weight";
-    public string ParameterConfigurationSummary => (HasUnsavedConfiguration || HasUnsavedDisplayPreferences ? "有未保存修改" : "未修改") + " · " + validationState + " · " +
-        (Snapshot?.Configuration.Pending is not null ? "已保存，重启后生效" : "没有待生效的修改") + " · " +
-        (!Fresh || Snapshot?.Configuration.Confirmation is not { Required: false } || Snapshot?.Configuration.Status == "ActivationFailed" ? "运行状态待确认" : "当前设置已生效") +
-        (Snapshot?.Configuration.Failure is { } failure ? " · 应用失败：" + failure : "");
-    public string ParameterEditStatus => (HasUnsavedConfiguration || HasUnsavedDisplayPreferences ? "未保存修改" : "当前草稿未修改") + "  ·  " + validationState +
-        (Snapshot?.Configuration.Pending is not null ? "  ·  已保存，重启后生效" : "") +
-        (!Fresh ? "  ·  状态读取中断" : Snapshot?.Configuration.Failure is { } failure ? "  ·  应用失败：" + failure :
-            Snapshot?.Configuration.Confirmation is not { Required: false } ? "  ·  当前设置待确认" : "");
+    public string ParameterConfigurationSummary => (HasUnsavedConfiguration || HasUnsavedDisplayPreferences ? UiText.Get("DraftError.Changed") : UiText.Get("DraftError.Unchanged")) + " · " + validationState + " · " +
+        (Snapshot?.Configuration.Pending is not null ? UiText.Get("DraftError.Restart") : UiText.Get("DraftError.Nothing")) + " · " +
+        (!Fresh || Snapshot?.Configuration.Confirmation is not { Required: false } || Snapshot?.Configuration.Status == "ActivationFailed" ? UiText.Get("DraftError.Unconfirmed") : UiText.Get("DraftError.Applied")) +
+        (Snapshot?.Configuration.Failure is { } failure ? UiText.Get("DraftError.Failure") + failure : "");
+    public string ParameterEditStatus => (HasUnsavedConfiguration || HasUnsavedDisplayPreferences ? UiText.Get("DraftError.Unsaved") : UiText.Get("DraftError.Clean")) + "  ·  " + validationState +
+        (Snapshot?.Configuration.Pending is not null ? UiText.Get("DraftError.Pending") : "") +
+        (!Fresh ? UiText.Get("DraftError.Interrupted") : Snapshot?.Configuration.Failure is { } failure ? UiText.Get("DraftError.ApplyFailed") + failure :
+            Snapshot?.Configuration.Confirmation is not { Required: false } ? UiText.Get("DraftError.Confirm") : "");
     public string ConfigurationEditorState
     {
         get
         {
-            var state = "未加载";
+            var state = UiText.Get("DraftError.Unread");
             if (configurationAuthority is "高级JSON" or "结构化表单")
-                state = HasUnsavedConfiguration ? "已修改未保存" : "已加载/已保存";
-            return "编辑来源：" + configurationAuthority + " · " + state + " · " + validationState + "\n" + DraftRevisionState + "\n当前应用：" + (Snapshot?.Configuration.Status ?? "未读取") + " · 运行中与待重启内容见运行输入页；生效结果以当前配置状态为准。";
+                state = HasUnsavedConfiguration ? UiText.Get("DraftError.Modified") : UiText.Get("DraftError.Loaded");
+            return UiText.Get("DraftError.Editor") + UiText.Get(configurationAuthority switch { "结构化表单" => "DraftError.Form", "高级JSON" => "DraftError.Json", _ => "DraftError.Unread" }) + " · " + state + " · " + validationState + "\n" + DraftRevisionState + UiText.Get("DraftError.Current") + (Snapshot?.Configuration.Status ?? UiText.Get("DraftError.Unread")) + UiText.Get("DraftError.Help");
         }
     }
-    void EditorChanged() { SetConfigurationCheckSummary(null); validationState = "修改后需重新校验"; Changed(nameof(ConfigurationEditorState)); Changed(nameof(ParameterConfigurationSummary)); Changed(nameof(HasUnsavedConfiguration)); }
+    void EditorChanged() { SetConfigurationCheckSummary(null); validationState = UiText.Get("DraftError.Recheck"); Changed(nameof(ConfigurationEditorState)); Changed(nameof(ParameterConfigurationSummary)); Changed(nameof(HasUnsavedConfiguration)); }
     public void NotifyConfigurationEditorState()
     { Changed(nameof(HasConfigurationActivationNotice)); Changed(nameof(ConfigurationActivationOutcome)); Changed(nameof(ConfigurationActivationBannerText)); Changed(nameof(HasUnsavedConfiguration)); Changed(nameof(HasLoadedConfiguration)); Changed(nameof(CanEditFormConfiguration)); Changed(nameof(CanEditStructuredConfiguration)); Changed(nameof(HasStructuredConfiguration)); Changed(nameof(AdvancedConfigurationReadOnly)); Changed(nameof(StructuredPolicy)); Changed(nameof(ImageSettingsVisibility)); Changed(nameof(ConfigurationEditorState)); Changed(nameof(ParameterConfigurationSummary)); }
     void LoadStructuredConfiguration(ParcelConfiguration c, CapabilityCatalog catalog)
@@ -272,7 +277,7 @@ public partial class ParcelViewModel
         // authority. A malformed JSON draft must remain intact and editable on failure.
         var drafts = (c.CapabilityInstances ?? []).Concat(ParcelBindings.All(c)).DistinctBy(x => x.InstanceId)
             .Select(b => new CapabilityDraft(b.Kind, catalog.Providers, b, false)).ToArray();
-        CapabilityChoice[] LocalChoices(string kind, string empty = "不绑定") => [new(empty, null), .. drafts.Where(x => x.Kind == kind).Select(x => new CapabilityChoice(x.InstanceId, x))];
+        CapabilityChoice[] LocalChoices(string kind, string? empty = null) => [new(empty ?? UiText.Get("DraftError.NoBinding"), null), .. drafts.Where(x => x.Kind == kind).Select(x => new CapabilityChoice(x.InstanceId, x))];
         CapabilityRoleDraft LocalRole(string role, string kind, CapabilityBinding? binding)
         {
             var choices = LocalChoices(kind);
@@ -285,12 +290,12 @@ public partial class ParcelViewModel
             var binding = CapabilityDraft.BuiltInReaderBinding(reader, "reader." + (++readerIndex), catalog);
             readers.Add(new(reader, new("observation", catalog.Providers, binding, true, ParcelBindings.Positions(c).Single(p => p.ReaderDeviceId == reader.DeviceId).Id)));
         }
-        CapabilityRoleDraft[] roles = [LocalRole("登录", "login", c.Login), LocalRole("默认秤", "weight", c.Scale),
-            LocalRole("上游格口", "integration", c.Wcs), LocalRole("PLC", "plc", c.Plc), LocalRole("默认相机", "camera", c.Images?.Camera), LocalRole("图片上传", "upload", c.Images?.Uploader)];
-        var positions = ParcelBindings.Positions(c).Select(position => new PositionConfigurationDraft(position, LocalChoices("weight", "沿用默认秤"), LocalChoices("camera", "沿用默认相机"))).ToArray();
+        CapabilityRoleDraft[] roles = [LocalRole(UiText.Get("DraftError.Login"), "login", c.Login), LocalRole(UiText.Get("DraftError.Scale"), "weight", c.Scale),
+            LocalRole(UiText.Get("DraftError.Upstream"), "integration", c.Wcs), LocalRole("PLC", "plc", c.Plc), LocalRole(UiText.Get("DraftError.Camera"), "camera", c.Images?.Camera), LocalRole(UiText.Get("DraftError.Upload"), "upload", c.Images?.Uploader)];
+        var positions = ParcelBindings.Positions(c).Select(position => new PositionConfigurationDraft(position, LocalChoices("weight", UiText.Get("DraftError.UseScale")), LocalChoices("camera", UiText.Get("DraftError.UseCamera")))).ToArray();
         var policy = ConfigurationPolicyDraft.From(c);
         foreach (var item in drafts.Concat(readers.Select(r => r.Capability))) item.ConfigureLater = ParcelConnectionSetup.IsDeferred(c, item.Kind == "observation" ? item.Target : item.InstanceId);
-        structuredBase = c; configurationReviewBaseline = c; configurationAuthority = "结构化表单"; validationState = "尚未校验";
+        structuredBase = c; configurationReviewBaseline = c; configurationAuthority = "结构化表单"; validationState = UiText.Get("DraftError.Unchecked");
         CapabilityDrafts.Clear(); ReaderDrafts.Clear(); PositionDrafts.Clear(); ConfigurationRoles.Clear();
         foreach (var draft in drafts) { draft.PropertyChanged += (_, _) => EditorChanged(); CapabilityDrafts.Add(draft); }
         foreach (var reader in readers) { reader.Capability.PropertyChanged += (_, _) => EditorChanged(); ReaderDrafts.Add(reader); }
@@ -305,11 +310,11 @@ public partial class ParcelViewModel
         if (c.StationCode is null || scanPolicyChanged)
         {
             savedEditorSignature = "";
-            validationState = scanPolicyChanged ? "已按“每次扫码一个包裹”准备好设置，请核对后保存" : "已填入默认值，保存后才会生效";
+            validationState = scanPolicyChanged ? UiText.Get("DraftError.Prepared") : UiText.Get("DraftError.Defaults");
         }
         RebuildParameterEditor(); NotifyConfigurationEditorState();
     }
-    CapabilityChoice[] Choices(string kind, string empty = "不绑定") => [new(empty, null), .. CapabilityDrafts.Where(x => x.Kind == kind).Select(x => new CapabilityChoice(x.InstanceId, x))];
+    CapabilityChoice[] Choices(string kind, string? empty = null) => [new(empty ?? UiText.Get("DraftError.NoBinding"), null), .. CapabilityDrafts.Where(x => x.Kind == kind).Select(x => new CapabilityChoice(x.InstanceId, x))];
     void AddRole(string role, string kind, CapabilityBinding? binding)
     {
         var choices = Choices(kind); var selected = choices.Single(x => x.Capability?.InstanceId == binding?.InstanceId);
@@ -317,26 +322,26 @@ public partial class ParcelViewModel
     }
     public ParcelConfiguration BuildStructuredConfiguration()
     {
-        var c = structuredBase ?? throw new InvalidOperationException("请先读取当前配置");
-        if (configurationAuthority != "结构化表单") throw new InvalidOperationException("高级JSON为当前编辑来源；显式加载JSON到表单后再保存表单");
+        var c = structuredBase ?? throw new InvalidOperationException(UiText.Get("DraftError.Load"));
+        if (configurationAuthority != "结构化表单") throw new InvalidOperationException(UiText.Get("DraftError.JsonActive"));
         var bindings = CapabilityDrafts.Select(x => x.Build()).ToArray();
-        if (bindings.Select(x => x.InstanceId).Distinct().Count() != bindings.Length) throw new InvalidOperationException("能力实例身份不能重复");
-        CapabilityBinding? Role(string name) => ConfigurationRoles.Single(x => x.Role == name).Selection.Capability is { } draft ? bindings.Single(x => x.InstanceId == draft.InstanceId) : null;
+        if (bindings.Select(x => x.InstanceId).Distinct().Count() != bindings.Length) throw new InvalidOperationException(UiText.Get("DraftError.Duplicate"));
+        CapabilityBinding? Role(string kind) => ConfigurationRoles.Single(x => x.Kind == kind).Selection.Capability is { } draft ? bindings.Single(x => x.InstanceId == draft.InstanceId) : null;
         var readerBindings = ReaderDrafts.Select(x => x.Capability.BuildReader(c.ApplicationId)).ToArray();
         foreach (var binding in bindings.Concat(readerBindings)) ParcelBindings.RequireRegisteredBinding(binding);
         var readers = ReaderDrafts.Select((x, i) =>
         {
             var b = readerBindings[i];
-            if (b.Target != x.Original.DeviceId || !b.Enabled) throw new InvalidOperationException("相机设备标识（DeviceId）不可修改且必须启用；更换相机需按换机流程处理");
+            if (b.Target != x.Original.DeviceId || !b.Enabled) throw new InvalidOperationException(UiText.Get("DraftError.Device"));
             return x.Original with { Driver = b.Implementation, Parameters = b.Implementation is "tcp-line" or "hikrobot-mvs" or "hikrobot-idmvs" or "hikrobot-mvs-reader" ? b.Parameters : null };
         }).ToArray();
-        var policy = StructuredPolicy ?? throw new InvalidOperationException("策略草稿未加载");
-        var camera = Role("默认相机"); var uploader = Role("图片上传");
-        if (camera is null && uploader is not null) throw new InvalidOperationException("图片上传绑定需要默认相机与图像策略");
+        var policy = StructuredPolicy ?? throw new InvalidOperationException(UiText.Get("DraftError.Policy"));
+        var camera = Role("camera"); var uploader = Role("upload");
+        if (camera is null && uploader is not null) throw new InvalidOperationException(UiText.Get("DraftError.ImageRequired"));
         long total = 0;
-        if (camera is not null && (!long.TryParse(policy.TotalBytes, NumberStyles.None, CultureInfo.InvariantCulture, out total) || total <= 0 || total > 268435456)) throw new InvalidOperationException("图片缓存总字节须为1～268435456之间的整数");
-        var image = camera is null ? null : new ImagePolicy(camera, uploader, ConfigurationPolicyDraft.Integer(policy.ImageBytes, "单件最大字节", 1, 4194304), policy.UploadStrategy, total, ConfigurationPolicyDraft.Integer(policy.MaximumPending, "图片待处理件数", 1, 256));
-        if (image is not null && image.TotalBytes < image.MaximumBytes) throw new InvalidOperationException("图片缓存总字节不能小于单件最大字节");
+        if (camera is not null && (!long.TryParse(policy.TotalBytes, NumberStyles.None, CultureInfo.InvariantCulture, out total) || total <= 0 || total > 268435456)) throw new InvalidOperationException(UiText.Get("DraftError.ImageLimit"));
+        var image = camera is null ? null : new ImagePolicy(camera, uploader, ConfigurationPolicyDraft.Integer(policy.ImageBytes, UiText.Get("DraftError.MaxBytes"), 1, 4194304), policy.UploadStrategy, total, ConfigurationPolicyDraft.Integer(policy.MaximumPending, UiText.Get("DraftError.PendingImages"), 1, 256));
+        if (image is not null && image.TotalBytes < image.MaximumBytes) throw new InvalidOperationException(UiText.Get("DraftError.TooSmall"));
         var originalInventory = (c.CapabilityInstances ?? []).Select(x => x.InstanceId).ToHashSet();
         var originalAll = ParcelBindings.All(c).Select(x => x.InstanceId).ToHashSet();
         var roleIds = ConfigurationRoles.Select(x => x.Selection.Capability?.InstanceId).OfType<string>().ToHashSet();
@@ -348,10 +353,10 @@ public partial class ParcelViewModel
             Reader = readers.Single(x => x.DeviceId == c.Reader.DeviceId),
             Topology = new(readers, PositionDrafts.Select(x => x.Build()).ToArray()),
             CapabilityInstances = inventory.Length == 0 && c.CapabilityInstances is null ? null : inventory,
-            Login = Role("登录"),
-            Scale = Role("默认秤"),
-            Wcs = Role("上游格口"),
-            Plc = Role("PLC"),
+            Login = Role("login"),
+            Scale = Role("weight"),
+            Wcs = Role("integration"),
+            Plc = Role("plc"),
             Weight = !BusinessDesktopCatalog.For(c.ApplicationId).UsesLegacyWeightAndQueueFields ? c.Weight : policy.BuildWeight(),
             WeightValidity = !BusinessDesktopCatalog.For(c.ApplicationId).UsesLegacyWeightAndQueueFields ? c.WeightValidity : policy.Validity,
             Images = image,
@@ -361,19 +366,19 @@ public partial class ParcelViewModel
     }
     public Task AddCapabilityInstanceAsync()
     {
-        if (configurationAuthority != "结构化表单") throw new InvalidOperationException("先显式加载结构化表单");
-        var catalog = installedCatalog ?? throw new InvalidOperationException("先读取安装清单");
-        if (!NewCapabilityKinds.Contains(NewCapabilityKind)) throw new InvalidOperationException("选择已安装的能力类型");
+        if (configurationAuthority != "结构化表单") throw new InvalidOperationException(UiText.Get("DraftError.LoadForm"));
+        var catalog = installedCatalog ?? throw new InvalidOperationException(UiText.Get("DraftError.LoadList"));
+        if (!NewCapabilityKinds.Contains(NewCapabilityKind)) throw new InvalidOperationException(UiText.Get("DraftError.ChooseType"));
         var number = 1; while (CapabilityDrafts.Any(x => x.InstanceId == NewCapabilityKind + "." + number)) number++;
         var draft = new CapabilityDraft(NewCapabilityKind, catalog.Providers, null, false) { InstanceId = NewCapabilityKind + "." + number };
         draft.PropertyChanged += (_, _) => EditorChanged(); CapabilityDrafts.Add(draft); RebuildConfigurationSelections(); RebuildParameterEditor(); EditorChanged();
-        Message = "已增加未绑定实例；填写目标与参数，在角色或本位绑定中选择，完整校验后保存。"; return Task.CompletedTask;
+        Message = UiText.Get("DraftError.Added"); return Task.CompletedTask;
     }
     public Task RemoveCapabilityInstanceAsync(CapabilityDraft? draft)
     {
-        if (configurationAuthority != "结构化表单" || draft is null) throw new InvalidOperationException("选择结构化库存中的实例");
-        if (ConfigurationRoles.Any(x => x.Selection.Capability == draft) || PositionDrafts.Any(x => x.Scale.Capability == draft || x.Camera.Capability == draft)) throw new InvalidOperationException("先解除角色和本位绑定；不能直接移除仍被引用的实例");
-        CapabilityDrafts.Remove(draft); RebuildConfigurationSelections(); RebuildParameterEditor(); EditorChanged(); Message = "已从待保存的设置中移除未分配的组件；已安装组件和当前设置不变。"; return Task.CompletedTask;
+        if (configurationAuthority != "结构化表单" || draft is null) throw new InvalidOperationException(UiText.Get("DraftError.Select"));
+        if (ConfigurationRoles.Any(x => x.Selection.Capability == draft) || PositionDrafts.Any(x => x.Scale.Capability == draft || x.Camera.Capability == draft)) throw new InvalidOperationException(UiText.Get("DraftError.Bound"));
+        CapabilityDrafts.Remove(draft); RebuildConfigurationSelections(); RebuildParameterEditor(); EditorChanged(); Message = UiText.Get("DraftError.Removed"); return Task.CompletedTask;
     }
     void RebuildConfigurationSelections()
     {
@@ -386,25 +391,25 @@ public partial class ParcelViewModel
         }
         foreach (var position in positions)
         {
-            var item = new PositionConfigurationDraft(position, Choices("weight", "沿用默认秤"), Choices("camera", "沿用默认相机"));
+            var item = new PositionConfigurationDraft(position, Choices("weight", UiText.Get("DraftError.UseScale")), Choices("camera", UiText.Get("DraftError.UseCamera")));
             item.PropertyChanged += (_, _) => EditorChanged(); PositionDrafts.Add(item);
         }
     }
     public async Task ValidateStructuredConfigurationAsync()
     {
         if (ParameterEditor is { } identityEditor && !await identityEditor.PrepareCameraIdentitiesAsync()) return;
-        if (ParameterEditor?.ValidateFields() == false) { validationState = "校验失败；输入保留，点击错误定位"; Changed(nameof(ConfigurationEditorState)); Changed(nameof(ParameterConfigurationSummary)); Message = validationState; return; }
+        if (ParameterEditor?.ValidateFields() == false) { validationState = UiText.Get("DraftError.Correct"); Changed(nameof(ConfigurationEditorState)); Changed(nameof(ParameterConfigurationSummary)); Message = validationState; return; }
         var candidate = BuildStructuredConfiguration(); var signature = ConfigurationEditSignature(); var receipt = await ServiceAsync(() => application.ValidateConfigurationAsync(candidate));
-        if (ConfigurationEditSignature() != signature) { validationState = "输入已改变，原校验结果过期；请重新检查"; Changed(nameof(ConfigurationEditorState)); Changed(nameof(ParameterConfigurationSummary)); Message = validationState; return; }
-        validationState = receipt.Status == "Validated" ? "检查通过" : ChineseInterfaceText.ParameterMessage(receipt.Reason, "检查未通过，请查看诊断详情并修正设置。");
+        if (ConfigurationEditSignature() != signature) { validationState = UiText.Get("DraftError.Stale"); Changed(nameof(ConfigurationEditorState)); Changed(nameof(ParameterConfigurationSummary)); Message = validationState; return; }
+        validationState = receipt.Status == "Validated" ? UiText.Get("DraftError.Valid") : ChineseInterfaceText.ParameterMessage(receipt.Reason, UiText.Get("DraftError.Invalid"));
         if (receipt.Status != "Validated") ParameterEditor?.Report(receipt.Reason);
-        Changed(nameof(ConfigurationEditorState)); Changed(nameof(ParameterConfigurationSummary)); Message = "配置检查：" + validationState + "；未保存。";
+        Changed(nameof(ConfigurationEditorState)); Changed(nameof(ParameterConfigurationSummary)); Message = UiText.Get("DraftError.Review") + validationState + UiText.Get("DraftError.NotSaved");
     }
     public async Task SaveStructuredConfigurationAsync()
     {
         RequireFreshSnapshot();
         if (ParameterEditor is { } identityEditor && !await identityEditor.PrepareCameraIdentitiesAsync()) return;
-        if (ParameterEditor?.ValidateFields() == false) { validationState = "校验失败；输入保留"; Changed(nameof(ConfigurationEditorState)); Changed(nameof(ParameterConfigurationSummary)); Message = validationState; return; }
+        if (ParameterEditor?.ValidateFields() == false) { validationState = UiText.Get("DraftError.Failed"); Changed(nameof(ConfigurationEditorState)); Changed(nameof(ParameterConfigurationSummary)); Message = validationState; return; }
         var expected = RequireDraftRevision(); var candidate = BuildStructuredConfiguration(); var signature = ConfigurationEditSignature();
         var authority = configurationAuthority; var document = ConfigurationDraft;
         var result = await SubmitConfigurationAsync(expected, candidate);
@@ -416,25 +421,25 @@ public partial class ParcelViewModel
     }
     public async Task LoadStructuredFromJsonAsync()
     {
-        if (configurationAuthority != "高级JSON") throw new InvalidOperationException("先切换到高级JSON编辑来源");
+        if (configurationAuthority != "高级JSON") throw new InvalidOperationException(UiText.Get("DraftError.UseJson"));
         RequireDraftRevision(); var sourceJson = ConfigurationDraft; var c = Wire.Decode<ParcelConfiguration>(sourceJson);
-        if (c.SchemaVersion != 3 || c.Topology is null) throw new InvalidOperationException("只支持当前版本的配置格式（schema3），请使用全新数据目录");
-        var catalog = installedCatalog ?? throw new InvalidOperationException("先读取安装清单");
+        if (c.SchemaVersion != 3 || c.Topology is null) throw new InvalidOperationException(UiText.Get("DraftError.Format"));
+        var catalog = installedCatalog ?? throw new InvalidOperationException(UiText.Get("DraftError.LoadList"));
         var validation = await ServiceAsync(() => application.ValidateConfigurationAsync(c));
-        if (validation.Status != "Validated") { Message = "JSON未切换到表单：" + validation.Status + " · " + validation.Reason; return; }
+        if (validation.Status != "Validated") { Message = UiText.Get("DraftError.JsonError") + validation.Status + " · " + validation.Reason; return; }
         // The operator may continue typing during validation. Adopt only the exact
         // document inspected by this action; leave a newer JSON draft untouched.
-        if (ConfigurationDraft != sourceJson) { Message = "JSON在校验期间已修改；保留当前编辑，请重新加载表单。"; return; }
+        if (ConfigurationDraft != sourceJson) { Message = UiText.Get("DraftError.Updated"); return; }
         var originalReviewBaseline = configurationReviewBaseline;
         LoadStructuredConfiguration(c, catalog);
         configurationReviewBaseline = originalReviewBaseline ?? c;
-        savedEditorSignature = ""; savedCandidate = ""; EditorChanged(); Message = "已显式采用高级JSON作为表单草稿；未保存，原CAS保持。";
+        savedEditorSignature = ""; savedCandidate = ""; EditorChanged(); Message = UiText.Get("DraftError.Adopted");
     }
     public Task SwitchToAdvancedConfigurationAsync()
     {
         if (configurationAuthority == "结构化表单") ConfigurationDraft = Wire.Encode(BuildStructuredConfiguration());
-        else if (configurationAuthority == "未加载") throw new InvalidOperationException("先读取当前配置，再切换编辑来源");
-        configurationAuthority = "高级JSON"; Changed(nameof(ConfigurationDraft)); NotifyConfigurationEditorState(); Message = "高级JSON为当前编辑来源；表单保存已停用。返回表单须显式加载此JSON。"; return Task.CompletedTask;
+        else if (configurationAuthority == "未加载") throw new InvalidOperationException(UiText.Get("DraftError.BeforeSwitch"));
+        configurationAuthority = "高级JSON"; Changed(nameof(ConfigurationDraft)); NotifyConfigurationEditorState(); Message = UiText.Get("DraftError.JsonOnly"); return Task.CompletedTask;
     }
     public async Task SaveAdvancedConfigurationAsync()
     {
@@ -444,8 +449,8 @@ public partial class ParcelViewModel
         if (receipt.Status is "PendingRestart" or "Effective") savedCandidate = submittedJson;
     }
     void RequireFormConfigurationAuthority()
-    { if (!CanEditFormConfiguration) throw new InvalidOperationException("表单当前不是编辑来源；请显式加载JSON到表单，或重新读取当前配置"); }
+    { if (!CanEditFormConfiguration) throw new InvalidOperationException(UiText.Get("DraftError.FormLocked")); }
     void RequireAdvancedConfigurationAuthority()
-    { if (configurationAuthority != "高级JSON") throw new InvalidOperationException("高级JSON当前只读；先显式切换编辑来源，避免覆盖表单草稿"); }
+    { if (configurationAuthority != "高级JSON") throw new InvalidOperationException(UiText.Get("DraftError.ReadOnly")); }
 
 }

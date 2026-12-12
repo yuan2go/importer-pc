@@ -145,9 +145,10 @@ public sealed partial class ParcelRepository
         List<string> ids = []; using (var r = c.ExecuteReader()) while (r.Read()) ids.Add(r.GetString(0));
         return ids.Select(id => ReadOperation(id) ?? throw new InvalidDataException("Identity original missing")).ToArray();
     }
-    public ParcelOperation? ReadOperation(string id)
+    public ParcelOperation? ReadOperation(string id) => ReadOperation(db, id, null);
+    static ParcelOperation? ReadOperation(Microsoft.Data.Sqlite.SqliteConnection connection, string id, Microsoft.Data.Sqlite.SqliteTransaction? tx)
     {
-        using var c = db.CreateCommand(); c.CommandText = "SELECT body,NULL FROM parcel_operations WHERE id=$id UNION ALL SELECT body,body_hash FROM parcel_archives WHERE id=$id";
+        using var c = connection.CreateCommand(); c.Transaction = tx; c.CommandText = "SELECT body,NULL FROM parcel_operations WHERE id=$id UNION ALL SELECT body,body_hash FROM parcel_archives WHERE id=$id";
         c.Parameters.AddWithValue("$id", id); using var r = c.ExecuteReader();
         if (!r.Read()) return null;
         var body = r.GetString(0); if (!r.IsDBNull(1) && Wire.Hash(body) != r.GetString(1)) throw new InvalidDataException("Archived original checksum differs");

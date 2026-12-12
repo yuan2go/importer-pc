@@ -131,6 +131,9 @@ internal static class OperationsDispatch
             case "ICameraInspection.ExportCameraInspectionAsync/2":
                 if (args.Length != 2) throw new InvalidDataException("命令参数数量无效。");
                 return await ((ICameraInspection)application).ExportCameraInspectionAsync(Arg<string>(args, 0), Arg<string>(args, 1), token).ConfigureAwait(false);
+            case "ICameraInspection.ExportCameraReaderAsync/4":
+                if (args.Length != 4) throw new InvalidDataException("命令参数数量无效。");
+                return await ((ICameraInspection)application).ExportCameraReaderAsync(Arg<string>(args, 0), Arg<string>(args, 1), Arg<long>(args, 2), Arg<string>(args, 3), token).ConfigureAwait(false);
             case "ICameraInspection.ExportCameraOriginalAsync/2":
                 if (args.Length != 2) throw new InvalidDataException("命令参数数量无效。");
                 return await ((ICameraInspection)application).ExportCameraOriginalAsync(Arg<string>(args, 0), Arg<string>(args, 1), token).ConfigureAwait(false);

@@ -407,17 +407,40 @@ public sealed partial class ParameterSettingsControl : UserControl
         Arrange(); card.SizeChanged += (_, e) => { if (e.WidthChanged) Arrange(); };
         TrackEdits(control);
     }
-    // Refresh an already-shown local error after an actual edit and blur.
-    // Do not reflow the form while typing or treat this as authority validation.
+    System.Windows.Threading.DispatcherOperation? validation;
+    long pendingEdit, validationRevision;
+
+    void CancelValidation()
+    {
+        validation?.Abort();
+        validation = null;
+    }
+
+    void FlushValidation()
+    {
+        CancelValidation();
+        RefreshStepBar();
+        Model?.ValidateFields();
+    }
+
     void TrackEdits(FrameworkElement control)
     {
         void Edited()
         {
-            editRevision++; checkedPages.Clear(); RefreshStepBar();
-            var model = Model;
-            Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.DataBind, new Action(() => { if (ReferenceEquals(Model, model)) model?.ValidateFields(); }));
+            pendingEdit = ++editRevision;
+            checkedPages.Clear();
+            if (Model is not { } model) return;
+            validationRevision = model.FullValidationRevision;
+            validation ??= Dispatcher.InvokeAsync(() =>
+            {
+                validation = null;
+                if (!ReferenceEquals(Model, model) || pendingEdit != editRevision) return;
+                RefreshStepBar();
+                // The save path validates the complete draft synchronously.
+                if (model.FullValidationRevision == validationRevision) model.ValidateFields();
+            }, System.Windows.Threading.DispatcherPriority.DataBind);
         }
-        control.LostKeyboardFocus += (_, _) => { if (Model is { } editor && !navigating) editor.ValidateFields(); };
+        control.LostKeyboardFocus += (_, _) => { if (!navigating) FlushValidation(); };
         if (control is TextBox text) text.TextChanged += (_, _) => Edited();
         else if (control is Slider slider) slider.ValueChanged += (_, _) => Edited();
         else if (control is PasswordBox password) password.PasswordChanged += (_, _) => Edited();
@@ -456,6 +479,7 @@ public sealed partial class ParameterSettingsControl : UserControl
     }
     void Render()
     {
+        CancelValidation();
         subscriptions.Clear();
         subscriptions.WatchLanguage(RefreshStepBar);
         if (Model is { } model) subscriptions.WatchValidation(model, ShowIssues);

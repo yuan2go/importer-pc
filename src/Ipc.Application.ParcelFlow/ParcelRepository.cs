@@ -146,6 +146,7 @@ public sealed partial class ParcelRepository : IDisposable
             using var cmd = db.CreateCommand(); cmd.CommandText = "SELECT revision,paused FROM parcel_meta WHERE id=1";
             using (var r = cmd.ExecuteReader())
             { if (!r.Read()) throw new InvalidDataException("Missing parcel metadata"); Revision = r.GetInt64(0); Paused = r.GetBoolean(1); }
+            InitializeProductionHead();
             RepairTerminalRecoveryFlags(application);
             InitializeIntegrationRequestHistory();
             maintenanceCancellation.ThrowIfCancellationRequested();
@@ -273,6 +274,8 @@ public sealed partial class ParcelRepository : IDisposable
             ack.Parameters.AddWithValue("$identity", acknowledgedOverload); ack.Parameters.AddWithValue("$command", command!.Id); ack.ExecuteNonQuery();
         }
         var reactivated = false;
+        var admissionSequence = productionHead.Admission;
+        long changeSequence = 0;
         if (operation is not null)
         {
             using (var identity = db.CreateCommand())
@@ -293,10 +296,11 @@ public sealed partial class ParcelRepository : IDisposable
             }
             using var save = db.CreateCommand(); save.Transaction = tx;
             using var indexed = db.CreateCommand(); indexed.Transaction = tx;
-            indexed.CommandText = "INSERT INTO parcel_history_index(id,admission,observation,position) VALUES($id,$admission,$observation,$position) ON CONFLICT(id) DO NOTHING";
+            indexed.CommandText = "INSERT INTO parcel_history_index(id,admission,observation,position) VALUES($id,$admission,$observation,$position) ON CONFLICT(id) DO NOTHING RETURNING seq";
             {
                 indexed.Parameters.AddWithValue("$id", operation.Id); indexed.Parameters.AddWithValue("$admission", operation.AdmissionId);
-                indexed.Parameters.AddWithValue("$observation", operation.ObservationId); indexed.Parameters.AddWithValue("$position", operation.PositionId ?? "main"); indexed.ExecuteNonQuery();
+                indexed.Parameters.AddWithValue("$observation", operation.ObservationId); indexed.Parameters.AddWithValue("$position", operation.PositionId ?? "main");
+                if (indexed.ExecuteScalar() is long inserted) admissionSequence = inserted;
             }
             save.CommandText = "INSERT INTO parcel_operations VALUES($id,$admission,$observation,$body) ON CONFLICT(id) DO UPDATE SET body=excluded.body";
             save.Parameters.AddWithValue("$id", operation.Id); save.Parameters.AddWithValue("$admission", operation.AdmissionId);
@@ -310,9 +314,10 @@ public sealed partial class ParcelRepository : IDisposable
         }
         using (var audit = db.CreateCommand())
         {
-            audit.Transaction = tx; audit.CommandText = "INSERT INTO parcel_audit(at,event,owner,detail) VALUES($at,$event,$owner,$detail)";
+            audit.Transaction = tx; audit.CommandText = "INSERT INTO parcel_audit(at,event,owner,detail) VALUES($at,$event,$owner,$detail) RETURNING seq";
             audit.Parameters.AddWithValue("$at", DateTimeOffset.UtcNow.ToString("O")); audit.Parameters.AddWithValue("$event", eventName);
-            audit.Parameters.AddWithValue("$owner", positionControl is null ? operation?.Id ?? (paused is null ? "runtime" : "software-pause") : PositionControlOwner(positionControl.PositionId)); audit.Parameters.AddWithValue("$detail", detail); audit.ExecuteNonQuery();
+            audit.Parameters.AddWithValue("$owner", positionControl is null ? operation?.Id ?? (paused is null ? "runtime" : "software-pause") : PositionControlOwner(positionControl.PositionId)); audit.Parameters.AddWithValue("$detail", detail);
+            changeSequence = (long)audit.ExecuteScalar()!;
         }
         if (input is not null)
         {
@@ -359,6 +364,7 @@ public sealed partial class ParcelRepository : IDisposable
         TouchStationShift(tx);
         Boundary?.Invoke("BeforeBusinessCommit:" + eventName);
         tx.Commit();
+        if (operation is not null) Volatile.Write(ref productionHead, new(admissionSequence, changeSequence));
         if (reactivated) ArchiveMembershipCommitted();
         if (operation?.Wcs?.Request.IntegrationRequest is { } allocated) lastIntegrationRequestId = Math.Max(lastIntegrationRequestId, allocated.RequestId);
         Revision++; if (paused is not null) Paused = paused.Value;

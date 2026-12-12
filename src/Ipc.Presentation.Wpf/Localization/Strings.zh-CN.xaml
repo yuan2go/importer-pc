@@ -2039,4 +2039,355 @@
   <sys:String x:Key="Field.FaultSymptomLabel" xml:space="preserve">现象</sys:String>
   <sys:String x:Key="Field.FaultActionsLabel" xml:space="preserve">现场处置</sys:String>
   <sys:String x:Key="Field.FaultEscalateLabel" xml:space="preserve">何时联系维护</sys:String>
+    <sys:String x:Key="LogQuery.Regex" xml:space="preserve">按正则表达式匹配</sys:String>
+    <sys:String x:Key="LogQuery.All" xml:space="preserve">全部</sys:String>
+    <sys:String x:Key="LogQuery.Info" xml:space="preserve">信息</sys:String>
+    <sys:String x:Key="LogQuery.Debug" xml:space="preserve">调试</sys:String>
+    <sys:String x:Key="LogQuery.Warning" xml:space="preserve">警告</sys:String>
+    <sys:String x:Key="LogQuery.Error" xml:space="preserve">错误</sys:String>
+    <sys:String x:Key="LogQuery.Unparsed" xml:space="preserve">无法解析</sys:String>
+    <sys:String x:Key="LogQuery.List" xml:space="preserve">列表视图</sys:String>
+    <sys:String x:Key="LogQuery.Terminal" xml:space="preserve">终端视图</sys:String>
+    <sys:String x:Key="LogQuery.Prompt" xml:space="preserve">点击“查询”查看日志</sys:String>
+    <sys:String x:Key="LogQuery.Title" xml:space="preserve">日志查询</sys:String>
+    <sys:String x:Key="LogQuery.Help" xml:space="preserve">默认最近1小时，每页200条。选择一条可查看原文，按 Ctrl 或 Shift 可多选并复制原文。</sys:String>
+    <sys:String x:Key="LogQuery.Search" xml:space="preserve">查询</sys:String>
+    <sys:String x:Key="LogQuery.Previous" xml:space="preserve">上一页</sys:String>
+    <sys:String x:Key="LogQuery.Next" xml:space="preserve">下一页</sys:String>
+    <sys:String x:Key="LogQuery.Copy" xml:space="preserve">复制所选原文</sys:String>
+    <sys:String x:Key="LogQuery.View" xml:space="preserve">日志显示方式</sys:String>
+    <sys:String x:Key="LogQuery.TerminalHelp" xml:space="preserve">终端日志，可选择复制，当前页最多200条</sys:String>
+    <sys:String x:Key="LogQuery.ViewHelp" xml:space="preserve">列表视图便于浏览和多选复制，终端视图按顺序显示日志及位置。</sys:String>
+    <sys:String x:Key="LogQuery.Cancel" xml:space="preserve">取消当前任务</sys:String>
+    <sys:String x:Key="LogQuery.Log" xml:space="preserve">日志</sys:String>
+    <sys:String x:Key="LogQuery.Keyword" xml:space="preserve">关键词</sys:String>
+    <sys:String x:Key="LogQuery.Level" xml:space="preserve">级别</sys:String>
+    <sys:String x:Key="LogQuery.KeywordHelp" xml:space="preserve">输入完整条码、作业号、请求号或事件关键词。相机识码日志包含原始候选码值、码制和筛选结果。</sys:String>
+    <sys:String x:Key="LogQuery.Today" xml:space="preserve">今天</sys:String>
+    <sys:String x:Key="LogQuery.Day" xml:space="preserve">最近24小时</sys:String>
+    <sys:String x:Key="LogQuery.Week" xml:space="preserve">最近7天</sys:String>
+    <sys:String x:Key="LogQuery.Start" xml:space="preserve">开始时间</sys:String>
+    <sys:String x:Key="LogQuery.End" xml:space="preserve">结束时间</sys:String>
+    <sys:String x:Key="LogQuery.TimeHelp" xml:space="preserve">按本机时间查询，包含开始时刻，不包含结束时刻。</sys:String>
+    <sys:String x:Key="LogQuery.Range" xml:space="preserve">时间范围</sys:String>
+    <sys:String x:Key="LogQuery.Source" xml:space="preserve">来源</sys:String>
+    <sys:String x:Key="LogQuery.Context" xml:space="preserve">显示前后几条</sys:String>
+    <sys:String x:Key="LogQuery.Filters" xml:space="preserve">更多筛选与导出</sys:String>
+    <sys:String x:Key="LogQuery.CurrentRange" xml:space="preserve">日志当前查询范围</sys:String>
+    <sys:String x:Key="LogQuery.ShowContext" xml:space="preserve">查看前后日志</sys:String>
+    <sys:String x:Key="LogQuery.ExportFiltered" xml:space="preserve">导出筛选结果…</sys:String>
+    <sys:String x:Key="LogQuery.ExportRange" xml:space="preserve">导出该时段全部日志…</sys:String>
+    <sys:String x:Key="LogQuery.OpenFolder" xml:space="preserve">打开导出位置</sys:String>
+    <sys:String x:Key="LogQuery.Diagnostics" xml:space="preserve">诊断详情</sys:String>
+    <sys:String x:Key="LogQuery.Original" xml:space="preserve">日志原文</sys:String>
+    <sys:String x:Key="LogQuery.Multi" xml:space="preserve">按住 Ctrl 可选择多条，按住 Shift 可选择连续多条。</sys:String>
+    <sys:String x:Key="LogQuery.LocalTime" xml:space="preserve">时间（本地）</sys:String>
+    <sys:String x:Key="LogQuery.Content" xml:space="preserve">日志内容</sys:String>
+    <sys:String x:Key="LogQuery.NotRun" xml:space="preserve">尚未查询。</sys:String>
+    <sys:String x:Key="LogQuery.RangePrefix" xml:space="preserve">查询范围 </sys:String>
+    <sys:String x:Key="LogQuery.Until" xml:space="preserve"> 至 </sys:String>
+    <sys:String x:Key="LogQuery.Local" xml:space="preserve">（本机时间）</sys:String>
+    <sys:String x:Key="LogQuery.AllLevels" xml:space="preserve">全部级别</sys:String>
+    <sys:String x:Key="LogQuery.AllSources" xml:space="preserve">全部来源</sys:String>
+    <sys:String x:Key="LogQuery.Pattern" xml:space="preserve">正则：</sys:String>
+    <sys:String x:Key="LogQuery.Text" xml:space="preserve">关键词：</sys:String>
+    <sys:String x:Key="LogQuery.Job" xml:space="preserve"> · 作业 </sys:String>
+    <sys:String x:Key="LogQuery.Events" xml:space="preserve"> · 关键事件</sys:String>
+    <sys:String x:Key="LogQuery.LevelPrefix" xml:space="preserve"> · 级别 </sys:String>
+    <sys:String x:Key="LogQuery.SourcePrefix" xml:space="preserve"> · 来源 </sys:String>
+    <sys:String x:Key="LogQuery.Pending" xml:space="preserve">待查询：</sys:String>
+    <sys:String x:Key="LogQuery.PickStart" xml:space="preserve">请选择开始时间</sys:String>
+    <sys:String x:Key="LogQuery.PickEnd" xml:space="preserve">请选择结束时间</sys:String>
+    <sys:String x:Key="LogQuery.Changed" xml:space="preserve">筛选已改变，请重新查询。</sys:String>
+    <sys:String x:Key="LogQuery.Retry" xml:space="preserve">请重新查询。</sys:String>
+    <sys:String x:Key="LogQuery.InvalidTime" xml:space="preserve">请修正开始和结束时间，结束时间必须晚于开始时间。</sys:String>
+    <sys:String x:Key="LogQuery.InvalidContext" xml:space="preserve">上下文条数须为0～200。</sys:String>
+    <sys:String x:Key="LogQuery.Working" xml:space="preserve">正在处理…</sys:String>
+    <sys:String x:Key="LogQuery.Loading" xml:space="preserve">正在查询…</sys:String>
+    <sys:String x:Key="LogQuery.Login" xml:space="preserve">请重新进入管理模式。</sys:String>
+    <sys:String x:Key="LogQuery.Cancelled" xml:space="preserve">操作已取消或超时，请重试。</sys:String>
+    <sys:String x:Key="LogQuery.RegexTimeout" xml:space="preserve">正则执行超时，请缩短表达式或改用普通关键词。</sys:String>
+    <sys:String x:Key="LogQuery.Failed" xml:space="preserve">查询未完成，请检查筛选条件后重试。</sys:String>
+    <sys:String x:Key="LogQuery.NoResults" xml:space="preserve">还没有查询结果</sys:String>
+    <sys:String x:Key="LogQuery.Empty" xml:space="preserve">当前范围内没有匹配日志</sys:String>
+    <sys:String x:Key="LogQuery.SearchFirst" xml:space="preserve">请先查询。</sys:String>
+    <sys:String x:Key="LogQuery.EmptyTerminal" xml:space="preserve">当前范围内没有匹配日志。</sys:String>
+    <sys:String x:Key="LogQuery.Page" xml:space="preserve">第</sys:String>
+    <sys:String x:Key="LogQuery.Entries" xml:space="preserve">页 · 条数 </sys:String>
+    <sys:String x:Key="LogQuery.More" xml:space="preserve"> · 还有下一页</sys:String>
+    <sys:String x:Key="LogQuery.Last" xml:space="preserve"> · 已到末页</sys:String>
+    <sys:String x:Key="LogQuery.Reading" xml:space="preserve">正在读取原文…</sys:String>
+    <sys:String x:Key="LogQuery.ReadFailed" xml:space="preserve">原文读取未完成，请重新选择。&#10;</sys:String>
+    <sys:String x:Key="LogQuery.Around" xml:space="preserve">前后日志</sys:String>
+    <sys:String x:Key="LogQuery.CopyFailed" xml:space="preserve">无法复制日志原文，请重试。</sys:String>
+    <sys:String x:Key="LogQuery.Copied" xml:space="preserve">已复制 {0} 条日志原文。</sys:String>
+    <sys:String x:Key="LogQuery.File" xml:space="preserve">软件日志|*.jsonl</sys:String>
+    <sys:String x:Key="LogQuery.ConfirmAll" xml:space="preserve">导出该时间段内的全部日志，不受关键词、级别、来源筛选影响。</sys:String>
+    <sys:String x:Key="LogQuery.ConfirmFiltered" xml:space="preserve">导出当前筛选出的全部日志（含所选前后条数）。</sys:String>
+    <sys:String x:Key="LogQuery.Destination" xml:space="preserve">&#10;目标：</sys:String>
+    <sys:String x:Key="LogQuery.Confirm" xml:space="preserve">确认导出范围</sys:String>
+    <sys:String x:Key="LogQuery.Exported" xml:space="preserve">已导出</sys:String>
+    <sys:String x:Key="LogQuery.Records" xml:space="preserve">条原始记录：</sys:String>
+    <sys:String x:Key="LogQuery.OpenTip" xml:space="preserve">。可点击“打开导出位置”查看。</sys:String>
+    <sys:String x:Key="LogQuery.NotRead" xml:space="preserve">原文尚未读取</sys:String>
+    <sys:String x:Key="Evidence.Loading" xml:space="preserve">正在读取调试状态</sys:String>
+    <sys:String x:Key="Evidence.Select" xml:space="preserve">请选择记录查看对应原图。</sys:String>
+    <sys:String x:Key="Evidence.Left" xml:space="preserve">左相机</sys:String>
+    <sys:String x:Key="Evidence.Right" xml:space="preserve">右相机</sys:String>
+    <sys:String x:Key="Evidence.Older" xml:space="preserve">前一页</sys:String>
+    <sys:String x:Key="Evidence.Newer" xml:space="preserve">后一页</sys:String>
+    <sys:String x:Key="Evidence.Latest" xml:space="preserve">回到最新</sys:String>
+    <sys:String x:Key="Evidence.Job" xml:space="preserve">查看作业</sys:String>
+    <sys:String x:Key="Evidence.ExportImage" xml:space="preserve">导出本帧原图 PNG</sys:String>
+    <sys:String x:Key="Evidence.ExportSession" xml:space="preserve">导出会话证据</sys:String>
+    <sys:String x:Key="Evidence.Purge" xml:space="preserve">清理已结束会话</sys:String>
+    <sys:String x:Key="Evidence.Overlay" xml:space="preserve">显示识别位置</sys:String>
+    <sys:String x:Key="Evidence.Follow" xml:space="preserve">跟随最新记录</sys:String>
+    <sys:String x:Key="Evidence.TestHint" xml:space="preserve">每行一个条码；仅按当前规则测试，不保存，也不会发送请求。</sys:String>
+    <sys:String x:Key="Evidence.Simulate" xml:space="preserve">模拟输入</sys:String>
+    <sys:String x:Key="Evidence.Emit" xml:space="preserve">提交模拟读码</sys:String>
+    <sys:String x:Key="Evidence.Pause" xml:space="preserve">暂停画面</sys:String>
+    <sys:String x:Key="Evidence.Fit" xml:space="preserve">适应窗口</sys:String>
+    <sys:String x:Key="Evidence.NoCode" xml:space="preserve">未读到码</sys:String>
+    <sys:String x:Key="Evidence.Linked" xml:space="preserve">关联帧</sys:String>
+    <sys:String x:Key="Evidence.Historical" xml:space="preserve">历史调试帧</sys:String>
+    <sys:String x:Key="Evidence.Waiting" xml:space="preserve">  ·  等待原结果刷新</sys:String>
+    <sys:String x:Key="Evidence.Heading" xml:space="preserve">相机与业务调试</sys:String>
+    <sys:String x:Key="Evidence.Parameters" xml:space="preserve">本相机参数</sys:String>
+    <sys:String x:Key="Evidence.Original" xml:space="preserve">对应原图与识别位置</sys:String>
+    <sys:String x:Key="Evidence.PickImage" xml:space="preserve">请选择可用原图。</sys:String>
+    <sys:String x:Key="Evidence.ImageTitle" xml:space="preserve">导出对应原图及身份JSON</sys:String>
+    <sys:String x:Key="Evidence.Png" xml:space="preserve">无损PNG原图|*.png</sys:String>
+    <sys:String x:Key="Evidence.Saved" xml:space="preserve">原图已导出：</sys:String>
+    <sys:String x:Key="Evidence.Scans" xml:space="preserve">业务扫描</sys:String>
+    <sys:String x:Key="Evidence.Frames" xml:space="preserve">关联帧 / 未读码</sys:String>
+    <sys:String x:Key="Evidence.Results" xml:space="preserve">连续扫描与请求结果</sys:String>
+    <sys:String x:Key="Evidence.Resume" xml:space="preserve">继续画面</sys:String>
+    <sys:String x:Key="Evidence.Input" xml:space="preserve">原输入预览</sys:String>
+    <sys:String x:Key="Evidence.Response" xml:space="preserve">请求与返回预览</sys:String>
+    <sys:String x:Key="Evidence.Details" xml:space="preserve">原始输入与请求证据（只读）</sys:String>
+    <sys:String x:Key="Evidence.ReadId" xml:space="preserve">读取会话ID</sys:String>
+    <sys:String x:Key="Evidence.Sessions" xml:space="preserve">会话历史与证据导出</sys:String>
+    <sys:String x:Key="Evidence.Choose" xml:space="preserve">请先选择会话。</sys:String>
+    <sys:String x:Key="Evidence.ExportTitle" xml:space="preserve">导出原图、识别记录与覆盖清单</sys:String>
+    <sys:String x:Key="Evidence.Zip" xml:space="preserve">诊断证据ZIP|*.zip</sys:String>
+    <sys:String x:Key="Evidence.Exported" xml:space="preserve">已导出 {0} 帧记录</sys:String>
+    <sys:String x:Key="Evidence.Missing" xml:space="preserve">，其中 {0} 张原图已被覆盖或缺失</sys:String>
+    <sys:String x:Key="Evidence.SelectClosed" xml:space="preserve">请先选择已结束会话。</sys:String>
+    <sys:String x:Key="Evidence.ConfirmClear" xml:space="preserve">将清理该调试会话的图片和帧记录，审计记录和业务数据保留。如需保留图片请先导出。</sys:String>
+    <sys:String x:Key="Evidence.ClearTitle" xml:space="preserve">清理诊断会话</sys:String>
+    <sys:String x:Key="Evidence.Cleared" xml:space="preserve">调试图片已清理，业务数据保留。</sys:String>
+    <sys:String x:Key="Evidence.Test" xml:space="preserve">测试当前运行筛选规则</sys:String>
+    <sys:String x:Key="Evidence.Edited" xml:space="preserve">条码已变化，请重新测试。此操作不会发送请求。</sys:String>
+    <sys:String x:Key="Evidence.WaitRules" xml:space="preserve">等待当前运行规则读取成功后再测试。</sys:String>
+    <sys:String x:Key="Evidence.Selected" xml:space="preserve">&#10;选中条码：</sys:String>
+    <sys:String x:Key="Evidence.None" xml:space="preserve">无</sys:String>
+    <sys:String x:Key="Evidence.Matches" xml:space="preserve"> · 命中 </sys:String>
+    <sys:String x:Key="Evidence.Local" xml:space="preserve">本地筛选测试（不外呼）</sys:String>
+    <sys:String x:Key="Evidence.NoSimulation" xml:space="preserve">当前不能使用模拟输入。</sys:String>
+    <sys:String x:Key="Evidence.Unavailable" xml:space="preserve">当前版本不支持关联调试。</sys:String>
+    <sys:String x:Key="Evidence.Reason" xml:space="preserve">管理模式下可清理已结束的调试记录，业务数据不受影响</sys:String>
+    <sys:String x:Key="Evidence.Cancelled" xml:space="preserve">已停止等待。如果已提交调试，请刷新查看状态；供包不会自动恢复。</sys:String>
+    <sys:String x:Key="Evidence.Failed" xml:space="preserve">操作未完成：</sys:String>
+    <sys:String x:Key="Evidence.Check" xml:space="preserve">&#10;请查看当前状态。</sys:String>
+    <sys:String x:Key="Evidence.SignedOut" xml:space="preserve">管理模式已退出；调试状态继续保持。</sys:String>
+    <sys:String x:Key="Evidence.Active" xml:space="preserve">调试采集中</sys:String>
+    <sys:String x:Key="Evidence.Records" xml:space="preserve">调试记录 · </sys:String>
+    <sys:String x:Key="Evidence.Status" xml:space="preserve">&#10;{0}&#10;本次会话共记录 {1:N0} 帧 · 原图 {2:N1} MiB</sys:String>
+    <sys:String x:Key="Evidence.Evicted" xml:space="preserve"> · 最早的 {0:N0} 张原图已被覆盖</sys:String>
+    <sys:String x:Key="Evidence.Lost" xml:space="preserve"> · 漏收 {0:N0} 帧</sys:String>
+    <sys:String x:Key="Evidence.Expires" xml:space="preserve"> 自动结束</sys:String>
+    <sys:String x:Key="Evidence.ReadError" xml:space="preserve">调试读取中断：</sys:String>
+    <sys:String x:Key="Evidence.Retry" xml:space="preserve">。恢复后从中断处继续。</sys:String>
+    <sys:String x:Key="Evidence.NoFrame" xml:space="preserve">此输入没有已入库关联图像；可能未在采集范围或仍在写入。不会借用其他帧。</sys:String>
+    <sys:String x:Key="Evidence.Blank" xml:space="preserve">此帧未识别到条码，只保存图片和识别记录，不创建作业。</sys:String>
+    <sys:String x:Key="Evidence.Saving" xml:space="preserve">正在保存扫描记录；调试扫描不会创建请求。</sys:String>
+    <sys:String x:Key="Evidence.Unreadable" xml:space="preserve">对应证据不可读：</sys:String>
+    <sys:String x:Key="Evidence.Outside" xml:space="preserve">原输入已不在可读范围。</sys:String>
+    <sys:String x:Key="Evidence.Mismatch" xml:space="preserve">帧号、相机代次与原输入的关联不一致，拒绝显示替代图。</sys:String>
+    <sys:String x:Key="Evidence.Caption" xml:space="preserve">第 {0} 帧 · {1:HH:mm:ss.fff} · {2}×{3}&#10;识别到 {4} 个条码 · 识别用时 {5:N0} ms</sys:String>
+    <sys:String x:Key="Evidence.Hash" xml:space="preserve">原图像素校验值（SHA256）：{0}&#10;此前跳过的视频帧：{1}</sys:String>
+    <sys:String x:Key="Evidence.UnknownJob" xml:space="preserve">作业无法读取，结果未知。</sys:String>
+    <sys:String x:Key="Evidence.Request" xml:space="preserve"> · 请求 </sys:String>
+    <sys:String x:Key="Evidence.NotCreated" xml:space="preserve">尚未建立</sys:String>
+    <sys:String x:Key="Evidence.Attempts" xml:space="preserve"> · 发送尝试 </sys:String>
+    <sys:String x:Key="Evidence.JobId" xml:space="preserve">作业号：</sys:String>
+    <sys:String x:Key="Evidence.Body" xml:space="preserve">&#10;&#10;请求正文&#10;</sys:String>
+    <sys:String x:Key="Evidence.Http" xml:space="preserve">&#10;&#10;原响应 HTTP {0} · 完整接收 {1}&#10;</sys:String>
+    <sys:String x:Key="Evidence.BadResponse" xml:space="preserve">&#10;响应内容无法显示。</sys:String>
+    <sys:String x:Key="Evidence.SelectImage" xml:space="preserve">请选择记录查看对应原图；不借用最新画面替代历史帧。</sys:String>
+    <sys:String x:Key="Evidence.Admitted" xml:space="preserve">已受理</sys:String>
+    <sys:String x:Key="Evidence.Rejected" xml:space="preserve">未受理</sys:String>
+    <sys:String x:Key="Evidence.Blocked" xml:space="preserve">已受阻</sys:String>
+    <sys:String x:Key="Evidence.Duplicate" xml:space="preserve">重复输入事件</sys:String>
+    <sys:String x:Key="Evidence.Accepted" xml:space="preserve">RCS业务已接受 · </sys:String>
+    <sys:String x:Key="Evidence.Unknown" xml:space="preserve">请求结果未知</sys:String>
+    <sys:String x:Key="Evidence.Denied" xml:space="preserve">RCS业务拒绝</sys:String>
+    <sys:String x:Key="Evidence.Prepared" xml:space="preserve">请求已准备</sys:String>
+    <sys:String x:Key="Evidence.State" xml:space="preserve">业务状态 </sys:String>
+    <sys:String x:Key="Evidence.Assigned" xml:space="preserve">已分配格口</sys:String>
+    <sys:String x:Key="Evidence.Completed" xml:space="preserve">物理完成</sys:String>
+    <sys:String x:Key="Evidence.Ready" xml:space="preserve">任务已准备</sys:String>
+    <sys:String x:Key="Evidence.Abandoned" xml:space="preserve">已放弃</sys:String>
+    <sys:String x:Key="Evidence.Refused" xml:space="preserve">请求被拒绝</sys:String>
+    <sys:String x:Key="Evidence.Idle" xml:space="preserve">尚未采集</sys:String>
+    <sys:String x:Key="Evidence.Preparing" xml:space="preserve">正在准备采集</sys:String>
+    <sys:String x:Key="Evidence.Switching" xml:space="preserve">正在切换</sys:String>
+    <sys:String x:Key="Evidence.Recording" xml:space="preserve">关联采集中</sys:String>
+    <sys:String x:Key="Evidence.Closed" xml:space="preserve">会话已结束</sys:String>
+    <sys:String x:Key="Evidence.Expired" xml:space="preserve">期限已到</sys:String>
+    <sys:String x:Key="Evidence.Fault" xml:space="preserve">采集故障</sys:String>
+    <sys:String x:Key="Evidence.Stopped" xml:space="preserve">采集已停止</sys:String>
+    <sys:String x:Key="Evidence.Legacy" xml:space="preserve">旧版调试记录</sys:String>
+    <sys:String x:Key="Evidence.Offline" xml:space="preserve">诊断集合不可用</sys:String>
+    <sys:String x:Key="Evidence.Interrupted" xml:space="preserve">上次会话中断</sys:String>
+    <sys:String x:Key="Evidence.Truncated" xml:space="preserve">&#10;[显示已截断]</sys:String>
+    <sys:String x:Key="DraftError.ReadTimeout" xml:space="preserve">识码等待时间</sys:String>
+    <sys:String x:Key="DraftError.FreeSpace" xml:space="preserve">磁盘预留须为 1～1048576 MiB。</sys:String>
+    <sys:String x:Key="DraftError.Resident" xml:space="preserve">内存保留作业数</sys:String>
+    <sys:String x:Key="DraftError.LogDays" xml:space="preserve">日志保留天数</sys:String>
+    <sys:String x:Key="DraftError.History" xml:space="preserve">已结记录保留天数</sys:String>
+    <sys:String x:Key="DraftError.Lifetime" xml:space="preserve">会话有效期</sys:String>
+    <sys:String x:Key="DraftError.Queue" xml:space="preserve">输入队列容量</sys:String>
+    <sys:String x:Key="DraftError.Timeout" xml:space="preserve">等待时间</sys:String>
+    <sys:String x:Key="DraftError.Maximum" xml:space="preserve">最大作业数</sys:String>
+    <sys:String x:Key="DraftError.Hour" xml:space="preserve">清理时刻</sys:String>
+    <sys:String x:Key="DraftError.Retention" xml:space="preserve">启用自动清理须填写 7～30 天的已结记录保留期限。</sys:String>
+    <sys:String x:Key="DraftError.Weight" xml:space="preserve">配置重量须为正数；单位见所选kg/g</sys:String>
+    <sys:String x:Key="DraftError.Precision" xml:space="preserve">重量精度</sys:String>
+    <sys:String x:Key="DraftError.TooPrecise" xml:space="preserve">配置重量的小数位数超过所选精度</sys:String>
+    <sys:String x:Key="DraftError.Age" xml:space="preserve">测量新鲜度(ms)</sys:String>
+    <sys:String x:Key="DraftError.Wait" xml:space="preserve">本件等待期限(ms)</sys:String>
+    <sys:String x:Key="DraftError.Source" xml:space="preserve">启用重量范围需要当前业务的重量来源</sys:String>
+    <sys:String x:Key="DraftError.Minimum" xml:space="preserve">下限须为0～100000的数字；单位与重量策略一致</sys:String>
+    <sys:String x:Key="DraftError.Upper" xml:space="preserve">上限须大于0、不小于下限且不超过100000；单位与重量策略一致</sys:String>
+    <sys:String x:Key="DraftError.LowPrecision" xml:space="preserve">下限小数位数不得超过重量精度</sys:String>
+    <sys:String x:Key="DraftError.HighPrecision" xml:space="preserve">上限小数位数不得超过重量精度</sys:String>
+    <sys:String x:Key="DraftError.Range" xml:space="preserve">配置重量不在允许范围内</sys:String>
+    <sys:String x:Key="DraftError.Unchecked" xml:space="preserve">尚未校验</sys:String>
+    <sys:String x:Key="DraftError.Changed" xml:space="preserve">有未保存修改</sys:String>
+    <sys:String x:Key="DraftError.Unchanged" xml:space="preserve">未修改</sys:String>
+    <sys:String x:Key="DraftError.Restart" xml:space="preserve">已保存，重启后生效</sys:String>
+    <sys:String x:Key="DraftError.Nothing" xml:space="preserve">没有待生效的修改</sys:String>
+    <sys:String x:Key="DraftError.Unconfirmed" xml:space="preserve">运行状态待确认</sys:String>
+    <sys:String x:Key="DraftError.Applied" xml:space="preserve">当前设置已生效</sys:String>
+    <sys:String x:Key="DraftError.Failure" xml:space="preserve"> · 应用失败：</sys:String>
+    <sys:String x:Key="DraftError.Unsaved" xml:space="preserve">未保存修改</sys:String>
+    <sys:String x:Key="DraftError.Clean" xml:space="preserve">当前草稿未修改</sys:String>
+    <sys:String x:Key="DraftError.Pending" xml:space="preserve">  ·  已保存，重启后生效</sys:String>
+    <sys:String x:Key="DraftError.Interrupted" xml:space="preserve">  ·  状态读取中断</sys:String>
+    <sys:String x:Key="DraftError.ApplyFailed" xml:space="preserve">  ·  应用失败：</sys:String>
+    <sys:String x:Key="DraftError.Confirm" xml:space="preserve">  ·  当前设置待确认</sys:String>
+    <sys:String x:Key="DraftError.Modified" xml:space="preserve">已修改未保存</sys:String>
+    <sys:String x:Key="DraftError.Loaded" xml:space="preserve">已加载/已保存</sys:String>
+    <sys:String x:Key="DraftError.Editor" xml:space="preserve">编辑来源：</sys:String>
+    <sys:String x:Key="DraftError.Current" xml:space="preserve">&#10;当前应用：</sys:String>
+    <sys:String x:Key="DraftError.Unread" xml:space="preserve">未读取</sys:String>
+    <sys:String x:Key="DraftError.Help" xml:space="preserve"> · 运行中与待重启内容见运行输入页；生效结果以当前配置状态为准。</sys:String>
+    <sys:String x:Key="DraftError.Recheck" xml:space="preserve">修改后需重新校验</sys:String>
+    <sys:String x:Key="DraftError.NoBinding" xml:space="preserve">不绑定</sys:String>
+    <sys:String x:Key="DraftError.Scale" xml:space="preserve">默认秤</sys:String>
+    <sys:String x:Key="DraftError.Upstream" xml:space="preserve">上游格口</sys:String>
+    <sys:String x:Key="DraftError.Camera" xml:space="preserve">默认相机</sys:String>
+    <sys:String x:Key="DraftError.Upload" xml:space="preserve">图片上传</sys:String>
+    <sys:String x:Key="DraftError.UseScale" xml:space="preserve">沿用默认秤</sys:String>
+    <sys:String x:Key="DraftError.UseCamera" xml:space="preserve">沿用默认相机</sys:String>
+    <sys:String x:Key="DraftError.Prepared" xml:space="preserve">已按“每次扫码一个包裹”准备好设置，请核对后保存</sys:String>
+    <sys:String x:Key="DraftError.Defaults" xml:space="preserve">已填入默认值，保存后才会生效</sys:String>
+    <sys:String x:Key="DraftError.Load" xml:space="preserve">请先读取当前配置</sys:String>
+    <sys:String x:Key="DraftError.JsonActive" xml:space="preserve">高级JSON为当前编辑来源；显式加载JSON到表单后再保存表单</sys:String>
+    <sys:String x:Key="DraftError.Duplicate" xml:space="preserve">能力实例身份不能重复</sys:String>
+    <sys:String x:Key="DraftError.Device" xml:space="preserve">相机必须启用。更换相机请使用换机功能。</sys:String>
+    <sys:String x:Key="DraftError.Policy" xml:space="preserve">策略草稿未加载</sys:String>
+    <sys:String x:Key="DraftError.ImageRequired" xml:space="preserve">图片上传绑定需要默认相机与图像策略</sys:String>
+    <sys:String x:Key="DraftError.ImageLimit" xml:space="preserve">图片缓存总字节须为1～268435456之间的整数</sys:String>
+    <sys:String x:Key="DraftError.MaxBytes" xml:space="preserve">单件最大字节</sys:String>
+    <sys:String x:Key="DraftError.PendingImages" xml:space="preserve">图片待处理件数</sys:String>
+    <sys:String x:Key="DraftError.TooSmall" xml:space="preserve">图片缓存总字节不能小于单件最大字节</sys:String>
+    <sys:String x:Key="DraftError.LoadForm" xml:space="preserve">先显式加载结构化表单</sys:String>
+    <sys:String x:Key="DraftError.LoadList" xml:space="preserve">先读取安装清单</sys:String>
+    <sys:String x:Key="DraftError.ChooseType" xml:space="preserve">选择已安装的能力类型</sys:String>
+    <sys:String x:Key="DraftError.Added" xml:space="preserve">已增加未绑定实例；填写目标与参数，在角色或本位绑定中选择，完整校验后保存。</sys:String>
+    <sys:String x:Key="DraftError.Select" xml:space="preserve">选择结构化库存中的实例</sys:String>
+    <sys:String x:Key="DraftError.Bound" xml:space="preserve">先解除角色和本位绑定；不能直接移除仍被引用的实例</sys:String>
+    <sys:String x:Key="DraftError.Removed" xml:space="preserve">已从待保存的设置中移除未分配的组件；已安装组件和当前设置不变。</sys:String>
+    <sys:String x:Key="DraftError.Correct" xml:space="preserve">校验失败；输入保留，点击错误定位</sys:String>
+    <sys:String x:Key="DraftError.Stale" xml:space="preserve">输入已改变，原校验结果过期；请重新检查</sys:String>
+    <sys:String x:Key="DraftError.Valid" xml:space="preserve">检查通过</sys:String>
+    <sys:String x:Key="DraftError.Invalid" xml:space="preserve">检查未通过，请查看诊断详情并修正设置。</sys:String>
+    <sys:String x:Key="DraftError.Review" xml:space="preserve">配置检查：</sys:String>
+    <sys:String x:Key="DraftError.NotSaved" xml:space="preserve">；未保存。</sys:String>
+    <sys:String x:Key="DraftError.Failed" xml:space="preserve">校验失败；输入保留</sys:String>
+    <sys:String x:Key="DraftError.UseJson" xml:space="preserve">先切换到高级JSON编辑来源</sys:String>
+    <sys:String x:Key="DraftError.Format" xml:space="preserve">配置格式不受支持，请选择新的空数据目录。</sys:String>
+    <sys:String x:Key="DraftError.JsonError" xml:space="preserve">JSON未切换到表单：</sys:String>
+    <sys:String x:Key="DraftError.Updated" xml:space="preserve">JSON在校验期间已修改；保留当前编辑，请重新加载表单。</sys:String>
+    <sys:String x:Key="DraftError.Adopted" xml:space="preserve">已将编辑内容加载到表单，尚未保存。</sys:String>
+    <sys:String x:Key="DraftError.BeforeSwitch" xml:space="preserve">先读取当前配置，再切换编辑来源</sys:String>
+    <sys:String x:Key="DraftError.JsonOnly" xml:space="preserve">高级JSON为当前编辑来源；表单保存已停用。返回表单须显式加载此JSON。</sys:String>
+    <sys:String x:Key="DraftError.FormLocked" xml:space="preserve">表单当前不是编辑来源；请显式加载JSON到表单，或重新读取当前配置</sys:String>
+    <sys:String x:Key="DraftError.ReadOnly" xml:space="preserve">高级JSON当前只读；先显式切换编辑来源，避免覆盖表单草稿</sys:String>
+    <sys:String x:Key="Evidence.InputCount" xml:space="preserve">本相机扫描记录已加载 {0:N0} 条，共 {1:N0} 条。{2}</sys:String>
+    <sys:String x:Key="Evidence.FrameCount" xml:space="preserve">本次会话本相机已加载 {0:N0} 帧，共 {1:N0} 帧。{2}</sys:String>
+    <sys:String x:Key="Evidence.More" xml:space="preserve">此方向还有记录。</sys:String>
+    <sys:String x:Key="Evidence.End" xml:space="preserve">此方向已读完。</sys:String>
+    <sys:String x:Key="Evidence.PageFailed" xml:space="preserve">翻页失败，请重试。{0}</sys:String>
+    <sys:String x:Key="Evidence.NoImage" xml:space="preserve">第 {0} 帧 · {1:HH:mm:ss.fff}。原图不可用。</sys:String>
+    <sys:String x:Key="Evidence.ImageMismatch" xml:space="preserve">图片与选中记录不一致，请重新选择。</sys:String>
+    <sys:String x:Key="Evidence.ExportReader" xml:space="preserve">导出本相机会话记录</sys:String>
+    <sys:String x:Key="Evidence.SessionLabel" xml:space="preserve">{0} · {1} · 全部相机 {2:N0} 帧</sys:String>
+    <sys:String x:Key="Evidence.PausedCapture" xml:space="preserve">调试采集 · 自动供包暂停</sys:String>
+    <sys:String x:Key="DraftError.TimeZone" xml:space="preserve">请选择有效的清理时区。</sys:String>
+    <sys:String x:Key="DraftError.Integer" xml:space="preserve">{0}须为 {1}～{2} 之间的整数。</sys:String>
+    <sys:String x:Key="DraftError.Number" xml:space="preserve">数值</sys:String>
+    <sys:String x:Key="DraftError.Form" xml:space="preserve">设置表单</sys:String>
+    <sys:String x:Key="DraftError.Json" xml:space="preserve">高级 JSON</sys:String>
+    <sys:String x:Key="DraftError.Login" xml:space="preserve">登录</sys:String>
+    <sys:String x:Key="LogQuery.DebugMode" xml:space="preserve">调试模式</sys:String>
+    <sys:String x:Key="LogQuery.DebugHint" xml:space="preserve">开启后记录详细日志，三十分钟后由运行时自动关闭；重启后关闭。</sys:String>
+    <sys:String x:Key="LogQuery.Follow" xml:space="preserve">实时跟随</sys:String>
+    <sys:String x:Key="LogQuery.FollowHint" xml:space="preserve">实时显示新写入的日志（按当前关键词、级别、来源筛选）。</sys:String>
+    <sys:String x:Key="LogQuery.Pause" xml:space="preserve">暂停显示</sys:String>
+    <sys:String x:Key="LogQuery.PauseHelp" xml:space="preserve">只暂停画面滚动，日志仍在记录。</sys:String>
+    <sys:String x:Key="LogQuery.DebugNow" xml:space="preserve">调试模式（立即生效）</sys:String>
+    <sys:String x:Key="LogQuery.Live" xml:space="preserve">实时跟随日志</sys:String>
+    <sys:String x:Key="LogQuery.Paused" xml:space="preserve">画面已暂停，可选中复制；日志仍在记录，继续显示后会补上。</sys:String>
+    <sys:String x:Key="LogQuery.SettingsFailed" xml:space="preserve">暂时无法读取日志设置，请稍后重试。</sys:String>
+    <sys:String x:Key="LogQuery.DebugOn" xml:space="preserve">调试模式已开启，开始记录详细日志。</sys:String>
+    <sys:String x:Key="LogQuery.DebugOff" xml:space="preserve">调试模式已关闭，常规日志继续记录。</sys:String>
+    <sys:String x:Key="LogQuery.Resume" xml:space="preserve">继续显示</sys:String>
+    <sys:String x:Key="LogQuery.Stream" xml:space="preserve">实时终端 · </sys:String>
+    <sys:String x:Key="LogQuery.Background" xml:space="preserve">已暂停显示，后台继续写入</sys:String>
+    <sys:String x:Key="LogQuery.Following" xml:space="preserve">跟随当前运行日志</sys:String>
+    <sys:String x:Key="LogQuery.LiveHint" xml:space="preserve"> · 按当前筛选显示 · 关闭实时跟随后可查询和导出</sys:String>
+    <sys:String x:Key="LogQuery.LoadingLive" xml:space="preserve">正在读取当前运行日志…</sys:String>
+    <sys:String x:Key="LogQuery.LiveLocation" xml:space="preserve">当前运行日志</sys:String>
+    <sys:String x:Key="LogQuery.Truncated" xml:space="preserve">【实时画面只保留最新内容，完整日志请查询或导出。】&#10;</sys:String>
+    <sys:String x:Key="LogQuery.Overflow" xml:space="preserve">暂停期间画面缓冲已满，</sys:String>
+    <sys:String x:Key="LogQuery.SearchMissed" xml:space="preserve">条请通过查询查看；</sys:String>
+    <sys:String x:Key="LogQuery.Held" xml:space="preserve">显示已暂停；</sys:String>
+    <sys:String x:Key="LogQuery.Tracking" xml:space="preserve">实时跟随；</sys:String>
+    <sys:String x:Key="LogQuery.Backfill" xml:space="preserve">正在补读缓冲日志；</sys:String>
+    <sys:String x:Key="LogQuery.Dropped" xml:space="preserve">详细日志过多，部分调试记录未写入</sys:String>
+    <sys:String x:Key="LogQuery.Limit" xml:space="preserve">画面最多显示 65536 字符，日志仍完整记录。</sys:String>
+    <sys:String x:Key="LogQuery.StreamFailed" xml:space="preserve">实时读取中断，画面已暂停；点击“继续显示”重试。日志仍在记录。</sys:String>
+    <sys:String x:Key="LogQuery.AllLogs" xml:space="preserve">全部日志</sys:String>
+    <sys:String x:Key="LogQuery.KeyEvents" xml:space="preserve">关键事件</sys:String>
+    <sys:String x:Key="LogQuery.Export" xml:space="preserve">导出…</sys:String>
+    <sys:String x:Key="LogQuery.InvalidJob" xml:space="preserve">作业身份无效</sys:String>
+    <sys:String x:Key="LogQuery.Busy" xml:space="preserve">原日志查询尚未退出，请稍后再打开此作业日志。</sys:String>
+    <sys:String x:Key="LogQuery.Navigation" xml:space="preserve">日志导航已改变</sys:String>
+    <sys:String x:Key="LogQuery.Advanced" xml:space="preserve">更多筛选</sys:String>
+    <sys:String x:Key="LogQuery.Levels" xml:space="preserve">级别多选</sys:String>
+    <sys:String x:Key="LogQuery.Sources" xml:space="preserve">来源多选</sys:String>
+    <sys:String x:Key="LogQuery.OpenJob" xml:space="preserve">打开该作业记录</sys:String>
+    <sys:String x:Key="LogQuery.RcsRequest" xml:space="preserve">RCS请求</sys:String>
+    <sys:String x:Key="LogQuery.RcsResult" xml:space="preserve">RCS结果</sys:String>
+    <sys:String x:Key="LogQuery.Decode" xml:space="preserve">相机识码</sys:String>
+    <sys:String x:Key="LogQuery.Connection" xml:space="preserve">相机通信</sys:String>
+    <sys:String x:Key="LogQuery.Scan" xml:space="preserve">扫码与准入</sys:String>
+    <sys:String x:Key="LogQuery.Settings" xml:space="preserve">参数</sys:String>
+    <sys:String x:Key="LogQuery.Management" xml:space="preserve">管理模式</sys:String>
+    <sys:String x:Key="LogQuery.Storage" xml:space="preserve">存储</sys:String>
+    <sys:String x:Key="LogQuery.DiagnosticsSource" xml:space="preserve">诊断日志</sys:String>
 </ResourceDictionary>

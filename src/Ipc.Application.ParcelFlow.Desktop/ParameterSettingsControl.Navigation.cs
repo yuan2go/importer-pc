@@ -31,6 +31,7 @@ public sealed partial class ParameterSettingsControl
     void SelectPageCore(ObjectPage? page)
     {
         if (page is null || !page.Available) return;
+        if (currentPage != page && validation is not null) FlushValidation();
         var priorSelecting = selectingPage; selectingPage = true;
         try { if (FirstConfiguration || categoryScope is not null && categoryScope != page.Category) { categoryScope = page.Category; directoryView?.Refresh(); } directory.SelectedItem = page; currentPage = page; RefreshStepBar(); lastPages[page.Category] = page.Title; pageHost.Content = page.Scroll; directory.ScrollIntoView(page); }
         finally { selectingPage = priorSelecting; }
@@ -109,6 +110,7 @@ public sealed partial class ParameterSettingsControl
     }
     async Task<bool> RequestPageAsync(ObjectPage destination)
     {
+        if (validation is not null) FlushValidation();
         if (navigating || Model is not { } model) return false;
         var ordered = OrderedPages(); var start = currentPage is null ? 0 : Array.IndexOf(ordered, currentPage); var end = Array.IndexOf(ordered, destination);
         if (end < 0) return false;

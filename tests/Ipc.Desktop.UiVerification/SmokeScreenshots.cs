@@ -42,6 +42,7 @@ static partial class Program
     static async Task SmokeScreenshots(string root, string evidence, List<string> lines)
     {
         await VerifyToastLifetime(lines);
+        await VerifySuccessfulPlacement(root, evidence, lines);
         await CaptureToteStation(root, evidence, lines);
         await CaptureCameraCodeJump(root, evidence, lines);
         await CaptureInstaller(evidence, lines);
@@ -199,6 +200,68 @@ static partial class Program
         }
 
         public void Dispose() => Window.Close();
+    }
+
+    static async Task VerifySuccessfulPlacement(string root, string evidence, List<string> lines)
+    {
+        var clock = new Fixture::ManualTimeProvider();
+        // The listener starts in the constructor and must not inherit the blocked dispatcher.
+        await using var fixture = await Task.Run(() => new ManualSupplyHarness(root, Path.Combine(evidence, "placement"), deferred: true) { StationClock = clock });
+        fixture.Peer.ReplySlot = "CH-05";
+        await Task.Run(() => fixture.StartAsync());
+        var window = new SupplyStationWindow(fixture.App, null, "standard");
+        await using var owner = new NativeWindowOwner(window);
+        window.Show();
+        var left = window.ViewModel.Left;
+        await AwaitUi(() => left.CanSubmitBarcode);
+        var card = Visuals<SupplyStationPosition>(window).Single(control => ReferenceEquals(control.DataContext, left));
+        var remove = (Button)card.FindName("ConfirmManualPlacementRemoval");
+        async Task<string> Submit()
+        {
+            var receipt = await fixture.App.SubmitParcelBarcodeAsync(await fixture.Command("left", "6950123456833"), default);
+            if (receipt.OperationId is not { } id) throw new InvalidOperationException(receipt.Detail);
+            await Fixture::CameraRoundHarness.Until(async () => (await fixture.App.OperationAsync(id))?.State == ParcelState.SlotResolved);
+            return id;
+        }
+        // Keep the dispatcher out of the handoff until five simulated seconds
+        // after the actual loopback result. No UI work runs on the worker.
+        var first = Task.Run(async () =>
+        {
+            var id = await Submit();
+            clock.Elapse(TimeSpan.FromSeconds(5));
+            if (!(await fixture.App.SnapshotAsync()).Positions!.Single(p => p.Id == "left").ResultDisplayExpired)
+                throw new InvalidOperationException("Missing delayed success snapshot");
+            return id;
+        }).WaitAsync(TimeSpan.FromSeconds(15)).GetAwaiter().GetResult();
+        await AwaitUi(() => left.ShowConfirmedTask && left.DisplaySlot == "CH-05");
+        var round = left.CurrentRound!.Id;
+        if (remove.IsVisible || left.ShowRecentChute) throw new InvalidOperationException("First display mixed with removal or history");
+        await Capture(window, 1536, 816, evidence, "b06-first-visible", lines);
+        await AwaitUi(() => remove.IsVisible && remove.IsEnabled && !left.ShowConfirmedTask);
+        if (left.CurrentRound?.Id != round || left.CanSubmitBarcode || left.DisplaySlotVisible || left.ShowRecentChute ||
+            !left.ShowCenteredState || left.CenteredStateTitle != UiText.Get("Work.WaitRemovalConfirmation"))
+            throw new InvalidOperationException("Expired success lost its placement or retained the delivery instruction");
+        await Capture(window, 1536, 816, evidence, "b06-awaiting-removal", lines);
+        Press(remove);
+        await AwaitUi(() => left.CurrentRound is null && left.CanSubmitBarcode && !remove.IsVisible);
+        if (left.ShowRecentChute) throw new InvalidOperationException("Removal restarted the expired display");
+        await Capture(window, 1536, 816, evidence, "b06-released", lines);
+        var entry = (TextBox)card.FindName("BarcodeEntry");
+        var submit = (Button)card.FindName("SubmitBarcode");
+        entry.Focus();
+        entry.Text = "6950123456833";
+        await AwaitUi(() => submit.IsVisible && submit.IsEnabled);
+        Press(submit);
+        await AwaitUi(() => left.ShowConfirmedTask && left.Operation?.ParcelCode == entry.Text);
+        if (left.Operation?.Id == first || left.CurrentRound?.Id == round || fixture.Peer.Requests.Count != 2)
+            throw new InvalidOperationException("Second same-code parcel did not acquire a new identity");
+        await Capture(window, 1536, 816, evidence, "b06-second-parcel", lines);
+        await Fixture::SmRoundFixture.ConfirmRemovedAsync(fixture.App, "left");
+        await AwaitUi(() => left.ShowRecentChute && left.CanSubmitBarcode);
+        if (left.ShowConfirmedTask || left.CanConfirmPlacementRemoval || left.CanViewWorkDetails || left.CanViewCurrentPicture)
+            throw new InvalidOperationException("Previous chute retained current actions");
+        await Capture(window, 1536, 816, evidence, "b06-read-only", lines);
+        lines.Add("PASS B06 delayed first display, occupied removal, same-code next parcel and read-only previous chute");
     }
 
     static async Task CaptureWorkstation(string root, string evidence, List<string> lines)

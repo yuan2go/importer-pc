@@ -138,16 +138,16 @@ public sealed partial class ParcelRuntime
             MaintainSmArrivalCaptures();
         }
     }
+    // Presentation time is a projection. It never commits an ending or advances
+    // the round version used by an outstanding physical removal command.
+    bool ResultDisplayExpired(SmParcelRound? round) => round is { SuccessAt: not null } &&
+        (round.SuccessClockRuntime != runtimeId || round.SuccessTicks is not { } ticks ||
+         definition.IsSuccessDisplayExpired(StationTime.GetElapsedTime(ticks)));
+
     void MaintainSmRounds()
     {
         if (!definition.UsesArrivalRounds) return;
-        foreach (var id in sm.CurrentRounds.Values.ToArray())
-        {
-            var round = CheckSmReadDeadline(sm.Rounds[id]);
-            if ((round.Manual || !SmVisualReliable(round.PositionId)) && round.SuccessTicks is { } accepted && round.SuccessClockRuntime == runtimeId &&
-                definition.EndsSuccessfulRound(StationTime.GetElapsedTime(accepted)))
-                EndSmRound(round, "SuccessDisplayElapsed");
-        }
+        foreach (var id in sm.CurrentRounds.Values.ToArray()) CheckSmReadDeadline(sm.Rounds[id]);
         foreach (var round in sm.Rounds.Values.Where(r => r.EndedAt is not null &&
             (r.OperationId is null || !sm.Executions.Contains(r.OperationId))).ToArray()) sm.Rounds.Remove(round.Id);
     }
@@ -232,9 +232,11 @@ public sealed partial class ParcelRuntime
                 continue;
             }
             var operation = round.OperationId is { } id ? operations.GetValueOrDefault(id) ?? repository.ReadOperation(id) : null;
+            // The previous process's monotonic timestamps cannot authorize a fresh
+            // display. The persisted placement and its removal token are still live.
+            if (round.SuccessAt is not null && operation?.State == ParcelState.SlotResolved) continue;
             if (operation?.State != ParcelState.SlotResolved && (round.RequireRemoval || operation is { Wcs.Attempts: > 0 } &&
-                (operation.OperatorInput is not null || SmCycle(round.PositionId).Presence == TrayPresence.Unknown) && operation.State != ParcelState.SlotResolved)
-                )
+                (operation.OperatorInput is not null || SmCycle(round.PositionId).Presence == TrayPresence.Unknown)))
                 StoreSmRound(round with
                 {
                     Version = round.Version + 1,

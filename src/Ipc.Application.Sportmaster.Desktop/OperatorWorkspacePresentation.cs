@@ -78,6 +78,7 @@ public sealed partial class SupplyStationViewModel
         // The placement may still be waiting for removal after its success display expires.
         // Ignore the placement's normal hold only when there is no independent blocker.
         var waitingForRemoval = view.SlotAvailable || view.CenteredRcsRejection ||
+            position is { PlacementStillOccupied: true, ResultDisplayExpired: true, AutomaticSuppressed: true } ||
             position is { CurrentRoundId: null, AutomaticSuppressed: true,
                 Arrival: { Confirmed: true, Submitted: true, SubmissionAttempted: true } };
         return waitingForRemoval && position.Arrival?.TargetOperation is null &&

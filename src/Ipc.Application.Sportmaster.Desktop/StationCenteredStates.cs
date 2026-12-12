@@ -126,8 +126,10 @@ public sealed partial class SupplyStationPositionViewModel
     bool RoundReadDisplay => owner.Fresh && RoundReadActive && Arrival is not { Confirmed: false } && Arrival?.RecoveryReason is null && !RcsUnavailableForDisplay;
     bool CenteredArrival => owner.Fresh && SupplyEnabled && !DisplayPaused && !PreserveDetailedResult &&
         !RcsUnavailableForDisplay && Arrival is { } arrival && (!arrival.Confirmed || arrival.RecoveryReason is not null || arrival.Submitted || arrival.PlacementClosed);
-    public bool ShowCenteredState => ShowRcsGuidance || RoundReadActive || !ShowRecentChute && (CenteredArrival || CenteredAttention || SupplyDisabled || CenteredSoftwarePause || CenteredRcsPause || CenteredWaiting || CenteredNoBarcodeBlocked);
+    bool CenteredSuccessfulRemoval => owner.Fresh && SupplyEnabled && !DisplayPaused && !ShowRcsGuidance && WaitingForSuccessfulRemoval;
+    public bool ShowCenteredState => ShowRcsGuidance || CenteredSuccessfulRemoval || RoundReadActive || !ShowRecentChute && (CenteredArrival || CenteredAttention || SupplyDisabled || CenteredSoftwarePause || CenteredRcsPause || CenteredWaiting || CenteredNoBarcodeBlocked);
     public string CenteredStateTitle => RoundReadDisplay ? CurrentRound!.ReadOutcome == "ExecutionCapacityBlocked" ? UiText.Get("Work.InFlightFull") : CurrentRound.AutoExpired ? CurrentRound.SafeContinuation ? UiText.Get("Work.ContinueReading") : UiText.Get("Work.ReadIssueManual") : UiText.Get("Work.Reading") : CenteredStale ? UiText.Get("Work.StatusReadInterrupted") : CenteredOriginalAttention ? OriginalAttentionTitle : CenteredReadAttention ? ReadAttentionTitle :
+        CenteredSuccessfulRemoval ? UiText.Get(CanConfirmPlacementRemoval ? "Work.WaitRemovalConfirmation" : "Work.WaitRemoval") :
         CurrentRcsRejection is { } rejection ? string.IsNullOrWhiteSpace(rejection.Message) ? UiText.Get("Work.NoChuteFromRcs") : rejection.Message :
         CenteredOperationAttention ? MissingConfirmedSlot ? UiText.Get("Work.NoValidChute") : Operation?.State switch
         { ParcelState.UnpackRequired => UiText.Get("Work.NeedsUnpacking"), ParcelState.Blocked => UiText.Get("Work.CannotHandleParcel"), _ => UiText.Get("Work.ChuteNotAssigned") } :
@@ -138,7 +140,7 @@ public sealed partial class SupplyStationPositionViewModel
     { ParcelPresentationTone.Stale => "Muted", ParcelPresentationTone.Unknown => "OperatorWarning", _ => "OperatorDanger" }
         : CenteredRcsPause ? "OperatorDanger" : SupplyDisabled || CenteredSoftwarePause || CenteredNoBarcodeBlocked || CenteredArrival ? "Muted" : "OperatorSuccess";
     public string CenteredStateReason => RoundReadDisplay ? CurrentRound!.ReadOutcome == "ExecutionCapacityBlocked" ? UiText.Get("Lane.PriorCall") : CurrentRound.FormalCodes.Length > 1 ? UiText.Get("Lane.Multiple") : UiText.Get("Lane.NoBarcode") : CenteredStale ? UiText.Get("Work.OldChuteInvalid") : CenteredOriginalAttention ? OriginalAttentionReason :
-        CenteredReadAttention ? invalidReadFeedback ? UiText.Get("Lane.InvalidChute") : UiText.Get("Work.ScanUnsent") :
+        CenteredSuccessfulRemoval ? "" : CenteredReadAttention ? invalidReadFeedback ? UiText.Get("Lane.InvalidChute") : UiText.Get("Work.ScanUnsent") :
         CenteredRcsRejection ? "" : CenteredOperationAttention ? Operation?.State == ParcelState.UnpackRequired ? UiText.Get("Lane.ManualInspection") : UiText.Get("Lane.ChuteUnavailable") :
         SupplyDisabled ? SupplyConfigured ? UiText.Get("Lane.NoScan") : "" : Arrival?.RecoveryReason is { } recovery ? recovery : Arrival is { PlacementClosed: true } ? UiText.Get("Lane.PlacementEnded") : Arrival is { Submitted: true, SubmissionAttempted: false } && CurrentRound is null ? UiText.Get("Lane.AcceptedNotSent") : CenteredSoftwarePause ? PauseReason : CenteredRcsPause ? UiText.Get("Lane.RcsOffline") : Arrival is { Confirmed: false } ? UiText.Get("Lane.VehicleChecking") :
         CenteredNoBarcodeBlocked ? SupplyDisabling ? UiText.Get("Lane.Finalizing") : Operation?.State == ParcelState.ResolvingWcs ? UiText.Get("Lane.WaitChute") : UiText.Get("Lane.NewCodesBlocked") :
@@ -146,6 +148,7 @@ public sealed partial class SupplyStationPositionViewModel
         AutoSuppressedWaiting ? UiText.Get("Lane.AutoReadUsed") : CurrentReaderState?.IsValid(DateTimeOffset.UtcNow) == true ? UiText.Get("Work.ReadByPlacing") : UiText.Get("Work.TypeFullCode");
     public string CenteredStateInstruction => CenteredStateFullInstruction;
     public string CenteredStateFullInstruction => RoundReadDisplay ? CurrentRound!.ReadOutcome == "ExecutionCapacityBlocked" ? UiText.Get("Lane.WaitForCall") : CurrentRound.AutoExpired ? CurrentRound.SafeContinuation ? UiText.Get("Lane.SlowerReading") : UiText.Get("Lane.PdaOrRemove") : UiText.Get("Lane.AdjustLabel") : CenteredStale ? UiText.Get("Lane.WaitForLiveStatus") :
+        CenteredSuccessfulRemoval ? UiText.Get(CanConfirmPlacementRemoval ? "Work.RemoveAndClick" : "Work.Remove") :
         CenteredOriginalAttention ? OriginalAttentionInstruction : CenteredReadAttention ? ReadAttentionInstruction :
         CenteredOperationAttention ? MissingConfirmedSlot ? UiText.Get("Lane.CheckDetailsCall") : Operation?.State switch
         { ParcelState.UnpackRequired => UiText.Get("Lane.Unpack"), ParcelState.Blocked => UiText.Get("Lane.CheckDetails"), _ => RcsRejectionInstruction() } :

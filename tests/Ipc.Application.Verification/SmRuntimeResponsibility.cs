@@ -187,9 +187,16 @@ internal static class SmRuntimeResponsibility
             await app.StartAsync(default); SmRoundFixture.Register(app, station.Launch, seed);
             await SmRoundFixture.NextVehicleAsync(app, "left");
             var snapshot = await Wait(app, s => s.Positions!.Single(p => p.Id == "left").BarcodeInput?.Manual == true && s.Positions!.Single(p => p.Id == "right").Arrival is { Confirmed: true, Submitted: true });
-            Check(snapshot.Capacity is { HistoricalUnknown: 4, Unresolved: 0 } &&
+            var held = snapshot.Positions!.Single(p => p.Id == "right");
+            Check(snapshot.Capacity is { HistoricalUnknown: 4, Unresolved: 1, CurrentRounds: 1 } &&
+                held is { AutomaticSuppressed: true, ResultDisplayExpired: true, PlacementRemovalOperation: not null } &&
+                snapshot.Operations.Single(op => op.Id == held.CurrentOperation).ParcelCode == "VALID-101" &&
                 snapshot.Operations.All(op => op.Wcs?.State != StageState.Unknown) &&
-                station.Peer.Requests.Count == 5, "restart after multiple historical results preserves classification and sends nothing");
+                station.Peer.Requests.Count == 5, "restart keeps only the unremoved successful right parcel and sends nothing");
+            Check((await app.CommandAsync(new(Wire.Id(), snapshot.Revision, "ConfirmPlacementRemoval", "right",
+                held.PlacementRemovalOperation))).Status == "Persisted" &&
+                (await app.SnapshotAsync()).Capacity is { HistoricalUnknown: 4, Unresolved: 0 } && station.Peer.Requests.Count == 5,
+                "right removal returns capacity to zero without changing the four historical unknowns");
 
             await Authorize(app);
             app.Boundary = point => { if (point == "AfterRawDurable") { faultTriggered = true; throw new IOException("Synthetic receipt commit interruption"); } };

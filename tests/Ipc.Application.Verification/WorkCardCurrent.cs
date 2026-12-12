@@ -47,12 +47,15 @@ internal static class WorkCardCurrent
             await CameraRoundHarness.Until(async () => (await h.App.SnapshotAsync()).Operations.Count(o => o.State == ParcelState.SlotResolved) == 2);
             Check(await Current() is { } second && second != first, "the next parcel shows its own chute");
 
-            // Restart (a new shift): nothing finished before this run opened is shown as current.
+            // The second parcel has no physical ending. It must not issue a new chute instruction.
             await h.App.DisposeAsync();
             await h.StartAsync();
             var s = await h.App.SnapshotAsync();
-            Check(s.Positions!.All(p => p.CurrentOperation is null) && s.Inputs is { Length: 0 } && (await h.App.HistoryAsync()).Items.Count(i => i.Operation.State == ParcelState.SlotResolved) == 2,
-                "after a restart both cards and barcode inputs are empty; earlier reads and chutes remain only in the records");
+            Check(s.Positions!.Single(p => p.Id == "left") is { ResultDisplayExpired: true, PlacementStillOccupied: true, Admit: false } held &&
+                held.CurrentOperation == s.Rounds.Single().OperationId && held.CurrentOperation != first &&
+                s.Positions!.Single(p => p.Id == "right").CurrentOperation is null &&
+                (await h.App.HistoryAsync()).Items.Count(i => i.Operation.State == ParcelState.SlotResolved) == 2,
+                "restart keeps only the unresolved physical placement and retires its previous shift's chute");
         }
 
         await using (var m = new ManualSupplyHarness(workspace, Path.Combine(root, "work-card-manual"), deferred: true))
@@ -88,12 +91,15 @@ internal static class WorkCardCurrent
             clock.Advance(TimeSpan.FromMilliseconds(1));
             var expired = await m.App.SnapshotAsync();
             var position = expired.Positions!.Single(p => p.Id == "right");
-            Check(position.CurrentOperation is null && position.CurrentRoundId is null && position.AutomaticSuppressed && position.PlacementClearedAt is null &&
-                expired.Inputs!.All(i => i.PositionId != "right") && position.BarcodeInput?.Manual == false && position.Arrival?.Submitted == true && m.Peer.Requests.Count == 1,
-                "at 3000 ms the card clears the chute and barcode without recording removal or sending anything");
+            Check(position.CurrentOperation == id && position.ResultDisplayExpired && position.PlacementStillOccupied &&
+                position.PlacementRemovalOperation is not null && position.AutomaticSuppressed && position.PlacementClearedAt is null &&
+                position.BarcodeInput?.Manual == false && position.Arrival?.Submitted == true && m.Peer.Requests.Count == 1,
+                "at 3000 ms the result expires while the original parcel remains available for removal only");
 
-            var oldEnter = await m.App.SubmitParcelBarcodeAsync(draft with { ExpectedRoundId = null }, default);
-            Check(oldEnter.Status == "Rejected" && m.Peer.Requests.Count == 1, "display expiry does not rearm the submitted vehicle");
+            var oldEnter = await m.App.SubmitParcelBarcodeAsync(draft, default);
+            var unbound = await m.App.SubmitParcelBarcodeAsync(draft with { CommandId = Wire.Id(), ExpectedRoundId = null }, default);
+            Check(oldEnter.Status == "Rejected" && unbound.Status == "Conflict" && m.Peer.Requests.Count == 1,
+                "display expiry rejects the same-round draft and conflicts with an unbound draft");
             await m.NextVehicleAsync("right");
             m.Peer.ReplySlot = "";
             var next = await m.App.SubmitParcelBarcodeAsync(await m.Command("right", "SYNTH-CARD-NEXT"), default);

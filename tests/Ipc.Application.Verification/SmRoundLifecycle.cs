@@ -12,6 +12,7 @@ internal static class SmRoundLifecycle
     static SmParcelRound? Current(ParcelSnapshot s, string side = "left") => s.Rounds.SingleOrDefault(r => r.PositionId == side);
     public static async Task Run(string workspace, string root)
     {
+        await VerifySuccessfulPlacement(workspace);
         var clock = new ManualTimeProvider();
         await using var h = new ManualSupplyHarness(workspace, Path.Combine(root, "round-lifecycle"), deferred: false, mode: RunMode.Simulation)
         {
@@ -221,10 +222,10 @@ internal static class SmRoundLifecycle
         var command = await h.Command("left", "GOOD-500");
         var success = await h.App.SubmitParcelBarcodeAsync(command, default); await Resolved(success.OperationId!);
         var count = h.Peer.Requests.Count;
-        clock.Elapse(TimeSpan.FromMilliseconds(2999)); Check(Current(await h.App.SnapshotAsync()) is not null, "T11 manual result retains its own display before 3000 ms");
-        clock.Elapse(TimeSpan.FromMilliseconds(1)); Check(Current(await h.App.SnapshotAsync()) is null, "T11 manual/unknown-visual result ends at 3000 ms");
+        clock.Elapse(TimeSpan.FromMilliseconds(2999)); Check(Current(await h.App.SnapshotAsync())?.OperationId == success.OperationId, "T11 manual result retains its own display before 3000 ms");
+        clock.Elapse(TimeSpan.FromMilliseconds(1)); Check(Current(await h.App.SnapshotAsync())?.OperationId == success.OperationId, "T11 manual success remains occupied at 3000 ms");
         await Observe(["GOOD-500"]);
-        Check(Current(await h.App.SnapshotAsync()) is null && h.Peer.Requests.Count == count, "T11 continued camera reads remain suppressed after display reset");
+        Check(Current(await h.App.SnapshotAsync())?.OperationId == success.OperationId && h.Peer.Requests.Count == count, "T11 continued camera reads remain suppressed after display reset");
         var capturedBeforeIdleRemoval = DateTimeOffset.UtcNow;
         await NextVehicle();
         await Observe(["GOOD-500"], observedAt: capturedBeforeIdleRemoval);
@@ -274,7 +275,11 @@ internal static class SmRoundLifecycle
         Check(Current(s) is { OperationId: null, AutoExpired: true } && (await h.App.RoundHistoryAsync()).Items.Any(x => x.OperationId is null && x.EndReason == "OperatorConfirmedRemoval"),
             "T04 an unread round can be manually ended as unsent after visual evidence becomes unknown");
         var final = await h.App.SnapshotAsync();
-        Check(final.Capacity is { CurrentRounds: 0, ManagedExecutions: 0, ExecutingRequests: 0 }, "T17 current occupancy and actual execution responsibilities are separate");
+        Check(Current(final) is null && Current(final, "right")?.SelectedCode == "GOOD-402" &&
+            final.Capacity is { CurrentRounds: 1, ManagedExecutions: 0, ExecutingRequests: 0 },
+            "T17 only the successful right parcel remains occupied with zero executing requests");
+        await SmRoundFixture.ConfirmRemovedAsync(h.App, "right");
+        Check((await h.App.SnapshotAsync()).Capacity?.CurrentRounds == 0, "T17 explicit right removal releases the last placement");
         Check((await h.App.RoundHistoryAsync()).Items.All(x => x.OperationId is null || x.AttemptStarted || x.EndReason == "OperatorConfirmedRemoval"),
             "T17 round history distinguishes attempted requests from locally closed unsent intents");
 
@@ -316,8 +321,11 @@ internal static class SmRoundLifecycle
         left = h.Factory.Cameras[h.Config.Topology!.Readers[0].DeviceId]; left.ConfirmConnected();
         await CameraRoundHarness.Until(async () => (await h.App.SnapshotAsync()).Positions!.Single(p => p.Id == "left").Arrival?.CameraBoundaryReady == true);
         await Observe(["GOOD-800"]);
-        Check(Current(await h.App.SnapshotAsync()) is null && h.Peer.Requests.Count == beforeRestart,
-            "T16 restart preserves automatic suppression and does not replay an ended round");
+        var recovered = await h.App.SnapshotAsync();
+        Check(Current(recovered)?.OperationId == reset.OperationId && h.Peer.Requests.Count == beforeRestart &&
+            recovered.Positions!.Single(p => p.Id == "left") is { AutomaticSuppressed: true, ResultDisplayExpired: true, PlacementRemovalOperation: not null },
+            "T16 restart preserves occupancy without redisplaying or resending the successful request");
+        await Remove();
         await NextVehicle();
         h.Peer.Mode = "reject";
         var requiring = await h.App.SubmitParcelBarcodeAsync(await h.Command("left", "GOOD-801"), default); await Resolved(requiring.OperationId!);
@@ -422,6 +430,84 @@ internal static class SmRoundLifecycle
         await VerifyAdmissionDeadline(workspace, root);
     }
 
+    static string PlacementRoot(Guid id) => Path.Combine(Path.GetTempPath(), "ipc-sm-placement-" + id.ToString("N"));
+
+    static async Task VerifySuccessfulPlacement(string workspace)
+    {
+        var fixtureId = Guid.NewGuid();
+        var root = PlacementRoot(fixtureId);
+        var clock = new ManualTimeProvider();
+        await using var h = new ManualSupplyHarness(workspace, root, deferred: true, mode: RunMode.Simulation) { StationClock = clock };
+        await h.StartAsync();
+        static PositionSnapshot Left(ParcelSnapshot s) => s.Positions!.Single(p => p.Id == "left");
+        async Task<SmParcelRound> Submit()
+        {
+            var receipt = await h.App.SubmitParcelBarcodeAsync(await h.Command("left", "SAME-505"), default);
+            if (receipt.OperationId is null) throw new InvalidOperationException(receipt.Detail);
+            await CameraRoundHarness.Until(async () => (await h.App.OperationAsync(receipt.OperationId))?.State == ParcelState.SlotResolved);
+            return Current(await h.App.SnapshotAsync())!;
+        }
+        var first = await Submit();
+        var before = Left(await h.App.SnapshotAsync());
+        var token = first.Id + ":" + first.Version;
+        foreach (var ms in new[] { 2999, 3000, 3001 })
+        {
+            clock.Elapse(TimeSpan.FromMilliseconds(ms == 2999 ? 2999 : 1));
+            var snapshot = await h.App.SnapshotAsync();
+            var lane = Left(snapshot);
+            Check(lane.ResultDisplayExpired == (ms >= 3000) && lane.PlacementStillOccupied &&
+                lane.CurrentRoundId == first.Id && lane.RoundVersion == first.Version && lane.PlacementRemovalOperation == token &&
+                lane.AutomaticSuppressed && lane.BarcodeInput is { Manual: false, Camera: false } && lane.Arrival?.PlacementBoundary == before.Arrival?.PlacementBoundary &&
+                lane.PlacementClearedAt is null && Current(snapshot)?.EndedAt is null && h.Peer.Requests.Count == 1,
+                $"B06 {ms} ms keeps the same occupied round, version, removal token and both admission fences");
+        }
+        var duplicate = await h.App.SubmitParcelBarcodeAsync(await h.Command("left", "SAME-505"), default);
+        var held = await h.App.SnapshotAsync();
+        Task<BusinessReceipt> Remove(string value) => h.App.CommandAsync(new(Wire.Id(), held.Revision, "ConfirmPlacementRemoval", "left", value));
+        Check(duplicate.Status == "Rejected" && (await Remove(first.Id + ":" + (first.Version + 1))).Status != "Persisted" &&
+            Left(await h.App.SnapshotAsync()).CurrentRoundId == first.Id && h.Peer.Requests.Count == 1,
+            "B06 a new Enter and a wrong version cannot release a successful parcel");
+        Check((await Remove(token)).Status == "Persisted" && Left(await h.App.SnapshotAsync()) is
+            { CurrentRoundId: null, AutomaticSuppressed: false, BarcodeInput.Manual: true } free &&
+            free.Arrival?.Generation == before.Arrival?.Generation && free.Arrival?.PlacementBoundary != before.Arrival?.PlacementBoundary,
+            "B06 explicit removal releases the placement on the same vehicle without a camera");
+        var second = await Submit();
+        Check(second.Id != first.Id && second.OperationId != first.OperationId && second.RequestId != first.RequestId &&
+            second.ArrivalGeneration == first.ArrivalGeneration && second.SelectedCode == first.SelectedCode &&
+            (await Remove(token)).Status != "Persisted" && Current(await h.App.SnapshotAsync())?.Id == second.Id && h.Peer.Requests.Count == 2,
+            "B06 the same barcode on the same vehicle succeeds twice only across removal, with stale tokens rejected");
+
+        // Restart immediately after success. Only the loopback peer survives.
+        await h.App.DisposeAsync();
+        var start = new System.Diagnostics.ProcessStartInfo("dotnet") { UseShellExecute = false, CreateNoWindow = true };
+        start.ArgumentList.Add(typeof(SmRoundLifecycle).Assembly.Location);
+        start.ArgumentList.Add("--sm-placement-restart-child");
+        start.ArgumentList.Add(fixtureId.ToString("N"));
+        start.ArgumentList.Add(second.Id + ":" + second.Version);
+        using var child = System.Diagnostics.Process.Start(start) ?? throw new InvalidOperationException("No restart child");
+        await child.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(30));
+        Check(child.ExitCode == 0 && h.Peer.Requests.Count == 2, "B06 a separate process restores and removes the original placement without replay");
+    }
+
+    internal static async Task ResumePlacement(Guid id, string token)
+    {
+        var root = PlacementRoot(id);
+        InstallationResourceBoundary.LeaseRootsForVerification = () => [Path.Combine(root, "leases")];
+        WindowsStoragePaths.UserRootForVerification = () => Path.Combine(root, "user");
+        var launch = new BusinessLaunch(Path.Combine(root, "config"), Path.Combine(root, "data"), null, null);
+        await using var app = new ParcelRuntime(launch, new Ipc.Application.Sportmaster.SportmasterFlow(), new ManualSupplyHarness.ManualFactory(launch))
+        { RuntimeIdentityPreflight = () => { } };
+        await app.StartAsync(default);
+        static PositionSnapshot Left(ParcelSnapshot s) => s.Positions!.Single(p => p.Id == "left");
+        await CameraRoundHarness.Until(async () => Left(await app.SnapshotAsync()).Arrival?.Confirmed == true);
+        var snapshot = await app.SnapshotAsync();
+        Check(Left(snapshot) is { ResultDisplayExpired: true, AutomaticSuppressed: true, Admit: false } held &&
+            held.PlacementRemovalOperation == token && Current(snapshot)?.SuccessClockRuntime != snapshot.RuntimeId &&
+            (await app.CommandAsync(new(Wire.Id(), snapshot.Revision, "ConfirmPlacementRemoval", "left", token))).Status == "Persisted" &&
+            Left(await app.SnapshotAsync()) is { CurrentRoundId: null, BarcodeInput.Manual: true },
+            "B06 restored success awaits original round/version removal without rearming the chute");
+    }
+
     static async Task VerifyAdmissionDeadline(string workspace, string root)
     {
         var clock = new ManualTimeProvider();
@@ -472,14 +558,18 @@ internal static class SmRoundLifecycle
         Check(supplemented.Status == "Admitted" && Current(await h.App.SnapshotAsync())?.Id == expired.Id && h.Peer.Requests.Count == 2,
             "T04 the refused late automatic claim leaves exactly one PDA supplementation opportunity in the same round");
         clock.Elapse(TimeSpan.FromMilliseconds(3000));
-        Check(Current(await h.App.SnapshotAsync()) is null &&
+        var occupied = await h.App.SnapshotAsync();
+        Check(Current(occupied)?.Id == expired.Id && occupied.Positions!.Single(p => p.Id == "left").ResultDisplayExpired &&
             (await h.App.RoundHistoryAsync(search: "ReadWindowExpired")).Items.Single().Id == expired.Id &&
-            (await h.App.RoundHistoryAsync("left", search: "SuccessDisplayElapsed")).Items.Single().Id == expired.Id &&
-            (await h.App.RoundHistoryAsync("right", search: "SuccessDisplayElapsed")).Items.Length == 0,
-            "T17 outcome/end-reason filters retain expired-then-supplemented history and respect the selected position");
+            (await h.App.RoundHistoryAsync(search: "SuccessDisplayElapsed")).Items.Length == 0,
+            "T17 display expiry retains the supplemented round without fabricating an ending");
         Check((await h.App.RoundHistoryAsync(search: "VehicleChanged")).Items.Single().Id == selected.Id &&
             (await h.App.RoundHistoryAsync(search: "OperatorConfirmedRemoval")).Items.Length == 0,
             "T17 trusted vehicle change is searchable and is not conflated with an operator confirmation or display expiry");
+        await SmRoundFixture.ConfirmRemovedAsync(h.App, "left");
+        Check((await h.App.RoundHistoryAsync("left", search: "OperatorConfirmedRemoval")).Items.Single().Id == expired.Id &&
+            (await h.App.RoundHistoryAsync("right", search: "OperatorConfirmedRemoval")).Items.Length == 0,
+            "T17 only physical confirmation records a searchable ending on the selected side");
     }
 
     // A controlled qualified presence producer decorates the real acquisition

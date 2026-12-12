@@ -3,8 +3,32 @@ using Ipc.Platform;
 namespace Ipc.Application.ParcelFlow;
 
 public sealed record ParcelReceiptResponsibility(string Id, string Operation, string Stage, string Request, string Source, string State, string? RawHash, string? QueryOccurrence = null, string? Custody = null);
+internal sealed record MissingOriginal(string OperationId, string RequestId, string OccurrenceId, string PositionId,
+    string ConfigurationHash, string PayloadHash, long ProtocolRequestId, string BodyHash);
+
 public sealed partial class ParcelRepository
 {
+    internal MissingOriginal? MissingSubmit(string id, ParcelOperation op)
+    {
+        if (ReceiptById(id) is not { } row || !OriginalSubmit(row, op) ||
+            File.Exists(Path.Combine(rawRoot, id + ".json")) && !quarantinedRaw.Contains(id)) return null;
+        var request = op.Wcs!.Request;
+        var wire = request.IntegrationRequest!;
+        return new(op.Id, request.Id, id, op.PositionId!, op.ConfigurationHash, request.PayloadHash, wire.RequestId, wire.BodyHash);
+    }
+
+    internal bool Reviewed(MissingOriginal original)
+    {
+        using var command = db.CreateCommand();
+        command.CommandText = """
+            SELECT json_extract(detail,'$.MissingOriginal') FROM parcel_audit
+            WHERE owner=$op AND event='RemoteTargetRecoveryConfirmed'
+            ORDER BY seq DESC LIMIT 1
+            """;
+        command.Parameters.AddWithValue("$op", original.OperationId);
+        return command.ExecuteScalar() is string evidence && Wire.Decode<MissingOriginal>(evidence) == original;
+    }
+
     public ParcelReceiptResponsibility[] ReceiptResponsibilities(string operation)
     {
         using var c = db.CreateCommand();
@@ -47,6 +71,25 @@ public sealed partial class ParcelRepository
 }
 public sealed partial class ParcelRuntime
 {
+    // Only startup, before any port starts, can prove an Awaiting submit lost
+    // its executor. An elapsed deadline or a failed write never gets this exemption.
+    readonly Dictionary<string, MissingOriginal> missingOriginals = new(StringComparer.Ordinal);
+    readonly System.Collections.Concurrent.ConcurrentDictionary<string, byte> callsInFlight = new();
+
+    bool OriginalMissing(string operation, string occurrence) =>
+        missingOriginals.GetValueOrDefault(operation)?.OccurrenceId == occurrence;
+
+    string ReceiptPhase(string operation, string occurrence) =>
+        callsInFlight.ContainsKey(occurrence) ? "CallInFlight" :
+        OriginalMissing(operation, occurrence) ? "OriginalRawMissing" : "ReceiptPersistencePending";
+
+    MissingOriginal? ReviewOriginal(SmPositionCycle cycle) => cycle.TargetOperation is { } id ? missingOriginals.GetValueOrDefault(id) : null;
+
+    // The opaque token used by both review commands also binds the exact
+    // frozen request and missing occurrence. The DB14 cycle token stays intact.
+    string ReviewToken(SmPositionCycle cycle) => ReviewOriginal(cycle) is { } original
+        ? Wire.Hash(Wire.Encode(new { cycle.RecoveryToken, original })) : cycle.RecoveryToken;
+
     void RestoreMainProjections()
     {
         foreach (var before in operations.Values.Where(x => x.FrozenConfiguration.Images?.Strategy == UploadStrategy.Attached &&

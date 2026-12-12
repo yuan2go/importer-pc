@@ -82,9 +82,11 @@ public sealed partial class ParcelRuntime
                 (definition.UsesIndependentPositionControl && readers.ContainsKey(h.InstanceId) || Effective.Images?.Strategy == UploadStrategy.Attached && h.InstanceId == Effective.Images.Uploader?.InstanceId ? auxiliaryReasons : reasons).Add("Capability unavailable: " + h.InstanceId);
             var receipts = repository.PendingReceipts();
             if (definition.UsesPositionScopedRequests && receipts.Any(receipt =>
+                !OriginalMissing(receipt.Operation, receipt.Id) &&
                 (!operations.TryGetValue(receipt.Operation, out var owner) || !StageRunning(owner)) && !repository.HasReceiptOutcomeBasis(receipt.Id)))
                 reasons.Add(nameof(ParcelInputBlockReason.ReceiptPersistencePending));
-            auxiliaryReasons.AddRange(receipts.Select(x => x.Operation + ": original receipt custody " + x.Id + "; stage=" + x.Stage + "; raw=" + (x.Reply is null ? "missing" : "durable pending T3") + "; outcome=" + (repository.HasReceiptOutcomeBasis(x.Id) ? "known by separate Query" : "unresolved")));
+            auxiliaryReasons.AddRange(receipts.Select(x => x.Operation + ": original receipt custody " + x.Id + "; stage=" + x.Stage + "; raw=" + (x.Reply is null ? ReceiptPhase(x.Operation, x.Id) : "durable pending T3") + "; outcome=" + (repository.HasReceiptOutcomeBasis(x.Id) ? "known by separate Query" : "unresolved")));
+            auxiliaryReasons.AddRange(repository.QuarantinedRaw.Select(id => "InterruptedRawQuarantined:" + id));
             if (repository.ArchiveCleanupFailure is { } cleanup) auxiliaryReasons.Add(cleanup);
             auxiliaryReasons.AddRange(repository.PendingCommands().Select(id => "CommandPending:" + id + "; inspect CommandAdmitted audit and original facts; this ID is never replayed"));
             if (Volatile.Read(ref lastExportFailure) is { } exportFailure) auxiliaryReasons.Add("HistoryExport:" + exportFailure);
@@ -160,7 +162,9 @@ public sealed partial class ParcelRuntime
                 case "IngressResponsibilities" when MaintenanceAuthorized: return new("IngressResponsibilities", Wire.Encode(repository.IngressResponsibilities()), repository.Revision);
                 case "InspectInterruptedIngress": return InspectInterruptedIngress(command);
                 case "ReceiptResponsibilities" when command.Owner is not null:
-                    return new("ReceiptResponsibilities", Wire.Encode(repository.ReceiptResponsibilities(command.Owner)), repository.Revision);
+                    var rows = repository.ReceiptResponsibilities(command.Owner).Select(row =>
+                        row.State == "Awaiting" && row.QueryOccurrence is null ? row with { Custody = ReceiptPhase(row.Operation, row.Id) } : row);
+                    return new("ReceiptResponsibilities", Wire.Encode(rows), repository.Revision);
                 case "ReconcileReceipt": return await ReconcileReceiptAsync(command).ConfigureAwait(false);
                 case "ConfirmPlacementRemoval" when ConfirmPlacementRemoval(command): break;
                 case "CalibrateEmptyTray" when definition.AllowsSingleLaneCalibration && MaintenanceAuthorized &&

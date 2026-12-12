@@ -11,11 +11,14 @@ public static class Wire
     internal static void AtomicWrite<T>(string file, T value, bool createDirectory, bool overwrite = true)
         => AtomicWriteBytes(file, System.Text.Encoding.UTF8.GetBytes(Encode(value)), createDirectory, overwrite);
     public static void AtomicWriteBytes(string file, byte[] bytes, bool createDirectory = true, bool overwrite = true)
+        => AtomicWriteBytes(file, bytes, createDirectory, overwrite, null);
+    public static void AtomicWriteBytes(string file, byte[] bytes, bool createDirectory, bool overwrite, Action? beforePublish)
     {
         if (createDirectory) Directory.CreateDirectory(Path.GetDirectoryName(file)!);
         var temporary = file + "." + Id() + ".new";
         using (var output = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None, 8192, FileOptions.WriteThrough))
         { output.Write(bytes); output.Flush(true); }
+        beforePublish?.Invoke();
         File.Move(temporary, file, overwrite);
     }
 

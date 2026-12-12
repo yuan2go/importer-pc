@@ -14,6 +14,7 @@ internal static class SmRuntimeResponsibility
 
     public static async Task Run(string workspace, string root)
     {
+        await ReceiptCrashChecks.Run(workspace, root);
         await using var station = new ManualSupplyHarness(workspace, Path.Combine(root, "sm-runtime-responsibility"), deferred: true, maximumOperations: 1);
         var seed = station.Config with
         {

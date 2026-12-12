@@ -83,12 +83,14 @@ public sealed partial class ParcelRuntime
         if (overload != 0 || !interruptedPositions.IsEmpty || Volatile.Read(ref pendingObservations) != 0 ||
             ingressLanes.Values.Any(l => !l.Waiting.IsEmpty) || positionQueues.Values.Any(q => q.Reader.CanCount && q.Reader.Count != 0))
             return ParcelInputBlockReason.InputPending;
-        if (repository!.PendingReceipts().Any(receipt => !repository.HasReceiptOutcomeBasis(receipt.Id)))
+        if (repository!.PendingReceipts().Any(receipt => !OriginalMissing(receipt.Operation, receipt.Id) && !repository.HasReceiptOutcomeBasis(receipt.Id)))
             return ParcelInputBlockReason.ReceiptPersistencePending;
         foreach (var op in operations.Values)
         {
             if (op.OriginalFrame?.State == "Pending") return ParcelInputBlockReason.PreviousResultPending;
-            if (IsSettled(op) || repository.CustodyOnly(op, Id) || CanRetainSmUnknown(op)) continue;
+            if (IsSettled(op) || repository.CustodyOnly(op, Id) || CanRetainSmUnknown(op) ||
+                missingOriginals.ContainsKey(op.Id) && (releasedPlacements.Contains(op.Id) || IsDebugRequest(op)) &&
+                definition.IsReleasedUnknownHistoryCandidate(op)) continue;
             return PriorWorkBlock(op);
         }
         return waitForOpenRound && sm.CurrentRounds.Count != 0 ? ParcelInputBlockReason.PreviousWorkBlocked : null;

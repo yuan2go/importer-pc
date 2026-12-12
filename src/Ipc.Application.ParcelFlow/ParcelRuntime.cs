@@ -180,7 +180,7 @@ public sealed partial class ParcelRuntime(BusinessLaunch launch, FlowDefinition 
         }
         if (definition.UsesArrivalRounds) releasedPlacements.UnionWith(repository.ReadReleasedPlacements(operations.Keys));
         if (definition.UsesPositionScopedRequests) repository.CleanupIncompatibleSmReceipts();
-        repository.ValidateRawInventory();
+        repository.ValidateRawInventory(factory);
         RecoverOriginalFrameArchives();
         foreach (var op in operations.Values.Where(x => x.Image is not null && !x.ImageReleased)) _ = ReadImage(op, op.Image!);
         RecoverLocalFacts();
@@ -763,7 +763,7 @@ public sealed partial class ParcelRuntime(BusinessLaunch launch, FlowDefinition 
         operations[op.Id] = op;
         await AdvanceAsync(op).ConfigureAwait(false);
     }
-    void Save(ParcelOperation op, string eventName, string detail, string? occurrence = null, ParcelInputSnapshot? input = null, WeightMeasurement? measurement = null, BusinessCommand? command = null)
+    void Save(ParcelOperation op, string eventName, string detail, string? occurrence = null, ParcelInputSnapshot? input = null, WeightMeasurement? measurement = null, BusinessCommand? command = null, (string Id, StageFact Stage)? attempt = null)
     {
         if (op.RoundId is { } roundId && (sm.Rounds.GetValueOrDefault(roundId) ?? repository!.Round(roundId))?.EndedAt is not null &&
             (op.Wcs is null || op.Wcs.Attempts == 0))
@@ -777,7 +777,7 @@ public sealed partial class ParcelRuntime(BusinessLaunch launch, FlowDefinition 
         try
         {
             repository!.Commit(op, eventName, detail, occurrence: occurrence, input: input, measurement: measurement, command: command,
-            ingressIdentity: op.RoundId is not null ? op.IngressId : activeIngress.Value, round: round, cycles: cycles);
+                ingressIdentity: op.RoundId is not null ? op.IngressId : activeIngress.Value, round: round, cycles: cycles, attempt: attempt);
         }
         catch (Exception error) when (IsStorageError(error)) { StorageFailed(error, "OperationCommit"); throw; }
         operations[op.Id] = op;

@@ -75,6 +75,7 @@ public sealed partial class ParcelRuntime
             var deliveryAuthority = query || IsDebugRequest(op) ? Management.Require() : CancellationToken.None;
             // Adapter dictionaries are mutable; never expose the owned original intent.
             var deliveryRequest = reservedRequest ?? Wire.Decode<FrozenRequest>(Wire.Encode(stage.Request));
+            var occurrence = query ? repository!.BeginReceipt(op, stage, "Query") : Wire.Id();
             if (!query)
             {
                 if (stage.State != StageState.Prepared || stage.Attempts != 0) throw new InvalidOperationException("Only a never-attempted prepared intent can be dispatched");
@@ -88,13 +89,14 @@ public sealed partial class ParcelRuntime
                     RequestId = stage.Request.Id,
                     ProtocolRequestId = stage.Request.IntegrationRequest?.RequestId,
                     Stage = stage.Request.Stage,
+                    OccurrenceId = occurrence,
                     stage.Attempts,
                     Meaning = "T2: first attempt persisted before external call; not proof of body write or remote receipt"
-                }));
+                }), attempt: (occurrence, stage));
             }
+            Boundary?.Invoke("AfterReceiptAwaitingDurable");
             using var budget = CancellationTokenSource.CreateLinkedTokenSource(stopping.Token, deliveryAuthority);
             budget.CancelAfter(definition.RequestTimeoutMs(op, kind));
-            var occurrence = repository!.BeginReceipt(op, stage, query ? "Query" : "Submit");
             var receiptStartedAt = ReceiptTimeForVerification.GetUtcNow();
             var receiptStartedTicks = ReceiptTimeForVerification.GetTimestamp();
             if (kind == ParcelStage.Wcs)
@@ -141,6 +143,7 @@ public sealed partial class ParcelRuntime
                 {
                     var calledAt = ReceiptTimeForVerification.GetTimestamp();
                     callStarted = ReceiptTimeForVerification.GetUtcNow();
+                    callsInFlight.TryAdd(occurrence, 0);
                     try
                     {
                         return kind switch
@@ -153,7 +156,12 @@ public sealed partial class ParcelRuntime
                             _ => throw new InvalidOperationException("Unregistered stage")
                         };
                     }
-                    finally { callCompleted = ReceiptTimeForVerification.GetUtcNow(); callMs = ReceiptTimeForVerification.GetElapsedTime(calledAt).TotalMilliseconds; }
+                    finally
+                    {
+                        callsInFlight.TryRemove(occurrence, out _);
+                        callCompleted = ReceiptTimeForVerification.GetUtcNow();
+                        callMs = ReceiptTimeForVerification.GetElapsedTime(calledAt).TotalMilliseconds;
+                    }
                 }, budget.Token)).ConfigureAwait(false);
                 op = operations[op.Id];
             }
@@ -172,7 +180,7 @@ public sealed partial class ParcelRuntime
                     Exception = DiagnosticFragment(ex.ToString())
                 });
                 Diagnostic("通信", query ? "原请求核对异常" : "业务请求异常", "错误", ex.ToString());
-                repository.NoReply(occurrence, CallEvidence());
+                repository!.NoReply(occurrence, CallEvidence());
                 op = operations[op.Id];
                 // A failed confirmation query supplies no contrary evidence about an
                 // already accepted/rejected command. Keep that fact and its original reply.
@@ -215,7 +223,7 @@ public sealed partial class ParcelRuntime
             });
             if (reply is null)
             {
-                repository.NoReply(occurrence, CallEvidence());
+                repository!.NoReply(occurrence, CallEvidence());
                 // Query absence does not prove no side effect.
                 if (stage.State is not (StageState.Accepted or StageState.Rejected)) stage = stage with { State = StageState.Unknown };
                 op = StageFailure(SetStage(op, kind, stage), kind, stage, "Original query has no authoritative result; no resend is permitted");
@@ -224,7 +232,7 @@ public sealed partial class ParcelRuntime
             // If persistence fails here, the Awaiting occurrence remains independently visible.
             // Do not reclassify a returned-but-unrecorded reply as an ordinary transport failure.
             reply = ParcelReceiptChronology.Observe(stage.Request, reply, runtimeId, receiptStartedAt, ReceiptTimeForVerification.GetUtcNow(),
-                ReceiptTimeForVerification.GetElapsedTime(receiptStartedTicks), definition.RequestTimeoutMs(op, kind), repository.ReadOriginalReply(stage.Request, reply.Id));
+                ReceiptTimeForVerification.GetElapsedTime(receiptStartedTicks), definition.RequestTimeoutMs(op, kind), repository!.ReadOriginalReply(stage.Request, reply.Id));
             repository.StoreRaw(occurrence, reply, CallEvidence());
             Boundary?.Invoke("AfterRawDurable");
             op = ApplyReply(op, kind, reply);
@@ -336,12 +344,19 @@ public sealed partial class ParcelRuntime
     void RecoverLocalFacts()
     {
         RestoreMainProjections();
+        var pending = repository!.PendingReceipts();
+        if (definition.UsesPositionScopedRequests)
+            foreach (var item in pending)
+                if (item.Reply is null && operations.TryGetValue(item.Operation, out var owner) &&
+                    repository.MissingSubmit(item.Id, owner) is { } original &&
+                    (SmCycle(original.PositionId).TargetOperation == owner.Id || repository.Reviewed(original)))
+                    missingOriginals.Add(owner.Id, original);
         foreach (var op0 in operations.Values.ToArray())
         {
             var op = op0;
             var positionScopedRecovery = definition.UsesPositionScopedRequests &&
                 definition.HasPositionScopedRecovery(op, IsDebugRequest(op), releasedPlacements.Contains(op.Id));
-            positionScopedRecovery |= definition.UsesPositionScopedRequests && CanRetainSmUnknown(op);
+            positionScopedRecovery |= missingOriginals.ContainsKey(op.Id) || definition.UsesPositionScopedRequests && CanRetainSmUnknown(op);
             if (!IsSettled(op))
             {
                 op = op with { RecoveryRequired = !MainTerminated(op) };
@@ -363,7 +378,7 @@ public sealed partial class ParcelRuntime
             }
             if (op != op0) Save(op, "RestartRecovery", "Prepared/Dispatching conservatively retained as unknown");
         }
-        foreach (var item in repository!.PendingReceipts())
+        foreach (var item in pending)
         {
             if (!operations.TryGetValue(item.Operation, out var op))
             {
@@ -374,6 +389,12 @@ public sealed partial class ParcelRuntime
             if (item.Reply is null)
             {
                 if (repository.HasReceiptOutcomeBasis(item.Id)) continue; // Outcome known; missing original remains an independent pending custody occurrence.
+                if (OriginalMissing(op.Id, item.Id))
+                {
+                    var missing = StageFailure(op, ParcelStage.Wcs, op.Wcs!, "RawUnavailable:" + item.Id) with { State = ParcelState.WcsUnknown };
+                    if (missing != op) Save(missing, "ReceiptResponsibility", Wire.Encode(new { MissingOriginal = missingOriginals[op.Id], Quarantined = repository.QuarantinedRaw.Contains(item.Id) }));
+                    continue;
+                }
                 var missingKind = ParseStage(item.Stage);
                 op = StageFailure(op, missingKind, GetStage(op, missingKind)!, "RawUnavailable:" + item.Id);
                 if (!(missingKind == ParcelStage.Upload && op.FrozenConfiguration.Images?.Strategy == UploadStrategy.Attached)) op = op with { State = ParcelState.Blocked };

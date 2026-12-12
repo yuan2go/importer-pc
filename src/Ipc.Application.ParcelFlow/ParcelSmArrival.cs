@@ -245,7 +245,7 @@ public sealed partial class ParcelRuntime : IStationHeartbeatOwner, ISmRemoteRec
             cycle.RecoveryReason ?? (CurrentRound(position) is null && cycle.TargetOperation is not null ?
                 "本件已结束，RCS 尚未确认格口绑定。请停用本位并联系维护确认该请求已绑定或已取消，再处理下一件。" : null), cycle.TargetOperation)
         { Configured = PositionHasRcsCode(position), CaptureFailure = capture?.Failure is not null ? "相机换车边界未确认；可核对后人工提交，或联系维护检查相机。" : null,
-            SubmissionAttempted = cycle.SubmissionAttempted, PlacementBoundary = cycle.PlacementGeneration ?? cycle.Generation, RecoveryToken = cycle.RecoveryToken, PlacementClosed = UsesSmArrival(position) && cycle.AutoSuppressed && cycle.SubmittedOperation is null && CurrentRound(position) is null };
+            SubmissionAttempted = cycle.SubmissionAttempted, PlacementBoundary = cycle.PlacementGeneration ?? cycle.Generation, RecoveryToken = ReviewToken(cycle), PlacementClosed = UsesSmArrival(position) && cycle.AutoSuppressed && cycle.SubmittedOperation is null && CurrentRound(position) is null };
     }
     SmPositionCycle[] SmCyclesAfterOperation(ParcelOperation op, bool firstAttempt)
     {
@@ -271,13 +271,23 @@ public sealed partial class ParcelRuntime : IStationHeartbeatOwner, ISmRemoteRec
             string[] related = [request.PositionId];
             if (configurationSaving || stopping.IsCancellationRequested || request.RuntimeId != runtimeId ||
                 cycle.Generation != request.ExpectedGeneration || cycle.TargetOperation != request.ExpectedTargetOperation ||
-                cycle.RecoveryToken != request.ExpectedRecoveryToken || PositionControl(request.PositionId).Revision != request.ExpectedControlRevision || related.Any(p =>
+                ReviewToken(cycle) != request.ExpectedRecoveryToken || PositionControl(request.PositionId).Revision != request.ExpectedControlRevision || related.Any(p =>
                 PositionControl(p).Mode != StationPositionMode.Disabled || !SmMembershipConfirmed(p, false) ||
                 PositionDrainRequired(p) || SmCycle(p).HeartbeatPending is not null || sm.ArrivalBoundaryWorkers.Contains(positions[p].ReaderDeviceId)))
                 return new("Rejected", "先停用本位并等实际成员移除确认、调用及回执收口，再核对客户RCS。", repository.Revision);
+            var original = ReviewOriginal(cycle);
+            ParcelOperation? owner = null;
+            if (original is not null && (original.PositionId != request.PositionId ||
+                !operations.TryGetValue(original.OperationId, out owner) ||
+                repository.ReadOperation(owner.Id) is not { } stored ||
+                repository.MissingSubmit(original.OccurrenceId, stored) != original ||
+                sm.Executions.Contains(owner.Id) || StageRunning(owner)))
+                return new("Rejected", "原请求或回执责任已变化，请重新核对。", repository.Revision);
             var next = related.Select(p => SmCycle(p) with { RecoveryCause = SmRemoteRecoveryCause.None, TargetOperation = null, UncertainMembership = null, RecoveryToken = Wire.Id() }).ToArray();
             var receipt = new BusinessReceipt("Accepted", "已记录原请求及心跳成员核对；启用并等待本位小车确认后可继续。", repository.Revision + 1);
-            repository.Commit(null, "RemoteTargetRecoveryConfirmed", Wire.Encode(new { request, Actor = ManagementEvidence }), command: command, commandResult: receipt, cycles: next);
+            var actor = ManagementEvidence ?? throw new UnauthorizedAccessException();
+            authority.ThrowIfCancellationRequested();
+            repository.Commit(owner, "RemoteTargetRecoveryConfirmed", Wire.Encode(new { request, Actor = actor, MissingOriginal = original }), command: command, commandResult: receipt, cycles: next);
             foreach (var confirmed in next) sm.Cycles[confirmed.PositionId] = confirmed;
             return receipt;
         }

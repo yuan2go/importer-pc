@@ -277,7 +277,8 @@ public sealed partial class ParcelRuntime
         HistoricalUnknown = HistoricalUnknownCount,
         CurrentRounds = sm.CurrentRounds.Count,
         ManagedExecutions = sm.Executions.Count,
-        ExecutingRequests = operations.Values.Count(op => (op.Wcs?.State == StageState.Dispatching || repository!.PendingReceipts().Any(r => r.Operation == op.Id))),
+        ExecutingRequests = operations.Values.Count(op => op.Wcs?.State == StageState.Dispatching ||
+            repository!.PendingReceipts().Any(r => r.Operation == op.Id && !OriginalMissing(r.Operation, r.Id))),
         AdmissionBlock = CapacityAvailable ? null : CapacityBlock
     };
     void ArchiveSettled(bool requested = false, string? reason = null, BusinessCommand? command = null)

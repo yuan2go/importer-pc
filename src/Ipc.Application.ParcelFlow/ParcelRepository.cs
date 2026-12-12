@@ -180,7 +180,7 @@ public sealed partial class ParcelRepository : IDisposable
         }
         return result.ToArray();
     }
-    public void Commit(ParcelOperation? operation, string eventName, string detail, bool? paused = null, string? occurrence = null, BusinessCommand? command = null, WeightMeasurement? measurement = null, string? acknowledgedOverload = null, IdentityConflict? identityConflict = null, string? clearConflict = null, ConfigurationChangeAudit? configurationAudit = null, string? reconciledOccurrence = null, string? outcomeQuery = null, string? priorConflictBody = null, ParcelInputSnapshot? input = null, BusinessReceipt? commandResult = null, string? interruptedCommand = null, string? inspectedIngress = null, string? ingressIdentity = null, StationPositionState? positionControl = null, SmParcelRound? round = null, SmPositionCycle? cycle = null, SmPositionCycle[]? cycles = null)
+    public void Commit(ParcelOperation? operation, string eventName, string detail, bool? paused = null, string? occurrence = null, BusinessCommand? command = null, WeightMeasurement? measurement = null, string? acknowledgedOverload = null, IdentityConflict? identityConflict = null, string? clearConflict = null, ConfigurationChangeAudit? configurationAudit = null, string? reconciledOccurrence = null, string? outcomeQuery = null, string? priorConflictBody = null, ParcelInputSnapshot? input = null, BusinessReceipt? commandResult = null, string? interruptedCommand = null, string? inspectedIngress = null, string? ingressIdentity = null, StationPositionState? positionControl = null, SmParcelRound? round = null, SmPositionCycle? cycle = null, SmPositionCycle[]? cycles = null, (string Id, StageFact Stage)? attempt = null)
     {
         if (positionControl is not null)
         {
@@ -199,6 +199,16 @@ public sealed partial class ParcelRepository : IDisposable
         if ((operation is not null && RetiredIdentity(operation.AdmissionId, operation.ObservationId) is not null || measurement is not null && RetiredMeasurement(measurement) is not null))
             throw new InvalidDataException("Expired identity cannot be recreated; permanent retention evidence remains authoritative");
         using var tx = db.BeginTransaction();
+        if ((eventName == "Dispatching") != attempt.HasValue)
+            throw new InvalidDataException("Dispatch and Submit occurrence require one transaction");
+        if (attempt is { } first)
+        {
+            if (operation is null || first.Stage is not { State: StageState.Dispatching, Attempts: 1 } ||
+                first.Stage.Request.OperationId != operation.Id || occurrence is not null ||
+                first.Stage != operation.Wcs && first.Stage != operation.Plc && first.Stage != operation.Capture && first.Stage != operation.Upload)
+                throw new InvalidDataException("Receipt must belong to the first dispatch of this operation");
+            InsertAwaiting(first.Id, operation, first.Stage, "Submit", tx);
+        }
         WriteRound(tx, round, cycle);
         foreach (var additional in cycles ?? []) WriteRound(tx, null, additional);
         if (inspectedIngress is not null)
@@ -343,10 +353,18 @@ public sealed partial class ParcelRepository : IDisposable
     }
     public string BeginReceipt(ParcelOperation op, StageFact stage, string source)
     {
-        var id = Wire.Id(); using var cmd = db.CreateCommand();
+        if (source != "Query") throw new InvalidOperationException("Submit custody belongs to the first dispatch transaction");
+        var id = Wire.Id();
+        InsertAwaiting(id, op, stage, source, null);
+        return id;
+    }
+    void InsertAwaiting(string id, ParcelOperation op, StageFact stage, string source, SqliteTransaction? tx)
+    {
+        using var cmd = db.CreateCommand();
+        cmd.Transaction = tx;
         cmd.CommandText = "INSERT INTO parcel_receipts VALUES($id,$op,$stage,$request,$source,'Awaiting',NULL)";
         cmd.Parameters.AddWithValue("$id", id); cmd.Parameters.AddWithValue("$op", op.Id); cmd.Parameters.AddWithValue("$stage", stage.Request.Stage);
-        cmd.Parameters.AddWithValue("$request", stage.Request.Id); cmd.Parameters.AddWithValue("$source", source); cmd.ExecuteNonQuery(); return id;
+        cmd.Parameters.AddWithValue("$request", stage.Request.Id); cmd.Parameters.AddWithValue("$source", source); cmd.ExecuteNonQuery();
     }
     public void StoreRaw(string occurrence, StageReply reply, ParcelCallEvidence? call = null)
     {
@@ -357,7 +375,10 @@ public sealed partial class ParcelRepository : IDisposable
             original.Parameters.AddWithValue("$id", occurrence);
             if (original.ExecuteScalar() as string != "Awaiting") throw new InvalidDataException("Receipt occurrence cannot be reused");
         }
-        Wire.AtomicWriteBytes(Path.Combine(rawRoot, occurrence + ".json"), System.Text.Encoding.UTF8.GetBytes(Wire.Encode(reply)), overwrite: false);
+        Boundary?.Invoke("BeforeRawFileWrite");
+        Wire.AtomicWriteBytes(Path.Combine(rawRoot, occurrence + ".json"), System.Text.Encoding.UTF8.GetBytes(Wire.Encode(reply)),
+            createDirectory: true, overwrite: false, beforePublish: () => Boundary?.Invoke("BeforeRawFilePublish"));
+        Boundary?.Invoke("AfterRawFilePublish");
         if (Boundary is not null)
         {
             using var hook = db.CreateCommand(); hook.CommandText = "SELECT stage FROM parcel_receipts WHERE id=$id"; hook.Parameters.AddWithValue("$id", occurrence);
@@ -398,14 +419,28 @@ public sealed partial class ParcelRepository : IDisposable
         if (cmd.ExecuteNonQuery() == 1) RecordReceiptCall(tx, occurrence, call, "CallCompletedNoReply");
         tx.Commit();
     }
-    public void ValidateRawInventory()
+    public void ValidateRawInventory() => ValidateRawInventory(null);
+    internal void ValidateRawInventory(IParcelCapabilityFactory? recovery)
     {
+        // Terminal repair can run a validation-only pass before startup recovery.
+        quarantinedRaw.Clear();
+        Dictionary<string, List<string>> interrupted = new(StringComparer.Ordinal);
         // Streaming inventory: history growth cannot allocate a dictionary of every receipt.
-        foreach (var file in Directory.EnumerateFiles(rawRoot))
+        foreach (var entry in new DirectoryInfo(rawRoot).EnumerateFileSystemInfos())
         {
             maintenanceCancellation.ThrowIfCancellationRequested();
+            if ((entry.Attributes & (FileAttributes.Directory | FileAttributes.ReparsePoint)) != 0)
+                throw new InvalidDataException("Unknown original raw custody entry");
+            var file = entry.FullName;
+            if (entry.Extension == ".new" && entry.Name.Split('.') is [var owner, "json", var nonce, "new"] &&
+                IsWireId(owner) && IsWireId(nonce))
+            {
+                if (!interrupted.TryGetValue(owner, out var files)) interrupted.Add(owner, files = []);
+                files.Add(file);
+                continue;
+            }
             var id = Path.GetFileNameWithoutExtension(file);
-            if (Path.GetExtension(file) != ".json" || !Guid.TryParseExact(id, "N", out _)) throw new InvalidDataException("Unknown/interrupted original raw custody file");
+            if (entry.Extension != ".json" || !Guid.TryParseExact(id, "N", out _)) throw new InvalidDataException("Unknown/interrupted original raw custody file");
             using var c = db.CreateCommand(); c.CommandText = "SELECT raw_hash FROM parcel_receipts WHERE id=$id"; c.Parameters.AddWithValue("$id", id);
             using var r = c.ExecuteReader(); if (!r.Read()) throw new InvalidDataException("Unknown original receipt file");
             if (ArchivedReceiptExpectedHash(id) is { } archivedHash)
@@ -421,6 +456,9 @@ public sealed partial class ParcelRepository : IDisposable
             if (!HasArchivedRaw(id, reader.GetString(1))) throw new InvalidDataException("Durable original raw receipt is missing");
         }
         ValidateDurableReplyIdentities();
+        var owners = interrupted.Keys.Select(id => ReceiptById(id) ??
+            throw new InvalidDataException("Unknown original receipt occurrence: " + id)).ToArray();
+        foreach (var row in owners) InspectInterruptedRaw(row, interrupted[row.Id], recovery);
         CleanupArchivedRawFiles();
     }
     (string Id, string Operation, string Stage, string Request, StageReply? Reply)[]? projectedReceipts;
@@ -434,7 +472,7 @@ public sealed partial class ParcelRepository : IDisposable
         while (r.Read())
         {
             var id = r.GetString(0); var file = Path.Combine(rawRoot, id + ".json"); StageReply? reply = null;
-            if (File.Exists(file))
+            if (File.Exists(file) && !(r.IsDBNull(4) && quarantinedRaw.Contains(id)))
             {
                 reply = Wire.Decode<StageReply>(File.ReadAllText(file));
                 if (!r.IsDBNull(4) && Wire.Hash(Wire.Encode(reply)) != r.GetString(4)) throw new InvalidDataException("Original receipt bytes changed");

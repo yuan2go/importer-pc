@@ -211,6 +211,7 @@ internal sealed partial class ManualSupplyHarness : IAsyncDisposable
         public void ValidateStructure(ParcelConfiguration c) => validation.ValidateStructure(c);
         public CapabilityCatalog Catalog() => validation.Catalog();
         public CapabilityRequirements Requirements(CapabilityBinding b) => validation.Requirements(b);
+        public bool MatchesOriginalResponse(FrozenRequest request, StageReply reply) => validation.MatchesOriginalResponse(request, reply);
         public ParcelPorts Create(ParcelConfiguration c)
         {
             CreateCalls++;

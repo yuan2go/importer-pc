@@ -79,7 +79,8 @@ public sealed partial class ParcelRuntime : IStationPositionControl
         return operations.Values.Any(op => op.Wcs?.Attempts > 0 &&
             (cycle.TargetOperation == op.Id || op.PositionId == position &&
                 (op.ArrivalGeneration == cycle.Generation || roundOperation == op.Id)) &&
-            (sm.Executions.Contains(op.Id) || StageRunning(op) || repository!.HasPendingReceipt(op.Id)));
+            (sm.Executions.Contains(op.Id) || StageRunning(op) ||
+                repository!.HasPendingReceipt(op.Id, missingOriginals.GetValueOrDefault(op.Id)?.OccurrenceId)));
     }
     void MaintainPositionControls()
     {
@@ -154,7 +155,7 @@ public sealed partial class ParcelRuntime : IStationPositionControl
             {
                 var cycle = SmCycle(request.PositionId);
                 if (cycle.Generation != review.ExpectedGeneration || cycle.TargetOperation != review.ExpectedTargetOperation ||
-                    cycle.RecoveryToken != review.ExpectedRecoveryToken)
+                    ReviewToken(cycle) != review.ExpectedRecoveryToken)
                     return new("Conflict", "本位原请求核对状态已变化，请重新读取。", repository.Revision);
             }
             if (configurationSaving || !positions.ContainsKey(request.PositionId) ||

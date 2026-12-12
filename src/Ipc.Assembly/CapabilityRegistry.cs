@@ -44,6 +44,7 @@ public interface IBuiltInBindingProvider : IBuiltInProvider
 
 public interface IBuiltInIntegrationProvider : IBuiltInBindingProvider
 {
+    bool MatchesOriginalResponse(FrozenRequest request, StageReply reply) => false;
     bool SupportsLiveReload { get; }
     CapabilityBinding NormalizeProtocol(ParcelConfiguration config, CapabilityBinding binding) => binding;
     void ValidateSelectedProtocol(ParcelConfiguration config, CapabilityBinding binding) { }

@@ -11,6 +11,23 @@ internal sealed class BuiltInSportmasterRcsProvider : IBuiltInIntegrationProvide
     public bool IsSimulation => false;
     public bool SupportsLiveReload => true;
 
+    public bool MatchesOriginalResponse(FrozenRequest request, StageReply reply)
+    {
+        if (request.IntegrationRequest is not { } wire || !RcsDestinationProtocol.MatchesFrozen(new(request.Binding), request, wire) ||
+            reply is not { TransportSucceeded: true, ProtocolAcknowledged: true, BusinessAccepted: not null,
+                PhysicalCompleted: null, Image: null, SenderDelivery: SenderDeliveryEvidence.Unknown,
+                HttpResponse: { Complete: true, StatusCode: >= 200 and < 300 } http } || string.IsNullOrEmpty(http.BodyBase64)) return false;
+        var body = Convert.FromBase64String(http.BodyBase64);
+        if (body.Length > SportmasterRcsTaskService.MaximumResponseBytes ||
+            Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(body)) != http.BodyHash) return false;
+        try
+        {
+            var (accepted, slot, destination) = RcsDestinationProtocol.Parse(body, wire);
+            return accepted == reply.BusinessAccepted && slot == reply.Slot && Wire.Encode(destination) == Wire.Encode(reply.Destination);
+        }
+        catch (RcsResponseException) { return false; }
+    }
+
     public CapabilityBinding NormalizeProtocol(ParcelConfiguration config, CapabilityBinding binding) =>
         RcsRequestPolicy.NormalizeHeartbeat(binding with
         {

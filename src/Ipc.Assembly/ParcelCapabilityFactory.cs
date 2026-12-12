@@ -57,6 +57,9 @@ public sealed class ParcelCapabilityFactory : IParcelCapabilityFactory
         return BindingMetadata(binding).IsSimulation;
     }
 
+    public bool MatchesOriginalResponse(FrozenRequest request, StageReply reply) =>
+        BindingMetadata(request.Binding) is IBuiltInIntegrationProvider provider && provider.MatchesOriginalResponse(request, reply);
+
     public ParcelConfiguration Normalize(ParcelConfiguration configuration)
     {
         RequireProduct(configuration);

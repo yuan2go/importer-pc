@@ -44,10 +44,14 @@ public sealed partial class ParcelRuntime
 
 public sealed partial class ParcelRepository
 {
-    internal bool HasPendingReceipt(string operation)
+    internal bool HasPendingReceipt(string operation, string? exceptOccurrence = null)
     {
         using var command = db.CreateCommand();
-        command.CommandText = "SELECT EXISTS(SELECT 1 FROM parcel_receipts WHERE operation=$id AND state NOT IN ('Committed','NoReply'))";
+        command.CommandText = """
+            SELECT EXISTS(SELECT 1 FROM parcel_receipts WHERE operation=$id AND state NOT IN ('Committed','NoReply')
+                AND NOT (id IS $except AND state='Awaiting' AND raw_hash IS NULL AND source='Submit' AND stage='wcs-slot'))
+            """;
+        command.Parameters.AddWithValue("$except", (object?)exceptOccurrence ?? DBNull.Value);
         command.Parameters.AddWithValue("$id", operation);
         return (long)command.ExecuteScalar()! != 0;
     }

@@ -8,6 +8,7 @@ using var verificationWatchdog = new Timer(_ => Environment.FailFast("Verificati
     args.Any(a => a.Contains("installation-storage", StringComparison.Ordinal)) ? TimeSpan.FromMinutes(30) : TimeSpan.FromMinutes(3), Timeout.InfiniteTimeSpan);
 // Isolated fixtures do not provision or replace the workstation's machine policy.
 if (args.FirstOrDefault() == "--ordinary-start-child") { OrdinaryRuntimeStartup.Child(args); return; }
+if (args is ["--receipt-crash-child", var folder, var cut]) { await ReceiptCrashChecks.Child(folder, cut); return; }
 if (args is ["--hold-installation-leases", var endpoint, var leaseRoot]) { SportmasterRcs.HoldInstallationLeases(endpoint, leaseRoot); return; }
 if (args.FirstOrDefault() == "--installation-storage-helper") { await InstallerStorageMatrix.Helper(args); return; }
 if (args.FirstOrDefault() == "--installation-storage-ordinary-child") { InstallerStorageMatrix.OrdinaryChild(args); return; }

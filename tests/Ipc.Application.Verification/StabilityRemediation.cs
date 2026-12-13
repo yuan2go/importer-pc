@@ -29,7 +29,11 @@ static partial class StabilityRemediation
         var start = DateTimeOffset.UtcNow;
         var clock = Stopwatch.StartNew();
         Guid runtime;
-        await using (var app = new ParcelRuntime(launch, new SportmasterFlow(), new ParcelCapabilityFactory(launch))
+        var factory = new ParcelCapabilityFactory(launch)
+        {
+            ResolveDeviceLeaseRoot = _ => Path.Combine(root, "device-leases")
+        };
+        await using (var app = new ParcelRuntime(launch, new SportmasterFlow(), factory)
             { RuntimeIdentityPreflight = () => { } })
         {
             await app.StartAsync(default);

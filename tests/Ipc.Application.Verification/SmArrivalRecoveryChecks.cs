@@ -13,7 +13,8 @@ internal static class SmArrivalRecoveryChecks
         await SameVehicle(workspace, root);
         await LateMembership(workspace, root);
         await DebugTarget(workspace, root);
-        await UnconfiguredLane(workspace, root);
+        await UnconfiguredLane(workspace, root, cancelRefresh: false);
+        await UnconfiguredLane(workspace, root, cancelRefresh: true);
     }
     static async Task SameVehicle(string workspace, string root)
     {
@@ -130,9 +131,10 @@ internal static class SmArrivalRecoveryChecks
         var right = await h.App.SubmitParcelBarcodeAsync(await h.Command("right", "RIGHT-INDEPENDENT"), default);
         Check(right.Status == "Admitted", "mandatory distinct camera identities preserve the other physical lane's independent input");
     }
-    static async Task UnconfiguredLane(string workspace, string root)
+    static async Task UnconfiguredLane(string workspace, string root, bool cancelRefresh)
     {
-        await using var h = new ManualSupplyHarness(workspace, Path.Combine(root, "unconfigured-lane"), deferred: false, mode: RunMode.Simulation);
+        await using var h = new ManualSupplyHarness(workspace, Path.Combine(root, cancelRefresh ? "cancelled-membership" : "unconfigured-lane"),
+            deferred: false, mode: RunMode.Simulation);
         var blank = h.Config with { Wcs = h.Config.Wcs! with { Parameters = new(h.Config.Wcs.Parameters) { ["left-bcr-code"] = "" } } };
         Wire.AtomicWrite(Path.Combine(h.Launch.ConfigurationDirectory, "business.json"), blank);
         await h.StartAsync(); var s = await h.App.SnapshotAsync();
@@ -146,11 +148,47 @@ internal static class SmArrivalRecoveryChecks
             "only configured lane participates in actual heartbeat and remains independent");
         await ManagementModeFixture.Authorize(h.App);
         var filled = blank with { Wcs = blank.Wcs! with { Parameters = new(blank.Wcs.Parameters) { ["left-bcr-code"] = "FILLED-LEFT" } } };
-        var saved = await h.App.StageConfigurationAsync(s.Configuration.Revision, filled, "Configure unused lane");
-        Check(saved.Status is "Effective" or "PendingRestart", "filling an unused lane uses the existing guarded configuration flow");
-        if (saved.Status == "PendingRestart") { await h.App.DisposeAsync(); await h.StartAsync(); }
-        await ((IStationRcsHeartbeat)h.App).CheckRcsHeartbeatAsync(default);
+        // The fixture has no live RCS replacement. Observe the actual refresh requested
+        // by the save, including the owner's completion, before the orderly restart.
+        var arrived = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var completed = new TaskCompletionSource<(bool Confirmed, Task Owner)>(TaskCreationOptions.RunContinuationsAsynchronously);
+        h.Factory.HeartbeatCompleting = (_, reply, owner) => completed.TrySetResult((reply.ProtocolConfirmed, owner));
+        if (cancelRefresh) h.Peer.HeartbeatGate = _ => { arrived.TrySetResult(); return release.Task; };
+        var budget = TimeSpan.FromSeconds(10);
+        try
+        {
+            var saved = await h.App.StageConfigurationAsync(s.Configuration.Revision, filled, "Configure unused lane");
+            Check(saved.Status == "PendingRestart", "filling a lane without live replacement stages a restart: " + saved.Status);
+            if (cancelRefresh)
+            {
+                await arrived.Task.WaitAsync(budget);
+                await h.App.DisposeAsync();
+            }
+            var refresh = await completed.Task.WaitAsync(budget);
+            await refresh.Owner.WaitAsync(budget);
+            Check(refresh.Confirmed == !cancelRefresh, "post-save membership confirmation before restart: " + refresh.Confirmed);
+            if (!cancelRefresh) await h.App.DisposeAsync();
+        }
+        finally { h.Peer.HeartbeatGate = null; release.TrySetResult(); h.Factory.HeartbeatCompleting = null; }
+        await h.StartAsync();
+        Check(await SmRoundFixture.CompletedHeartbeatAsync(h.App) == RcsHeartbeatResult.Received, "new runtime confirms current membership");
+        await ManagementModeFixture.Authorize(h.App);
         s = await h.App.SnapshotAsync();
+        if (cancelRefresh)
+        {
+            Check(s.Configuration.Status == "PendingRestart" && s.ConfigurationActivationBlock == ParcelInputBlockReason.PreviousResultUnconfirmed &&
+                s.Configuration.Pending?.Wcs?.Parameters["left-bcr-code"] == "FILLED-LEFT" &&
+                Lane(s) is { SupplyControl.Mode: StationPositionMode.Disabled, Arrival.Configured: false, Arrival.TargetOperation: null },
+                "cancelled heartbeat keeps the old membership and pending code despite a successful new heartbeat");
+            var denied = await h.App.SetPositionEnabledAsync(new(Wire.Id(), s.RuntimeId, "left", Lane(s).SupplyControl!.Revision, true), default);
+            Check(denied.Status == "Rejected" && h.Peer.Requests.IsEmpty, "unconfirmed membership cannot enable or send");
+            return;
+        }
+        Check(s.Configuration.Status == "Effective" && s.Configuration.Pending is null &&
+            s.Configuration.Effective.Wcs?.Parameters["left-bcr-code"] == "FILLED-LEFT" &&
+            Lane(s) is { SupplyControl.Mode: StationPositionMode.Disabled, Arrival.Configured: true },
+            "restart applies the exact saved code without implicitly enabling the lane");
         enabled = await SmRoundFixture.EnableAsync(h.App, "left");
         Check(enabled.Status == "Accepted", "configured code permits deliberate enable while keeping its old disabled state until then");
         await ((IStationRcsHeartbeat)h.App).CheckRcsHeartbeatAsync(default);

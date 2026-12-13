@@ -14,7 +14,12 @@ static class SnapshotPublicationChecks
 
     public static async Task Run(string workspace, string root)
     {
-        await using var h = new ManualSupplyHarness(workspace, root, deferred: false);
+        await using var h = new ManualSupplyHarness(workspace, root, deferred: false)
+        {
+            // A post-acceptance probe commits a new revision. Keep the heartbeat
+            // schedule fixed while the real presentation watchdog publishes twice.
+            RcsHeartbeatSchedule = new SportmasterRcs.RequestClock()
+        };
         await h.StartAsync();
         var admitted = await h.App.SubmitParcelBarcodeAsync(await h.Command("left", "SYNTH-SNAPSHOT-CACHE"), default);
         Check(admitted.Status == "Admitted", "fixture admits one genuine operation through the Application command");
@@ -62,7 +67,9 @@ static class SnapshotPublicationChecks
             var next = await ReadAfter(observer, raw.PublishedTicks, budget.Token);
             using var json = JsonDocument.Parse(next.EncodedJson!);
             var projected = Wire.Decode<ParcelSnapshot>(next.EncodedJson!);
-            Check(JsonElement.DeepEquals(json.RootElement, JsonSerializer.SerializeToElement(projected, Wire.Json)) &&
+            Check(raw.EncodedJson is not null && Wire.Decode<ParcelSnapshot>(raw.EncodedJson).Revision == detached.Revision &&
+                projected.Revision == detached.Revision &&
+                JsonElement.DeepEquals(json.RootElement, JsonSerializer.SerializeToElement(projected, Wire.Json)) &&
                 JsonElement.DeepEquals(json.RootElement.GetProperty("Operations"), JsonSerializer.SerializeToElement(detached.Operations, Wire.Json)) &&
                 Volatile.Read(ref encodings) == 1 && Volatile.Read(ref detachedReads) == 2,
                 "two watchdog publications add zero detached reads and reuse the array encoding with all wire fields intact");

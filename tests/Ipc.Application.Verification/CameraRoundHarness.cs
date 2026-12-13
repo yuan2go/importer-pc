@@ -61,12 +61,25 @@ internal sealed class CameraRoundHarness : IAsyncDisposable
         Until(() => Task.FromResult(App.WorkerProgress().Any(worker =>
             worker.Position == position && worker.ProducerStage == "Persisting" && worker.ProducerStageMs >= milliseconds)));
 
-    public async Task WaitFrameAsync(string device, uint number, long before)
+    public async Task<MvsFrameLatency> WaitFrameAsync(string device, uint number, long before)
     {
-        Ipc.Drivers.Hikrobot.Mvs.MvsFrameLatency? completed = null;
+        MvsFrameLatency? completed = null;
         await Until(() => Task.FromResult((completed = Factory.Sources[device].Timings.Snapshot().RecentFrames.SingleOrDefault(f => f.Number == number)) is not null));
         if (completed!.Delivered)
             await Until(() => Task.FromResult(Handled(device) > before && App.WorkerProgress().Single(p => p.Position == (device == Left ? "left" : "right")) is { QueueDepth: 0, State: "Waiting" }));
+        return completed;
+    }
+
+    public async Task DeliverAfterArrivalAsync(string device, uint number, RoundPixels pixels, RecognitionSymbol[] symbols)
+    {
+        await WaitForCameraAdmissionAsync(device);
+        var before = Handled(device);
+        // A preview call started before admission can still be waiting for input.
+        // Only the next recognition call owns this one synthetic barcode frame.
+        Api(device).EnqueueNative(pixels, number, symbols, recognitionOnly: true);
+        var frame = await WaitFrameAsync(device, number, before);
+        if (!frame.DecodeAttempted || !frame.Delivered || frame.ObservationId is null)
+            throw new InvalidOperationException($"Expected recognition and handoff for {device} frame {number}: {frame}");
     }
     // Fallback window for non-frame sources; camera positions end a placement only on an empty tray.
     public int PlacementReleaseMs { get; init; } = 300;

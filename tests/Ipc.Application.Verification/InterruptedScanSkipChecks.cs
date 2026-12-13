@@ -73,7 +73,8 @@ static class InterruptedScanSkipChecks
             "a fresh parcel completes normally while continuous same-placement reads still request only once");
         h.Peer.ReplySlot = "";
         await h.TrayAsync(h.Left, TrayPresence.Absent); await SmRoundFixture.NextVehicleAsync(h.App, "left");
-        h.Api(h.Left).EnqueueNative(pixels, 3, [Symbol("SYNTH-SKIP-UNKNOWN")]); await Delivered(h, "left", 3);
+        await h.DeliverAfterArrivalAsync(h.Left, 3, pixels, [Symbol("SYNTH-SKIP-UNKNOWN")]);
+        await Delivered(h, "left", 3);
         await CameraRoundHarness.Until(async () => (await h.App.SnapshotAsync()).Operations.Any(o => o.ParcelCode == "SYNTH-SKIP-UNKNOWN" && o.State == ParcelState.WcsUnknown));
         var unknown = (await h.App.SnapshotAsync()).Operations.Single(o => o.State == ParcelState.WcsUnknown);
         var request = Wire.Encode(unknown.Wcs!.Request); var replies = Wire.Encode(unknown.Wcs.Replies);
@@ -92,7 +93,8 @@ static class InterruptedScanSkipChecks
         Check(h.Peer.Requests.Count == 2 && original.Wcs!.Attempts == 1 && Wire.Encode(original.Wcs.Request) == request && Wire.Encode(original.Wcs.Replies) == replies,
             "skip does not claim non-delivery, change the original request or reply, or resend an unknown result");
         h.Peer.ReplySlot = "SYNTH-NEXT";
-        h.Api(h.Right).EnqueueNative(pixels, 1, [Symbol("SYNTH-SKIP-NEXT")]); await Delivered(h, "right", 1);
+        await h.DeliverAfterArrivalAsync(h.Right, 1, pixels, [Symbol("SYNTH-SKIP-NEXT")]);
+        await Delivered(h, "right", 1);
         await CameraRoundHarness.Until(async () => (await h.App.SnapshotAsync()).Operations.Any(o => o.ParcelCode == "SYNTH-SKIP-NEXT" && o.State == ParcelState.SlotResolved));
         Check(h.Peer.Requests.Count == 3 && (await h.App.SnapshotAsync()).Operations.Any(o => o.ParcelCode == "SYNTH-SKIP-NEXT" && o.State == ParcelState.SlotResolved),
             "the healthy position continues processing new parcels without entering management");
@@ -135,10 +137,7 @@ static class InterruptedScanSkipChecks
         await CameraRoundHarness.Until(() => Task.FromResult(h.App.WorkerProgress().Single(w => w.Position == "left").Processed > observed));
         Check(h.Peer.Requests.Count == 1, "the skipped parcel stays skipped until removed; a repeated read cannot silently submit it");
         var nextFrame = await h.ReplaceParcelAsync(h.Left, 3);
-        await h.WaitForCameraAdmissionAsync(h.Left);
-        var handled = h.Handled(h.Left);
-        h.Api(h.Left).EnqueueNative(pixels, nextFrame, [Symbol("SYNTH-SLOW-A")]);
-        await h.WaitFrameAsync(h.Left, nextFrame, handled);
+        await h.DeliverAfterArrivalAsync(h.Left, nextFrame, pixels, [Symbol("SYNTH-SLOW-A")]);
         await CameraRoundHarness.Until(async () => (await h.App.SnapshotAsync()).Operations.Any(o => o.ParcelCode == "SYNTH-SLOW-A" && o.State == ParcelState.SlotResolved));
         Check(h.Peer.Requests.Count == 2 && !(await h.App.SnapshotAsync()).Paused,
             "independent qualified removal permits re-placement and exactly one fresh request without a resume command");

@@ -8,10 +8,10 @@ using Ipc.Platform;
 [SupportedOSPlatform("windows")]
 static class MaintenanceHelperWindows
 {
-    static void Check(bool outcome, string detail)
+    static void Check(string id, bool outcome, string detail)
     {
         if (!outcome) throw new InvalidOperationException(detail);
-        Console.WriteLine("PASS PROTECTED HELPER " + detail);
+        Console.WriteLine("PASS PROTECTED HELPER " + id + " " + detail);
     }
 
     public static async Task Run(string mediaRoot, string root, string syntheticConfiguration)
@@ -41,29 +41,33 @@ static class MaintenanceHelperWindows
             try { _ = await ParcelStartupServices.InstallWithPreflightAsync(request, null, null, cancel.Token); throw new Exception("Cancelled launch was accepted."); }
             catch (MaintenanceCancelledException)
             {
-                Check(WindowsDeploymentSetup.Current("sportmaster") is null && !Directory.Exists(data), "cancellation before elevation preserves fresh-install state");
+                Check("H01", WindowsDeploymentSetup.Current("sportmaster") is null && !Directory.Exists(data), "cancellation before elevation preserves fresh-install state");
             }
         }
 
         var location = await ParcelStartupServices.InstallWithPreflightAsync(request);
-        Check(WindowsDeploymentSetup.ReadInstalledResult(request)?.ReleaseRoot == location.ReleaseRoot, "process exit and protected registration agree on the installed program");
+        Check("H02", WindowsDeploymentSetup.ReadInstalledResult(request)?.ReleaseRoot == location.ReleaseRoot, "process exit and protected registration agree on the installed program");
         var launch = new BusinessLaunch(location.ConfigurationDirectory, data, null, null);
         var authority = ParcelStartupServices.ManagementMode(launch);
         var password = "Synthetic-" + Wire.Id();
         await authority.ConfigureManagementPasswordAsync(password);
-        Check(await authority.EnterManagementModeAsync(password), "protected LocalManagementMode authorizes with a PBKDF2 credential");
+        Check("H03", await authority.EnterManagementModeAsync(password), "protected LocalManagementMode authorizes with a PBKDF2 credential");
         await using var maintenance = ParcelStartupServices.Maintenance(launch);
         var original = await maintenance.ReadAsync();
         var changed = await maintenance.StageAsync(original.ConfigurationHash, original.Candidate! with
         { TimeoutMs = original.Candidate!.TimeoutMs + 1 }, "isolated maintenance test");
-        Check(changed.ConfigurationHash != original.ConfigurationHash, "configuration mutation can be read back after the UAC process exits");
+        var readback = await maintenance.ReadAsync();
+        Check("H04", changed.ConfigurationHash != original.ConfigurationHash &&
+            readback.ConfigurationHash == changed.ConfigurationHash && readback.Candidate?.TimeoutMs == original.Candidate.TimeoutMs + 1,
+            "configuration CAS mutation can be read back after the UAC process exits");
         var sentinel = Path.Combine(data, "synthetic-station-fact.txt");
         File.WriteAllText(sentinel, "synthetic original fact");
         var hash = Wire.FileHash(sentinel);
         var removed = await ParcelStartupServices.UninstallAsync(Wire.FileHash(WindowsDeploymentSetup.Registration("sportmaster")), false, null, default, media);
-        Check(removed.Status is "RemovedDataRetained" or "Partial" && Wire.FileHash(sentinel) == hash,
+        Check("H05", removed.Status is "RemovedDataRetained" or "Partial" && Wire.FileHash(sentinel) == hash,
             "uninstall reports actual leftovers while the original station data survives");
         Wire.AtomicWrite(Path.Combine(root, "REMOVAL-RECEIPT.json"), removed);
+        Console.WriteLine("COMPLETE PROTECTED HELPER");
     }
 }
 #endif

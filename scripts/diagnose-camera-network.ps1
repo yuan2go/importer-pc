@@ -72,17 +72,34 @@ $storage = @(Read-Section 'MachineStorageRegistration' {
 })
 $deployment = @()
 if ($ReleaseDirectory) {
-    foreach ($relative in @('ASSEMBLY.json','app\application-release.json','DEPENDENCIES.json')) {
-        $filePath = Join-Path $ReleaseDirectory $relative
-        if (-not (Test-Path -LiteralPath $filePath)) { $errorsFound.Add([pscustomobject]@{ Section=('Deployment-' + $relative); Error='FileNotFoundException'; Code='MissingDeploymentEvidence' }); continue }
-        if (Test-Path -LiteralPath $filePath) {
-            $deployment += @(Read-Section ('Deployment-' + $relative) {
-                $snapshot = Read-Json $filePath; $json=$snapshot.Json
-                [pscustomobject]@{ File=$relative; Sha256=$snapshot.Sha256;
-                    SourceCommit=$json.SourceCommit; ApplicationId=$json.ApplicationId; BusinessVersion=$json.BusinessVersion; Version=$json.Version; Rid=$json.Rid }
-            })
+    $deployment = @(Read-Section 'Deployment' {
+        function Read-DeploymentFile([string]$Relative) {
+            $file = Get-Item -LiteralPath (Join-Path $ReleaseDirectory $Relative) -Force
+            if ($file.PSIsContainer -or ($file.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+                throw 'Linked or non-file deployment evidence refused.'
+            }
+            for ($parent = $file.Directory; $null -ne $parent; $parent = $parent.Parent) {
+                if ($parent.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw 'Linked deployment directory refused.' }
+            }
+            Read-Json $file.FullName
         }
-    }
+        $assembly = Read-DeploymentFile 'ASSEMBLY.json'
+        $json = $assembly.Json
+        $records = switch -CaseSensitive ("$($json.Target)|$($json.EntryPoint)") {
+            'win-x64|desktop/Ipc.Assembly.dll' { 'desktop/application-release.json' }
+            'win-x64|app/Ipc.Assembly.dll' { 'app/application-release.json'; 'desktop/application-release.json' }
+            'portable|app/Ipc.Assembly.dll' { 'app/application-release.json' }
+            default { throw 'Unknown deployment target or entry point.' }
+        }
+        $assembly | Select-Object @{Name='File';Expression={'ASSEMBLY.json'}},Sha256,
+            @{Name='SourceCommit';Expression={$json.SourceCommit}},@{Name='ApplicationId';Expression={$json.ApplicationId}}
+        foreach ($relative in @($records) + 'DEPENDENCIES.json') {
+            $snapshot = Read-DeploymentFile $relative
+            $record = $snapshot.Json
+            [pscustomobject]@{ File=$relative; Sha256=$snapshot.Sha256; SourceCommit=$record.SourceCommit;
+                ApplicationId=$record.ApplicationId; BusinessVersion=$record.BusinessVersion; Version=$record.Version; Rid=$record.Rid }
+        }
+    })
 }
 $targets = New-Object 'System.Collections.Generic.List[object]'
 for ($n=0; $n -lt $CameraAddress.Count; $n++) {

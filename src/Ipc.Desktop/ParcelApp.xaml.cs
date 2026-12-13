@@ -30,7 +30,6 @@ public partial class App : System.Windows.Application
     {
         if (e.Args.SequenceEqual([InstallationIdentity.InstallerHandoffArgument]))
         {
-            UiTypography.UseSystemInterfaceFont();
             base.OnStartup(e);
             ShutdownMode = ShutdownMode.OnExplicitShutdown;
             ShowInstallerWizard();

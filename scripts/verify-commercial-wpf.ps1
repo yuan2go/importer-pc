@@ -3,32 +3,20 @@ param([Parameter(Mandatory)][string]$Media,[Parameter(Mandatory)][string]$Output
 $ErrorActionPreference='Stop'
 . (Join-Path $PSScriptRoot 'verification-evidence.ps1')
 if (-not $IsWindows) { throw 'Run native WPF verification on Windows; it does not provision policy or operate equipment' }
-$Media=(Resolve-Path -LiteralPath $Media).Path
-$Output=[IO.Path]::GetFullPath($Output)
-if(Test-Path -LiteralPath $Output){throw 'New evidence directory required'}
-$repo=Split-Path $PSScriptRoot -Parent
-$release=Get-Content -LiteralPath (Join-Path $Media 'desktop/application-release.json') -Raw | ConvertFrom-Json
-if ($release.ApplicationId -ne 'sportmaster' -or $release.SourceCommit -notmatch '^[0-9a-f]{40}$') { throw 'Expected a frozen Sportmaster Windows medium' }
-$fixtureSource=(& git -C $repo rev-parse HEAD).Trim()
-if($LASTEXITCODE -ne 0 -or $release.SourceCommit -ne $fixtureSource){throw 'Only media built from the current commit can be verified; historical evidence remains frozen'}
+$repo = Split-Path $PSScriptRoot -Parent
+$medium = Open-FrozenWindowsMedium $Media $Output $repo
+$Output = $medium.Output
+$references = @(Get-FrozenRuntimeReferences $medium @('Ipc.*.dll') @(
+    'Ipc.Desktop.dll','Ipc.Presentation.Wpf.dll','Ipc.Application.ParcelFlow.Desktop.dll','Ipc.Application.Sportmaster.dll','Ipc.Platform.dll'))
+$fontAssembly = Get-FrozenFile $medium 'desktop/Ipc.Presentation.Wpf.dll'
 New-Item -ItemType Directory -Path $Output | Out-Null
-$inventory=@{}
-foreach($line in Get-Content -LiteralPath (Join-Path $Media 'SHA256SUMS')) {
- if($line -notmatch '^([0-9A-Fa-f]{64})  (.+)$'){throw 'Invalid frozen inventory'}
- $hash=$Matches[1]; $relative=$Matches[2]; $path=[IO.Path]::GetFullPath((Join-Path $Media $relative))
- if(-not $path.StartsWith($Media+[IO.Path]::DirectorySeparatorChar,[StringComparison]::OrdinalIgnoreCase) -or $inventory.ContainsKey($relative)){throw 'Unsafe/duplicate inventory'}
- if((Get-FileHash -LiteralPath $path).Hash -ne $hash){throw "Changed medium: $relative"}
- $inventory[$relative]=$hash
+foreach ($source in @('Typography.cs','ScreenshotCapture.cs','Pr17SetupScreenshots.cs','NativeUiChecks.cs','NativeClientSize.cs')) {
+    Export-FrozenFixture $repo $medium.SourceCommit "tests/Ipc.Desktop.UiVerification/$source" (Join-Path $Output $source)
 }
-Assert-MediumInventory $Media $inventory
-$fontAssembly = Join-Path $Media 'desktop/Ipc.Presentation.Wpf.dll'
-if (-not $inventory.ContainsKey('desktop/Ipc.Presentation.Wpf.dll')) { throw 'Frozen WPF assembly is missing from the verified inventory' }
-foreach ($source in @('Typography.cs', 'ScreenshotCapture.cs')) {
- $content = & git -C $repo show ($fixtureSource + ':tests/Ipc.Desktop.UiVerification/' + $source)
- if ($LASTEXITCODE -ne 0) { throw "Missing frozen native fixture: $source" }
- [IO.File]::WriteAllLines((Join-Path $Output $source), [string[]]$content)
-}
-$reference = [Security.SecurityElement]::Escape($fontAssembly)
+Export-FrozenFixture $repo $medium.SourceCommit 'global.json' (Join-Path $Output 'global.json')
+$xml = ($references | ForEach-Object {
+    '<Reference Include="' + $_.BaseName + '"><HintPath>' + [Security.SecurityElement]::Escape($_.FullName) + '</HintPath></Reference>'
+}) -join "`n"
 $project = @"
 <Project Sdk="Microsoft.NET.Sdk">
  <PropertyGroup>
@@ -41,7 +29,7 @@ $project = @"
  </PropertyGroup>
  <ItemGroup>
   <Using Include="System.IO"/>
-  <Reference Include="Ipc.Presentation.Wpf"><HintPath>$reference</HintPath></Reference>
+  $xml
  </ItemGroup>
 </Project>
 "@
@@ -53,16 +41,21 @@ using System.Windows;
 static partial class Program
 {
     [STAThread]
-    static int Main()
+    static int Main(string[] args)
     {
-        var evidence = Environment.GetEnvironmentVariable("IPC_UI_EVIDENCE")!;
+        var evidence = args[1];
         var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
         app.Resources.MergedDictionaries.Add(new() { Source = new Uri("/Ipc.Presentation.Wpf;component/Themes/Workstation.xaml", UriKind.Relative) });
         var lines = new List<string>();
         app.Startup += async (_, _) =>
         {
             var result = 0;
-            try { await VerifyTypography(evidence, lines); }
+            try
+            {
+                await VerifyTypography(evidence, lines);
+                File.Move(Path.Combine(evidence, "FONT-RESOLUTION.json"), Path.Combine(evidence, "THEME-FONT-RESOLUTION.json"));
+                await VerifyInstallerPages(evidence, lines, args[0]);
+            }
             catch (Exception error) { lines.Add(error.ToString()); result = 1; }
             finally { File.WriteAllLines(Path.Combine(evidence, "WINDOWS-WPF.log"), lines); app.Shutdown(result); }
         };
@@ -70,26 +63,32 @@ static partial class Program
     }
 }
 "@ | Set-Content -LiteralPath (Join-Path $Output 'Program.cs') -Encoding utf8NoBOM
-$previousEvidence = $env:IPC_UI_EVIDENCE
-try {
- $env:IPC_UI_EVIDENCE = $Output
- & $Dotnet run --project $projectPath *> (Join-Path $Output 'RUN.log')
- $result = $LASTEXITCODE
-} finally { $env:IPC_UI_EVIDENCE = $previousEvidence }
-foreach ($relative in $inventory.Keys) {
- if ((Get-FileHash -LiteralPath (Join-Path $Media $relative)).Hash -ne $inventory[$relative]) { throw "Verification changed medium: $relative" }
+& $Dotnet run --project $projectPath -- $medium.Root $Output *> (Join-Path $Output 'RUN.log')
+$result = $LASTEXITCODE
+Assert-FrozenWindowsMedium $medium
+$log = Join-Path $Output 'WINDOWS-WPF.log'
+$passes = if (Test-Path -LiteralPath $log) { @(Select-String -LiteralPath $log -Pattern '^PASS ').Count } else { 0 }
+$stages = if (Test-Path -LiteralPath $log) { @(Select-String -LiteralPath $log -Pattern '^PASS INSTALLER (options|review|complete) in (zh-CN|en-US|ru-RU) ' | Select-Object -ExpandProperty Line -Unique).Count } else { 0 }
+$fonts = Join-Path $Output 'FONT-RESOLUTION.json'
+$fontHash = (Get-FileHash -LiteralPath $fontAssembly).Hash
+$verified = $false
+if ($result -eq 0 -and $stages -eq 9 -and (Test-Path -LiteralPath $fonts -PathType Leaf)) {
+    $fontEvidence = Get-Content -LiteralPath $fonts -Raw | ConvertFrom-Json
+    $verified = $fontEvidence.AssemblySha256 -eq $fontHash -and @(Get-ChildItem -LiteralPath $Output -File -Filter 'installer-*.png').Count -ge 10
 }
 [ordered]@{
- Status = if ($result -eq 0) { 'PASS' } else { 'FAIL' }
- SourceCommit = $release.SourceCommit
- FixtureSourceCommit = $fixtureSource
- FixtureMatchesMedium = ($fixtureSource -eq $release.SourceCommit)
- MediumInventorySha256 = (Get-FileHash -LiteralPath (Join-Path $Media 'SHA256SUMS')).Hash
- Scope = 'Actual WPF glyph resolution and font bytes from the frozen published assembly'
+ Status = if ($verified) { 'PASS' } else { 'FAIL' }
+ SourceCommit = $medium.SourceCommit
+ FixtureCommit = $medium.SourceCommit
+ MediumInventorySha256 = $medium.Hash
+ Scope = 'Frozen published WPF language picker, three-language installer options/review/completion and rendered Noto 400/500; synthetic review and install outcomes'
+ Passed = $passes
+ InstallerStages = $stages
+ FontResolutionSha256 = if ($verified) { (Get-FileHash -LiteralPath $fonts).Hash }
  ExitCode = $result
- Binaries = @([ordered]@{ File = 'Ipc.Presentation.Wpf.dll'; Sha256 = (Get-FileHash -LiteralPath $fontAssembly).Hash })
+ Binaries = @([ordered]@{ File = 'Ipc.Presentation.Wpf.dll'; Sha256 = $fontHash })
 } | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $Output 'RESULT.json') -Encoding utf8NoBOM
-if ($result -ne 0) {
+if (!$verified) {
  Get-Content -LiteralPath (Join-Path $Output 'RUN.log') -Tail 24
  throw 'Frozen WPF typography verification failed'
 }

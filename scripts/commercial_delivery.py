@@ -9,7 +9,8 @@ import subprocess
 
 CASES = {
     'core': ('engineering', '冻结实际DLL的COMM夹具；CAS/首配修复/Unknown/备份/支持摘要'),
-    'wpf': ('engineering', '冻结WPF：分步导航、输入保留、检查失效、帮助搜索、共享实例'),
+    'wpf': ('engineering', '冻结 WPF 语言窗、三语安装选项/确认/结果与实际 Noto 字形'),
+    'components': ('engineering', '冻结内置组件注册、重复与外部部署输入拒绝'),
     'media': ('engineering', '统一发行器双目标库存/ZIP/源码身份全部校验'),
     'removal': ('engineering', '冻结卸载内核：白名单/真实占用/中断重入；不等于系统卸载'),
     'windows-install': ('production', '隔离Windows：指定SID、非默认目录、helper ACL、登记/快捷方式、非提权启动、错误账户拒绝'),
@@ -23,7 +24,8 @@ CASES = {
 STATES = {'PASS', 'FAIL', 'NOT_RUN', 'BLOCKED'}
 ENGINEERING_SCOPES = {
     'core': 'SYNTHETIC_APPLICATION_CORE_REAL_PUBLISHED_DLLS',
-    'wpf': 'Native WPF pages with frozen published DLLs; synthetic identity/ports; no machine provisioning',
+    'wpf': 'Frozen published WPF language picker, three-language installer options/review/completion and rendered Noto 400/500; synthetic review and install outcomes',
+    'components': 'Frozen built-in component registration and external deployment input rejection; no device or signature verification',
     'media': 'Actual unified release verification: both ZIPs, inventories, source, composition and shared DLLs',
     'removal': 'Internal inventory kernel only; real Windows sharing violation with synthetic restart queue',
 }
@@ -79,8 +81,13 @@ def evaluate(root, report, source, inventory, level):
                     raise ValueError('Frozen execution receipt differs: ' + case)
                 if case != 'media' and receipt.get('ExitCode') != 0:
                     raise ValueError('Execution failed: ' + case)
-                if case == 'core' and receipt.get('FixtureCommit', source) != source:
-                    raise ValueError('Foreign core fixture')
+                if case != 'media' and (receipt.get('FixtureCommit') != source
+                                        or type(receipt.get('Passed')) is not int or receipt['Passed'] < 1):
+                    raise ValueError('Foreign fixture or missing assertions: ' + case)
+                if case == 'components' and receipt['Passed'] != 5:
+                    raise ValueError('Incomplete component assertions')
+                if case == 'wpf':
+                    verify_font_evidence(root, row, receipt)
             elif not str(row.get('Reviewer', '')).strip():
                 raise ValueError('Production attestation needs accountable reviewer: ' + case)
         if (level == 'production' or CASES[case][0] == 'engineering') and status != 'PASS':
@@ -89,6 +96,23 @@ def evaluate(root, report, source, inventory, level):
             'MediumInventorySha256': inventory, 'Outstanding': pending,
             'ProductionApproval': 'NOT_GRANTED_BY_THIS_TOOL',
             'TrustBoundary': 'Hashes prove custody, not truth of test/qualification/approval attestations. Authorized release review remains mandatory.'}
+
+
+def verify_font_evidence(root, row, receipt):
+    files = [entry for entry in row['Evidence'] if PurePosixPath(entry['Path']).name == 'FONT-RESOLUTION.json']
+    if len(files) != 1 or files[0]['Sha256'] != receipt.get('FontResolutionSha256') or receipt.get('InstallerStages') != 9:
+        raise ValueError('Missing or mismatched installer font evidence')
+    evidence = json.loads(artifact(root, files[0]['Path']).read_bytes())
+    scenes = {(font['Scene'], font['Weight']) for font in evidence['Fonts'] if font['GlyphCount'] > 0}
+    expected = {(f'{locale}/{stage}/{role}', weight)
+                for locale in ('zh-CN', 'en-US', 'ru-RU')
+                for stage in ('options', 'review', 'complete')
+                for role, weight in (('heading', 500), ('status', 400))}
+    expected.update({('language/prompt', 500), ('language/continue', 500), ('language/cancel', 400)})
+    expected.update((f'language/{locale}', 400) for locale in ('zh-CN', 'en-US', 'ru-RU'))
+    resources = {PurePosixPath(row['Uri']).name for row in evidence['Resources']}
+    if not expected.issubset(scenes) or resources != {'NotoSansCJKsc-Regular.otf', 'NotoSansCJKsc-Medium.otf', 'OFL.txt'}:
+        raise ValueError('Incomplete installer glyph or license evidence')
 
 
 def plan(source, inventory):

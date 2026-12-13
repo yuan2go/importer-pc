@@ -1,7 +1,4 @@
-using System.Diagnostics;
 using System.Windows;
-using System.Windows.Media;
-using System.Windows.Threading;
 using Ipc.Platform;
 
 static partial class Program
@@ -9,6 +6,8 @@ static partial class Program
     [STAThread]
     static int Main(string[] args)
     {
+        if (args is ["--installer-handoff", var receipt, var medium, var output])
+            return VerifyInstallerHandoff(receipt, medium, output);
         if (args is not ["--typography" or "--smoke-screenshots" or "--installer-screenshots" or "--pr9-screenshots" or "--pr309-screenshots"])
         {
             Console.Error.WriteLine("Usage: Ipc.Desktop.UiVerification --typography | --smoke-screenshots | --installer-screenshots | --pr9-screenshots | --pr309-screenshots");
@@ -28,7 +27,6 @@ static partial class Program
         var lines = new List<string>();
         var installer = args[0] == "--installer-screenshots";
         var app = new System.Windows.Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
-        if (installer) Ipc.Presentation.Wpf.UiTypography.UseSystemInterfaceFont();
         app.Resources.MergedDictionaries.Add(new() { Source = new Uri("/Ipc.Presentation.Wpf;component/Themes/Workstation.xaml", UriKind.Relative) });
         using var watchdog = new Timer(_ => Environment.FailFast("UI verification exceeded five minutes."), null, TimeSpan.FromMinutes(5), Timeout.InfiniteTimeSpan);
         app.Startup += async (_, _) =>
@@ -39,8 +37,7 @@ static partial class Program
                 if (args[0] == "--typography") await VerifyTypography(evidence, lines);
                 else if (installer)
                 {
-                    await CaptureInstaller(evidence, lines);
-                    await CaptureCleanOverwriteSetup(evidence, lines, verifySystemFont: true);
+                    await VerifyInstallerPages(evidence, lines);
                 }
                 else if (args[0] == "--pr9-screenshots")
                 {
@@ -70,39 +67,4 @@ static partial class Program
         return app.Run();
     }
 
-    static async Task Capture(Window window, double width, double height, string evidence, string name, List<string> lines)
-    {
-        await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
-        var client = (FrameworkElement)window.Content;
-        if (Math.Abs(client.ActualWidth - width) >= 1 || Math.Abs(client.ActualHeight - height) >= 1)
-        {
-            await NativeClientSize.Set(window, client, width, height);
-            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
-        }
-        window.UpdateLayout();
-        CaptureInternal(evidence, name, client, lines);
-    }
-
-    static IEnumerable<T> Visuals<T>(DependencyObject root) where T : DependencyObject
-    {
-        if (root is T match) yield return match;
-        for (var i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
-            foreach (var child in Visuals<T>(VisualTreeHelper.GetChild(root, i)))
-                yield return child;
-    }
-
-    static T ById<T>(DependencyObject root, string id) where T : DependencyObject =>
-        Visuals<T>(root).Single(element => System.Windows.Automation.AutomationProperties.GetAutomationId(element) == id);
-
-    static async Task AwaitUi(Func<bool> ready)
-    {
-        var started = Stopwatch.GetTimestamp();
-        do
-        {
-            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
-            if (ready()) return;
-            await Task.Delay(25);
-        } while (Stopwatch.GetElapsedTime(started) < TimeSpan.FromSeconds(20));
-        throw new TimeoutException("Native page did not become ready.");
-    }
 }

@@ -21,7 +21,7 @@ $identity=[Security.Principal.WindowsIdentity]::GetCurrent()
 $principal=[Security.Principal.WindowsPrincipal]::new($identity)
 [ordered]@{SourceCommit=$record.SourceCommit;OS=[Environment]::OSVersion.VersionString;ProcessArchitecture=[Runtime.InteropServices.RuntimeInformation]::ProcessArchitecture.ToString();Elevated=$principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator);Sdk=$expected;WindowsLifecycle='NOT_RUN: no disposable admin/reboot/two-account environment provisioned';Equipment='BLOCKED: no real SDK/contract/equipment qualification';Scope='Non-destructive native frozen DLL verification; synthetic runtime identity and ports'}|ConvertTo-Json|Set-Content -LiteralPath (Join-Path $Output 'environment.json') -Encoding utf8NoBOM
 function Evidence($directory){
- @((Get-ChildItem -LiteralPath $directory -File | Where-Object {$_.Extension -in '.json','.log','.png'} | Sort-Object @{Expression={if($_.Name -eq 'RESULT.json'){0}else{1}}},FullName) | ForEach-Object {
+ @((Get-ChildItem -LiteralPath $directory -File | Where-Object {$_.Name -in 'RESULT.json','FONT-RESOLUTION.json','THEME-FONT-RESOLUTION.json' -or $_.Extension -in '.log','.png'} | Sort-Object @{Expression={if($_.Name -eq 'RESULT.json'){0}else{1}}},FullName) | ForEach-Object {
   [ordered]@{Path=[IO.Path]::GetRelativePath($Output,$_.FullName).Replace('\','/');Sha256=(Get-FileHash -LiteralPath $_.FullName).Hash}
  })
 }
@@ -29,7 +29,7 @@ $mediaResult=Join-Path $Output 'media.json'
 [ordered]@{Status='PASS';SourceCommit=$record.SourceCommit;MediumInventorySha256=$plan.MediumInventorySha256;Scope='Actual unified release verification: both ZIPs, inventories, source, composition and shared DLLs'}|ConvertTo-Json|Set-Content -LiteralPath $mediaResult -Encoding utf8NoBOM
 $row=$plan.Cases|Where-Object Id -eq 'media';$row.Status='PASS';$row.Evidence=@([ordered]@{Path='media.json';Sha256=(Get-FileHash -LiteralPath $mediaResult).Hash})
 $failed=$false
-foreach($case in @(@('core','verify-commercial-media.ps1'),@('wpf','verify-commercial-wpf.ps1'),@('removal','verify-commercial-removal.ps1'))){
+foreach($case in @(@('core','verify-commercial-media.ps1'),@('wpf','verify-commercial-wpf.ps1'),@('components','verify-commercial-components.ps1'),@('removal','verify-commercial-removal.ps1'))){
  $directory=Join-Path $Output $case[0]
  $row=$plan.Cases|Where-Object Id -eq $case[0]
  try {
@@ -54,4 +54,13 @@ if($engineeringExit -ne 0 -or $failed -or $engineering.Status -ne 'PASS' -or $en
 $productionExit=$LASTEXITCODE
 $production=Get-Content -LiteralPath (Join-Path $Output 'production-gate.json') -Raw -Encoding utf8|ConvertFrom-Json
 if($productionExit -ne 1 -or $production.Status -ne 'FAIL' -or $production.Level -ne 'production' -or $production.SourceCommit -ne $record.SourceCommit -or $production.MediumInventorySha256 -ne $plan.MediumInventorySha256 -or @($production.Outstanding).Count -lt 1){throw 'Production refusal was not a valid matching policy decision; a crash/encoding error cannot count as expected rejection'}
+$expectedOutstanding = @($plan.Cases | Where-Object Status -in 'NOT_RUN','BLOCKED' | ForEach-Object {
+    "$($_.Id)|$($_.Status)|$($_.Reason)"
+}) + "distribution-signature|BLOCKED|$($production.DistributionSignature.Reason)"
+$observedOutstanding = @($production.Outstanding | ForEach-Object { "$($_.Id)|$($_.Status)|$($_.Reason)" })
+if ($production.DistributionSignature.Status -ne 'BLOCKED' -or
+    $expectedOutstanding.Count -ne $observedOutstanding.Count -or
+    (Compare-Object $expectedOutstanding $observedOutstanding -CaseSensitive)) {
+    throw 'Production probe did not retain the expected same-medium outstanding qualifications'
+}
 Write-Output 'Engineering journeys PASS; production rejected with individual NOT_RUN/BLOCKED. Follow the shipped lifecycle/support runbook in an authorized disposable environment.'

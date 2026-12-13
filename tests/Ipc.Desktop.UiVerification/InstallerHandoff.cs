@@ -47,6 +47,7 @@ static partial class Program
                     {
                         if (Wire.FileHash(child.MainModule!.FileName) != Wire.FileHash(Path.Combine(medium, desktop)))
                             throw new InvalidDataException("Handoff launched different desktop bytes.");
+                        _ = child.SafeHandle; // Hold the identity of the running child through its terminal receipt.
                         cancel.Invoke();
                         invoked = true;
                         break;

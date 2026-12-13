@@ -61,7 +61,7 @@
     <StackPanel>
      <DockPanel Margin="2,0,2,6" TextBlock.Foreground="{DynamicResource Muted}" TextBlock.FontSize="{x:Static ui:UiTypography.Label}">
       <TextBlock x:Name="LanePaceText" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="8,0,0,0" TextWrapping="NoWrap"
-                 AutomationProperties.AutomationId="Tote.LanePaceText"/>
+                 Text="{Binding ShiftAssignmentsText, Mode=OneWay}" AutomationProperties.AutomationId="Tote.LanePaceText"/>
       <Border Style="{DynamicResource VehicleStatusPill}" ToolTip="{Binding VehicleStatusDetail}" HorizontalAlignment="Left">
        <TextBlock x:Name="VehicleText" AutomationProperties.AutomationId="Tote.VehicleText" Text="{Binding VehicleStatusText}"
                   TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" AutomationProperties.Name="{Binding VehicleStatusDetail}"/>

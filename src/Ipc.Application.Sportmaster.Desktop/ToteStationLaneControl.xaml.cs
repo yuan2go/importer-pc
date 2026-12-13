@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
 using Ipc.Application.Contracts;
@@ -34,7 +35,12 @@ public partial class ToteStationLaneControl : StationLaneControl
             LaneScroll.ScrollToTop();
         };
         DataContext = lane;
+        PropertyChangedEventManager.AddHandler(lane, SuccessChanged, nameof(lane.SuccessIdentity));
     }
+
+    // The confirmed chute can arrive after the history read. Match its SKU and
+    // quantity to the same round immediately, keeping the unpack fallback below.
+    void SuccessChanged(object? sender, PropertyChangedEventArgs args) => RefreshDestination();
 
     internal void Refresh(IReadOnlyList<ToteScanRecord> history)
     {
@@ -43,7 +49,6 @@ public partial class ToteStationLaneControl : StationLaneControl
         var code = vm.Snapshot?.Configuration.Effective.Wcs?.Parameters.GetValueOrDefault(lane.PositionId + "-bcr-code");
         LaneName.Text = lane.Heading;
         CameraCode.Text = string.IsNullOrWhiteSpace(code) ? "" : UiText.Format("Tote.CameraCode", code);
-        LanePaceText.Text = lane.ShiftAssignmentsText;
         LastScanText.Text = UiText.Format("Tote.LastScan", lane.Input is null ? "—" : lane.ScanTime);
         var blocked = !vm.Fresh ? UiText.Get("Work.StateExpired")
             : !lane.SupplyEnabled || !lane.SupplyConfigured ? lane.SupplyNotice
@@ -58,10 +63,15 @@ public partial class ToteStationLaneControl : StationLaneControl
         ConfigureCameraCode.Visibility = vm.Fresh && !lane.SupplyConfigured ? Visibility.Visible : Visibility.Collapsed;
         RetryConnection.Visibility = vm.Fresh ? Visibility.Collapsed : Visibility.Visible;
         RetryConnection.IsEnabled = host.CanRetryWorkstationStatus;
+        RefreshDestination();
+        RefreshHistory(history);
+    }
 
+    void RefreshDestination()
+    {
         // Bind the current round's actual response, even when NEED_UNPACK is
         // represented as a business rejection in the original operation.
-        var operation = vm.Fresh && lane.CurrentRound is { } active && lane.Operation?.RoundId == active.Id ? lane.Operation : null;
+        var operation = host.ViewModel.Fresh && lane.CurrentRound is { } active && lane.Operation?.RoundId == active.Id ? lane.Operation : null;
         var destination = operation?.Wcs is { } stage
             ? stage.Replies.LastOrDefault(reply => reply.RequestId == stage.Request.Id && reply.PayloadHash == stage.Request.PayloadHash)?.Destination
             : null;
@@ -82,7 +92,11 @@ public partial class ToteStationLaneControl : StationLaneControl
         RejectionMessage.Text = destination is { Outcome: WcsDestinationOutcome.Rejected, Message: { Length: > 0 } raw } ? raw : "";
         RejectionMessage.Visibility = RejectionMessage.Text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
         shownUnpack = unpack;
-        if (!ReferenceEquals(history, shownHistory) || languageChanged)
+    }
+
+    void RefreshHistory(IReadOnlyList<ToteScanRecord> history)
+    {
+        if (!ReferenceEquals(history, shownHistory) || shownLanguage != UiText.Language)
         {
             shownHistory = history;
             ScanHistory.Header = UiText.Format("Tote.ScanHistoryCount", history.Count);

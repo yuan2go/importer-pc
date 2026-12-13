@@ -234,8 +234,17 @@ static partial class Program
         KeyAt(plan, Key.Enter, 150);
         if (!leftEntry.IsKeyboardFocused || plan.Text != "12") throw new InvalidOperationException("Manual plan input did not commit.");
         StartPlanEdit();
-        Clipboard.SetText("3");
-        plan.Paste();
+        var previousClipboard = Clipboard.GetDataObject();
+        try
+        {
+            Clipboard.SetText("3");
+            plan.Paste();
+        }
+        finally
+        {
+            if (previousClipboard is null) Clipboard.Clear();
+            else Clipboard.SetDataObject(previousClipboard, copy: true);
+        }
         KeyAt(plan, Key.Enter, 100);
         if (!leftEntry.IsKeyboardFocused || plan.Text != "3") throw new InvalidOperationException("Pasting a valid plan did not commit.");
 
@@ -247,18 +256,47 @@ static partial class Program
             throw new InvalidOperationException("Invalid input must restore both authoritative values.");
         leftEntry.Focus();
         lines.Add("PASS TOTE short, mixed and jittered plan scans discard the full burst through Enter/Tab, recover after silence and preserve typing, paste and the lane draft");
-        leftEntry.Text = historyBarcode;
-        PreviewKey(leftEntry, Key.Enter);
-        await AwaitUi(() => model.Left.ShowConfirmedTask &&
-            ((TextBlock)page.FindName("CountText")).Text == UiText.Format("Tote.Progress", 1, 3));
         var leftLane = Visuals<ToteStationLaneControl>(page).Single(lane => ((SupplyStationPositionViewModel)lane.DataContext).PositionId == "left");
         var rightLane = Visuals<ToteStationLaneControl>(page).Single(lane => ((SupplyStationPositionViewModel)lane.DataContext).PositionId == "right");
         var leftHistory = ById<Expander>(leftLane, "Tote.ScanHistory");
         var leftCount = ById<TextBlock>(leftLane, "Tote.LanePaceText");
-        if (model.Snapshot?.CurrentShiftAssignments?.GetValueOrDefault("left") != 1 ||
-            leftCount.Text != UiText.Format("Work.LanePace", 1) || !Equals(leftHistory.Header, UiText.Format("Tote.ScanHistoryCount", 1)) ||
-            ById<TextBlock>(rightLane, "Tote.LanePaceText").Text != UiText.Format("Work.LanePace", 0))
-            throw new InvalidOperationException("Tote history and the shift totals are not from the same published frame.");
+        var rightCount = ById<TextBlock>(rightLane, "Tote.LanePaceText");
+        var sku = ById<TextBlock>(leftLane, "Tote.SkuText");
+        var quantity = ById<TextBlock>(leftLane, "Tote.QuantityText");
+        var progress = (TextBlock)page.FindName("CountText");
+        var emptySnapshot = model.Snapshot!;
+        var oneAssigned = UiText.Format("Work.LanePace", 1);
+        var noneAssigned = UiText.Format("Work.LanePace", 0);
+        string Values() => $"revision={model.Snapshot?.Revision}, left={model.Snapshot?.CurrentShiftAssignments?.GetValueOrDefault("left")}/{leftCount.Text}, " +
+            $"right={model.Snapshot?.CurrentShiftAssignments?.GetValueOrDefault("right")}/{rightCount.Text}, history={leftHistory.Header}, " +
+            $"box={progress.Text}, sku={sku.Text}, quantity={quantity.Text}";
+        bool sawConfirmedFrame = false;
+        string? mixedFrame = null;
+        void CheckFrame(object? sender, EventArgs args)
+        {
+            if (!model.Left.ShowConfirmedTask) return;
+            sawConfirmedFrame = true;
+            if (leftCount.Text != oneAssigned || rightCount.Text != noneAssigned || sku.Text != "SYNTH-SKU" || quantity.Text != "1")
+                mixedFrame ??= Values();
+        }
+        CompositionTarget.Rendering += CheckFrame;
+        try
+        {
+            leftEntry.Text = historyBarcode;
+            PreviewKey(leftEntry, Key.Enter);
+            await AwaitUi(() => mixedFrame is not null || sawConfirmedFrame && model.Left.ShowConfirmedTask &&
+                progress.Text == UiText.Format("Tote.Progress", 1, 3));
+        }
+        finally { CompositionTarget.Rendering -= CheckFrame; }
+        if (mixedFrame is not null || model.Snapshot?.CurrentShiftAssignments?.GetValueOrDefault("left") != 1 ||
+            leftCount.Text != oneAssigned || !Equals(leftHistory.Header, UiText.Format("Tote.ScanHistoryCount", 1)) || rightCount.Text != noneAssigned)
+        {
+            CaptureInternal(evidence, "tote-first-shift-mismatch", (FrameworkElement)window.Content, lines);
+            throw new InvalidOperationException("Tote history and the shift totals are not from the same published frame. " + (mixedFrame ?? Values()));
+        }
+        var firstAssignment = model.Snapshot!;
+        window.UpdateLayout();
+        CaptureInternal(evidence, "tote-first-shift-assignment-zh", (FrameworkElement)window.Content, lines);
         lines.Add("PASS TOTE left chute, left shift total and left history advance together while the right total stays zero");
         if (edit.IsEnabled || !edit.IsVisible || !Equals(edit.ToolTip, UiText.Get("Tote.FinishBeforeChanging")))
             throw new InvalidOperationException("A tote with a scan record must prevent editing the box.");
@@ -350,6 +388,9 @@ static partial class Program
             if (right.OperationId is null) throw new InvalidOperationException(right.Detail);
             await AwaitUi(() => Visuals<Button>(page).Any(button => button.IsVisible &&
                 AutomationProperties.GetAutomationId(button) == "Tote.ConfirmUnpack"));
+            if (ById<TextBlock>(rightLane, "Tote.SkuText").Text != "SYNTH-SKU" ||
+                ById<TextBlock>(rightLane, "Tote.QuantityText").Text != "5")
+                throw new InvalidOperationException("NEED_UNPACK lost its own SKU or scan quantity.");
             await Capture(window, 1366, 768, evidence, "pr7a-tote-unpack-en-light", lines);
             AssertUnpackInView(rightLane);
             var scale = VisualTreeHelper.GetDpi(window);
@@ -398,11 +439,13 @@ static partial class Program
 
             var end = Visuals<Button>(page).Single(button => AutomationProperties.GetAutomationId(button) == "Tote.EndSupply");
             Press(end);
-            await AwaitUi(() => window.OwnedWindows.OfType<ToteEndSupplyConfirmWindow>().Any(dialog => dialog.IsVisible));
+        // The dialog sets the keyboard target in Loaded, after it becomes visible.
+        await AwaitUi(() => window.OwnedWindows.OfType<ToteEndSupplyConfirmWindow>().Any(dialog => dialog.IsVisible && dialog.IsLoaded));
             var confirm = window.OwnedWindows.OfType<ToteEndSupplyConfirmWindow>().Single();
             var cancel = Visuals<Button>(confirm).Single(button => button.IsCancel);
             if (!cancel.IsDefault || !cancel.IsKeyboardFocused || localResets.Count != 0)
-                throw new InvalidOperationException("Tote shortage confirmation must focus cancel and retain the session.");
+            throw new InvalidOperationException("Tote shortage confirmation must focus cancel and retain the session. " +
+                $"active={confirm.IsActive}, default={cancel.IsDefault}, focused={cancel.IsKeyboardFocused}, resets={localResets.Count}");
             CaptureInternal(evidence, "tote-station-end-supply-modal-ru", (FrameworkElement)confirm.Content, lines);
             confirm.Close();
             await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
@@ -411,7 +454,7 @@ static partial class Program
 
             var beforeEnd = fixture.Peer.Requests.Count;
             Press(end);
-            await AwaitUi(() => window.OwnedWindows.OfType<ToteEndSupplyConfirmWindow>().Any(dialog => dialog.IsVisible));
+        await AwaitUi(() => window.OwnedWindows.OfType<ToteEndSupplyConfirmWindow>().Any(dialog => dialog.IsVisible && dialog.IsLoaded));
             confirm = window.OwnedWindows.OfType<ToteEndSupplyConfirmWindow>().Single();
             Press(Visuals<Button>(confirm).Single(button => AutomationProperties.GetAutomationId(button) == "Tote.ForceEnd"));
             await AwaitUi(() => localResets.Count == 1 && container.Text.Length == 0 && container.IsKeyboardFocused);
@@ -457,6 +500,42 @@ static partial class Program
             lines.Add("PASS TOTE unboxed scans appear in lane history and do not lock, count toward, or block opening the next tote");
         }
         finally { Apply("zh-CN", light); }
+        await VerifyTotePublicationOrder(fixture.App, emptySnapshot, firstAssignment, lines);
+    }
+
+    static async Task VerifyTotePublicationOrder(IParcelApplication application, ParcelSnapshot before, ParcelSnapshot after, List<string> lines)
+    {
+        // Replay the two captured publications without opening a window: no live subscription
+        // or fallback timer can mask a stale binding between the two deliveries.
+        var op = after.Operations.Single(o => o.PositionId == "left" && o.State == ParcelState.SlotResolved);
+        ToteScanRecord[] rows = [new(op.Id, op.ObservedAt, op.ParcelCode, op.Slot, op.State)];
+        var refresh = typeof(ToteStationLaneControl).GetMethod("Refresh", BindingFlags.Instance | BindingFlags.NonPublic)!;
+        foreach (var historyFirst in new[] { true, false })
+        {
+            var replay = new SupplyStationWindow(application, null, "standard", workstationPage: WorkstationPages.ToteStation);
+            await using var owner = new NativeWindowOwner(replay);
+            var vm = replay.ViewModel;
+            vm.SetViewport(1366, 768);
+            var page = (ToteSupplyStationWindow)((ContentControl)replay.FindName("PageHost")).Content;
+            var lane = (ToteStationLaneControl)((Grid)page.FindName("Lanes")).Children[0];
+            var count = (TextBlock)lane.FindName("LanePaceText");
+            var history = (Expander)lane.FindName("ScanHistory");
+            Task Publish(ParcelSnapshot snapshot) => vm.AcceptPublishedSnapshotAsync(snapshot with
+                { PublishedTicks = System.Diagnostics.Stopwatch.GetTimestamp() });
+            await Publish(before);
+            refresh.Invoke(lane, [Array.Empty<ToteScanRecord>()]);
+            if (historyFirst) refresh.Invoke(lane, [rows]);
+            await Publish(after);
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+            var sku = (TextBlock)lane.FindName("SkuText");
+            var quantity = (TextBlock)lane.FindName("QuantityText");
+            if (!vm.Left.ShowConfirmedTask || count.Text != UiText.Format("Work.LanePace", 1) || sku.Text != "SYNTH-SKU" || quantity.Text != "1")
+                throw new InvalidOperationException($"Tote snapshot historyFirst={historyFirst}: task={vm.Left.ShowConfirmedTask}, count={count.Text}, sku={sku.Text}, quantity={quantity.Text}");
+            if (!historyFirst) refresh.Invoke(lane, [rows]);
+            if (!Equals(history.Header, UiText.Format("Tote.ScanHistoryCount", 1)) || count.Text != UiText.Format("Work.LanePace", 1))
+                throw new InvalidOperationException($"Tote historyFirst={historyFirst}: history={history.Header}, count={count.Text}");
+            lines.Add($"PASS TOTE historyFirst={historyFirst} the visible shift count follows the confirmed chute without a timer tick");
+        }
     }
 
     static bool PreviewKey(FrameworkElement control, Key key)

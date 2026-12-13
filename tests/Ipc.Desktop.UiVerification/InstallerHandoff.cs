@@ -55,23 +55,22 @@ static partial class Program
                         child ??= FindPreparedDesktop(temporary, desktop);
                         if (child is { HasExited: false })
                         {
-                            child.Refresh();
-                            if (child.MainWindowHandle is var window && window != 0)
+                            var windows = AutomationElement.RootElement.FindAll(TreeScope.Children,
+                                new PropertyCondition(AutomationElement.ProcessIdProperty, child.Id));
+                            var cancelButton = windows.Cast<AutomationElement>().Select(window => window.FindFirst(TreeScope.Descendants,
+                                new PropertyCondition(AutomationElement.AutomationIdProperty, "Installer.LanguageCancel")))
+                                .FirstOrDefault(button => button is not null);
+                            if (cancelButton?.GetCurrentPattern(InvokePattern.Pattern) is InvokePattern cancel)
                             {
-                                var button = AutomationElement.FromHandle(window).FindFirst(TreeScope.Descendants,
-                                    new PropertyCondition(AutomationElement.AutomationIdProperty, "Installer.LanguageCancel"));
-                                if (button?.GetCurrentPattern(InvokePattern.Pattern) is InvokePattern cancel)
-                                {
-                                    if (Wire.FileHash(child.MainModule!.FileName) != Wire.FileHash(Path.Combine(medium, desktop)))
-                                        throw new InvalidDataException("Handoff launched different desktop bytes.");
-                                    cancel.Invoke();
-                                    invoked = true;
-                                    break;
-                                }
+                                if (Wire.FileHash(child.MainModule!.FileName) != Wire.FileHash(Path.Combine(medium, desktop)))
+                                    throw new InvalidDataException("Handoff launched different desktop bytes.");
+                                cancel.Invoke();
+                                invoked = true;
+                                break;
                             }
                         }
                     }
-                    Thread.Sleep(20); // Poll the actual dialog. The window and process receipts determine success.
+                    if (shell.WaitForExit(20)) break;
                 }
                 if (!invoked || !shell.WaitForExit(30_000) || shell.ExitCode != 1602 ||
                     (child is not null && (!child.WaitForExit(5_000) || child.ExitCode != 1602)) ||

@@ -115,7 +115,9 @@ static partial class Program
                         !ById<TextBox>(wizard, "Installation.DataDirectory").IsReadOnly)
                         throw new InvalidOperationException("Preserve data must be preselected, with the original data path locked.");
                     if (fonts is not null && !unknown)
-                        await CaptureInstallerStage(wizard, language, "options", "Setup.Options", "Setup.ChooseOptions", evidence, lines, fonts);
+                        await CaptureInstallerStage(wizard, language, "options", "Setup.Options",
+                            UiText.Get("Setup.ActionLabel") + UiText.Get(original.SourceCommit == sourceCommit ? "Setup.Repair" : "Setup.Update") +
+                            UiText.Get("Setup.KeepExisting"), evidence, lines, fonts);
                     else if (fonts is null && language == "zh-CN")
                         await Capture(wizard, 1000, 690, evidence, namesToArchive[0], lines);
                     ById<RadioButton>(wizard, "Installation.CleanOverwrite").IsChecked = true;
@@ -156,14 +158,14 @@ static partial class Program
                     }
                     else if (fonts is not null)
                     {
-                        await CaptureInstallerStage(wizard, language, "review", "Setup.Options", "Setup.ReviewReady", evidence, lines, fonts);
+                        await CaptureInstallerStage(wizard, language, "review", "Setup.Options", UiText.Get("Setup.ReviewReady"), evidence, lines, fonts);
                         Func<WindowsDeploymentRequest, IProgress<WindowsInstallationStage>, IProgress<MaintenanceProgress>,
                             CancellationToken, Task<DeploymentLocation>> install = (_, _, _, _) =>
                                 Task.FromResult(original with { DataRoot = root });
                         type.GetProperty("Install", flags)!.SetValue(wizard, install);
                         Press(ById<Button>(wizard, "Installation.Next"));
                         await AwaitUi(() => Equals(ById<Button>(wizard, "Installation.Next").Content, UiText.Get("Common.Finish")));
-                        await CaptureInstallerStage(wizard, language, "complete", "Setup.Complete", "Setup.Installed", evidence, lines, fonts);
+                        await CaptureInstallerStage(wizard, language, "complete", "Setup.Complete", UiText.Get("Setup.Installed"), evidence, lines, fonts);
                     }
                     else if (language == "zh-CN")
                         await Capture(wizard, 1000, 690, evidence, namesToArchive[2], lines);
@@ -181,12 +183,12 @@ static partial class Program
     }
 
     static async Task CaptureInstallerStage(Ipc.Desktop.StartupSetupWindow wizard, string language, string stage,
-        string headingKey, string statusKey, string evidence, List<string> lines, List<object> fonts)
+        string headingKey, string expectedStatus, string evidence, List<string> lines, List<object> fonts)
     {
         await Capture(wizard, 1000, 690, evidence, $"installer-{stage}-{language}", lines);
         var heading = StartupText(wizard, "InstallationHeading");
         var status = StartupText(wizard, "Status");
-        if (!heading.IsVisible || heading.Text != UiText.Get(headingKey) || !status.IsVisible || status.Text != UiText.Get(statusKey))
+        if (!heading.IsVisible || heading.Text != UiText.Get(headingKey) || !status.IsVisible || status.Text != expectedStatus)
             throw new InvalidOperationException($"Unexpected {stage} heading or status in {language}: {heading.Text} | {status.Text}");
         var scene = language + "/" + stage;
         RequireRenderedNoto(heading, scene + "/heading", 500, fonts);

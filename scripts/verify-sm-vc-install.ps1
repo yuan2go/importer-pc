@@ -307,6 +307,29 @@ function Read-OperationsLink {
     return ($result | ConvertFrom-Json)
 }
 $beforeLink = Read-OperationsLink
+$testRegistration = 'D:/ImporterPcTest/Machine/deployments/sportmaster.json'
+$legacy = Get-Content -LiteralPath $testRegistration -Raw | ConvertFrom-Json
+if ($legacy.SourceCommit -ne $previousSha -or !(Test-Path -LiteralPath (Join-Path $legacy.ReleaseRoot 'app'))) {
+    throw 'Historical deployment does not match the pinned dual-runtime medium'
+}
+$marker = Join-Path $legacy.DataRoot 'rollback-data-marker'
+Set-Content -LiteralPath $marker -Value 'original test data' -Encoding utf8NoBOM -NoNewline
+$stationFiles = @($marker, (Join-Path $legacy.ConfigurationDirectory 'business.json')) | ForEach-Object {
+    [pscustomobject]@{ Path = $_; Sha256 = (Get-FileHash -LiteralPath $_).Hash }
+}
+function Assert-TestOverlay($location, [string]$source, [bool]$dualRuntime) {
+    if ($location.SourceCommit -ne $source -or $location.DataRoot -ne $legacy.DataRoot -or
+        $location.ConfigurationDirectory -ne $legacy.ConfigurationDirectory -or
+        $location.RuntimeAccountSid -ne $legacy.RuntimeAccountSid -or
+        (Test-Path -LiteralPath (Join-Path $location.ReleaseRoot 'app')) -ne $dualRuntime) {
+        throw 'Overlay changed the original installation identity, or selected unexpected source/layout'
+    }
+    foreach ($originalFile in $stationFiles) {
+        if ((Get-FileHash -LiteralPath $originalFile.Path).Hash -ne $originalFile.Sha256) {
+            throw "Overlay changed original synthetic station bytes: $($originalFile.Path)"
+        }
+    }
+}
 if ((Split-Path $beforeLink.Target -Leaf) -ne 'Ipc.Desktop.Test.exe' -or $beforeLink.Arguments -ne '--operations' -or !(Test-Path -LiteralPath $beforeLink.Target)) { throw 'Previous deployment has no usable operations link' }
 python scripts/package-application.py --application sportmaster --target win-x64 --output "$verificationRoot/test-media" --source-branch ci/runtime-install --test-instance --verification-without-vendor-runtime --vc-redist $inputRoot > "$evidence/build-test-media.log" 2>&1
 if ($LASTEXITCODE) { Get-Content "$evidence/build-test-media.log" -Tail 20; throw 'Test-identity medium build failed' }
@@ -326,8 +349,9 @@ if ((Split-Path $updatedLink.Target -Leaf) -ne 'Ipc.Desktop.Test.exe' -or $updat
 Write-Output 'PASS same-version overlay preserves and retargets the native operations shortcut'
 Verify-InstalledOperations -mediaRoot "$verificationRoot/test-media" -name 'test'
 if ((Get-FileHash -LiteralPath $registration).Hash -ne $formalRegistrationHash) { throw 'Test installation changed the ordinary deployment registration' }
-$testRegistration = 'D:/ImporterPcTest/Machine/deployments/sportmaster.json'
 $original = Get-Content -LiteralPath $testRegistration -Raw | ConvertFrom-Json
+$currentSource = (& git rev-parse HEAD).Trim()
+Assert-TestOverlay $original $currentSource $false
 if (!$original.PreviousDeployment -or !(Test-Path -LiteralPath $original.PreviousDeployment.ReleaseRoot)) {
     throw 'Clean overwrite fixture requires a previous release after the ordinary upgrade'
 }
@@ -364,7 +388,7 @@ if (!InstallationIdentity.IsTest || !plan.Allowed || plan.Target is not { } targ
     !Directory.Exists(Path.Combine(target.ReleaseRoot, "app")))
     throw new InvalidOperationException("Cannot roll back the shared runtime to the protected legacy layout: " + plan.Reason);
 var file = Path.Combine(plan.Current.DataRoot, "rollback-data-marker");
-File.WriteAllText(file, "original test data");
+var dataHash = Wire.FileHash(file);
 var seed = Wire.FileHash(Path.Combine(plan.Current.ConfigurationDirectory, "business.json"));
 var restored = WindowsDeploymentSetup.Rollback(plan, location =>
 {
@@ -377,7 +401,7 @@ var restored = WindowsDeploymentSetup.Rollback(plan, location =>
 });
 if (restored.ReleaseRoot != target.ReleaseRoot || restored.DataRoot != plan.Current.DataRoot ||
     Wire.FileHash(Path.Combine(restored.ConfigurationDirectory, "business.json")) != seed ||
-    File.ReadAllText(file) != "original test data")
+    Wire.FileHash(file) != dataHash)
     throw new InvalidOperationException("Rollback changed site data, configuration, or selected release.");
 Console.WriteLine("PASS Windows elevated rollback from the shared runtime to the previous dual-runtime release.");
 '@ | Set-Content -LiteralPath "$rollbackRoot/Program.cs"
@@ -387,10 +411,12 @@ dotnet "$rollbackRoot/bin/Release/net10.0-windows/Probe.dll" *> "$evidence/test-
 $rollbackExit = $LASTEXITCODE
 Get-Content "$evidence/test-rollback.log"
 if ($rollbackExit -or (Read-OperationsLink).Target -ne $beforeLink.Target) { throw 'Rollback did not restore the previous native operations shortcut' }
+Assert-TestOverlay (Get-Content -LiteralPath $testRegistration -Raw | ConvertFrom-Json) $previousSha $true
 $reinstall = Start-Process -FilePath $testInstaller -ArgumentList @('/quiet', '/norestart', "/operationid=$([Guid]::NewGuid().ToString('N'))",
     "/log=$testArea/DeploymentLogs/reinstall.jsonl") -PassThru -Wait -WindowStyle Hidden
 if ($reinstall.ExitCode) { throw "Could not reinstall the shared release after exercising rollback: $($reinstall.ExitCode)" }
 $original = Get-Content -LiteralPath $testRegistration -Raw | ConvertFrom-Json
+Assert-TestOverlay $original $currentSource $false
 if (!(Test-Path -LiteralPath (Join-Path $original.DataRoot 'rollback-data-marker')) -or !$original.PreviousDeployment) {
     throw 'Reinstall did not preserve the data marker and previous deployment'
 }

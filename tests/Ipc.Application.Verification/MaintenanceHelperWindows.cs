@@ -58,7 +58,7 @@ static class MaintenanceHelperWindows
         { TimeoutMs = original.Candidate!.TimeoutMs + 1 }, "isolated maintenance test");
         var readback = await maintenance.ReadAsync();
         Check("H04", changed.ConfigurationHash != original.ConfigurationHash &&
-            readback.ConfigurationHash == changed.ConfigurationHash && readback.Candidate?.TimeoutMs == original.Candidate.TimeoutMs + 1,
+            readback.ConfigurationHash == changed.ConfigurationHash && readback.Candidate?.TimeoutMs == original.Candidate!.TimeoutMs + 1,
             "configuration CAS mutation can be read back after the UAC process exits");
         var sentinel = Path.Combine(data, "synthetic-station-fact.txt");
         File.WriteAllText(sentinel, "synthetic original fact");

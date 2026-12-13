@@ -2,6 +2,7 @@
 param([Parameter(Mandatory)][string]$Media, [Parameter(Mandatory)][string]$Output, [string]$Dotnet = 'dotnet')
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
+$PSNativeCommandUseErrorActionPreference = $false
 if (-not $IsWindows) { throw 'This fixture uses the actual Windows WPF/DPAPI binaries; run on Windows. It does not provision runtime policy or operate equipment.' }
 $repository = Split-Path $PSScriptRoot -Parent
 . (Join-Path $PSScriptRoot 'verification-evidence.ps1')
@@ -30,6 +31,7 @@ var media = Path.GetFullPath(args[0]); var root = Path.GetFullPath(args[1]); var
 var inventory = DeploymentMedia.Inspect(media, "sportmaster");
 Directory.CreateDirectory(evidence);
 InstallationResourceBoundary.LeaseRootsForVerification = () => [Path.Combine(evidence, "device-leases")];
+WindowsStoragePaths.UserRootForVerification = () => Path.Combine(evidence, "synthetic-windows-user");
 await OperatorAdministration.Run(root, Path.Combine(evidence, "operator-admin"));
 await CommercialProductization.Run(root, evidence);
 var lifecycleEvidence = Path.Combine(evidence, "lifecycle-maintenance"); Directory.CreateDirectory(lifecycleEvidence);

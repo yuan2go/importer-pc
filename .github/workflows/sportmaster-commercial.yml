@@ -189,6 +189,12 @@ jobs:
           python scripts/check-commercial-delivery.py --release D:/scd/release --evidence D:/scd/evidence/acceptance.json --level engineering
           if ($LASTEXITCODE -ne 0) { throw 'An engineering archive receipt or its referenced evidence changed' }
           $gate = Get-Content D:/scd/evidence/engineering-gate.json -Raw | ConvertFrom-Json
+          $installer = Get-Content D:/scd/installer/INSTALLER.json -Raw | ConvertFrom-Json
+          $handoff = Get-Content D:/scd/handoff/HANDOFF-RESULT.json -Raw | ConvertFrom-Json
+          if ($handoff.Status -ne 'PASS' -or $handoff.Passed -ne 2 -or $handoff.SourceCommit -ne '${{ github.sha }}' -or
+              $handoff.MediumInventorySha256 -ne $gate.MediumInventorySha256 -or $handoff.InstallerSha256 -ne $installer.Sha256) {
+            throw 'The archived native handoff did not verify the exact installer and source'
+          }
           $helper = Get-Content D:/scd/maintenance-helper/RESULT.json -Raw | ConvertFrom-Json
           if ($helper.SourceCommit -ne '${{ github.sha }}' -or $helper.FixtureCommit -ne $helper.SourceCommit -or
               $helper.MediumInventorySha256 -ne $gate.MediumInventorySha256 -or $helper.ExitCode -ne 0 -or

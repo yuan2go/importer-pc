@@ -7,6 +7,7 @@ using Ipc.Assembly;
 using Ipc.Components;
 using Ipc.Integrations;
 using Ipc.Platform;
+using Microsoft.Data.Sqlite;
 
 static class CommercialProductization
 {
@@ -57,14 +58,16 @@ static class CommercialProductization
         var launch = new BusinessLaunch(config, Path.Combine(root, "data"), null, null);
         var directory = Path.Combine(launch.DataRoot, seed.Mode.ToString(), seed.StationId, seed.ApplicationId);
         await InitialConfiguration(seed, root);
-        // Current DB10 and complete unconfirmed metadata precede a deliberately failed first startup.
-        using (var prior = new ParcelRepository(directory, seed.ApplicationId)) { }
+        // A genuine station claim, DB14 and an unconfirmed ledger precede resource startup.
+        Directory.CreateDirectory(directory);
+        ParcelMachineOrigin.EnsureNew(directory, seed);
         File.WriteAllText(Path.Combine(directory, "configuration.json"), Wire.Encode(CurrentConfigurationFixture.Create<ParcelConfiguration>(0, seed, null, "ConfirmationRequired", null, Confirmed: false)));
+        using (var prior = new ParcelRepository(directory, seed.ApplicationId)) { }
         ParcelRuntime Runtime(bool fail = true) => new(launch, new SportmasterFlow(), new SyntheticFactory(launch, fail)) { RuntimeIdentityPreflight = () => { } };
         Console.WriteLine("Isolated synthetic identity dependency; actual Windows UAC/runtime policy NOT_RUN by this fixture.");
         await using (var broken = Runtime()) await Reject<InvalidOperationException>(() => broken.StartAsync(default), "original unconfirmed configuration fails resource construction");
         var file = Path.Combine(directory, "configuration.json");
-        Check(ParcelRepository.ReadStorageVersion(Path.Combine(directory, seed.ApplicationId + ".db"), seed.ApplicationId) == ParcelRepository.CurrentStorageVersion, "current DB10 remains current after failed initial resources and retains the repair route");
+        Check(ParcelRepository.ReadStorageVersion(Path.Combine(directory, seed.ApplicationId + ".db"), seed.ApplicationId) == 14 && ParcelRepository.CurrentStorageVersion == 14, "DB14 remains current after failed initial resources and retains the repair route");
         var original = File.ReadAllBytes(file);
         var authority = Wire.Decode<ConfigurationRevision<ParcelConfiguration>>(File.ReadAllText(file));
         Check(authority.Confirmation is { Required: true } && authority.Confirmation.Attempts.Last().Outcome == "Failed", "failed startup is durable and does not confirm Effective");
@@ -130,9 +133,32 @@ static class CommercialProductization
             }
             finally { repairedFactory.HoldHealth = false; repairedFactory.ReleaseHealth.TrySetResult(); }
         }
+        var database = Path.Combine(directory, "sportmaster.db");
+        var wal = database + "-wal";
+        byte[] databaseBytes;
+        byte[] walBytes;
+        using (var writer = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = database, Pooling = false }.ToString()))
+        {
+            writer.Open();
+            using var command = writer.CreateCommand();
+            command.CommandText = """
+                PRAGMA journal_mode=WAL;
+                PRAGMA wal_autocheckpoint=0;
+                INSERT INTO parcel_audit(at,event,owner,detail)
+                VALUES('2026-10-19T00:00:00Z','SyntheticWal','frozen-verification','Original DB14 WAL record');
+                """;
+            command.ExecuteNonQuery();
+            databaseBytes = CopyOpenFile(database);
+            walBytes = CopyOpenFile(wal);
+        }
+        // Closed crash snapshot of the writer's actual pair, with no live database handle.
+        File.WriteAllBytes(database, databaseBytes);
+        File.WriteAllBytes(wal, walBytes);
+        Check(walBytes.Length > 32, "preflight fixture has a real committed DB14 WAL frame");
+        var ledgerHash = Wire.FileHash(file);
         var dbFiles = Directory.GetFiles(directory).Where(p => Path.GetFileName(p).StartsWith("sportmaster.db")).ToDictionary(p => p, Wire.FileHash);
         var plan = await service.PlanChangeAsync("Upgrade", Path.Combine(root, "pre-upgrade.db"));
-        Check(plan.Allowed && dbFiles.OrderBy(x => x.Key).SequenceEqual(Directory.GetFiles(directory).Where(p => Path.GetFileName(p).StartsWith("sportmaster.db")).ToDictionary(p => p, Wire.FileHash).OrderBy(x => x.Key)), "current-format overwrite-install preflight checks the read-only original and preserves original DB/WAL file set and bytes");
+        Check(plan.Allowed && Wire.FileHash(file) == ledgerHash && dbFiles.OrderBy(x => x.Key).SequenceEqual(Directory.GetFiles(directory).Where(p => Path.GetFileName(p).StartsWith("sportmaster.db")).ToDictionary(p => p, Wire.FileHash).OrderBy(x => x.Key)), "current-format overwrite-install preflight checks the read-only original and preserves the configuration ledger and original DB/WAL bytes");
         var template = StartupSiteTemplates.Export(seed.ApplicationId, editor.Capture());
         Check(template.Defaults.Values.Keys.All(k => !k.EndsWith(".target") && !k.Contains(".parameter.") && !k.StartsWith("policy.Backup")), "new-site template excludes stable devices, endpoints, secrets, numeric ranges and original backup path");
         // A foreign recovery marker must close the explicit repair route before any write.
@@ -144,6 +170,8 @@ static class CommercialProductization
         await History(seed, root);
         var legacyLaunch = launch with { DataRoot = Path.Combine(root, "legacy-handoff-data") };
         var legacyDirectory = Path.Combine(legacyLaunch.DataRoot, seed.Mode.ToString(), seed.StationId, seed.ApplicationId);
+        Directory.CreateDirectory(legacyDirectory);
+        ParcelMachineOrigin.EnsureNew(legacyDirectory, seed);
         var legacyDatabase = NonCurrentStorageFixture.Create(legacyDirectory, seed.ApplicationId, 7);
         File.WriteAllText(Path.Combine(legacyDirectory, "configuration.json"), Wire.Encode(CurrentConfigurationFixture.Create<ParcelConfiguration>(0, seed, null, "Effective", null)));
         var legacyHash = Wire.FileHash(legacyDatabase);
@@ -152,6 +180,14 @@ static class CommercialProductization
         Check(Convert.FromBase64String(repairedEnvelope).Length > original.Length, "repair preserves the full later envelope including ordinary stage and failed retry history");
         Console.WriteLine("PASS COMM CORE COMPLETE");
     }
+    static byte[] CopyOpenFile(string path)
+    {
+        using var source = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+        using var copy = new MemoryStream();
+        source.CopyTo(copy);
+        return copy.ToArray();
+    }
+
     static async Task InitialConfiguration(ParcelConfiguration seed, string root)
     {
         var config = Path.Combine(root, "first-configuration"); Directory.CreateDirectory(config);

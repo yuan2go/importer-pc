@@ -36,7 +36,9 @@ $project = @"
 $projectPath = Join-Path $Output 'NativeMedia.csproj'
 [IO.File]::WriteAllText($projectPath, $project)
 @"
+using System.Reflection;
 using System.Windows;
+using Ipc.Platform;
 
 static partial class Program
 {
@@ -44,6 +46,10 @@ static partial class Program
     static int Main(string[] args)
     {
         var evidence = args[1];
+        typeof(PresentationPreferences).GetField("UserRootForVerification", BindingFlags.Static | BindingFlags.NonPublic)!
+            .SetValue(null, (Func<string>)(() => Path.Combine(evidence, "user-preferences")));
+        using var watchdog = new Timer(_ => Environment.FailFast("Frozen WPF verification timed out."),
+            null, TimeSpan.FromMinutes(5), Timeout.InfiniteTimeSpan);
         var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
         app.Resources.MergedDictionaries.Add(new() { Source = new Uri("/Ipc.Presentation.Wpf;component/Themes/Workstation.xaml", UriKind.Relative) });
         var lines = new List<string>();

@@ -24,18 +24,20 @@ static partial class Program
 
     static async Task AssertSinglePreferenceToast(StationSettingsWindow station, WorkstationToastHost toast)
     {
-        var message = ById<TextBlock>(toast, "Workstation.ToastMessage");
+        TextBlock? message = null;
         var feedback = (TextBlock)station.FindName("SettingsFeedback");
         var border = (Border)toast.FindName("Toast");
         bool HasSuccessStyle() => ReferenceEquals(border.Style, toast.FindResource("StatusPillSuccess"));
         try
         {
-            await AwaitUi(() => toast.IsVisible && message.Text == UiText.Get("Settings.LocalPreferencesApplied") &&
+            await AwaitUi(() => toast.IsVisible &&
+                (message = Visuals<TextBlock>(toast).SingleOrDefault(text =>
+                    AutomationProperties.GetAutomationId(text) == "Workstation.ToastMessage"))?.Text == UiText.Get("Settings.LocalPreferencesApplied") &&
                 feedback.Text.Length == 0 && HasSuccessStyle());
         }
         catch (TimeoutException error)
         {
-            throw new InvalidOperationException($"A successful local preference save must show the success toast and leave the footer empty. Footer='{feedback.Text}', toast='{message.Text}', success style={HasSuccessStyle()}.", error);
+            throw new InvalidOperationException($"A successful local preference save must show the success toast and leave the footer empty. Footer='{feedback.Text}', toast='{message?.Text}', success style={HasSuccessStyle()}.", error);
         }
     }
 
@@ -480,7 +482,9 @@ static partial class Program
 
             themeControl.SelectedValue = WorkstationThemeManager.IndustrialDarkId;
             await AwaitUi(() => model.HasUnsavedDisplayPreferences && !model.HasUnsavedConfiguration);
+            var appearanceToast = (WorkstationToastHost)((ContentControl)station.FindName("BusinessToastHost")).Content;
             Press(Visuals<Button>(station).Single(button => button.Name == "SaveChanges"));
+            await AssertSinglePreferenceToast(station, appearanceToast);
             await AwaitUi(() => !model.HasUnsavedDisplayPreferences && window.Background is SolidColorBrush background &&
                 background.Color == (Color)ColorConverter.ConvertFromString("#0F1722"));
             var afterSave = await fixture.App.SnapshotAsync();
@@ -495,8 +499,6 @@ static partial class Program
                 !Equals(station.FindResource("Common.SetupDisplay"), UiText.Get("Common.SetupDisplay")) ||
                 !Equals(window.FindResource("Common.SetupDisplay"), UiText.Get("Common.SetupDisplay")))
                 throw new InvalidOperationException("The normal settings save did not apply Russian to both open windows.");
-            var appearanceToast = ById<WorkstationToastHost>(station, "Technical.TemplateToast");
-            await AssertSinglePreferenceToast(station, appearanceToast);
             await Capture(station, 1220, 800, evidence, "settings-preferences-lang-theme-ru", lines);
             lines.Add("PASS THEME AND LANGUAGE normal settings save updates both open windows without advancing business configuration or pausing");
             PresentationPreferences.SaveLanguage("sportmaster", "zh-CN");

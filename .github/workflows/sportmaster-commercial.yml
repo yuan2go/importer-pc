@@ -111,6 +111,8 @@ jobs:
           python -m unittest discover -s scripts -p test_release_build.py -v
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           ./scripts/test-frozen-windows-medium.ps1
+          dotnet test tests/Ipc.Core.Tests -c Release -p:RestoreLockedMode=true -m:1 --filter 'FullyQualifiedName~InstallerPayloadTests'
+          exit $LASTEXITCODE
       - name: Freeze only the first commercial composition
         id: freeze_sportmaster
         shell: pwsh
@@ -159,7 +161,7 @@ jobs:
               (Get-FileHash -LiteralPath $media).Hash -ne $package[0].Sha256 -or
               (Get-FileHash -LiteralPath $receipt.Installer).Hash -ne $receipt.Sha256) { throw 'Installer source, payload ZIP or executable bytes differ from the verified release' }
           $receipt | ConvertTo-Json -Depth 8 | Set-Content D:/scd/installer/INSTALLER.json -Encoding utf8NoBOM
-      - name: Verify the packaged EXE preparation and WPF handoff cancellation
+      - name: Verify the packaged EXE handoff and WPF language cancellation
         shell: pwsh
         run: |
           . ./scripts/project-environment.ps1
@@ -191,7 +193,8 @@ jobs:
           $gate = Get-Content D:/scd/evidence/engineering-gate.json -Raw | ConvertFrom-Json
           $installer = Get-Content D:/scd/installer/INSTALLER.json -Raw | ConvertFrom-Json
           $handoff = Get-Content D:/scd/handoff/HANDOFF-RESULT.json -Raw | ConvertFrom-Json
-          if ($handoff.Status -ne 'PASS' -or $handoff.Passed -ne 2 -or $handoff.SourceCommit -ne '${{ github.sha }}' -or
+          if ($handoff.Status -ne 'PASS' -or $handoff.Passed -ne 1 -or $handoff.ShellExit -ne 1602 -or $handoff.DesktopExit -ne 1602 -or
+              $handoff.SourceCommit -ne '${{ github.sha }}' -or
               $handoff.MediumInventorySha256 -ne $gate.MediumInventorySha256 -or $handoff.InstallerSha256 -ne $installer.Sha256) {
             throw 'The archived native handoff did not verify the exact installer and source'
           }

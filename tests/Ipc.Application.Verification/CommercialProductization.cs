@@ -74,7 +74,7 @@ static class CommercialProductization
         var service = new ParcelStartupMaintenance(launch, new SportmasterFlow(), () => new SyntheticFactory(launch), () => { })
         { MaintenanceWorkspace = () => Directory.CreateDirectory(Path.Combine(root, "scratch-" + Wire.Id())).FullName };
         var document = await service.ReadAsync();
-        var editor = new StartupConfigurationDraft(document.Candidate!, document.Catalog); editor.TimeoutMs = "unfinished-value";
+        var editor = new StartupConfigurationDraft(document.Candidate ?? throw new InvalidDataException(string.Join(" | ", document.Diagnostics)), document.Catalog); editor.TimeoutMs = "unfinished-value";
         var captured = editor.Capture(); captured.Values["synthetic.secret"] = "SYNTHETIC-SECRET-COMM-01";
         var saved = await service.SaveDraftAsync(document.ConfigurationHash, null, captured);
         var reopened = (await service.ReadDraftAsync())!;
@@ -155,10 +155,12 @@ static class CommercialProductization
         File.WriteAllBytes(database, databaseBytes);
         File.WriteAllBytes(wal, walBytes);
         Check(walBytes.Length > 32, "preflight fixture has a real committed DB14 WAL frame");
-        var ledgerHash = Wire.FileHash(file);
-        var dbFiles = Directory.GetFiles(directory).Where(p => Path.GetFileName(p).StartsWith("sportmaster.db")).ToDictionary(p => p, Wire.FileHash);
+        // SQLite may create or update the transient shared-memory index on a read.
+        // The durable facts are the database, its WAL and the configuration ledger.
+        var originalFacts = new[] { database, wal, file }.ToDictionary(path => path, Wire.FileHash);
         var plan = await service.PlanChangeAsync("Upgrade", Path.Combine(root, "pre-upgrade.db"));
-        Check(plan.Allowed && Wire.FileHash(file) == ledgerHash && dbFiles.OrderBy(x => x.Key).SequenceEqual(Directory.GetFiles(directory).Where(p => Path.GetFileName(p).StartsWith("sportmaster.db")).ToDictionary(p => p, Wire.FileHash).OrderBy(x => x.Key)), "current-format overwrite-install preflight checks the read-only original and preserves the configuration ledger and original DB/WAL bytes");
+        Check(plan.Allowed && originalFacts.All(pair => File.Exists(pair.Key) && Wire.FileHash(pair.Key) == pair.Value),
+            "current-format overwrite-install preflight preserves the configuration ledger and original DB/WAL bytes: " + plan.OperatorSummary);
         var template = StartupSiteTemplates.Export(seed.ApplicationId, editor.Capture());
         Check(template.Defaults.Values.Keys.All(k => !k.EndsWith(".target") && !k.Contains(".parameter.") && !k.StartsWith("policy.Backup")), "new-site template excludes stable devices, endpoints, secrets, numeric ranges and original backup path");
         // A foreign recovery marker must close the explicit repair route before any write.
@@ -241,7 +243,7 @@ static class CommercialProductization
         repository.Commit(Op(first.ParcelCode, 2), "synthetic", "same code different entity");
         var formula = Op("=HYPERLINK(\"https://invalid.example\")", 3); repository.Commit(formula, "synthetic", "formula input");
         var filter = new ParcelHistoryFilter(From: at, ToExclusive: at.AddSeconds(4)); var selection = repository.SelectHistory(filter);
-        repository.Commit(Op("AFTER-SNAPSHOT", 2), "synthetic", "inside date range but after the fixed commit boundary");
+        repository.Commit(Op("AFTER-SNAPSHOT", 2) with { AdmissionId = "entity-after-snapshot", ObservationId = "observation-after-snapshot" }, "synthetic", "inside date range but after the fixed commit boundary");
         using var reader = new ParcelHistoryReader(Path.Combine(directory, c.ApplicationId + ".db"));
         var page = reader.Page(selection, long.MaxValue, 2); var next = reader.Page(selection, page.NextBeforeSequence!.Value, 2);
         Check(page.Items.Length == 2 && next.Items.Length == 1 && page.Items.Concat(next.Items).Select(x => x.Operation.Id).Distinct().Count() == 3, "stable filtered cursor preserves separate same-code entities and excludes later admissions");

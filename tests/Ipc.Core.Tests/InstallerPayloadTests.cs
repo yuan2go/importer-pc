@@ -91,6 +91,33 @@ public sealed class InstallerPayloadTests
         finally { Directory.Delete(workspace, recursive: true); }
     }
 
+    [TestMethod]
+    public async Task DesktopOnlyExtractionCancellationCannotReachHandoff()
+    {
+        var target = NewDirectoryPath();
+        var files = Files();
+        files.Remove("app/application-release.json");
+        files.Remove("SHA256SUMS");
+        files["SHA256SUMS"] = Encoding.UTF8.GetBytes(string.Concat(files.Select(file => $"{Hash(file.Value)}  {file.Key}\\n")));
+        var payload = Zip(files);
+        using var cancel = new CancellationTokenSource();
+        string? lastExtracted = null;
+        try
+        {
+            await Assert.ThrowsAsync<OperationCanceledException>(() => InstallerPayload.PrepareAsync(new MemoryStream(payload),
+                Describe(payload), target, new ImmediateProgress(value =>
+                {
+                    if (value.Stage != "正在准备安装文件") return;
+                    lastExtracted = value.File;
+                    cancel.Cancel();
+                }), cancel.Token));
+            Assert.AreEqual("desktop/application-release.json", lastExtracted);
+            Assert.IsTrue(File.Exists(Path.Combine(target, "desktop/application-release.json")));
+            Assert.IsFalse(File.Exists(Path.Combine(target, Executable)));
+        }
+        finally { if (Directory.Exists(target)) Directory.Delete(target, recursive: true); }
+    }
+
     static Dictionary<string, byte[]> Files()
     {
         var release = JsonSerializer.SerializeToUtf8Bytes(new { ApplicationId, SourceCommit, BusinessVersion });

@@ -183,7 +183,39 @@ internal static class SmArrivalRecoveryChecks
                 "cancelled heartbeat keeps the old membership and pending code despite a successful new heartbeat");
             var denied = await h.App.SetPositionEnabledAsync(new(Wire.Id(), s.RuntimeId, "left", Lane(s).SupplyControl!.Revision, true), default);
             Check(denied.Status == "Rejected" && h.Peer.Requests.IsEmpty, "unconfirmed membership cannot enable or send");
-            return;
+            var lane = Lane(s);
+            var arrival = lane.Arrival!;
+            Check(arrival.MembershipReview is { PreviouslyIncluded: false, BlocksConfiguration: true, CanConfirm: true },
+                "a disabled lane with no destination request exposes the exact pending membership review");
+            var review = new ConfirmSmRemoteRecovery(Wire.Id(), s.RuntimeId, "left", arrival.Generation,
+                "SYNTHETIC peer: delayed handler finished, left withdrawn, no queued membership updates")
+            {
+                ExpectedControlRevision = lane.SupplyControl!.Revision,
+                ExpectedRecoveryToken = arrival.RecoveryToken
+            };
+            await h.App.ExitManagementModeAsync();
+            try
+            {
+                await h.App.ConfirmRemoteRecoveryAsync(review, default);
+                throw new InvalidOperationException("An ungranted review escaped the management guard");
+            }
+            catch (UnauthorizedAccessException) { Check(true, "membership evidence requires current authority"); }
+            await ManagementModeFixture.Authorize(h.App);
+            foreach (var stale in new[] { review with { ExpectedTargetOperation = Wire.Id() },
+                         review with { ExpectedRecoveryToken = Wire.Id() }, review with { ExpectedControlRevision = review.ExpectedControlRevision + 1 } })
+                Check((await h.App.ConfirmRemoteRecoveryAsync(stale, default)).Status == "Rejected",
+                    "an unrelated request, recovery token or control revision cannot clear membership custody");
+            var receipt = await h.App.ConfirmRemoteRecoveryAsync(review, default);
+            Check(receipt.Status == "Accepted" && await h.App.ConfirmRemoteRecoveryAsync(review, default) == receipt,
+                "authorized evidence is recorded once for the reviewed membership");
+            var cleared = await h.App.SnapshotAsync();
+            Check(cleared.ConfigurationActivationBlock is null && cleared.Configuration.Status == "PendingRestart" &&
+                Lane(cleared).Arrival?.MembershipReview is null && Lane(cleared, "right").SupplyControl == Lane(s, "right").SupplyControl &&
+                h.Peer.Requests.IsEmpty, "review clears only the activation block, without enabling, sending or applying changes");
+            await h.App.DisposeAsync();
+            await h.StartAsync();
+            await ManagementModeFixture.Authorize(h.App);
+            s = await h.App.SnapshotAsync();
         }
         Check(s.Configuration.Status == "Effective" && s.Configuration.Pending is null &&
             s.Configuration.Effective.Wcs?.Parameters["left-bcr-code"] == "FILLED-LEFT" &&

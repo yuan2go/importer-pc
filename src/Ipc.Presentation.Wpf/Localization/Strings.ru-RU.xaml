@@ -1709,8 +1709,21 @@
   <sys:String x:Key="Ops.ClockConfirmed" xml:space="preserve">Время подтверждено. Автоочистка работает по расписанию.</sys:String>
   <sys:String x:Key="Ops.ClockNotConfirmed" xml:space="preserve">Время не подтверждено. Сверьте часы станции со временем последних заданий. Когда часы стабилизируются, обновите данные и снова войдите в режим управления.</sys:String>
   <sys:String x:Key="Ops.ActiveExceptions" xml:space="preserve">Исключения для проверки</sys:String>
-  <sys:String x:Key="Ops.RecoverLeft" xml:space="preserve">Снять блокировку слева</sys:String>
-  <sys:String x:Key="Ops.RecoverRight" xml:space="preserve">Снять блокировку справа</sys:String>
+  <sys:String x:Key="Ops.RecoverLeft" xml:space="preserve">Проверить левый пост</sys:String>
+  <sys:String x:Key="Ops.RecoverRight" xml:space="preserve">Проверить правый пост</sys:String>
+  <sys:String x:Key="Ops.Membership" xml:space="preserve">Связь с RCS</sys:String>
+  <sys:String x:Key="Ops.MembershipLeft" xml:space="preserve">Левый пост в списке RCS</sys:String>
+  <sys:String x:Key="Ops.MembershipRight" xml:space="preserve">Правый пост в списке RCS</sys:String>
+  <sys:String x:Key="Ops.MembershipBlocksSettings" xml:space="preserve">Нет подтверждения прежнего состава постов. Настройки ещё не применены.</sys:String>
+  <sys:String x:Key="Ops.MembershipBlocksEnable" xml:space="preserve">Нет подтверждения прежнего состава постов. Включить пост пока нельзя.</sys:String>
+  <sys:String x:Key="Ops.MembershipIncluded" xml:space="preserve">В неподтверждённый список входил этот пост.</sys:String>
+  <sys:String x:Key="Ops.MembershipExcluded" xml:space="preserve">Этот пост не входил в неподтверждённый список.</sys:String>
+  <sys:String x:Key="Ops.MembershipUnknown" xml:space="preserve">Уточните состояние поста в RCS заказчика.</sys:String>
+  <sys:String x:Key="Ops.MembershipCodes" xml:space="preserve">Код камеры RCS   Сейчас {0}   После применения {1}</sys:String>
+  <sys:String x:Key="Ops.MembershipEvidence" xml:space="preserve">Уточните у заказчика, что пост удалён из RCS и запоздалый сигнал не изменит назначение тележек. Укажите заявку или имя проверяющего и результат. Нового сигнала недостаточно.</sys:String>
+  <sys:String x:Key="Ops.MembershipWaiting" xml:space="preserve">Ожидаем подтверждения удаления поста из RCS и завершения текущих операций.</sys:String>
+  <sys:String x:Key="Ops.MembershipReady" xml:space="preserve">Пост отключён. Перед записью результата сверьтесь с RCS заказчика.</sys:String>
+  <sys:String x:Key="Ops.MembershipRecorded" xml:space="preserve">Проверка записана. Проверьте отложенные настройки и перезапустите станцию, когда это будет разрешено.</sys:String>
   <sys:String x:Key="Maintenance.Title" xml:space="preserve">Автономное обслуживание</sys:String>
   <sys:String x:Key="Maintenance.RepairConfig" xml:space="preserve">Восстановление конфигурации и запуска</sys:String>
   <sys:String x:Key="Maintenance.RepairConfigHelp" xml:space="preserve">Проверьте конфигурацию станции. При необходимости верните действовавшие настройки и повторите запуск.</sys:String>

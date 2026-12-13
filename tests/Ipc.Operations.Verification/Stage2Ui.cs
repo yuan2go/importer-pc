@@ -629,6 +629,30 @@ internal static partial class Program
                         "authorized remote stop changes only the target lane and retains its original dispatch fence");
                     recovery!.Close();
 
+                    File.WriteAllText(Path.Combine(root, "request-membership"), "fixture");
+                    var reviewLeft = FindButton("Operations.Maintenance.RecoverLeft");
+                    await Until(() => reviewLeft.IsVisible && reviewLeft.IsEnabled && model.Snapshot?.Positions?.Single(p =>
+                        p.Id == "left").Arrival is { TargetOperation: null, MembershipReview: { PreviouslyIncluded: true, CanConfirm: true } });
+                    Capture("ops-membership-only-zh");
+                    Press(reviewLeft);
+                    Window? memberDialog = null;
+                    await Until(() => (memberDialog = window.OwnedWindows.OfType<Window>().SingleOrDefault(child =>
+                        child.IsVisible && child.Title == UiText.Get("Ops.MembershipLeft"))) is not null);
+                    var entry = Visuals(memberDialog!).OfType<TextBox>().Single(box => AutomationProperties.GetAutomationId(box) == "Ops.ReviewEvidence");
+                    var submitReview = Visuals(memberDialog!).OfType<Button>().Single(button => Equals(button.Content, UiText.Get("Ops.RecordRemoteReview")));
+                    Check(submitReview.IsEnabled && Visuals(memberDialog!).OfType<TextBlock>().Any(t => t.Text == UiText.Get("Ops.MembershipIncluded")),
+                        "membership-only review shows the old member and confirmed withdrawal without a fictitious parcel");
+                    Capture("ops-membership-dialog-zh", (FrameworkElement)memberDialog!.Content);
+                    Press(submitReview);
+                    await Until(() => entry.IsKeyboardFocused && memberDialog.IsVisible);
+                    entry.Text = "SYNTHETIC: peer completed all previous handlers and confirmed removal of the left position";
+                    Press(submitReview);
+                    await Until(() => !memberDialog.IsVisible && !reviewLeft.IsVisible && recover.IsVisible && recover.IsEnabled);
+                    Check(model.Snapshot?.Positions?.Single(p => p.Id == "left") is
+                        { SupplyControl.Mode: StationPositionMode.Disabled, Arrival.MembershipReview: null } &&
+                        model.Snapshot.Positions.Single(p => p.Id == "right").Arrival?.TargetOperation is not null,
+                        "authorized IPC review clears the membership alone and preserves the other lane's original");
+
                     tabs.SelectedItem = tabs.Items.OfType<TabItem>().Single(tab => Equals(tab.Tag, "rounds"));
                     await Until(() => Visuals(window).OfType<ParcelRoundHistoryControl>().Any(control => control.IsVisible));
                     Press(FindButton("PositionHistory.QueryRounds"));

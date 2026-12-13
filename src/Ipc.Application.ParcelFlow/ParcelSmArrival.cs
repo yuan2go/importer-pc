@@ -15,9 +15,10 @@ public sealed partial class ParcelRuntime : IStationHeartbeatOwner, ISmRemoteRec
             Bcr = effective.Wcs?.Parameters.GetValueOrDefault(position + "-bcr-code")
         }));
     }
-    bool SmHeartbeatChangeUnconfirmed(ParcelConfiguration candidate) => sm.Cycles.Values.Any(c =>
+    bool SmHeartbeatChangeUnconfirmed(ParcelConfiguration candidate) => sm.Cycles.Values.Any(c => BlocksMembershipChange(c, candidate));
+    bool BlocksMembershipChange(SmPositionCycle c, ParcelConfiguration candidate) =>
         (c.HeartbeatPending is not null || c.UncertainMembership is not null || c.HeartbeatMaintenanceLease) &&
-        c.HeartbeatConfiguration != SmHeartbeatPositionConfiguration(c.PositionId, candidate));
+        c.HeartbeatConfiguration != SmHeartbeatPositionConfiguration(c.PositionId, candidate);
     bool UsesSmArrival(string position) => definition.UsesStationHeartbeat(Effective);
     bool HeartbeatIncludes(string position) => PositionControl(position).Mode != StationPositionMode.Disabled;
     void StoreSmCycle(SmPositionCycle cycle, string reason)
@@ -277,6 +278,20 @@ public sealed partial class ParcelRuntime : IStationHeartbeatOwner, ISmRemoteRec
             capture.Generation == cycle.Generation && capture.PlacementGeneration == (cycle.PlacementGeneration ?? cycle.Generation) &&
             capture.Accepts(observation, HeartbeatTimeForVerification);
     }
+    // A missed heartbeat alone need not interrupt an unchanged, running lane.
+    // Surface its custody when it prevents activation or enabling that lane.
+    SmMembershipReview? MembershipReview(SmPositionCycle cycle)
+    {
+        if (cycle.TargetOperation is not null || cycle.UncertainMembership is null && cycle.RecoveryReason is null) return null;
+        var blocks = configuration?.Current.Pending is { } candidate && BlocksMembershipChange(cycle, candidate);
+        if (!blocks && cycle.RecoveryReason is null && PositionSupplyEnabled(cycle.PositionId)) return null;
+        return new(cycle.UncertainMembership, blocks, RemoteReviewReady(cycle.PositionId));
+    }
+    bool RemoteReviewReady(string position) =>
+        PositionControl(position).Mode == StationPositionMode.Disabled && SmMembershipConfirmed(position, false) &&
+        !PositionDrainRequired(position) && SmCycle(position).HeartbeatPending is null &&
+        !sm.ArrivalBoundaryWorkers.Contains(positions[position].ReaderDeviceId);
+
     SmArrivalSnapshot? SmArrivalProjection(string position)
     {
         if (!definition.UsesArrivalRounds) return null;
@@ -288,7 +303,7 @@ public sealed partial class ParcelRuntime : IStationHeartbeatOwner, ISmRemoteRec
             capture.Epoch == readers[positions[position].ReaderDeviceId].Epoch && capture.Window.IsFresh(HeartbeatTimeForVerification),
             cycle.RecoveryReason ?? (CurrentRound(position) is null && cycle.TargetOperation is not null ?
                 "本件已结束，RCS 尚未确认格口绑定。请停用本位并联系维护确认该请求已绑定或已取消，再处理下一件。" : null), cycle.TargetOperation)
-        { Configured = PositionHasRcsCode(position), CaptureFailure = capture?.Failure is not null ? "相机换车边界未确认；可核对后人工提交，或联系维护检查相机。" : null,
+        { MembershipReview = MembershipReview(cycle), Configured = PositionHasRcsCode(position), CaptureFailure = capture?.Failure is not null ? "相机换车边界未确认；可核对后人工提交，或联系维护检查相机。" : null,
             SubmissionAttempted = cycle.SubmissionAttempted, PlacementBoundary = cycle.PlacementGeneration ?? cycle.Generation, RecoveryToken = ReviewToken(cycle), PlacementClosed = UsesSmArrival(position) && cycle.AutoSuppressed && cycle.SubmittedOperation is null && CurrentRound(position) is null };
     }
     SmPositionCycle[] SmCyclesAfterOperation(ParcelOperation op, bool firstAttempt)
@@ -315,9 +330,8 @@ public sealed partial class ParcelRuntime : IStationHeartbeatOwner, ISmRemoteRec
             string[] related = [request.PositionId];
             if (configurationSaving || stopping.IsCancellationRequested || request.RuntimeId != runtimeId ||
                 cycle.Generation != request.ExpectedGeneration || cycle.TargetOperation != request.ExpectedTargetOperation ||
-                ReviewToken(cycle) != request.ExpectedRecoveryToken || PositionControl(request.PositionId).Revision != request.ExpectedControlRevision || related.Any(p =>
-                PositionControl(p).Mode != StationPositionMode.Disabled || !SmMembershipConfirmed(p, false) ||
-                PositionDrainRequired(p) || SmCycle(p).HeartbeatPending is not null || sm.ArrivalBoundaryWorkers.Contains(positions[p].ReaderDeviceId)))
+                ReviewToken(cycle) != request.ExpectedRecoveryToken || PositionControl(request.PositionId).Revision != request.ExpectedControlRevision ||
+                cycle.TargetOperation is null && MembershipReview(cycle) is null || !RemoteReviewReady(request.PositionId))
                 return new("Rejected", "先停用本位并等实际成员移除确认、调用及回执收口，再核对客户RCS。", repository.Revision);
             var original = ReviewOriginal(cycle);
             ParcelOperation? owner = null;

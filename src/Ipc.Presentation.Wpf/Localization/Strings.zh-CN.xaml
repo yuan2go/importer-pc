@@ -1709,8 +1709,21 @@
   <sys:String x:Key="Ops.ClockConfirmed" xml:space="preserve">已确认本站时间，自动清理按原计划运行。</sys:String>
   <sys:String x:Key="Ops.ClockNotConfirmed" xml:space="preserve">未确认。请核实本站时间和最近作业时间，待时钟稳定后刷新并重新授权。</sys:String>
   <sys:String x:Key="Ops.ActiveExceptions" xml:space="preserve">待核对的异常</sys:String>
-  <sys:String x:Key="Ops.RecoverLeft" xml:space="preserve">解除左工位拦截</sys:String>
-  <sys:String x:Key="Ops.RecoverRight" xml:space="preserve">解除右工位拦截</sys:String>
+  <sys:String x:Key="Ops.RecoverLeft" xml:space="preserve">核对左工位</sys:String>
+  <sys:String x:Key="Ops.RecoverRight" xml:space="preserve">核对右工位</sys:String>
+  <sys:String x:Key="Ops.Membership" xml:space="preserve">心跳成员</sys:String>
+  <sys:String x:Key="Ops.MembershipLeft" xml:space="preserve">核对左工位心跳成员</sys:String>
+  <sys:String x:Key="Ops.MembershipRight" xml:space="preserve">核对右工位心跳成员</sys:String>
+  <sys:String x:Key="Ops.MembershipBlocksSettings" xml:space="preserve">旧心跳未确认，设置尚未生效。</sys:String>
+  <sys:String x:Key="Ops.MembershipBlocksEnable" xml:space="preserve">旧心跳未确认，暂不能启用本位。</sys:String>
+  <sys:String x:Key="Ops.MembershipIncluded" xml:space="preserve">未确认的心跳中包含本工位。</sys:String>
+  <sys:String x:Key="Ops.MembershipExcluded" xml:space="preserve">未确认的心跳中未包含本工位。</sys:String>
+  <sys:String x:Key="Ops.MembershipUnknown" xml:space="preserve">客户 RCS 中的工位状态待核实。</sys:String>
+  <sys:String x:Key="Ops.MembershipCodes" xml:space="preserve">RCS 相机编码　当前 {0}　待生效 {1}</sys:String>
+  <sys:String x:Key="Ops.MembershipEvidence" xml:space="preserve">请向客户确认 RCS 已移除本位，旧心跳不会再改变调度。填写工单号或核对人员及结论。新心跳成功不能代替核对。</sys:String>
+  <sys:String x:Key="Ops.MembershipWaiting" xml:space="preserve">正在等待 RCS 确认移除本位，并完成在途操作。</sys:String>
+  <sys:String x:Key="Ops.MembershipReady" xml:space="preserve">本位已停用。核实客户 RCS 后再记录结果。</sys:String>
+  <sys:String x:Key="Ops.MembershipRecorded" xml:space="preserve">已记录心跳核对结果。请在设置中检查待生效项，满足条件后重启工作站。</sys:String>
   <sys:String x:Key="Maintenance.Title" xml:space="preserve">离线维护</sys:String>
   <sys:String x:Key="Maintenance.RepairConfig" xml:space="preserve">修复配置与启动</sys:String>
   <sys:String x:Key="Maintenance.RepairConfigHelp" xml:space="preserve">检查本站配置。必要时恢复上次生效的设置，再重试启动。</sys:String>

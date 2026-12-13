@@ -61,9 +61,10 @@ internal static partial class Program
             var right = snapshot.Positions!.Single(position => position.Id == "right");
             var left = snapshot.Positions!.Single(position => position.Id == "left");
             var arrival = right.Arrival!;
+            var target = arrival.TargetOperation ?? throw new InvalidOperationException("Missing original right-side request");
             var command = new DisableSmPositionForRemoteReview(Wire.Id(), snapshot.RuntimeId,
-                right.Id, right.SupplyControl!.Revision, arrival.Generation, arrival.TargetOperation!, arrival.RecoveryToken!);
-            var original = await ((IParcelApplication)remote).OperationAsync(command.ExpectedTargetOperation);
+                right.Id, right.SupplyControl!.Revision, arrival.Generation, target, arrival.RecoveryToken!);
+            var original = await ((IParcelApplication)remote).OperationAsync(target);
             Check(original is { State: ParcelState.WcsUnknown, Wcs.Attempts: 1 } && right.SupplyControl.Mode == StationPositionMode.Enabled &&
                 left.SupplyControl?.Mode == StationPositionMode.Enabled, "a real unresolved request owns the enabled target position");
 
@@ -78,6 +79,7 @@ internal static partial class Program
                 command with { ExpectedControlRevision = command.ExpectedControlRevision + 1 },
                 command with { ExpectedGeneration = Wire.Id() },
                 command with { ExpectedTargetOperation = Wire.Id() },
+                command with { ExpectedTargetOperation = null },
                 command with { ExpectedRecoveryToken = Wire.Id() }
             })
                 Check((await replacementRecovery.DisablePositionForRemoteReviewAsync(stale, default)).Status == "Conflict",
@@ -115,7 +117,7 @@ internal static partial class Program
                 stopped.SupplyControl.Revision == retry.Revision && stopped.Arrival?.TargetOperation == command.ExpectedTargetOperation &&
                 updated.Positions!.Single(position => position.Id == left.Id).SupplyControl == left.SupplyControl && !updated.Paused,
                 "retry returns the original receipt, stops only the reviewed position and keeps the target fence");
-            var retained = await ((IParcelApplication)replacement).OperationAsync(command.ExpectedTargetOperation);
+            var retained = await ((IParcelApplication)replacement).OperationAsync(target);
             Check(retained?.Wcs?.State == StageState.Unknown && Wire.Encode(retained.Wcs.Request) == Wire.Encode(original!.Wcs!.Request),
                 "stopping for review preserves the original attempt, request body and uncertain result");
             await Command(owner, "position-written-once");

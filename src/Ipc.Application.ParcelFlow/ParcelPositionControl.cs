@@ -118,7 +118,7 @@ public sealed partial class ParcelRuntime : IStationPositionControl
     public Task<BusinessReceipt> DisablePositionForRemoteReviewAsync(DisableSmPositionForRemoteReview request, CancellationToken token)
     {
         ArgumentNullException.ThrowIfNull(request);
-        if (string.IsNullOrWhiteSpace(request.ExpectedGeneration) || string.IsNullOrWhiteSpace(request.ExpectedTargetOperation) ||
+        if (string.IsNullOrWhiteSpace(request.ExpectedGeneration) || request.ExpectedTargetOperation is not null && string.IsNullOrWhiteSpace(request.ExpectedTargetOperation) ||
             string.IsNullOrWhiteSpace(request.ExpectedRecoveryToken))
             throw new ArgumentException("请重新读取本位原请求核对状态。");
 
@@ -155,7 +155,7 @@ public sealed partial class ParcelRuntime : IStationPositionControl
             {
                 var cycle = SmCycle(request.PositionId);
                 if (cycle.Generation != review.ExpectedGeneration || cycle.TargetOperation != review.ExpectedTargetOperation ||
-                    ReviewToken(cycle) != review.ExpectedRecoveryToken)
+                    ReviewToken(cycle) != review.ExpectedRecoveryToken || cycle.TargetOperation is null && MembershipReview(cycle) is null)
                     return new("Conflict", "本位原请求核对状态已变化，请重新读取。", repository.Revision);
             }
             if (configurationSaving || !positions.ContainsKey(request.PositionId) ||

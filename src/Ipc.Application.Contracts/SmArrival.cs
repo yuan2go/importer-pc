@@ -1,6 +1,8 @@
 using Ipc.Platform;
 namespace Ipc.Application.Contracts;
 
+public sealed record SmMembershipReview(bool? PreviouslyIncluded, bool BlocksConfiguration, bool CanConfirm);
+
 public sealed record SmArrivalSnapshot(string? VehicleNo, string Generation, bool Confirmed, bool Submitted,
     bool CameraBoundaryReady, string? RecoveryReason, string? TargetOperation)
 {
@@ -9,6 +11,7 @@ public sealed record SmArrivalSnapshot(string? VehicleNo, string Generation, boo
     public bool PlacementClosed { get; init; }
     public string? PlacementBoundary { get; init; }
     public string? RecoveryToken { get; init; }
+    public SmMembershipReview? MembershipReview { get; init; }
     public bool Configured { get; init; } = true;
 }
 public sealed record ConfirmSmRemoteRecovery(string CommandId, Guid RuntimeId, string PositionId,
@@ -19,7 +22,7 @@ public sealed record ConfirmSmRemoteRecovery(string CommandId, Guid RuntimeId, s
     public string? ExpectedRecoveryToken { get; init; }
 }
 public sealed record DisableSmPositionForRemoteReview(string CommandId, Guid RuntimeId, string PositionId,
-    long ExpectedControlRevision, string ExpectedGeneration, string ExpectedTargetOperation, string ExpectedRecoveryToken);
+    long ExpectedControlRevision, string ExpectedGeneration, string? ExpectedTargetOperation, string ExpectedRecoveryToken);
 
 public interface ISmRemoteRecovery
 {

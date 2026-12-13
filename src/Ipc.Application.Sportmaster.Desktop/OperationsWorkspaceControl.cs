@@ -654,10 +654,18 @@ public sealed partial class OperationsWorkspaceControl : UserControl
             var lane = snapshot?.Positions?.FirstOrDefault(item => item.Id == position);
             var arrival = lane?.Arrival;
             var operation = snapshot?.Operations.FirstOrDefault(item => item.Id == arrival?.TargetOperation);
-            var show = arrival?.TargetOperation is not null &&
+            var membership = arrival?.MembershipReview;
+            var show = membership is not null || arrival?.TargetOperation is not null &&
                 (operation is null ? arrival.RecoveryReason is not null : operation.State == ParcelState.WcsUnknown);
             card.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
             if (!show) return false;
+
+            if (membership is not null)
+            {
+                count.Text = UiText.Get("Ops.Membership");
+                state.Text = UiText.Get(membership.BlocksConfiguration ? "Ops.MembershipBlocksSettings" : "Ops.MembershipBlocksEnable");
+                return true;
+            }
 
             // One unresolved target is retained per position and may outlive its history row.
             var stopped = lane?.SupplyControl?.Mode == StationPositionMode.Disabled;

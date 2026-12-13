@@ -88,7 +88,8 @@ internal static partial class Program
                 foreach (var (file, command) in new[]
                 {
                     ("pr12-request-stale", "stale"), ("pr12-request-reconnect", "reconnect"),
-                    ("pr11-request-unknown", "maintenance-unknown")
+                    ("pr11-request-unknown", "maintenance-unknown"),
+                    ("request-membership", "maintenance-membership")
                 })
                 {
                     var trigger = Path.Combine(root, file);
@@ -271,6 +272,23 @@ internal static partial class Program
 
                     }
                     finally { h.Peer.Hold.TrySetResult(); h.Peer.Hold = null; }
+                }
+                if (command == "maintenance-membership")
+                {
+                    // A failed heartbeat can leave a review on a lane with no parcel.
+                    // A later successful withdrawal is necessary but cannot settle the old membership.
+                    h.Peer.HeartbeatUnavailable = true;
+                    try
+                    {
+                        Check(await Fixture::SmRoundFixture.CompletedHeartbeatAsync(h.App) == RcsHeartbeatResult.Failed,
+                            "loopback peer did not confirm the old membership");
+                    }
+                    finally { h.Peer.HeartbeatUnavailable = false; }
+                    var snapshot = await h.App.SnapshotAsync();
+                    var left = snapshot.Positions!.Single(p => p.Id == "left");
+                    var disabled = await h.App.SetPositionEnabledAsync(new(Wire.Id(), snapshot.RuntimeId, "left", left.SupplyControl!.Revision, false), default);
+                    Check(disabled.Status == "Accepted" && await Fixture::SmRoundFixture.CompletedHeartbeatAsync(h.App) == RcsHeartbeatResult.Received &&
+                        !h.Peer.RemoteMembers.Contains("MANUAL-LEFT"), "the peer confirmed removal of the empty left position");
                 }
                 if (command is "position-unwritten" or "position-written-once")
                 {

@@ -1709,8 +1709,21 @@ Startup configuration · {3}</sys:String>
   <sys:String x:Key="Ops.ClockConfirmed" xml:space="preserve">Station time confirmed. Automatic cleanup is back on schedule.</sys:String>
   <sys:String x:Key="Ops.ClockNotConfirmed" xml:space="preserve">Time not confirmed. Check the station clock and latest job times. Once the clock is stable, refresh and sign in again.</sys:String>
   <sys:String x:Key="Ops.ActiveExceptions" xml:space="preserve">Exceptions to review</sys:String>
-  <sys:String x:Key="Ops.RecoverLeft" xml:space="preserve">Clear left position block</sys:String>
-  <sys:String x:Key="Ops.RecoverRight" xml:space="preserve">Clear right position block</sys:String>
+  <sys:String x:Key="Ops.RecoverLeft" xml:space="preserve">Review left position</sys:String>
+  <sys:String x:Key="Ops.RecoverRight" xml:space="preserve">Review right position</sys:String>
+  <sys:String x:Key="Ops.Membership" xml:space="preserve">RCS heartbeat</sys:String>
+  <sys:String x:Key="Ops.MembershipLeft" xml:space="preserve">Review left position in RCS heartbeat</sys:String>
+  <sys:String x:Key="Ops.MembershipRight" xml:space="preserve">Review right position in RCS heartbeat</sys:String>
+  <sys:String x:Key="Ops.MembershipBlocksSettings" xml:space="preserve">Old heartbeat unconfirmed. Settings are pending.</sys:String>
+  <sys:String x:Key="Ops.MembershipBlocksEnable" xml:space="preserve">Old heartbeat unconfirmed. This position cannot be enabled yet.</sys:String>
+  <sys:String x:Key="Ops.MembershipIncluded" xml:space="preserve">The unconfirmed heartbeat included this position.</sys:String>
+  <sys:String x:Key="Ops.MembershipExcluded" xml:space="preserve">The unconfirmed heartbeat excluded this position.</sys:String>
+  <sys:String x:Key="Ops.MembershipUnknown" xml:space="preserve">Check the position status in the customer’s RCS.</sys:String>
+  <sys:String x:Key="Ops.MembershipCodes" xml:space="preserve">RCS camera code   Current {0}   Pending {1}</sys:String>
+  <sys:String x:Key="Ops.MembershipEvidence" xml:space="preserve">Confirm with the customer that RCS removed this position and no late heartbeat can change dispatch. Enter the ticket or reviewer and conclusion. A new heartbeat alone is insufficient.</sys:String>
+  <sys:String x:Key="Ops.MembershipWaiting" xml:space="preserve">Waiting for RCS to confirm removal and for pending operations to finish.</sys:String>
+  <sys:String x:Key="Ops.MembershipReady" xml:space="preserve">Position disabled. Verify with the customer before recording the result.</sys:String>
+  <sys:String x:Key="Ops.MembershipRecorded" xml:space="preserve">Heartbeat review recorded. Check pending settings and restart the workstation when ready.</sys:String>
   <sys:String x:Key="Maintenance.Title" xml:space="preserve">Offline maintenance</sys:String>
   <sys:String x:Key="Maintenance.RepairConfig" xml:space="preserve">Repair configuration and startup</sys:String>
   <sys:String x:Key="Maintenance.RepairConfigHelp" xml:space="preserve">Check this station’s configuration. Restore the last effective settings if needed, then retry startup.</sys:String>

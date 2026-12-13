@@ -87,8 +87,14 @@ public sealed partial class ParcelRuntime
 
     // The opaque token used by both review commands also binds the exact
     // frozen request and missing occurrence. The DB14 cycle token stays intact.
-    string ReviewToken(SmPositionCycle cycle) => ReviewOriginal(cycle) is { } original
-        ? Wire.Hash(Wire.Encode(new { cycle.RecoveryToken, original })) : cycle.RecoveryToken;
+    string ReviewToken(SmPositionCycle cycle)
+    {
+        // Membership evidence belongs to the configuration shown during review.
+        if (cycle.TargetOperation is null && (cycle.UncertainMembership is not null || cycle.RecoveryReason is not null))
+            return Wire.Hash(Wire.Encode(new { cycle.RecoveryToken, cycle.UncertainMembership, configuration!.Current.Revision }));
+        return ReviewOriginal(cycle) is { } original
+            ? Wire.Hash(Wire.Encode(new { cycle.RecoveryToken, original })) : cycle.RecoveryToken;
+    }
 
     void RestoreMainProjections()
     {

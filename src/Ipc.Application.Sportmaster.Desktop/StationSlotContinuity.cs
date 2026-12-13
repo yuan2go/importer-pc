@@ -100,6 +100,14 @@ public sealed partial class SupplyStationPositionViewModel
         CurrentRound is null && Operation is null && Stopwatch.GetElapsedTime(recent.ShownTicks) < SportmasterFlow.SuccessDisplayDuration;
     public string RecentChuteBarcode => ShowRecentChute ? UiText.Format("Work.PreviousBarcodeTask", recentResult!.Barcode, recentResult.Task) : "";
     public string? SuccessIdentity => ShowConfirmedTask ? $"{owner.Snapshot?.RuntimeId}/{ReaderId}/{Operation?.Id}/{Operation?.Wcs?.Request.Id}" : null;
+    // Unpack and rejection can replace one another without ever showing a successful chute.
+    internal readonly record struct DestinationKey(Guid Runtime, string Position, string Round, long Version,
+        string Operation, string Request, string PayloadHash, string? RemovalToken);
+    internal DestinationKey? DestinationIdentity =>
+        owner.Fresh && owner.Snapshot is { } snapshot && CurrentRound is { } round &&
+        Operation is { Wcs.Request: { } request } op && op.RoundId == round.Id && round.OperationId == op.Id
+            ? new(snapshot.RuntimeId, PositionId, round.Id, round.Version, op.Id, request.Id, request.PayloadHash, PlacementRemovalOperation)
+            : null;
     public bool DisplaySlotVisible => !ShowRcsGuidance && (ShowConfirmedTask || IsProcessing || ShowRecentChute);
     public string DisplaySlot => IsProcessing ? UiText.Get("Work.ProcessingDots") : ShowConfirmedTask ? Slot : ShowRecentChute ? recentResult!.Slot : "";
     public ParcelStatusPresentation DisplayPresentation => !owner.Fresh ? ParcelPresentation.Stale() : ShowRecentChute ? ParcelPresentation.Neutral(UiText.Get("Work.PreviousChute")) : CenteredAttention
@@ -217,6 +225,7 @@ public sealed partial class SupplyStationPositionViewModel
         PublishChange(previous.RecentChuteBarcode, current.RecentChuteBarcode, nameof(RecentChuteBarcode), previous.Initialized);
         PublishChange(previous.DisplayPresentation, current.DisplayPresentation, nameof(DisplayPresentation), previous.Initialized);
         PublishChange(previous.SuccessIdentity, current.SuccessIdentity, nameof(SuccessIdentity), previous.Initialized);
+        PublishChange(previous.DestinationIdentity, current.DestinationIdentity, nameof(DestinationIdentity), previous.Initialized);
         PublishChange(previous.DisplaySlotLabel, current.DisplaySlotLabel, nameof(DisplaySlotLabel), previous.Initialized);
         PublishChange(previous.ContinuityNotice, current.ContinuityNotice, nameof(ContinuityNotice), previous.Initialized);
         PublishChange(previous.ShowCenteredState, current.ShowCenteredState, nameof(ShowCenteredState), previous.Initialized);
@@ -284,6 +293,7 @@ public sealed partial class SupplyStationPositionViewModel
         public readonly string RecentChuteBarcode = source.RecentChuteBarcode;
         public readonly ParcelStatusPresentation DisplayPresentation = source.DisplayPresentation;
         public readonly string? SuccessIdentity = source.SuccessIdentity;
+        public readonly DestinationKey? DestinationIdentity = source.DestinationIdentity;
         public readonly string DisplaySlotLabel = source.DisplaySlotLabel;
         public readonly string ContinuityNotice = source.ContinuityNotice;
         public readonly bool ShowCenteredState = source.ShowCenteredState;

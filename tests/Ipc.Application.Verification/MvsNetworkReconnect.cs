@@ -47,7 +47,8 @@ internal static class MvsNetworkReconnect
                     Check(LeaseHeld(), stage + " transition error retains the physical serial lease until actual release");
                     var rightCode = "NETWORK-R-" + stage;
                     await h.TrayAsync(h.Right, TrayPresence.Absent); await SmRoundFixture.NextVehicleAsync(h.App, "right");
-                    right.Enqueue(CameraRoundHarness.Barcode(rightCode), (uint)(stage == "StopGrabbing" ? 1 : 2));
+                    var pixels = CameraRoundHarness.Barcode(rightCode);
+                    await h.DeliverAfterArrivalAsync(h.Right, stage == "StopGrabbing" ? 1u : 2u, pixels, pixels.Symbols!);
                     await CameraRoundHarness.Until(async () => (await h.App.SnapshotAsync()).Operations.Any(o => o.ParcelCode == rightCode && o.State == ParcelState.SlotResolved));
                     Check(right.Opens == rightOpens && (await h.App.SnapshotAsync()).Devices!.Single(p => p.DeviceId == h.Right).IsValid(DateTimeOffset.UtcNow), stage + " teardown leaves the other camera and RCS supplying");
                 }

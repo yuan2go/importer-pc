@@ -27,6 +27,12 @@
    <Setter Property="Margin" Value="0,1,0,1"/>
    <Setter Property="HorizontalAlignment" Value="Right"/>
   </Style>
+  <DataTemplate x:Key="UnpackConfirmation">
+   <Button IsEnabled="{Binding CanConfirmPlacementRemoval}" MinHeight="44" Margin="0,4,0,0"
+           Style="{DynamicResource UnpackAction}" AutomationProperties.AutomationId="Tote.ConfirmUnpack">
+    <TextBlock Text="{DynamicResource Tote.UnpackConfirm}" TextAlignment="Center" TextWrapping="Wrap"/>
+   </Button>
+  </DataTemplate>
   </ResourceDictionary>
  </local:StationLaneControl.Resources>
  <Border x:Name="LaneCard" AutomationProperties.AutomationId="Tote.LaneCard" Background="{DynamicResource Surface}" CornerRadius="{DynamicResource RadiusCard}">
@@ -167,11 +173,7 @@
         <ItemsControl x:Name="UnpackLines"><ItemsControl.ItemTemplate><DataTemplate>
         <TextBlock Text="{Binding}" TextWrapping="Wrap" Margin="0,1"/>
        </DataTemplate></ItemsControl.ItemTemplate></ItemsControl></ScrollViewer>
-       <Button IsEnabled="{Binding CanConfirmPlacementRemoval}" Click="ConfirmUnpack_Click" MinHeight="44" Margin="0,4,0,0"
-        Style="{DynamicResource UnpackAction}"
-        AutomationProperties.AutomationId="Tote.ConfirmUnpack">
-        <TextBlock Text="{DynamicResource Tote.UnpackConfirm}" TextAlignment="Center" TextWrapping="Wrap"/>
-       </Button>
+       <Decorator x:Name="UnpackActionHost"/>
       </StackPanel>
      </Border>
      <Border x:Name="TaskCard" Style="{StaticResource ToteCard}">

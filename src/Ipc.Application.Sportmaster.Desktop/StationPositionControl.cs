@@ -53,9 +53,12 @@ public sealed partial class SupplyStationPositionViewModel
         (round.SuccessAt is null || WaitingForSuccessfulRemoval) && PlacementRemovalOperation == round.Id + ":" + round.Version;
     public bool ShowConfirmedPlacementRemoval => CanConfirmPlacementRemoval;
     bool removalBusy;
-    internal async Task ConfirmPlacementRemovalAsync()
+    internal Task ConfirmPlacementRemovalAsync() => ConfirmPlacementRemovalAsync(PlacementRemovalOperation);
+
+    internal async Task ConfirmPlacementRemovalAsync(string? target)
     {
-        if (removalBusy || !CanConfirmPlacementRemoval || owner.Snapshot is not { } snapshot || PlacementRemovalOperation is not { } target) return;
+        if (removalBusy || target is null || target != PlacementRemovalOperation ||
+            !CanConfirmPlacementRemoval || owner.Snapshot is not { } snapshot) return;
         removalBusy = true;
         try
         {

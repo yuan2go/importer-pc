@@ -12,7 +12,7 @@ public partial class ToteStationLaneControl : StationLaneControl
     readonly SupplyStationPositionViewModel lane;
     IReadOnlyList<ToteScanRecord>? shownHistory;
     string? shownLanguage;
-    WcsUnpackDetails? shownUnpack;
+    SupplyStationPositionViewModel.DestinationKey? shownUnpack;
 
     internal ToteStationLaneControl(SupplyStationWindow host, SupplyStationPositionViewModel lane)
     {
@@ -35,12 +35,10 @@ public partial class ToteStationLaneControl : StationLaneControl
             LaneScroll.ScrollToTop();
         };
         DataContext = lane;
-        PropertyChangedEventManager.AddHandler(lane, SuccessChanged, nameof(lane.SuccessIdentity));
+        PropertyChangedEventManager.AddHandler(lane, DestinationChanged, nameof(lane.DestinationIdentity));
     }
 
-    // The confirmed chute can arrive after the history read. Match its SKU and
-    // quantity to the same round immediately, keeping the unpack fallback below.
-    void SuccessChanged(object? sender, PropertyChangedEventArgs args) => RefreshDestination();
+    void DestinationChanged(object? sender, PropertyChangedEventArgs args) => RefreshDestination();
 
     internal void Refresh(IReadOnlyList<ToteScanRecord> history)
     {
@@ -71,27 +69,33 @@ public partial class ToteStationLaneControl : StationLaneControl
     {
         // Bind the current round's actual response, even when NEED_UNPACK is
         // represented as a business rejection in the original operation.
-        var operation = host.ViewModel.Fresh && lane.CurrentRound is { } active && lane.Operation?.RoundId == active.Id ? lane.Operation : null;
-        var destination = operation?.Wcs is { } stage
+        var identity = lane.DestinationIdentity;
+        var destination = identity is not null && lane.Operation?.Wcs is { } stage
             ? stage.Replies.LastOrDefault(reply => reply.RequestId == stage.Request.Id && reply.PayloadHash == stage.Request.PayloadHash)?.Destination
             : null;
         var unpack = destination is { Outcome: WcsDestinationOutcome.UnpackRequired } ? destination.Unpack : null;
         SkuText.Text = destination?.SkuId ?? unpack?.SkuId ?? "—";
         QuantityText.Text = destination?.Quantity ?? unpack?.ScanQty.ToString() ?? "—";
         UnpackCard.Visibility = unpack is null ? Visibility.Collapsed : Visibility.Visible;
-        if (unpack is not null && unpack != shownUnpack) LaneScroll.ScrollToTop();
+        var next = unpack is null ? null : identity;
+        var changed = next != shownUnpack;
+        if (changed)
+        {
+            shownUnpack = next;
+            UnpackActionHost.Child = next is { } target ? CreateUnpackAction(target) : null;
+            if (next is not null) LaneScroll.ScrollToTop();
+        }
         TaskCard.Visibility = unpack is not null && string.IsNullOrEmpty(destination?.WaveNo) && string.IsNullOrEmpty(destination?.TaskId)
             ? Visibility.Collapsed : Visibility.Visible;
         ParcelRemoval.Visibility = unpack is null ? Visibility.Visible : Visibility.Collapsed;
         var languageChanged = shownLanguage != UiText.Language;
-        if (unpack is not null && (unpack != shownUnpack || languageChanged))
+        if (unpack is not null && (changed || languageChanged))
         {
             ScanQuantityText.Text = UiText.Format("Tote.ScanQuantity", unpack.ScanQty);
             UnpackLines.ItemsSource = unpack.Chutes.Select(chute => UiText.Format("Tote.UnpackLine", chute.ChuteNo, chute.OrderNo, chute.Remaining)).ToArray();
         }
         RejectionMessage.Text = destination is { Outcome: WcsDestinationOutcome.Rejected, Message: { Length: > 0 } raw } ? raw : "";
         RejectionMessage.Visibility = RejectionMessage.Text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
-        shownUnpack = unpack;
     }
 
     void RefreshHistory(IReadOnlyList<ToteScanRecord> history)
@@ -121,11 +125,18 @@ public partial class ToteStationLaneControl : StationLaneControl
 
     void Enable_Click(object sender, RoutedEventArgs args) => UiAsyncGuard.Run(() => lane.SetSupplyEnabledAsync(true), _ => host.ViewModel.Message = UiText.Get("Ops.ActionFailed"));
     void Disable_Click(object sender, RoutedEventArgs args) => UiAsyncGuard.Run(() => lane.SetSupplyEnabledAsync(false), _ => host.ViewModel.Message = UiText.Get("Ops.ActionFailed"));
-    void ConfirmUnpack_Click(object sender, RoutedEventArgs args)
-    => UiAsyncGuard.Run(async () =>
+    Button CreateUnpackAction(SupplyStationPositionViewModel.DestinationKey target)
     {
-        if (shownUnpack is not null) await lane.ConfirmPlacementRemovalAsync();
-    }, _ => host.ViewModel.Message = UiText.Get("Ops.ActionFailed"));
+        // A pressed button owns one placement for its entire lifetime, including a
+        // delayed mouse/key release or automation click after another publication.
+        var button = (Button)((DataTemplate)FindResource("UnpackConfirmation")).LoadContent();
+        button.Click += (_, _) => UiAsyncGuard.Run(async () =>
+        {
+            if (UnpackActionHost.Child == button && lane.DestinationIdentity == target)
+                await lane.ConfirmPlacementRemovalAsync(target.RemovalToken);
+        }, _ => host.ViewModel.Message = UiText.Get("Ops.ActionFailed"));
+        return button;
+    }
     void CopyChute_Click(object sender, RoutedEventArgs args)
     {
         if (lane.ShowConfirmedTask) host.CopyChute(lane.DisplaySlot);

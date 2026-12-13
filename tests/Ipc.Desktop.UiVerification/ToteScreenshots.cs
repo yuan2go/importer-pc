@@ -464,6 +464,7 @@ static partial class Program
                 throw new InvalidOperationException("Ending a local tote changed external requests or lost its count.");
             var removal = Visuals<Button>(page).Single(button => AutomationProperties.GetAutomationId(button) == "Tote.ConfirmUnpack" && button.IsVisible);
             if (!removal.IsEnabled) throw new InvalidOperationException("An actual NEED_UNPACK result did not permit removal confirmation.");
+            var firstUnpack = model.Snapshot!;
             Press(removal);
             await AwaitUi(() => model.Right.CurrentRound is null);
             if (fixture.Peer.Requests.Count != beforeEnd)
@@ -498,9 +499,81 @@ static partial class Program
                 countText.Text != UiText.Format("Tote.AssignedCount", 0) || fixture.Peer.Requests.Count != beforeEnd + 1)
                 throw new InvalidOperationException("Opening a tote after unboxed scans must keep the new tote empty and return focus to the lane.");
             lines.Add("PASS TOTE unboxed scans appear in lane history and do not lock, count toward, or block opening the next tote");
+            await VerifyUnpackOwnership(fixture, model, firstUnpack, lines);
         }
         finally { Apply("zh-CN", light); }
         await VerifyTotePublicationOrder(fixture.App, emptySnapshot, firstAssignment, lines);
+    }
+
+    static async Task VerifyUnpackOwnership(ManualSupplyHarness fixture, SupplyStationViewModel live, ParcelSnapshot first, List<string> lines)
+    {
+        // Replay on a second WPF surface without a timer. Only our explicit publications
+        // can change the card between input events. Commands still reach the real runtime.
+        var replay = new SupplyStationWindow(fixture.App, null, "standard", workstationPage: WorkstationPages.ToteStation);
+        await using var owner = new NativeWindowOwner(replay);
+        var vm = replay.ViewModel;
+        vm.SetViewport(1366, 768);
+        var page = (ToteSupplyStationWindow)((ContentControl)replay.FindName("PageHost")).Content;
+        var lane = (ToteStationLaneControl)((Grid)page.FindName("Lanes")).Children[1];
+        var card = (Border)lane.FindName("UnpackCard");
+        Button Confirm() => ById<Button>(card, "Tote.ConfirmUnpack");
+        async Task Publish(ParcelSnapshot value)
+        {
+            await vm.AcceptPublishedSnapshotAsync(value with { PublishedTicks = System.Diagnostics.Stopwatch.GetTimestamp() });
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+        }
+        await Publish(first);
+        typeof(ToteStationLaneControl).GetMethod("Refresh", BindingFlags.Instance | BindingFlags.NonPublic)!
+            .Invoke(lane, [Array.Empty<ToteScanRecord>()]);
+        var old = Confirm();
+        var original = vm.Right.CurrentRound?.Id;
+        if (original is null || !old.IsEnabled || card.Visibility != Visibility.Visible)
+            throw new InvalidOperationException("Expected an actionable first unpack card.");
+        old.RaiseEvent(new MouseButtonEventArgs(Mouse.PrimaryDevice, 1, MouseButton.Left) { RoutedEvent = Mouse.PreviewMouseDownEvent });
+
+        fixture.Peer.Mode = "unpack";
+        await fixture.NextVehicleAsync("right");
+        var next = await fixture.App.SubmitParcelBarcodeAsync(await fixture.Command("right", "6950123456826"), default);
+        if (next.OperationId is null) throw new InvalidOperationException(next.Detail);
+        await AwaitUi(() => live.Right.Operation is { State: ParcelState.UnpackRequired } op &&
+            op.Id == next.OperationId && live.Right.CanConfirmPlacementRemoval);
+        await Publish(live.Snapshot!);
+        var current = vm.Right.CurrentRound?.Id;
+        if (current is null || current == original || !vm.Right.CanConfirmPlacementRemoval ||
+            card.Visibility != Visibility.Visible || !Confirm().IsEnabled)
+            throw new InvalidOperationException("Expected a second actionable unpack with identical barcode and chute details.");
+        var calls = fixture.Peer.Requests.Count;
+        old.RaiseEvent(new MouseButtonEventArgs(Mouse.PrimaryDevice, 2, MouseButton.Left) { RoutedEvent = Mouse.PreviewMouseUpEvent });
+        // Even a queued Click on the old action must not resolve to the latest token.
+        old.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        await vm.DrainAsync();
+        if ((await fixture.App.SnapshotAsync()).Positions!.Single(p => p.Id == "right").CurrentRoundId != current)
+            throw new InvalidOperationException("StaleUnpackCardCannotRemoveNewPlacement: the old click ended the second round.");
+        if (ReferenceEquals(old, Confirm()))
+            throw new InvalidOperationException("A pressed unpack button was reused across rounds.");
+        Confirm().RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        await vm.DrainAsync();
+        await AwaitUi(() => live.Right.CurrentRound is null);
+        if (fixture.Peer.Requests.Count != calls) throw new InvalidOperationException("Unpack confirmation repeated a destination request.");
+        await Publish(live.Snapshot!);
+        if (card.Visibility != Visibility.Collapsed)
+            throw new InvalidOperationException("The last unpack survived the end of its round.");
+        lines.Add("PASS TOTE identical consecutive unpack cards reject a cross-round release and only the current action removes the parcel");
+
+        fixture.Peer.Mode = "reject";
+        var rejection = (TextBox)lane.FindName("RejectionMessage");
+        foreach (var message in new[] { "REJECT-1", "REJECT-2" })
+        {
+            await fixture.NextVehicleAsync("right");
+            fixture.Peer.RejectionMessage = message;
+            var result = await fixture.App.SubmitParcelBarcodeAsync(await fixture.Command("right", "6950123456826"), default);
+            if (result.OperationId is null) throw new InvalidOperationException(result.Detail);
+            await AwaitUi(() => live.Right.Operation is { State: ParcelState.WcsRejected } op && op.Id == result.OperationId);
+            await Publish(live.Snapshot!);
+            if (rejection.Text != message || rejection.Visibility != Visibility.Visible || card.Visibility != Visibility.Collapsed)
+                throw new InvalidOperationException($"Expected current rejection {message}, got {rejection.Text}.");
+        }
+        lines.Add("PASS TOTE consecutive rejections immediately replace the previous response without a history refresh");
     }
 
     static async Task VerifyTotePublicationOrder(IParcelApplication application, ParcelSnapshot before, ParcelSnapshot after, List<string> lines)

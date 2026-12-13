@@ -27,7 +27,8 @@ public sealed partial class OperationsWorkspaceControl
         var dialog = new Window
         {
             Owner = Window.GetWindow(this), Title = title,
-            Width = 620, Height = 420, MinWidth = 520, MinHeight = 360,
+            Width = 620, Height = membership is null ? 420 : Math.Clamp(SystemParameters.WorkArea.Height - 16, 360, 500),
+            MinWidth = 520, MinHeight = 360,
             WindowStartupLocation = WindowStartupLocation.CenterOwner, ResizeMode = ResizeMode.CanResize,
             FontFamily = FontFamily, FontSize = FontSize
         };
@@ -69,7 +70,9 @@ public sealed partial class OperationsWorkspaceControl
         body.Children.Add(evidence);
         var feedback = Text(lane.SupplyControl.Mode == StationPositionMode.Disabled ? "" : UiText.Get("Ops.LaneStillDisabling"));
         feedback.SetResourceReference(TextBlock.ForegroundProperty, "OperatorWarning");
-        body.Children.Add(feedback);
+        AutomationProperties.SetAutomationId(feedback, "Ops.ReviewFeedback");
+        DockPanel.SetDock(feedback, Dock.Bottom);
+        layout.Children.Add(feedback);
         var disable = new Button { Content = UiText.Get("Ops.DisableLaneForReview"), MinHeight = 44, HorizontalAlignment = HorizontalAlignment.Left };
         AutomationProperties.SetAutomationId(disable, "Ops.DisableLaneForReview");
         body.Children.Add(disable);
@@ -182,7 +185,12 @@ public sealed partial class OperationsWorkspaceControl
                     dialog.DialogResult = true;
                 }
             }
-            catch (Exception error) { feedback.Text = DiagnosticText.Protect(error.Message); }
+            catch (Exception error)
+            {
+                feedback.Text = DiagnosticText.Protect(error.Message);
+                // A retry re-reads both authorization and the exact review identity.
+                confirm.IsEnabled = HasConfirmedGrant && grant == originalGrant;
+            }
             finally { processing = false; }
         }, "OperationsWorkspaceControl.confirm.Click");
         dialog.Loaded += (_, _) => cancel.Focus();

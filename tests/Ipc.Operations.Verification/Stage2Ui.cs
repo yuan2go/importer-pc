@@ -640,11 +640,23 @@ internal static partial class Program
                         child.IsVisible && child.Title == UiText.Get("Ops.MembershipLeft"))) is not null);
                     var entry = Visuals(memberDialog!).OfType<TextBox>().Single(box => AutomationProperties.GetAutomationId(box) == "Ops.ReviewEvidence");
                     var submitReview = Visuals(memberDialog!).OfType<Button>().Single(button => Equals(button.Content, UiText.Get("Ops.RecordRemoteReview")));
+                    var status = Visuals(memberDialog!).OfType<TextBlock>().Single(block => AutomationProperties.GetAutomationId(block) == "Ops.ReviewFeedback");
+                    void VerifyFeedback(string key)
+                    {
+                        memberDialog!.UpdateLayout();
+                        var origin = status.TranslatePoint(new Point(), submitReview);
+                        Check(status.Text == UiText.Get(key) && status.IsVisible && status.ActualHeight > 0 &&
+                            status.Parent is DockPanel && origin.Y + status.ActualHeight <= 0 &&
+                            status.TranslatePoint(new Point(), memberDialog).Y >= 0,
+                            $"review feedback {key} is fully visible above the actions outside the scrolling form");
+                    }
                     Check(submitReview.IsEnabled && Visuals(memberDialog!).OfType<TextBlock>().Any(t => t.Text == UiText.Get("Ops.MembershipIncluded")),
                         "membership-only review shows the old member and confirmed withdrawal without a fictitious parcel");
+                    VerifyFeedback("Ops.MembershipReady");
                     Capture("ops-membership-dialog-zh", (FrameworkElement)memberDialog!.Content);
                     Press(submitReview);
                     await Until(() => entry.IsKeyboardFocused && memberDialog.IsVisible);
+                    VerifyFeedback("Ops.RemoteReviewEvidenceRequired");
                     entry.Text = "SYNTHETIC: peer completed all previous handlers and confirmed removal of the left position";
                     Press(submitReview);
                     await Until(() => !memberDialog.IsVisible && !reviewLeft.IsVisible && recover.IsVisible && recover.IsEnabled);

@@ -109,6 +109,10 @@ jobs:
           python -m unittest discover -s scripts -p test_commercial_delivery.py -v
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python -m unittest discover -s scripts -p test_release_build.py -v
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          ./scripts/test-frozen-windows-medium.ps1
+          dotnet test tests/Ipc.Core.Tests -c Release -p:RestoreLockedMode=true -m:1 --filter 'FullyQualifiedName~InstallerPayloadTests'
+          exit $LASTEXITCODE
       - name: Freeze only the first commercial composition
         id: freeze_sportmaster
         shell: pwsh
@@ -152,8 +156,22 @@ jobs:
           Get-Content D:/scd/installer-build.log -Tail 12
           if ($result -ne 0) { throw 'Same-source installer packaging failed' }
           $receipt = Get-Content D:/scd/installer-build.log -Tail 1 | ConvertFrom-Json
-          if ($receipt.SourceCommit -ne '${{ github.sha }}' -or $receipt.Payload.SourceCommit -ne '${{ github.sha }}') { throw 'Installer source differs from checked medium' }
+          if ($receipt.SourceCommit -ne '${{ github.sha }}' -or $receipt.Payload.SourceCommit -ne '${{ github.sha }}' -or
+              $receipt.Payload.Sha256 -ne $package[0].Sha256 -or
+              (Get-FileHash -LiteralPath $media).Hash -ne $package[0].Sha256 -or
+              (Get-FileHash -LiteralPath $receipt.Installer).Hash -ne $receipt.Sha256) { throw 'Installer source, payload ZIP or executable bytes differ from the verified release' }
           $receipt | ConvertTo-Json -Depth 8 | Set-Content D:/scd/installer/INSTALLER.json -Encoding utf8NoBOM
+      - name: Verify packaged EXE preparation cancel, language cancel and missing receipt
+        shell: pwsh
+        run: |
+          . ./scripts/project-environment.ps1
+          dotnet build tests/Ipc.Desktop.UiVerification -c Release -p:BusinessModule=Sportmaster -p:RestoreLockedMode=true -m:1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $release = Get-Content D:/scd/release/RELEASE.json -Raw | ConvertFrom-Json
+          $package = $release.Packages | Where-Object Target -eq 'win-x64'
+          $medium = Join-Path D:/scd/release ([IO.Path]::GetFileNameWithoutExtension($package.File))
+          dotnet tests/Ipc.Desktop.UiVerification/bin/Release/net10.0-windows/Ipc.Desktop.UiVerification.dll --installer-handoff D:/scd/installer/INSTALLER.json $medium D:/scd/handoff *> D:/scd/handoff.log
+          if ($LASTEXITCODE -ne 0) { Get-Content D:/scd/handoff.log; exit $LASTEXITCODE }
       - name: Protected maintenance progress and cancellation on disposable Windows
         shell: pwsh
         run: |
@@ -165,6 +183,52 @@ jobs:
           $media = Join-Path D:/scd/release ([IO.Path]::GetFileNameWithoutExtension($package[0].File))
           ./scripts/verify-maintenance-helper.ps1 -Media $media -Output D:/scd/maintenance-helper
           if (-not $?) { throw 'Actual protected maintenance helper verification failed' }
+      - name: Recheck the exact evidence selected for archive
+        shell: pwsh
+        run: |
+          . ./scripts/project-environment.ps1
+          $ErrorActionPreference = 'Stop'
+          python scripts/check-commercial-delivery.py --release D:/scd/release --evidence D:/scd/evidence/acceptance.json --level engineering
+          if ($LASTEXITCODE -ne 0) { throw 'An engineering archive receipt or its referenced evidence changed' }
+          $gate = Get-Content D:/scd/evidence/engineering-gate.json -Raw | ConvertFrom-Json
+          $installer = Get-Content D:/scd/installer/INSTALLER.json -Raw | ConvertFrom-Json
+          $handoff = Get-Content D:/scd/handoff/HANDOFF-RESULT.json -Raw | ConvertFrom-Json
+          $missing = $handoff.Unknown.MissingReceipt
+          if ($handoff.Status -ne 'PASS' -or $handoff.Passed -ne 3 -or
+              !$handoff.Preparation.Action -or $handoff.Preparation.ProcessCount -ne 1 -or $handoff.Preparation.ShellExit -ne 1602 -or
+              $null -ne $handoff.Preparation.DesktopPid -or $handoff.Preparation.RetainedFiles -ne 0 -or
+              $handoff.Language.Action -ne 'Installer.LanguageCancel' -or $handoff.Language.ProcessCount -ne 2 -or
+              $handoff.Language.ShellExit -ne 1602 -or $handoff.Language.DesktopExit -ne 1602 -or $handoff.Language.RetainedFiles -ne 0 -or
+              $handoff.Unknown.Action -ne 'Installer.LanguageContinue' -or $handoff.Unknown.ProcessCount -ne 2 -or
+              $handoff.Unknown.ShellExit -ne 3 -or $handoff.Unknown.DesktopExit -ne 3 -or
+              $handoff.Unknown.RetainedFiles -ne $installer.Payload.FileCount -or $handoff.Unknown.RetainedInventorySha256 -ne $gate.MediumInventorySha256 -or
+              !$missing.OperationId -or $missing.Attempts -ne 1 -or $missing.CanCleanPreparation -ne $false -or
+              $missing.Pid -ne $handoff.Unknown.DesktopPid -or $missing.Argument -ne '--installer-handoff' -or $missing.SourceCommit -ne $handoff.SourceCommit -or
+              $handoff.SourceCommit -ne '${{ github.sha }}' -or
+              $handoff.MediumInventorySha256 -ne $gate.MediumInventorySha256 -or $handoff.InstallerSha256 -ne $installer.Sha256) {
+            throw 'The archived native handoff did not verify the exact installer and source'
+          }
+          . ./scripts/verification-evidence.ps1
+          $root = 'D:/scd/handoff/unknown-temp'
+          $retained = @(Get-ChildItem -LiteralPath $root -Directory -Filter 'ipc-installer-*')
+          $seeds = @(Get-ChildItem -LiteralPath $root -Directory -Filter 'ipc-install-seed-*')
+          if ($retained.Count -ne 1 -or $seeds.Count -ne 1 -or
+              $missing.MediaRoot -ne (Join-Path $retained[0].FullName 'media') -or $missing.Seed -ne (Join-Path $seeds[0].FullName 'business.json')) {
+            throw 'The original preparation or configuration seed is missing'
+          }
+          Assert-UnlinkedVerificationPath $missing.Seed
+          if ((Get-FileHash -LiteralPath $missing.Seed).Hash -ne $missing.SeedSha256) { throw 'Retained seed changed' }
+          $snapshot = Open-FrozenWindowsMedium $missing.MediaRoot 'D:/scd/handoff/recheck' $PWD.Path
+          if ($snapshot.Hash -ne $gate.MediumInventorySha256) { throw 'Retained inventory changed' }
+          $helper = Get-Content D:/scd/maintenance-helper/RESULT.json -Raw | ConvertFrom-Json
+          if ($helper.SourceCommit -ne '${{ github.sha }}' -or $helper.FixtureCommit -ne $helper.SourceCommit -or
+              $helper.MediumInventorySha256 -ne $gate.MediumInventorySha256 -or $helper.ExitCode -ne 0 -or
+              $helper.Status -ne 'PASS' -or $helper.Passed -ne 5 -or ($helper.Assertions -join ',') -cne 'H01,H02,H03,H04,H05' -or
+              $helper.Completed -ne 1 -or
+              $helper.RunLogSha256 -ne (Get-FileHash -LiteralPath D:/scd/maintenance-helper/RUN.log).Hash -or
+              $helper.RemovalReceiptSha256 -ne (Get-FileHash -LiteralPath D:/scd/maintenance-helper/synthetic/REMOVAL-RECEIPT.json).Hash) {
+            throw 'The protected helper archive is incomplete or differs from the verified source and medium'
+          }
       - name: Retain installable same-source delivery
         if: success()
         uses: actions/upload-artifact@v4
@@ -195,6 +259,10 @@ jobs:
             D:/scd/evidence/wpf/RESULT.json
             D:/scd/evidence/wpf/RUN.log
             D:/scd/evidence/wpf/WINDOWS-WPF.log
+            D:/scd/evidence/wpf/FONT-RESOLUTION.json
+            D:/scd/evidence/wpf/THEME-FONT-RESOLUTION.json
+            D:/scd/evidence/components/RESULT.json
+            D:/scd/evidence/components/RUN.log
             D:/scd/evidence/wpf/*.png
             D:/scd/maintenance-helper/RESULT.json
             D:/scd/maintenance-helper/RUN.log
@@ -205,6 +273,8 @@ jobs:
             D:/scd/release/*.json
             D:/scd/release/*.log
             D:/scd/release/SHA256SUMS
+            D:/scd/handoff.log
+            D:/scd/handoff/HANDOFF-RESULT.json
             D:/scd/installer-build.log
             D:/scd/installer/INSTALLER.json
           retention-days: 30

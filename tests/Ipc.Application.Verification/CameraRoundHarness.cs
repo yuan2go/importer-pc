@@ -294,7 +294,8 @@ internal sealed class CameraRoundHarness : IAsyncDisposable
         public event Action<ObservationReadFeedback>? ReadFeedback { add => inner.ReadFeedback += value; remove => inner.ReadFeedback -= value; }
         public ObservationDiagnostics ReadDiagnostics() => inner.ReadDiagnostics();
         public object ReadPerformance() => inner.ReadPerformance();
-        public Func<Task>? Stopping, Disposing;
+        public Func<Task>? Stopping { get; set; }
+        public Func<Task>? Disposing { get; set; }
         public int Disposals;
         public async Task StopAsync(CancellationToken token)
         {

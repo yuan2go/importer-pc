@@ -19,9 +19,6 @@ using ManagementModeFixture = Fixture::ManagementModeFixture;
 
 static partial class Program
 {
-    static void Press(Button button) =>
-        button.Dispatcher.BeginInvoke(new Action(() => button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent))));
-
     static async Task AssertSinglePreferenceToast(StationSettingsWindow station, WorkstationToastHost toast)
     {
         TextBlock? message = null;
@@ -136,17 +133,7 @@ static partial class Program
 
     static async Task CaptureInstaller(string evidence, List<string> lines)
     {
-        var picker = new Ipc.Desktop.InstallerLanguageWindow("ru-RU");
-        picker.Show();
-        try
-        {
-            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
-            if (picker.SelectedLanguage != "ru-RU") throw new InvalidOperationException("The installer did not preselect the resolved language.");
-            var options = Visuals<ComboBox>(picker).Single(box => AutomationProperties.GetAutomationId(box) == "Installer.LanguageSelection");
-            if (options.Items.Count != 3 || options.ActualHeight < 44) throw new InvalidOperationException("The installer must show all three languages in a touch-sized selector.");
-            CaptureInternal(evidence, "installer-language-picker", (FrameworkElement)picker.Content, lines);
-        }
-        finally { picker.Close(); }
+        await CaptureInstallerLanguage(evidence, lines);
 
         var manager = new WorkstationLocalizationManager();
         var resources = System.Windows.Application.Current.Resources;

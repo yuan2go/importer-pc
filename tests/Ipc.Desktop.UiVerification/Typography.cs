@@ -4,6 +4,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using Ipc.Presentation.Wpf;
+using Ipc.Platform;
 
 static partial class Program
 {
@@ -55,16 +56,59 @@ static partial class Program
             }
             CaptureInternal(evidence, theme.Id == WorkstationThemeManager.IndustrialLightId ? "typography-font-resolution" : "typography-font-resolution-dark", panel, lines);
         }
-        foreach (var (file, expected) in new[] { ("Regular", "2c76254f6fc379fddfce0a7e84fb5385bb135d3e399294f6eeb6680d0365b74b"), ("Medium", "ca094f6b0001fb048ca39ddd797a0cdb0179e1e55c6561e111c49c3e6a61d7b7") })
-        {
-            using var stream = System.Windows.Application.GetResourceStream(new Uri("pack://application:,,,/Ipc.Presentation.Wpf;component/Fonts/NotoSansCJKsc-" + file + ".otf")).Stream;
-            Check(Convert.ToHexStringLower(SHA256.HashData(stream)) == expected, file + " embedded bytes match official SHA256");
-        }
-        using (var license = System.Windows.Application.GetResourceStream(new Uri("pack://application:,,,/Ipc.Presentation.Wpf;component/Fonts/OFL.txt")).Stream)
-        using (var reader = new StreamReader(license)) Check((await reader.ReadToEndAsync()).Contains("SIL OPEN FONT LICENSE Version 1.1"), "offline OFL license is embedded");
-        File.WriteAllText(Path.Combine(evidence, "FONT-RESOLUTION.json"), JsonSerializer.Serialize(new { OperatingSystem = Environment.OSVersion.ToString(), Dpi = VisualTreeHelper.GetDpi(window).DpiScaleX, Assembly = typeof(UiTypography).Assembly.Location, Fonts = fontRows }, new JsonSerializerOptions { WriteIndented = true }));
+        var resources = await VerifyFontResources(lines);
+        WriteFontResolution(evidence, VisualTreeHelper.GetDpi(window).DpiScaleX, fontRows, resources);
         window.Close();
     }
+
+    static async Task<object[]> VerifyFontResources(List<string> lines)
+    {
+        const string fonts = "pack://application:,,,/Ipc.Presentation.Wpf;component/Fonts/";
+        var resources = new List<object>();
+        foreach (var (file, expected) in new[] { ("Regular", "2c76254f6fc379fddfce0a7e84fb5385bb135d3e399294f6eeb6680d0365b74b"), ("Medium", "ca094f6b0001fb048ca39ddd797a0cdb0179e1e55c6561e111c49c3e6a61d7b7") })
+        {
+            var uri = new Uri(fonts + $"NotoSansCJKsc-{file}.otf");
+            using var stream = Application.GetResourceStream(uri)!.Stream;
+            var hash = Convert.ToHexStringLower(SHA256.HashData(stream));
+            if (hash != expected) throw new InvalidDataException(file + " embedded font bytes differ from the official SHA256");
+            resources.Add(new { Uri = uri.ToString(), Sha256 = hash });
+            lines.Add("PASS FONT " + file + " embedded bytes match official SHA256");
+        }
+        var licenseUri = new Uri(fonts + "OFL.txt");
+        using var license = Application.GetResourceStream(licenseUri)!.Stream;
+        using var bytes = new MemoryStream();
+        await license.CopyToAsync(bytes);
+        if (!System.Text.Encoding.UTF8.GetString(bytes.ToArray()).Contains("SIL OPEN FONT LICENSE Version 1.1"))
+            throw new InvalidDataException("Embedded OFL 1.1 is missing");
+        resources.Add(new { Uri = licenseUri.ToString(), Sha256 = Convert.ToHexStringLower(SHA256.HashData(bytes.ToArray())) });
+        lines.Add("PASS FONT offline OFL license is embedded");
+        return resources.ToArray();
+    }
+
+    static void WriteFontResolution(string evidence, double dpi, List<object> fonts, object[] resources,
+        string name = "FONT-RESOLUTION.json") =>
+        File.WriteAllText(Path.Combine(evidence, name), JsonSerializer.Serialize(new
+        {
+            OperatingSystem = Environment.OSVersion.ToString(), Dpi = dpi, Assembly = typeof(UiTypography).Assembly.Location,
+            AssemblySha256 = Wire.FileHash(typeof(UiTypography).Assembly.Location), Resources = resources, Fonts = fonts
+        }, new JsonSerializerOptions { WriteIndented = true }));
+
+    static void RequireRenderedNoto(FrameworkElement visual, string scene, int weight, List<object> rows)
+    {
+        var runs = GlyphRuns(visual).ToArray();
+        var face = weight == 400 ? "regular" : "medium";
+        var uri = "pack://application:,,,/Ipc.Presentation.Wpf;component/fonts/notosanscjksc-" + face + ".otf";
+        if (runs.Length == 0 || runs.Any(run => run.GlyphIndices.Count == 0 || run.GlyphIndices.Any(glyph => glyph == 0) ||
+            !run.GlyphTypeface.FontUri.ToString().Equals(uri, StringComparison.OrdinalIgnoreCase) ||
+            run.GlyphTypeface.Weight.ToOpenTypeWeight() != weight || run.GlyphTypeface.StyleSimulations != StyleSimulations.None))
+            throw new InvalidOperationException($"{scene} did not render entirely with packaged Noto {weight}: " +
+                string.Join(", ", runs.Select(run => $"{run.GlyphTypeface.FontUri} / {run.GlyphTypeface.Weight.ToOpenTypeWeight()}")));
+        foreach (var run in runs)
+            rows.Add(new { Scene = scene, FontUri = run.GlyphTypeface.FontUri.ToString(), Weight = weight,
+                Characters = run.Characters is null ? null : new string(run.Characters.ToArray()), GlyphCount = run.GlyphIndices.Count,
+                Dpi = VisualTreeHelper.GetDpi(visual).DpiScaleX });
+    }
+
     static IEnumerable<GlyphRun> GlyphRuns(Visual visual)
     {
         static IEnumerable<GlyphRun> Runs(Drawing? drawing)
